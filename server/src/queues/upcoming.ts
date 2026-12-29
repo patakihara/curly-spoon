@@ -3,7 +3,7 @@
  * queues, then autoplay's picks for the queue that runs out. Read from the session alone.
  */
 import { type QueueType, UPCOMING_QUEUED } from '@auralis/schema';
-import type { SessionItem, SessionValue } from '../store/listeningSessions.js';
+import type { QueueEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
 import { pendingPicks } from './autoplay.js';
 import { type EngineDeps, goNext } from './engine.js';
 
@@ -14,12 +14,22 @@ export interface Reached {
   autoplay: boolean;
   /** The device's position kept in it, when it waits part played. */
   position: { ms: number; takenAt: number } | null;
-  /** It starts at its own start, whatever the upstream holds: a replay, or more of the same item. */
+  /** It starts at its own start, whatever the upstream holds, as it was left nowhere and `startsAnew`. */
   anew: boolean;
 }
 
-const sameItem = (a: SessionItem, b: SessionItem) =>
+const sameItem = (a: QueueEntry, b: QueueEntry) =>
   a.ref.source === b.ref.source && a.ref.id === b.ref.id;
+
+/**
+ * Whether a step to `item`, played after `before`, plays it from its own start when nothing is kept of where
+ * it was left: more of the same item does, and what Back brought back, but for an episode, which goes on
+ * where the person is in it.
+ */
+export const startsAnew = (item: SessionItem, before: QueueEntry | null | undefined): boolean =>
+  item.replayOf === undefined
+    ? before != null && sameItem(before, item)
+    : item.ref.source !== 'abs' || item.chapter !== undefined;
 
 /**
  * At most `UPCOMING_QUEUED` queued entries, then the picks. The picks play after the last entry
@@ -41,7 +51,7 @@ export function upcoming(session: SessionValue, deps: EngineDeps): Reached[] {
     }
     if (seen.has(item.itemId)) return reached;
     seen.add(item.itemId);
-    const anew = item.replayOf !== undefined || (before !== null && sameItem(before, item));
+    const anew = position === null && startsAnew(item, before);
     reached.push({ queue: s.active, item: { ...item }, autoplay: false, position, anew });
   }
   goNext(s, queuedOnly);
@@ -53,7 +63,7 @@ export function upcoming(session: SessionValue, deps: EngineDeps): Reached[] {
 function picksAfter(session: SessionValue, queue: QueueType, ahead: readonly Reached[]): Reached[] {
   let last = ahead.at(-1)?.item ?? session.queues[session.active].current;
   return pendingPicks(queue, session).map((item) => {
-    const anew = last !== null && sameItem(last, item);
+    const anew = startsAnew(item, last);
     last = item;
     return { queue, item, autoplay: true, position: null, anew };
   });

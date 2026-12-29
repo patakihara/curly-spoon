@@ -2246,6 +2246,16 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE new_login_requests RENAME TO login_requests;
       `),
   },
+  {
+    // Where a chapter or an episode was left, for a Back to it.
+    id: 85,
+    name: 'plays_left_at',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE play_history ADD COLUMN position_ms INTEGER;
+        ALTER TABLE play_history ADD COLUMN position_at INTEGER;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

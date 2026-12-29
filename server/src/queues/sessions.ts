@@ -13,8 +13,8 @@
  * within one play, an entry is recorded at most once. Where a device is in its current entry is
  * kept from those reports, in the entry's own item: from the start of a book for its chapters,
  * from the start of a track for an album's. On a play or a read, the newest of that and all else that says
- * where the person is wins (`listening/place.ts`), and a play of a book goes on to the chapter that is in. That resumes
- * the same entry only: a plan after a Back, or a Next within the item, starts at the start of the entry it reached.
+ * where the person is wins (`listening/place.ts`), and a play of a book goes on to the chapter that is in. A Back to a
+ * chapter or an episode goes on where that was left; a song, and a Next within the item, start anew (`startsAnew`).
  *
  * A seek is not a play: a position in an earlier track or chapter of the plan moves the current
  * entry back to it, with nothing recorded in history and nothing taken out of it. A device that tells
@@ -188,7 +188,7 @@ import {
 } from './shown.js';
 import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
-import { type Reached, upcoming } from './upcoming.js';
+import { type Reached, startsAnew, upcoming } from './upcoming.js';
 import { listsOf, queued, sameEntry, entryOf } from '../store/queueEntries.js';
 import type { Caller, HeldPlan, Log, PlanEntry } from '../listening/types.js';
 
@@ -704,11 +704,17 @@ export class Sessions {
         const { session: moved, came, page, digest, ...result } = applied;
         const then = Math.min(command.at, now);
         if (digest !== undefined) restartDigestRuns(db, digest);
-        const session = came === undefined ? this.whereLeft(reads, from, moved, then) : moved;
+        const session =
+          command.type === 'back'
+            ? this.takenUp(moved, caller, then)
+            : came === undefined
+              ? this.whereLeft(reads, from, moved, then)
+              : moved;
+        const isTakenUp = command.type === 'back' && session !== moved;
         const how = came ?? 'moved';
         if (followTurns(reads, from, session, then, this.went(goesForward))) ran = true;
         if (followPlay(reads, from, session, how, then, undefined, page)) ran = true;
-        if (typeof came === 'object') {
+        if (typeof came === 'object' || isTakenUp) {
           // It is where the person is from now on, on every device and in Audiobookshelf's own app.
           const { current, position } = session.queues.spoken;
           const at = { ms: position!.ms, at: then, listened: 0, paused: true, counted: null };
@@ -730,7 +736,7 @@ export class Sessions {
         }
         if (STEPS.has(command.type)) {
           stepped = true;
-          const ended = this.notePlayed(caller, leftDigest(value, session), now);
+          const ended = this.notePlayed(caller, leftDigest(value, session), then);
           // What the digest plays next leaves them out.
           if (ended.length > 0) reads.finishedMore();
           left.push(...ended);
@@ -1020,7 +1026,7 @@ export class Sessions {
     const { current, position } = s.queues.spoken;
     const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
     const isOn = current !== null && mine(current);
-    if (isOn && position === null && this.stepTo(s, current)) return null;
+    if (isOn && position === null && this.isAnew(s, current)) return null;
     const here = [
       isOn ? position : null,
       ...queued(s.queues.spoken)
@@ -1160,10 +1166,10 @@ export class Sessions {
     await Promise.all(this.marking.values());
   }
 
-  /** Marks each episode of `plays` played in Auralis, at `now`, and answers those to be sent (`sendMarks`). */
-  private notePlayed(caller: Caller, plays: readonly SessionPlay[], now: number): MediaRef[] {
+  /** Marks each episode of `plays` played in Auralis, as of `at`, and answers those to be sent (`sendMarks`). */
+  private notePlayed(caller: Caller, plays: readonly SessionPlay[], at: number): MediaRef[] {
     const refs = plays.map(({ ref }) => ref).filter((ref) => this.showOf(ref) !== null);
-    for (const ref of refs) markPlayed(this.options.db, caller.id, ref, now);
+    for (const ref of refs) markPlayed(this.options.db, caller.id, ref, at);
     return refs;
   }
 
@@ -1382,6 +1388,22 @@ export class Sessions {
     return { ...after, queues: { ...after.queues, spoken: { ...spoken, position: place } } };
   }
 
+  /**
+   * `s` gone Back to an episode left part played that a digest's Next marked played: they are in it again as of
+   * `at`, so that mark, which says they are done with it, no longer stands over the place it goes on from.
+   */
+  private takenUp(s: SessionValue, { id }: Caller, at: number): SessionValue {
+    const { current, position } = s.queues.spoken;
+    if (s.active !== 'spoken' || current?.replayOf === undefined || position === null) return s;
+    const mark = playedMark(this.options.db, id, current.ref);
+    if (mark === undefined || mark.at < position.takenAt) return s;
+    const { spoken } = s.queues;
+    return {
+      ...s,
+      queues: { ...s.queues, spoken: { ...spoken, position: { ...position, takenAt: at } } },
+    };
+  }
+
   /** The chapter of a book `ms` from its start is in; null for a book of none. */
   private chapterAt(ref: MediaRef, ms: number): number | null {
     const { lookup } = this.options;
@@ -1462,9 +1484,7 @@ export class Sessions {
       const at = entries.findIndex((e) => sameEntry(e.entry, current));
       // Rounded up, so the plan never starts in the entry before it.
       const itsStart = { ms: Math.ceil((entries[at]?.start ?? 0) * 1000), takenAt: now };
-      // Decision (M1.sessions): Back, or a Next within the item, lands at the start of the
-      // entry it reached; the kept and upstream positions resume the same entry only.
-      if (kept === null && this.stepTo(s, current)) return itsStart;
+      if (kept === null && this.isAnew(s, current)) return itsStart;
       if (queue === 'music') {
         return kept !== null && this.isAtEnd(ref, kept) ? { ms: 0, takenAt: now } : kept;
       }
@@ -1535,11 +1555,12 @@ export class Sessions {
     return refs.length > 1 ? { album: row.parentId, refs } : lone;
   }
 
-  /** True when a step reached `current`: a Back to it, or a Next to it from the same item. */
-  private stepTo(s: SessionValue, current: SessionItem): boolean {
-    if (current.replayOf !== undefined) return true;
-    const followed = s.history.find((h) => h.seq === current.after);
-    return followed !== undefined && mediaRefKey(followed.ref) === mediaRefKey(current.ref);
+  /** Whether the step that reached `current` has it start anew, with nothing kept of a place in it. */
+  private isAnew(s: SessionValue, current: SessionItem): boolean {
+    return startsAnew(
+      current,
+      s.history.find((h) => h.seq === current.after),
+    );
   }
 
   /**
@@ -1927,8 +1948,8 @@ export class Sessions {
 
   /**
    * What a queue is `on`, ready to play, and where the person is in that item. The entry starts there; with no
-   * position kept here, a step to it starts it anew, and so does having finished it, wherever that was, which
-   * puts it at 0 as of then, as a play of it would. The position is null for one that waits, as the queue is
+   * position kept here, a step to it may start it anew, which puts them at its start, and so does having
+   * finished it, wherever that was, which puts them at 0 as of then, as a play of it would. The position is null for one that waits, as the queue is
    * not on it yet. Null on no entry.
    */
   private async onIn(
@@ -1941,20 +1962,22 @@ export class Sessions {
     if (on === null) return null;
     const { item, position: here } = on;
     let position = here;
-    let anew = here === null && this.stepTo(s, item);
+    let anew = here === null && this.isAnew(s, item);
+    let isOver = false;
     if (item.ref.source === 'abs') {
       const own = await this.ownStand(caller, item.ref, kept ? 'tap' : 'now');
       const reads = new Reads(this.options.db, caller.id);
       const place = this.placeOf(reads, item.ref, own, here);
-      const isOver = place?.finished === true;
+      isOver = place?.finished === true;
       position = place && { ms: isOver ? 0 : place.ms, takenAt: place.takenAt };
       anew ||= isOver;
     }
     const reached = { queue, item, autoplay: false };
-    return {
-      entry: await this.entryReady(caller, reached, anew ? null : position),
-      position: item.paused ? null : position,
-    };
+    const entry = await this.entryReady(caller, reached, anew ? null : position);
+    if (anew && !isOver && position !== null) {
+      position = { ...position, ms: Math.ceil(entry.startAt * 1000) };
+    }
+    return { entry, position: item.paused ? null : position };
   }
 
   /** What the person's own Audiobookshelf says, a minute old at most; null too when it fails (logged). */
@@ -1983,7 +2006,11 @@ export class Sessions {
         const isRun = autoplay && !anew && s.spokenDigest === null;
         const left = isRun ? placeLeft(reads, s, item, this.options.now()) : null;
         const here = reached.position ?? left;
-        if (anew || item.ref.source !== 'abs') return this.entryReady(caller, reached, here);
+        // A chapter left part played goes on there, wherever in the book they have been since.
+        const isLeft = item.chapter !== undefined && reached.position !== null;
+        if (anew || isLeft || item.ref.source !== 'abs') {
+          return this.entryReady(caller, reached, here);
+        }
         const place = this.placeOf(reads, item.ref, own?.stand(item.ref.id) ?? null, here);
         return this.entryReady(caller, reached, place?.finished === true ? null : place);
       }),
