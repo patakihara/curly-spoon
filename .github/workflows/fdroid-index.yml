@@ -120,7 +120,13 @@ jobs:
         run: pip install fdroidserver
 
       - name: Assemble the fdroidserver working directory
-        run: cp -r metadata fdroid-repo/metadata
+        # The store offers the version named here, and a tag may be older than the newest Airwyrm.
+        run: |
+          set -euo pipefail
+          cp -r metadata fdroid-repo/metadata
+          version="$(basename fdroid-repo/repo/airwyrm-*.apk .apk | sed 's/^airwyrm-//')"
+          sed -i "s/^CurrentVersion: .*/CurrentVersion: $version/" "fdroid-repo/metadata/$AIRWYRM.yml"
+          grep '^CurrentVersion: ' "fdroid-repo/metadata/$AIRWYRM.yml"
 
       - name: Decode the repo signing keystore
         run: |
