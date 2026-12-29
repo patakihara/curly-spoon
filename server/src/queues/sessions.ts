@@ -12,9 +12,9 @@
  * the track or chapter that position falls in, recording each entry passed as played, in order:
  * within one play, an entry is recorded at most once. Where a device is in its current entry is
  * kept from those reports, in the entry's own item: from the start of a book for its chapters,
- * from the start of a track for an album's. On a play or a read, the newer of that and the item's
- * upstream progress, which every device shares, wins. That resumes the same entry only: a plan
- * after a Back, or a Next within the item, starts at the start of the entry it reached.
+ * from the start of a track for an album's. On a play or a read, the newest of that and all else that says
+ * where the person is wins (`place.ts`), and a play of a book goes on to the chapter that is in. That resumes
+ * the same entry only: a plan after a Back, or a Next within the item, starts at the start of the entry it reached.
  *
  * A seek is not a play: a position in an earlier track or chapter of the plan moves the current
  * entry back to it, with nothing recorded in history and nothing taken out of it. A device that tells
