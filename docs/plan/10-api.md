@@ -15,7 +15,7 @@ All under `/api`. Route names avoid "browse", so the UI name can change.
 `GET /auth/login` · `GET /auth/callback` · `POST /auth/token` · `POST /auth/logout` · `GET /auth/me`\
 `GET /devices` · `PATCH/DELETE /devices/{id}` · `GET /sessions` (per device)\
 `POST /sessions/{id}/continue-here` (later)\
-`GET /health`
+`GET /health` (the release too: routes and fields are only added, until no installed client needs one)
 :::
 
 ::: card
