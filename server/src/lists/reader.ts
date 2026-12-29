@@ -42,11 +42,11 @@ import {
   type AbsAccess,
   absAccess,
   jellyfinViews,
-  type Standing,
+  standingOf,
   withStanding,
 } from '../upstream/reach.js';
 import { importOf, shownImport } from './import/state.js';
-import { isPlayed, newEpisodes, showFinished, subscribedShows } from './rules.js';
+import { newEpisodes, showFinished, subscribedShows } from './rules.js';
 
 /** What each kind of list takes as an entry, by the index's kind; a music list also takes streamed songs. */
 export const TAKES: Record<ListKind, readonly string[]> = {
@@ -57,7 +57,6 @@ export const TAKES: Record<ListKind, readonly string[]> = {
   mix: ['book', 'show'],
 };
 
-const NOT_STARTED: Standing = { progress: null, finished: false, updatedAt: null };
 const byTitle = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 export const notFound = () => new Refusal(404, 'not_found');
@@ -81,7 +80,6 @@ export interface Reader {
   db: Db;
   userId: string;
   access: AbsAccess | null;
-  marks: Map<string, store.PlayedMark>;
   views?: Set<string> | 'all' | null;
   /** What their runs of shows go by, read once however many shows are asked about. */
   reads: Reads;
@@ -151,14 +149,13 @@ export async function readerFor(
   const views = asksJellyfin ? await viewsOf(context, user) : null;
   const reads = new Reads(db, user.id, own?.finished);
   const access = accessOf(reads, own, (upstreams?.household?.abs ?? null) !== null);
-  return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, reads, now };
+  return { db, userId: user.id, access, views, reads, now };
 }
 
 /** What a reader says of one who has played nothing. */
 export const nothingPlayed = (r: Reader): Reader => ({
   ...r,
-  access: r.access && withStanding({ ...r.access, stand: () => null }),
-  marks: new Map(),
+  access: r.access && withStanding({ ...r.access, stand: () => null, mark: () => undefined }),
 });
 
 /**
@@ -175,12 +172,10 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
     ...held,
     stand: (id) => held.stand(id) ?? (finished.has(id) ? over : null),
   });
-  const marks = store.playedMarks(db, userId);
   return {
     db,
     userId,
     access,
-    marks,
     views: 'all',
     reads,
     now,
@@ -193,17 +188,14 @@ export const knownTo = (r: Reader): Omit<Titles, 'books'> => ({
   plays: (row) => opens(r, row),
   stands: (book) => r.access?.stand(book.id) ?? null,
   news: (digest) => newEpisodes(r.db, digestShows(r, digest), digest.order ?? 'oldest', r.now),
-  hasPlayed: (episode) => {
-    const ref: MediaRef = { source: episode.source, id: episode.id };
-    return isPlayed(standing(r, episode.id), store.playedMark(r.db, r.userId, ref));
-  },
+  hasPlayed: (episode) => played(r, episode),
 });
 
-const standing = (r: Reader, id: string) => r.access?.standing(id) ?? NOT_STARTED;
+const standing = (r: Reader, id: string) => r.access?.standing(id) ?? standingOf(null);
 
-/** Whether the person played an episode: finished it upstream, or Auralis marked it since. */
-export const played = (r: Reader, row: Pick<StoredRow, 'source' | 'id'>): boolean =>
-  isPlayed(standing(r, row.id), r.marks.get(mediaRefKey({ source: row.source, id: row.id })));
+/** Whether the person played an episode, or finished a book: by their account, or a mark made since. */
+export const played = (r: Reader, row: Pick<StoredRow, 'id'>): boolean =>
+  standing(r, row.id).finished;
 
 /** The show an episode is of, or the row itself; undefined for an episode with no show. */
 function holder(r: Reader, row: StoredRow): StoredRow | undefined {

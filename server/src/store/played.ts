@@ -1,17 +1,38 @@
 /**
- * What a person has finished at least once (migration 52). Audiobookshelf forgets that an episode was
+ * What a person has played: what they finished, and the episodes Auralis marked played for them as a digest
+ * went on past, which their own Audiobookshelf is told of and may not take. Whether one counts as played now
+ * is `isPlayed`'s to say, with where they stand in it (`queues/place.ts`).
+ *
+ * What they have finished at least once is noted too (migration 52). Audiobookshelf forgets that an episode was
  * finished as soon as it is played again, so Auralis notes each finished one it reads there or
  * holds itself, and a replay shows as both finished before and under way. Marking an episode
  * unplayed is the only thing that takes the note away. When it was last finished is noted too
  * (migration 57), so a run (`runs.ts`) knows what was heard since it began, and when it first was
  * (migration 74), so it knows whether it began on a finished one.
  */
-import type { MediaRef } from '@auralis/schema';
+import { type MediaRef, mediaRefKey, MediaSource } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { statement } from './statements.js';
 
 const Rows = z.array(z.object({ item_id: z.string() }));
 const Times = z.array(z.object({ id: z.string(), first: z.number(), at: z.number() }));
+
+/**
+ * Whether an episode counts as played: finished on Audiobookshelf, or marked played by Auralis
+ * (`mark`) no earlier than Audiobookshelf last changed it, or with no change there at all. A mark
+ * at the very moment of the change wins: only a later change there unmarks it. A mark
+ * Audiobookshelf never took holds whatever it says later: a later change there, such as a play
+ * session's close, cannot have meant to unmark what it never heard of.
+ */
+export function isPlayed(
+  standing: { finished: boolean; updatedAt: number | null },
+  mark: PlayedMark | undefined,
+): boolean {
+  if (standing.finished) return true;
+  if (mark === undefined) return false;
+  return !mark.confirmed || standing.updatedAt === null || mark.at >= standing.updatedAt;
+}
 
 /** The ids of what a person has finished or marked played on one source, now or before, a digest's marks among them. */
 export function playedOf(db: Db, userId: string, source: MediaRef['source']): Set<string> {
@@ -98,4 +119,88 @@ export function dropPlayed(db: Db, userId: string, ref: MediaRef): void {
       );
     }
   })();
+}
+
+/**
+ * An episode Auralis marked played: when, whether the upstream has taken the mark, when it was
+ * last sent there (null: never), and how many sends the upstream refused.
+ */
+export interface PlayedMark {
+  at: number;
+  confirmed: boolean;
+  sentAt: number | null;
+  failures: number;
+}
+
+/**
+ * Marks an episode played for this person at `at`, keeping the newer of two marks. A newer mark
+ * waits to be sent and confirmed afresh.
+ */
+export function markPlayed(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `INSERT INTO played_marks (user_id, source, upstream_id, marked_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT (user_id, source, upstream_id)
+       DO UPDATE SET marked_at = excluded.marked_at, confirmed = 0, sent_at = NULL, failures = 0
+       WHERE excluded.marked_at > marked_at`,
+  ).run(userId, ref.source, ref.id, at);
+}
+
+/**
+ * Notes that the mark is being sent to the upstream at `at`, and dates it then: a change there
+ * before the send cannot unmark it once taken. Unchanged when it is taken already.
+ */
+export function sendingMark(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `UPDATE played_marks SET marked_at = max(marked_at, @at), sent_at = @at
+     WHERE user_id = @user AND source = @source AND upstream_id = @id AND confirmed = 0`,
+  ).run({ user: userId, source: ref.source, id: ref.id, at });
+}
+
+/** Notes that the upstream took the mark made at `at`; a newer mark since is left waiting. */
+export function confirmMark(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `UPDATE played_marks SET confirmed = 1
+     WHERE user_id = ? AND source = ? AND upstream_id = ? AND marked_at = ?`,
+  ).run(userId, ref.source, ref.id, at);
+}
+
+/** Notes that the upstream refused the mark made at `at`. */
+export function markRefused(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `UPDATE played_marks SET failures = failures + 1
+     WHERE user_id = ? AND source = ? AND upstream_id = ? AND marked_at = ? AND confirmed = 0`,
+  ).run(userId, ref.source, ref.id, at);
+}
+
+const MarkRow = z
+  .object({
+    marked_at: z.number().int(),
+    confirmed: z.union([z.literal(0), z.literal(1)]),
+    sent_at: z.number().int().nullable(),
+    failures: z.number().int().nonnegative(),
+  })
+  .transform((row): PlayedMark => ({
+    at: row.marked_at,
+    confirmed: row.confirmed === 1,
+    sentAt: row.sent_at,
+    failures: row.failures,
+  }));
+
+/** The newest mark on one episode of this person's; undefined for none. */
+export function playedMark(db: Db, userId: string, ref: MediaRef): PlayedMark | undefined {
+  const row = statement(
+    db,
+    'SELECT * FROM played_marks WHERE user_id = ? AND source = ? AND upstream_id = ?',
+  ).get(userId, ref.source, ref.id);
+  return row === undefined ? undefined : MarkRow.parse(row);
+}
+
+/** Each episode this person had marked played, by `source:id`: its newest mark. */
+export function playedMarks(db: Db, userId: string): Map<string, PlayedMark> {
+  const rows = z
+    .array(z.object({ source: MediaSource, upstream_id: z.string() }).and(MarkRow))
+    .parse(db.prepare('SELECT * FROM played_marks WHERE user_id = ?').all(userId));
+  return new Map(
+    rows.map(({ source, upstream_id: id, ...mark }) => [mediaRefKey({ source, id }), mark]),
+  );
 }

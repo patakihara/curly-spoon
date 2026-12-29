@@ -30,7 +30,6 @@ import type { OpenPlays } from '../routes/openPlays.js';
 import { claimsOf } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
-import { playedMarks } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
 import { madeAt } from '../store/toldPlaces.js';
 import { getUserById, type User } from '../store/users.js';
@@ -398,18 +397,12 @@ export class YoutubeSync {
       });
     const stands = standsIn(me?.mediaProgress ?? [], (id, date) => madeAt(db, user.id, id, date));
     const reads = new Reads(db, user.id);
-    const marks = playedMarks(db, user.id);
     return (ref, duration) => {
       const stand = placeOf(reads, ref, { own: stands.get(ref.id) ?? null });
       let own: OwnPlace = { place: null, at: 0 };
       if (stand !== null) {
         const place = sidePlace(stand.ms / 1000, duration, stand.finished);
         own = { place, at: stand.takenAt };
-      }
-      // A mark Audiobookshelf has not taken yet shows nowhere else.
-      const mark = marks.get(mediaRefKey(ref));
-      if (mark !== undefined && !mark.confirmed && mark.at >= own.at) {
-        own = { place: { position: 0, finished: true }, at: mark.at };
       }
       return isTurnedAway && own.at === 0 ? null : own;
     };

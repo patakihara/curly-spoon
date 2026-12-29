@@ -1,12 +1,13 @@
 /**
  * Where a person is in a book or an episode, the one answer Play, a session, lists, pages, Browse and the
- * YouTube sync go by: the newest of what their own Audiobookshelf says, what Auralis holds, this device's
- * place in it and, for a book, their latest run, which a Next moves on with nothing told of a place. What
+ * YouTube sync go by: the newest of what their own Audiobookshelf says, what Auralis holds or marked played,
+ * this device's place in it and, for a book, their latest run, which a Next moves on with nothing told of a place. What
  * finished means, over or to be started again, is the asker's to say.
  */
 import type { MediaRef, QueuePosition } from '@auralis/schema';
 import { indexedRow } from '../libraryIndex/store.js';
 import { heldOf, heldProgressOf } from '../store/heldProgress.js';
+import { playedMark } from '../store/played.js';
 import { type AbsAccess, type Heard, type Stand, withStanding } from '../upstream/reach.js';
 import { chapterIn, placeInRun, type Reads } from './bookmarks.js';
 
@@ -24,6 +25,12 @@ function heldStand({ db, userId }: Reads, ref: MediaRef): Stand | null {
   const { position, duration, updatedAt: takenAt, finished } = held;
   const share = duration > 0 ? position / duration : 0;
   return { ms: Math.round(position * 1000), takenAt, finished, share };
+}
+
+/** An episode marked played, as being done with it then; null for no mark. */
+function markStand({ db, userId }: Reads, ref: MediaRef): Stand | null {
+  const mark = playedMark(db, userId, ref);
+  return mark === undefined ? null : { ms: 0, takenAt: mark.at, finished: true, share: 1 };
 }
 
 /** Where a person was last said to be in an item, `own` being by their own account; their runs say more. */
@@ -45,7 +52,7 @@ export function placeOf(
   ref: MediaRef,
   { own, here = null, chapters = null }: Known,
 ): Stand | null {
-  const told = newer(toldPlace(reads, ref, own), here);
+  const told = newer(newer(toldPlace(reads, ref, own), markStand(reads, ref)), here);
   const run = ref.source === 'abs' ? placeInRun(reads, ref.id, chapters) : null;
   if (told === null || run === null) return told ?? run;
   // In a chapter it was only just moved on to, where they were in it before stands.
@@ -83,6 +90,7 @@ export function accessOf(
   return withStanding({
     open: (libraryId) => household || (own?.open(libraryId) ?? false),
     stand: (id) => placeOf(reads, { source: 'abs', id }, { own: own?.stand(id) ?? null }),
+    mark: (id) => playedMark(db, reads.userId, { source: 'abs', id }),
     finished: own?.finished ?? [],
     heard: [...heard.values()],
     begun: [...new Set([...(own?.begun ?? []), ...holders])],

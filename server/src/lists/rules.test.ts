@@ -1,6 +1,6 @@
 /** When a mark in Auralis counts an episode as played. */
 import { describe, expect, it } from 'vitest';
-import { isPlayed } from './rules.js';
+import { isPlayed } from '../store/played.js';
 
 describe('played', () => {
   it('counts a mark made at the moment Audiobookshelf last changed the episode, as well as a later one', () => {
