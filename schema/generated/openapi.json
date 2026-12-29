@@ -903,7 +903,7 @@
           "newest",
           "random"
         ],
-        "description": "By when each was published, the `oldest` or the `newest` first, or at `random`."
+        "description": "By when each was published, the `oldest` or the `newest` first, or at `random`. In each, the parts of one story, as their titles number them, stand together, Part One first, where the order comes to one of them."
       },
       "AvailabilityKind": {
         "type": "string",
@@ -1080,7 +1080,7 @@
           "oldest",
           "newest"
         ],
-        "description": "By when each was published, the `oldest` or the `newest` first."
+        "description": "By when each was published, the `oldest` or the `newest` first. In either, the parts of one story, as their titles number them, stand together, Part One first, where the order comes to one of them."
       },
       "ListImportStop": {
         "type": "string",
@@ -6622,7 +6622,7 @@
             "items": {
               "$ref": "#/components/schemas/SearchEpisode"
             },
-            "description": "Its newest, the newest first."
+            "description": "Its newest, the newest first, but the parts of one story by their numbers."
           }
         },
         "required": [

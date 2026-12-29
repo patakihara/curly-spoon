@@ -1645,7 +1645,7 @@ export interface components {
             target: components["schemas"]["RequestTarget"];
         };
         /**
-         * @description By when each was published, the `oldest` or the `newest` first, or at `random`.
+         * @description By when each was published, the `oldest` or the `newest` first, or at `random`. In each, the parts of one story, as their titles number them, stand together, Part One first, where the order comes to one of them.
          * @enum {string}
          */
         ShowSort: "oldest" | "newest" | "random";
@@ -1702,7 +1702,7 @@ export interface components {
          */
         LyricsSource: "jellyfin" | "lrclib";
         /**
-         * @description By when each was published, the `oldest` or the `newest` first.
+         * @description By when each was published, the `oldest` or the `newest` first. In either, the parts of one story, as their titles number them, stand together, Part One first, where the order comes to one of them.
          * @enum {string}
          */
         EpisodeOrder: "oldest" | "newest";
@@ -3593,7 +3593,7 @@ export interface components {
             show: components["schemas"]["SearchShow"];
             /** @description What it says of itself, as plain text; null when it says nothing. */
             description: string | null;
-            /** @description Its newest, the newest first. */
+            /** @description Its newest, the newest first, but the parts of one story by their numbers. */
             episodes: components["schemas"]["SearchEpisode"][];
         };
         /**

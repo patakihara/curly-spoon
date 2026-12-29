@@ -73,10 +73,14 @@ function goingOn(
       orderOf(digest) === 'oldest' ? publishedAt! > published : publishedAt! < published;
     return episodes.filter(isPast);
   }
-  if (run.endedAt !== null) return episodes.slice(at + 1);
+  // A part of a story may be put before it, and was not passed over if it only came out since.
+  const isSince = ({ publishedAt }: StoredRow) =>
+    orderOf(digest) === 'oldest' && publishedAt! > run.heardAt;
+  const goesOn = (from: number) => episodes.filter((one, n) => n >= from || isSince(one));
+  if (run.endedAt !== null) return goesOn(at + 1);
   return anew || run.began === run.episode
     ? [episodes[at]!, ...episodes.toSpliced(at, 1)]
-    : episodes.slice(at);
+    : goesOn(at);
 }
 
 /** Puts the digest's run of the show of `episode` there. */

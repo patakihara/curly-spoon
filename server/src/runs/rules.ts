@@ -16,6 +16,7 @@
  * round by itself; Play pressed on the page then does (`turned`), unless both go by date.
  */
 import type { ShowSort } from '@auralis/schema';
+import { type Stories, together } from '../libraryIndex/parts.js';
 import { shuffled } from '../libraryIndex/shuffled.js';
 
 export type Direction = 'newer' | 'older';
@@ -42,8 +43,10 @@ export interface Run extends Way {
 
 /** A show's episodes by their ids, and what is known of them for one person. */
 export interface Show {
+  /** By date, the parts of each of its `stories` together. */
   oldest: readonly string[];
   newest: readonly string[];
+  stories: Stories;
   /** What an episode keeps its place in a random order by, from its id. */
   keptId: (episode: string) => string;
   /** How its page is sorted for them. */
@@ -71,7 +74,7 @@ export interface Went {
 /** The show's episodes the way a run goes. */
 const inWay = ({ direction, seed }: Way, show: Show): readonly string[] =>
   seed !== null
-    ? shuffled(show.oldest, seed, show.keptId)
+    ? together(shuffled(show.oldest, seed, show.keptId), show.stories, (id) => id)
     : direction === 'newer'
       ? show.oldest
       : show.newest;

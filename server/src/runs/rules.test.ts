@@ -15,6 +15,7 @@ function show(count: number, sort: Show['sort'], finished: string[] = [], when =
   return {
     oldest,
     newest: [...oldest].reverse(),
+    stories: new Map(),
     keptId: (id) => id,
     sort,
     seed: null,

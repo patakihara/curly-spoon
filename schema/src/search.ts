@@ -226,7 +226,7 @@ export const SearchShowPage = z
     show: SearchShow,
     /** What it says of itself, as plain text; null when it says nothing. */
     description: z.string().nullable(),
-    /** Its newest, the newest first. */
+    /** Its newest, the newest first, but the parts of one story by their numbers. */
     episodes: z.array(SearchEpisode),
   })
   .openapi('SearchShowPage');
