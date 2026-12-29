@@ -1,8 +1,8 @@
 {
   "repository": "patakihara/curly-spoon",
   "branch": "main",
-  "commit": "3d3e81836940d27243766d089b6e8f14313c43a8",
+  "commit": "0bd2298ddab2312f6e8664b664644015334c9506",
   "date": "2026-12-29",
-  "release": "v0.21.0",
-  "sha256": "4e2c1a5750a3c912ef69964377872c2ddb6ae7bf477cc0199380c9e43ea163b6"
+  "release": "v0.22.0",
+  "sha256": "2e8b19a4aac8ec1c5da53163581ea32997d6c36e0cd30f87290b8c75b29382e3"
 }

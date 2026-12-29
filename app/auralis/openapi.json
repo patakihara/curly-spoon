@@ -47,29 +47,6 @@
           "at"
         ]
       },
-      "RequestFailure": {
-        "type": "string",
-        "enum": [
-          "noRelease",
-          "searchFailed",
-          "downloadFailed",
-          "downloadStalled",
-          "importFailed",
-          "notIndexed",
-          "cancelledUpstream",
-          "wrongRelease",
-          "privateAddress",
-          "noPodcastLibrary",
-          "feedUnreachable"
-        ]
-      },
-      "QueueType": {
-        "type": "string",
-        "enum": [
-          "music",
-          "spoken"
-        ]
-      },
       "MediaSource": {
         "type": "string",
         "enum": [
@@ -92,6 +69,29 @@
         "required": [
           "source",
           "id"
+        ]
+      },
+      "RequestFailure": {
+        "type": "string",
+        "enum": [
+          "noRelease",
+          "searchFailed",
+          "downloadFailed",
+          "downloadStalled",
+          "importFailed",
+          "notIndexed",
+          "cancelledUpstream",
+          "wrongRelease",
+          "privateAddress",
+          "noPodcastLibrary",
+          "feedUnreachable"
+        ]
+      },
+      "QueueType": {
+        "type": "string",
+        "enum": [
+          "music",
+          "spoken"
         ]
       },
       "QueueItem": {
@@ -982,10 +982,17 @@
             ],
             "pattern": "^[0-9a-f]{40}$"
           },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[\\w.]+)?$"
+          },
           "signOn": {
             "type": "boolean"
           },
           "libraryDiffers": {
+            "type": "boolean"
+          },
+          "episodeRadio": {
             "type": "boolean"
           }
         },
@@ -1777,6 +1784,19 @@
           "medium": {
             "$ref": "#/components/schemas/RequestMedium"
           },
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "type": "string"
           },
@@ -1843,6 +1863,8 @@
         "required": [
           "id",
           "medium",
+          "ref",
+          "item",
           "title",
           "creator",
           "art",
@@ -5276,6 +5298,10 @@
             "enum": [
               "spotify"
             ]
+          },
+          "updatedAt": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -5447,6 +5473,10 @@
             "enum": [
               "spotify"
             ]
+          },
+          "updatedAt": {
+            "type": "integer",
+            "minimum": 0
           },
           "shows": {
             "type": "array",
