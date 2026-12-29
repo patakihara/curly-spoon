@@ -29,7 +29,8 @@ import type { Db } from '../../store/connection.js';
 import { liveRequestsOf } from '../../store/requests.js';
 import { folderLacking } from '../folder.js';
 import type { MediumSteps } from '../steps.js';
-import { songDownload, type SongStream } from './download.js';
+import type { SongStream } from '../staging.js';
+import { songDownload } from './download.js';
 import { songImport } from './import.js';
 import { songSearch } from './search.js';
 

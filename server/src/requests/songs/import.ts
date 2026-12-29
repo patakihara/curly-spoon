@@ -14,15 +14,14 @@
  * folder, nothing is built or added, and the request is answered by the household's file. A file
  * Jellyfin never lists ends the request `notIndexed`, as the job does for every medium.
  *
- * A staged stream that is not the stream's size, or that will not remux, is deleted: the import
- * fails, and its retry stages the song afresh through the download, waiting meanwhile.
+ * A staged stream that will not remux is deleted: the import fails, and its retry stages the song afresh
+ * through the download, waiting meanwhile.
  *
  * The cover is the release's front from the Cover Art Archive, else its release group's, else
  * YouTube Music's art; a song with none is still kept. The staged stream goes once the song has
  * arrived.
  */
-import { rm, stat } from 'node:fs/promises';
-import { open } from 'node:fs/promises';
+import { open, rm } from 'node:fs/promises';
 import { posix } from 'node:path';
 import type { CoverArtClient, Cover } from '../../adapters/coverart/client.js';
 import type { JellyfinClient, MusicLibrary } from '../../adapters/jellyfin/client.js';
@@ -33,9 +32,10 @@ import { indexOneJellyfinAlbum } from '../../libraryIndex/job.js';
 import { OpusRefused } from '../../music/opus/ebml.js';
 import { remux } from '../../music/opus/remux.js';
 import type { Db } from '../../store/connection.js';
-import { noteHandle, type StoredRequest } from '../../store/requests.js';
+import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { DownloadSteps, ImportOutcome, MediumSteps } from '../steps.js';
-import { SongHandle, stagedPath } from './download.js';
+import { stagedPath } from '../staging.js';
+import { SongHandle } from './download.js';
 import type { SongMatch } from './match.js';
 import {
   findPlaced,
@@ -58,7 +58,7 @@ export interface SongImportDeps {
     JellyfinClient,
     'musicLibrary' | 'reportCreated' | 'folderItems' | 'findAlbum' | 'getAlbumTracks'
   >;
-  /** The download's poll, which stages a song again when its staged stream is missing or short. */
+  /** The download's poll, which stages a song again when its staged stream is missing. */
   staging: Pick<DownloadSteps, 'poll'>;
   /** Null when the Cover Art Archive is switched off. */
   coverArt: Pick<CoverArtClient, 'releaseFront' | 'groupFront'> | null;
@@ -176,12 +176,11 @@ export function songImport(deps: SongImportDeps): MediumSteps['import'] {
     };
     const { there } = await look();
     if (there !== null) return there;
-    const size = (await stat(stagedPath(deps.stagingDir, id)).catch(() => null))?.size;
-    if (size !== handle.size) {
-      const staged = await deps.staging.poll(handle);
-      if (staged.kind === 'failed') throw new SongRefused('notStaged');
-      if (staged.kind !== 'done') return 'staging';
-    }
+    // A cancel took the staged song with the request: it is not to be read again.
+    if (getRequest(deps.db, request.id) === null) throw new SongRefused('notStaged');
+    const staged = await deps.staging.poll(handle);
+    if (staged.kind === 'failed') throw new SongRefused('notStaged');
+    if (staged.kind !== 'done') return 'staging';
     const cover = await coverOf(deps, id, match);
     const built = await build(deps, id, match, cover);
     try {

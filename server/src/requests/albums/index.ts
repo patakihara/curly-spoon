@@ -29,7 +29,7 @@ import { ProwlarrCache } from './prowlarrCache.js';
 import type { JellyfinPerson } from './replace.js';
 import { albumSearch } from './search.js';
 import type { SharedProwlarr } from '../prowlarr.js';
-import type { SongStream } from '../songs/download.js';
+import type { SongStream } from '../staging.js';
 import { artCover, type SongArt } from '../songs/index.js';
 import { eitherDownload, youtubeDownload, youtubeRelease } from './youtube.js';
 import type { OutsideMusic } from '../../music/outside.js';

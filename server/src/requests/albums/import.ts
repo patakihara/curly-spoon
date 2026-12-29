@@ -56,7 +56,7 @@ import type { Db } from '../../store/connection.js';
 import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { TorrentFile } from '../download/torrentFiles.js';
 import { matchedOn } from '../songs/match.js';
-import { stagedPath } from '../songs/download.js';
+import { stagedPath } from '../staging.js';
 import { musicBrainzTags, YOUTUBE_MUSIC_ID } from '../songs/tags.js';
 import type { DownloadSteps, ImportOutcome, MediumSteps } from '../steps.js';
 import { type Clone, cloned, reflinkClone } from './clone.js';
