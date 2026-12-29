@@ -52,9 +52,12 @@ const sameItem = (a: QueueItem, b: QueueItem) =>
 
 const viewOf = (entry: UpcomingEntry): QueueViewItem => ({
   ...itemOf(entry),
+  kind: entry.kind,
   title: entry.title,
   sub: entry.sub,
   duration: entry.duration,
+  art: entry.art,
+  parent: entry.parent,
   ...(entry.youtube === undefined ? {} : { youtube: entry.youtube }),
 });
 

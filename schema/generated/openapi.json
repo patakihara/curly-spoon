@@ -3,7 +3,7 @@
   "info": {
     "title": "Auralis API",
     "version": "0.0.0",
-    "description": "Auralis plays the audiobooks, podcasts and music a household keeps on its own servers (Audiobookshelf for books and podcasts, Jellyfin for music), and songs from YouTube Music, and fetches what the library lacks. This is all its server does for a client. Every path begins at the server's own address. Bodies and answers are JSON, but for sound and pictures.\n\n## Signing in\n\nPeople sign in at the household's own sign-on, which the server sends them to. Each browser or app is a _device_ of theirs, with queues of its own.\n\n- **A web page** sends the browser to `/api/auth/login?return_to=/where/it/was`. It comes back there with a session cookie, which every later call carries by itself. A sign-in that failed comes back to `/sign-in?error=<code>&return_to=…`. The page must be served from the server's own address: there is no CORS, and a write from another site is refused.\n- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=android&code_challenge=…&app_state=…`, whatever kind of device it is on. It is sent back to `auralis://auth/callback?code=…&state=…`, and swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`.\n\nA 401 on any call means signing in again. `GET /api/health` needs no sign-in, and says which release the server is.\n\n## Rules that hold everywhere\n\n- **Refs.** An item is named by a `MediaRef`, `{ source, id }`; in a path or a query it is written `source:id`. Keep it as it comes.\n- **Units.** New fields are in seconds, or, where the name ends in `Ms`, in milliseconds; a name that ends in `At` is a moment, in milliseconds since the epoch. Some fields of today are otherwise, such as `startAt` and `endAt`, which are seconds into an item, and `ms`, `from` and `at`; each says its own.\n- **Nothing there.** A field that is always sent is null when it has nothing to say, and its description says when that is. One that is not required is left out.\n- **Words.** Titles and names are as their source has them. All else a person reads is the client's to say: states and reasons come as fixed words.\n- **Pictures and sound** come as ready addresses, each a path on this server (`art`, `url`), and need the sign-in like any call. Every `art` takes `?size=` `small`, `medium` or `large`.\n- **It only grows.** Routes and fields are added, and none is taken away while an installed client needs it. Ignore a field you do not know. A route the server does not have answers 404 `no_such_route`.\n\n## Refusals\n\nAnything but a success is `{ \"error\": \"<code>\" }`. Each route lists its codes, and `ErrorCode` all of them. More are added in time: go by the status for one you do not know. 401 is for signing in again; 502 and 503 are for trying again later; a 429 or 503 may say in `Retry-After` how many seconds later.\n\n## Playing\n\nThere are two ways to play, and a player keeps to one of them.\n\n**By plans, with no queue of its own.** `POST /api/play` with an item answers a `PlaybackPlan`: the files, the chapters, where to start, and the play it has opened (`progressTarget`). Play the files; report to `POST /api/progress` every 10 seconds or so, and at each pause and seek; stop where an answer says `endAt`. When the item ends, plan the plan's `next`. `POST /api/play/{playId}/close` ends it. The server moves the device's queues along by itself.\n\n**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. As the player goes on to the next entry by itself, it tells `started`. It tells `position` every 10 seconds or so, and at each pause and seek. A seek into another chapter of the book that plays is told as `started` going forward, and as a `position` with `backTo` going back.\n\nA session's answer is all it takes to play songs. Of a book or an episode it lacks two things: the list of chapters with all the files (it has only those of the chapter it is on), and an open play, which makes one listen of what is told. So when a book or an episode begins:\n\n1. Send the commands first, so that the queue is on it.\n2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Take `chapters`, `tracks` and `meta` from the plan, but keep the place the session gave.\n3. Tell where you are by `position` alone, and not by `POST /api/progress` too: the server passes it on to the open play.\n4. A play that nothing is told of closes by itself, after an hour, or sooner for a transcode. Plan again when going on after that.\n\nPlaying need not wait for the plan. Without one the place is kept all the same, but the listening reaches Audiobookshelf in pieces.\n\nAn entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.\n\nNothing is pushed to a client. A device's session changes by its own commands and plays, and besides when the person changes a setting or a list it plays from; so read it again when the app is opened, or has been paused for long.\n\n## The queues\n\nA device has two queues, `music` and `spoken`, and the controls drive the `active` one. After its current item a queue plays three lists in turn: `user`, `context` and `line`. Then comes what keeps it `going`, such as a radio or a mix, or else autoplay, where the person has that on. What came in together, as an album's songs did, is one of its `groups`.\n\nWhere an added item lands goes by the person's queue style. A _whole thing_ is an album, a book, a list, or several loose songs or episodes added at once; of one that is played now, the first entry plays and the table says where the rest goes. \"Next\" stands for the entries at the front that were put there with Play next.\n\n|                          | `youtube`                                        | `spotify`                                         | `auralis`                                           |\n| ------------------------ | ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------- |\n| Play, a whole thing      | front of `user`; what the queue played from goes | front of `context`, whose old rest plays after it | front of `context`; what the queue played from goes |\n| Play next, one item      | front of `user`                                  | front of `user`                                   | `user`, after its Next                              |\n| Play next, a whole thing | front of `user`                                  | front of `user`                                   | `line`, after its Next                              |\n| Play last, anything      | end of `user`                                    | end of `user`                                     | end of `line`                                       |\n\nPlaying one song or episode moves nothing else, but an episode played from its show's page takes the place of what the queue played from, as a whole thing does.\n\nWhat is put next in the queue that is not active plays once the current item ends, and the controls move there (`switchAfterCurrent`); what is put last there waits until the active queue has nothing left but autoplay (`called`, `switchAtEnd`).\n\n## Playing with no connection\n\nA player can wait for each answer and hold only what it says. One that goes on when the server is out of reach, or slow, does more by itself:\n\n- it plays through `upcoming`, and tells `started` as it goes on;\n- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once;\n- it moves its own copy of the queues as each command will, by what the commands say of themselves and the table above;\n- it loops the one song that repeats.\n\nThe server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a show holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.\n\nOf a list longer than those, a player adds to `more` what lands past them. When a whole thing played now takes the place of entries past them, only the answer says how many went, so `more` stays as it is till then. When a whole thing in a cut `line` is reached, what `more` counts there goes along to `context`, as only the server knows how much of it is of that thing.\n\n**Ids.** An entry added with no `itemId`, or as part of a whole thing, gets an id that the player can work out as well. It is the command's id in lower case, its last 48 bits XORed with a hash of the text `source:id:chapter:n`: the entry's ref, its chapter or nothing, and how many of the same came before it in the command. The group the command makes has the command's own id; the `n`th one after it, from 1, that id changed in the same way by `group:n`.\n\nThe hash goes over the text's UTF-16 units `c`, all of it on unsigned 32-bit numbers that wrap. Begin with `a = 0x811c9dc5` and `b = 0x41c6ce57`. For each `c`: `a = (a ^ c) * 0x9e3779b1`, `b = (b ^ c) * 0x5f356495`. Then `a = ((a ^ a >>> 16) * 0x85ebca6b) ^ ((b ^ b >>> 13) * 0xc2b2ae35)`, and with that `a`, `b = ((b ^ b >>> 16) * 0x85ebca6b) ^ ((a ^ a >>> 13) * 0xc2b2ae35)`. The 48 bits are the upper 16 of `b`, then all of `a`. So the song `jellyfin:0123456789abcdef0123456789abcdef`, added by the command `11111111-1111-4111-8111-111111111111`, gets `11111111-1111-4111-8111-75b7ac70df1f`.\n\nThe repository has `schema/cases/queue.json`: what the server's queues do with one command after another, for a player to be tried against. `schema/README.md` says how to read it."
+    "description": "Auralis plays the audiobooks, podcasts and music a household keeps on its own servers (Audiobookshelf for books and podcasts, Jellyfin for music), and songs from YouTube Music, and fetches what the library lacks. This is all its server does for a client. Every path begins at the server's own address. Bodies and answers are JSON, but for sound and pictures.\n\n## Signing in\n\nPeople sign in at the household's own sign-on, which the server sends them to. Each browser or app is a _device_ of theirs, with queues of its own.\n\n- **A web page** sends the browser to `/api/auth/login?return_to=/where/it/was`. It comes back there with a session cookie, which every later call carries by itself. A sign-in that failed comes back to `/sign-in?error=<code>&return_to=…`. The page must be served from the server's own address: there is no CORS, and a write from another site is refused.\n- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=android&code_challenge=…&app_state=…`, whatever kind of device it is on. It is sent back to `auralis://auth/callback?code=…&state=…`, and swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`.\n\nA 401 on any call means signing in again. `GET /api/health` needs no sign-in, and says which release the server is.\n\n## Rules that hold everywhere\n\n- **Refs.** An item is named by a `MediaRef`, `{ source, id }`; in a path or a query it is written `source:id`. Keep it as it comes.\n- **Units.** New fields are in seconds, or, where the name ends in `Ms`, in milliseconds; a name that ends in `At` is a moment, in milliseconds since the epoch. Some fields of today are otherwise, such as `startAt` and `endAt`, which are seconds into an item, and `ms`, `from` and `at`; each says its own.\n- **One card.** Every row that shows a thing says `kind`, `title`, `creators`, `art`, `parent` (an episode's show, a song's album), `availability` and `youtube` by those names, so one card draws them all; one of the library also says `progress` and `finished`. Other names beside them, such as `sub` and `artist`, say the same in another form. Three things differ: a list calls a `track` a `song`; a thing to ask for has in `ref` what to ask by, in `item` what it became, and in `progress` its download; and a page's own episodes and tracks say only what the page does not.\n- **Nothing there.** A field that is always sent is null when it has nothing to say, and its description says when that is. One that is not required is left out.\n- **Words.** Titles and names are as their source has them. All else a person reads is the client's to say: states and reasons come as fixed words.\n- **Pictures and sound** come as ready addresses, each a path on this server (`art`, `url`), and need the sign-in like any call. Every `art` takes `?size=` `small`, `medium` or `large`.\n- **It only grows.** Routes and fields are added, and none is taken away while an installed client needs it. Ignore a field you do not know. A route the server does not have answers 404 `no_such_route`.\n\n## Refusals\n\nAnything but a success is `{ \"error\": \"<code>\" }`. Each route lists its codes, and `ErrorCode` all of them. More are added in time: go by the status for one you do not know. 401 is for signing in again; 502 and 503 are for trying again later; a 429 or 503 may say in `Retry-After` how many seconds later.\n\n## Playing\n\nThere are two ways to play, and a player keeps to one of them.\n\n**By plans, with no queue of its own.** `POST /api/play` with an item answers a `PlaybackPlan`: the files, the chapters, where to start, and the play it has opened (`progressTarget`). Play the files; report to `POST /api/progress` every 10 seconds or so, and at each pause and seek; stop where an answer says `endAt`. When the item ends, plan the plan's `next`. `POST /api/play/{playId}/close` ends it. The server moves the device's queues along by itself.\n\n**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. As the player goes on to the next entry by itself, it tells `started`. It tells `position` every 10 seconds or so, and at each pause and seek. A seek into another chapter of the book that plays is told as `started` going forward, and as a `position` with `backTo` going back.\n\nA session's answer is all it takes to play songs. Of a book or an episode it lacks two things: the list of chapters with all the files (it has only those of the chapter it is on), and an open play, which makes one listen of what is told. So when a book or an episode begins:\n\n1. Send the commands first, so that the queue is on it.\n2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Take `chapters`, `tracks` and `meta` from the plan, but keep the place the session gave.\n3. Tell where you are by `position` alone, and not by `POST /api/progress` too: the server passes it on to the open play.\n4. A play that nothing is told of closes by itself, after an hour, or sooner for a transcode. Plan again when going on after that.\n\nPlaying need not wait for the plan. Without one the place is kept all the same, but the listening reaches Audiobookshelf in pieces.\n\nAn entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.\n\nNothing is pushed to a client. A device's session changes by its own commands and plays, and besides when the person changes a setting or a list it plays from; so read it again when the app is opened, or has been paused for long.\n\n## The queues\n\nA device has two queues, `music` and `spoken`, and the controls drive the `active` one. After its current item a queue plays three lists in turn: `user`, `context` and `line`. Then comes what keeps it `going`, such as a radio or a mix, or else autoplay, where the person has that on. What came in together, as an album's songs did, is one of its `groups`.\n\nWhere an added item lands goes by the person's queue style. A _whole thing_ is an album, a book, a list, or several loose songs or episodes added at once; of one that is played now, the first entry plays and the table says where the rest goes. \"Next\" stands for the entries at the front that were put there with Play next.\n\n|                          | `youtube`                                        | `spotify`                                         | `auralis`                                           |\n| ------------------------ | ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------- |\n| Play, a whole thing      | front of `user`; what the queue played from goes | front of `context`, whose old rest plays after it | front of `context`; what the queue played from goes |\n| Play next, one item      | front of `user`                                  | front of `user`                                   | `user`, after its Next                              |\n| Play next, a whole thing | front of `user`                                  | front of `user`                                   | `line`, after its Next                              |\n| Play last, anything      | end of `user`                                    | end of `user`                                     | end of `line`                                       |\n\nPlaying one song or episode moves nothing else, but an episode played from its show's page takes the place of what the queue played from, as a whole thing does.\n\nWhat is put next in the queue that is not active plays once the current item ends, and the controls move there (`switchAfterCurrent`); what is put last there waits until the active queue has nothing left but autoplay (`called`, `switchAtEnd`).\n\n## Playing with no connection\n\nA player can wait for each answer and hold only what it says. One that goes on when the server is out of reach, or slow, does more by itself:\n\n- it plays through `upcoming`, and tells `started` as it goes on;\n- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once;\n- it moves its own copy of the queues as each command will, by what the commands say of themselves and the table above;\n- it loops the one song that repeats.\n\nThe server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a show holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.\n\nOf a list longer than those, a player adds to `more` what lands past them. When a whole thing played now takes the place of entries past them, only the answer says how many went, so `more` stays as it is till then. When a whole thing in a cut `line` is reached, what `more` counts there goes along to `context`, as only the server knows how much of it is of that thing.\n\n**Ids.** An entry added with no `itemId`, or as part of a whole thing, gets an id that the player can work out as well. It is the command's id in lower case, its last 48 bits XORed with a hash of the text `source:id:chapter:n`: the entry's ref, its chapter or nothing, and how many of the same came before it in the command. The group the command makes has the command's own id; the `n`th one after it, from 1, that id changed in the same way by `group:n`.\n\nThe hash goes over the text's UTF-16 units `c`, all of it on unsigned 32-bit numbers that wrap. Begin with `a = 0x811c9dc5` and `b = 0x41c6ce57`. For each `c`: `a = (a ^ c) * 0x9e3779b1`, `b = (b ^ c) * 0x5f356495`. Then `a = ((a ^ a >>> 16) * 0x85ebca6b) ^ ((b ^ b >>> 13) * 0xc2b2ae35)`, and with that `a`, `b = ((b ^ b >>> 16) * 0x85ebca6b) ^ ((a ^ a >>> 13) * 0xc2b2ae35)`. The 48 bits are the upper 16 of `b`, then all of `a`. So the song `jellyfin:0123456789abcdef0123456789abcdef`, added by the command `11111111-1111-4111-8111-111111111111`, gets `11111111-1111-4111-8111-75b7ac70df1f`.\n\nThe repository has `schema/cases/queue.json`: what the server's queues do with one command after another, for a player to be tried against. `schema/README.md` says how to read it."
   },
   "components": {
     "securitySchemes": {
@@ -148,6 +148,22 @@
           "id"
         ],
         "description": "A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its show's own feed."
+      },
+      "Parent": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title"
+        ],
+        "description": "The album a song is on, or the show an episode is of."
       },
       "RequestFailure": {
         "type": "string",
@@ -296,6 +312,17 @@
         ],
         "description": "A whole thing, as a queue names it: by its `ref`, or a list of the person's by `list`."
       },
+      "CardKind": {
+        "type": "string",
+        "enum": [
+          "book",
+          "show",
+          "episode",
+          "album",
+          "track"
+        ],
+        "description": "What a thing is. A `track` is a song, whichever source it is from."
+      },
       "Asked": {
         "type": "string",
         "enum": [
@@ -345,6 +372,17 @@
             "type": "boolean",
             "description": "True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes."
           },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now."
+          },
           "title": {
             "type": "string",
             "description": "Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now."
@@ -364,6 +402,24 @@
             "minimum": 0,
             "description": "How long the entry is, in seconds: the chapter, where it is one. Null when it is not known."
           },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
           "youtube": {
             "type": "boolean",
             "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
@@ -372,9 +428,12 @@
         "required": [
           "itemId",
           "ref",
+          "kind",
           "title",
           "sub",
-          "duration"
+          "duration",
+          "art",
+          "parent"
         ],
         "description": "An entry of a queue, with what a row shows of it."
       },
@@ -422,6 +481,17 @@
             "minimum": 0,
             "description": "Which chapter of a book it is, by its place among them, from 0; left out on anything else."
           },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now."
+          },
           "title": {
             "type": "string",
             "description": "Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now."
@@ -441,6 +511,24 @@
             "minimum": 0,
             "description": "How long the entry is, in seconds: the chapter, where it is one. Null when it is not known."
           },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
           "youtube": {
             "type": "boolean",
             "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
@@ -448,9 +536,12 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
           "sub",
-          "duration"
+          "duration",
+          "art",
+          "parent"
         ],
         "description": "What autoplay has picked to play once the queue runs out, with what a row shows of it."
       },
@@ -553,6 +644,17 @@
             "type": "boolean",
             "description": "True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes."
           },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now."
+          },
           "title": {
             "type": "string",
             "description": "Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now."
@@ -572,6 +674,24 @@
             "minimum": 0,
             "description": "How long the entry is, in seconds: the chapter, where it is one. Null when it is not known."
           },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
           "youtube": {
             "type": "boolean",
             "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
@@ -579,13 +699,6 @@
           "queue": {
             "$ref": "#/components/schemas/QueueType",
             "description": "The queue it is in."
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
           },
           "autoplay": {
             "type": "boolean",
@@ -620,11 +733,13 @@
         "required": [
           "itemId",
           "ref",
+          "kind",
           "title",
           "sub",
           "duration",
-          "queue",
           "art",
+          "parent",
+          "queue",
           "autoplay",
           "startAt",
           "tracks"
@@ -790,21 +905,41 @@
         ],
         "description": "By when each was published, the `oldest` or the `newest` first, or at `random`."
       },
-      "SearchParent": {
+      "AvailabilityKind": {
+        "type": "string",
+        "enum": [
+          "owned",
+          "streamable",
+          "requested",
+          "external"
+        ],
+        "description": "`owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither."
+      },
+      "Availability": {
         "type": "object",
         "properties": {
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
+          "kind": {
+            "$ref": "#/components/schemas/AvailabilityKind"
           },
-          "title": {
-            "type": "string"
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "How far the request is; there exactly when `kind` is `requested`."
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`."
+          },
+          "requestable": {
+            "type": "boolean",
+            "description": "Whether it can be asked for; there exactly when `kind` is `external`."
           }
         },
         "required": [
-          "ref",
-          "title"
+          "kind"
         ],
-        "description": "The album a track is on, or the show an episode is of."
+        "description": "Where you stand with an item."
       },
       "SearchAlbum": {
         "type": "object",
@@ -813,15 +948,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artist": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Null when nobody is named."
+            "description": "The `creators` in one line, as the album credits them; null when nobody is named."
           },
           "year": {
             "type": [
@@ -841,13 +1013,6 @@
             ],
             "description": "Null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "status": {
             "anyOf": [
               {
@@ -857,14 +1022,14 @@
                 "type": "null"
               }
             ],
-            "description": "Where a request for it stands; null while there is none."
+            "description": "Where a request for it stands, as `availability` says too; null while there is none."
           },
           "progress": {
             "type": [
               "number",
               "null"
             ],
-            "description": "How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too."
           },
           "item": {
             "anyOf": [
@@ -885,11 +1050,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "artist",
           "year",
           "type",
-          "art",
           "status",
           "progress",
           "item",
@@ -1599,6 +1768,10 @@
       "PlaybackMeta": {
         "type": "object",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What the plan is of: an `album` while its songs play on from one another."
+          },
           "title": {
             "type": "string",
             "description": "Of the book, the episode, the song or the album."
@@ -1617,6 +1790,17 @@
             ],
             "description": "The path of its picture on this server. Null when it has none."
           },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
           "variant": {
             "$ref": "#/components/schemas/PlaybackVariant"
           },
@@ -1626,9 +1810,11 @@
           }
         },
         "required": [
+          "kind",
           "title",
           "sub",
           "art",
+          "parent",
           "variant"
         ],
         "description": "What a plan plays, as a whole, for a player and the system's media controls to show. While music plays, the track's own `title` and `sub` come first, where it has them."
@@ -2064,15 +2250,19 @@
             ],
             "description": "What it became; null until it is on the household's servers."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `medium` says in a request's words."
+          },
           "title": {
             "type": "string"
           },
-          "creator": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its author, artist or host; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
@@ -2080,6 +2270,31 @@
               "null"
             ],
             "description": "The path of the item's picture on this server; null until the library shows the item, and when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "creator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one of the `creators`; null when nobody is named."
           },
           "source": {
             "type": [
@@ -2104,7 +2319,7 @@
               "number",
               "null"
             ],
-            "description": "How much is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`."
           },
           "reason": {
             "anyOf": [
@@ -2141,9 +2356,13 @@
           "medium",
           "ref",
           "item",
+          "kind",
           "title",
-          "creator",
+          "creators",
           "art",
+          "parent",
+          "availability",
+          "creator",
           "source",
           "size",
           "status",
@@ -2431,6 +2650,17 @@
             "type": "boolean",
             "description": "True on an entry a jump passed over: listed, and never played, so Back does not return to it."
           },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now."
+          },
           "title": {
             "type": "string",
             "description": "Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now."
@@ -2450,6 +2680,24 @@
             "minimum": 0,
             "description": "How long the entry is, in seconds: the chapter, where it is one. Null when it is not known."
           },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
           "youtube": {
             "type": "boolean",
             "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
@@ -2460,9 +2708,12 @@
           "queue",
           "ref",
           "playedAt",
+          "kind",
           "title",
           "sub",
-          "duration"
+          "duration",
+          "art",
+          "parent"
         ],
         "description": "A play from the session's history, with what a row shows of it."
       },
@@ -3616,42 +3867,6 @@
         ],
         "description": "What a library list holds: books, podcast shows, or albums."
       },
-      "AvailabilityKind": {
-        "type": "string",
-        "enum": [
-          "owned",
-          "streamable",
-          "requested",
-          "external"
-        ],
-        "description": "`owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither."
-      },
-      "Availability": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/AvailabilityKind"
-          },
-          "status": {
-            "$ref": "#/components/schemas/RequestStatus",
-            "description": "How far the request is; there exactly when `kind` is `requested`."
-          },
-          "progress": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1,
-            "description": "How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`."
-          },
-          "requestable": {
-            "type": "boolean",
-            "description": "Whether it can be asked for; there exactly when `kind` is `external`."
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "description": "Where you stand with an item."
-      },
       "LibraryEntry": {
         "type": "object",
         "properties": {
@@ -3664,19 +3879,37 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its authors, its host or its artists, in one line; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -3685,24 +3918,30 @@
             ],
             "minimum": 0,
             "maximum": 1,
-            "description": "How far through a book you are, from 0 to 1; null when not begun, and on a show or an album."
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
           },
-          "availability": {
-            "$ref": "#/components/schemas/Availability"
-          },
-          "youtube": {
+          "finished": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `creators` in one line; null when nobody is named."
           }
         },
         "required": [
           "ref",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
+          "parent",
+          "availability",
           "progress",
-          "availability"
+          "sub"
         ],
         "description": "A book, a show or an album in a list."
       },
@@ -3719,32 +3958,56 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its author, its host or its artist; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
             "description": "Always `requested`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one of the `creators`; null when nobody is named."
           }
         },
         "required": [
           "id",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
-          "availability"
+          "parent",
+          "availability",
+          "sub"
         ],
         "description": "A request still on its way, shown beside a list until its item arrives. It has no ref until then."
       },
@@ -3948,19 +4211,37 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "A book's authors, in one line, or an episode's show; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -3969,20 +4250,30 @@
             ],
             "minimum": 0,
             "maximum": 1,
-            "description": "How far through it you are, from 0 to 1; null when not begun."
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
           },
-          "availability": {
-            "$ref": "#/components/schemas/Availability"
+          "finished": {
+            "type": "boolean",
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A book's `creators`, in one line, or an episode's show; null when nobody is named."
           }
         },
         "required": [
           "ref",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
+          "parent",
+          "availability",
           "progress",
-          "availability"
+          "sub"
         ],
         "description": "A book or an episode to play next."
       },
@@ -4053,19 +4344,38 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "An album's artist, or a book's authors, in one line; null on a podcast, and when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "An album the library lacks is `external`, and not `requestable`, as nothing here says what to ask for: a search finds that."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -4074,16 +4384,30 @@
             ],
             "minimum": 0,
             "maximum": 1,
-            "description": "How far through a book you are, from 0 to 1; null when not begun, and on anything else."
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `creators` in one line; null when nobody is named."
           }
         },
         "required": [
           "ref",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
-          "progress"
+          "parent",
+          "availability",
+          "progress",
+          "sub"
         ],
         "description": "An album, a book or a podcast to go back to; never a song or an episode."
       },
@@ -4131,37 +4455,63 @@
           "ref": {
             "$ref": "#/components/schemas/MediaRef"
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "Always `track`."
+          },
           "title": {
             "type": "string"
           },
-          "artists": {
+          "creators": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Each by name."
-          },
-          "album": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its album's title; null when it has none."
-          },
-          "duration": {
-            "type": "number",
-            "minimum": 0,
-            "description": "In seconds."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The same as `creators`."
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its album's title, also where that has no page to be its `parent`; null when it has none."
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "In seconds."
           },
           "because": {
             "$ref": "#/components/schemas/BrowseReason"
@@ -4169,12 +4519,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "artists",
           "album",
           "duration",
-          "art",
-          "availability",
           "because"
         ],
         "description": "A song that plays at once, as Search lists it, and why it is here."
@@ -4186,15 +4539,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artist": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Null when nobody is named."
+            "description": "The `creators` in one line, as the album credits them; null when nobody is named."
           },
           "year": {
             "type": [
@@ -4214,13 +4604,6 @@
             ],
             "description": "Null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "status": {
             "anyOf": [
               {
@@ -4230,14 +4613,14 @@
                 "type": "null"
               }
             ],
-            "description": "Where a request for it stands; null while there is none."
+            "description": "Where a request for it stands, as `availability` says too; null while there is none."
           },
           "progress": {
             "type": [
               "number",
               "null"
             ],
-            "description": "How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too."
           },
           "item": {
             "anyOf": [
@@ -4261,11 +4644,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "artist",
           "year",
           "type",
-          "art",
           "status",
           "progress",
           "item",
@@ -4281,15 +4668,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Null when nobody is named."
+            "description": "The first of the `creators`; null when nobody is named."
           },
           "narrator": {
             "type": [
@@ -4305,13 +4729,6 @@
             ],
             "description": "When it came out; null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "status": {
             "anyOf": [
               {
@@ -4321,14 +4738,14 @@
                 "type": "null"
               }
             ],
-            "description": "Where a request for it stands; null while there is none."
+            "description": "Where a request for it stands, as `availability` says too; null while there is none."
           },
           "progress": {
             "type": [
               "number",
               "null"
             ],
-            "description": "How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too."
           },
           "item": {
             "anyOf": [
@@ -4347,11 +4764,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "author",
           "narrator",
           "year",
-          "art",
           "status",
           "progress",
           "item",
@@ -4366,15 +4787,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "host": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Who makes it, or a channel's `@name`; null when nobody is named."
+            "description": "The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named."
           },
           "episodes": {
             "type": [
@@ -4383,13 +4841,6 @@
             ],
             "minimum": 0,
             "description": "How many it has, by the catalogue; null when it is not known."
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
           },
           "status": {
             "anyOf": [
@@ -4417,10 +4868,6 @@
             "type": "boolean",
             "description": "Whether the person follows it."
           },
-          "youtube": {
-            "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
-          },
           "subscribers": {
             "type": "integer",
             "minimum": 0,
@@ -4432,10 +4879,14 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "host",
           "episodes",
-          "art",
           "status",
           "item",
           "following",
@@ -4510,15 +4961,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Null when nobody is named."
+            "description": "The first of the `creators`; null when nobody is named."
           },
           "narrator": {
             "type": [
@@ -4534,13 +5022,6 @@
             ],
             "description": "When it came out; null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "status": {
             "anyOf": [
               {
@@ -4550,14 +5031,14 @@
                 "type": "null"
               }
             ],
-            "description": "Where a request for it stands; null while there is none."
+            "description": "Where a request for it stands, as `availability` says too; null while there is none."
           },
           "progress": {
             "type": [
               "number",
               "null"
             ],
-            "description": "How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too."
           },
           "item": {
             "anyOf": [
@@ -4593,11 +5074,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "author",
           "narrator",
           "year",
-          "art",
           "status",
           "progress",
           "item",
@@ -4680,22 +5165,59 @@
             ],
             "description": "The library's own track, or a song that streams; null while it is known by name alone, and cannot play."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "Always `track`."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "While `ref` is null, `external` and not `requestable`: a search finds what to ask for."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artists": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Each by name."
+            "description": "The same as `creators`."
           },
           "album": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The album it is on; null when it is not known."
+            "description": "The title of the album it is on, also where that is not its `parent`; null when it is not known."
           },
           "duration": {
             "type": [
@@ -4705,13 +5227,6 @@
             "minimum": 0,
             "description": "In seconds; null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "plays": {
             "type": "integer",
             "exclusiveMinimum": 0,
@@ -4720,11 +5235,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "artists",
           "album",
           "duration",
-          "art",
           "plays"
         ],
         "description": "A song played much."
@@ -4743,19 +5262,49 @@
             ],
             "description": "The library's own; null for one the library lacks."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "Always `album`."
+          },
           "title": {
             "type": "string"
           },
-          "artist": {
-            "type": "string",
-            "description": "Who it is by."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "While `ref` is null, `external` and not `requestable`: a search finds what to ask for."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "artist": {
+            "type": "string",
+            "description": "The one of the `creators`; empty when nobody is named."
           },
           "plays": {
             "type": "integer",
@@ -4765,9 +5314,13 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
-          "artist",
+          "creators",
           "art",
+          "parent",
+          "availability",
+          "artist",
           "plays"
         ],
         "description": "An album several songs of were played."
@@ -4933,12 +5486,19 @@
           "title": {
             "type": "string"
           },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its artists, each by name; empty when nobody is named."
+          },
           "sub": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Its artists, in one line; null when nobody is named."
+            "description": "The `creators` in one line; null when nobody is named."
           },
           "duration": {
             "type": [
@@ -4953,6 +5513,7 @@
           "ref",
           "number",
           "title",
+          "creators",
           "sub",
           "duration"
         ],
@@ -5013,7 +5574,7 @@
         "properties": {
           "show": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "Its show. An episode that plays from its show's own feed names itself here, as that show is in no library."
+            "description": "Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that show is in no library."
           },
           "description": {
             "type": [
@@ -5059,19 +5620,37 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its authors, its host or its artists, in one line, or an episode's show; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -5080,7 +5659,18 @@
             ],
             "minimum": 0,
             "maximum": 1,
-            "description": "How far through it you are, from 0 to 1; null when not begun, and on a show or an album."
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `creators` in one line, or an episode's show; null when nobody is named."
           },
           "duration": {
             "type": [
@@ -5089,9 +5679,6 @@
             ],
             "minimum": 0,
             "description": "How long it is, in seconds; null on a show, and when it is not known."
-          },
-          "availability": {
-            "$ref": "#/components/schemas/Availability"
           },
           "chapters": {
             "type": "array",
@@ -5149,21 +5736,19 @@
               }
             ],
             "description": "What asks for a lossless copy of an album whose every track is a song kept from YouTube Music, with `POST /api/requests`; null on any other page, and while albums cannot be asked for."
-          },
-          "youtube": {
-            "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
           "ref",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
-          "progress",
-          "duration",
+          "parent",
           "availability",
+          "progress",
+          "sub",
+          "duration",
           "chapters",
           "episodes",
           "tracks",
@@ -5314,25 +5899,33 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name."
-          },
-          "parent": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SearchParent"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A track's album, or an episode's show; null on anything else."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or show's; null when it has none, and on a person or a series."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "`owned` means it plays."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "duration": {
             "type": [
@@ -5356,17 +5949,9 @@
             ],
             "description": "When an episode was published, in milliseconds since the epoch; null on anything else, and when it is not known."
           },
-          "availability": {
-            "$ref": "#/components/schemas/Availability",
-            "description": "`owned` means it plays."
-          },
           "inYourLibrary": {
             "type": "boolean",
             "description": "Whether it is yours, and not just the household's: a track or an episode by its album or show, a person or a series by what of yours names them."
-          },
-          "youtube": {
-            "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
@@ -5374,12 +5959,12 @@
           "kind",
           "title",
           "creators",
-          "parent",
           "art",
+          "parent",
+          "availability",
           "duration",
           "year",
           "publishedAt",
-          "availability",
           "inYourLibrary"
         ],
         "description": "Something of the library that a search found."
@@ -5391,15 +5976,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Null when nobody is named."
+            "description": "The first of the `creators`; null when nobody is named."
           },
           "narrator": {
             "type": [
@@ -5415,13 +6037,6 @@
             ],
             "description": "When it came out; null when it is not known."
           },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
-          },
           "status": {
             "anyOf": [
               {
@@ -5431,14 +6046,14 @@
                 "type": "null"
               }
             ],
-            "description": "Where a request for it stands; null while there is none."
+            "description": "Where a request for it stands, as `availability` says too; null while there is none."
           },
           "progress": {
             "type": [
               "number",
               "null"
             ],
-            "description": "How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`."
+            "description": "How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too."
           },
           "item": {
             "anyOf": [
@@ -5454,11 +6069,15 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "author",
           "narrator",
           "year",
-          "art",
           "status",
           "progress",
           "item"
@@ -5472,15 +6091,52 @@
             "$ref": "#/components/schemas/RequestRef",
             "description": "What `POST /api/requests` takes to ask for it."
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "What it is, as `ref.medium` says in a request's words."
+          },
           "title": {
             "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability",
+            "description": "Where you stand with it: `owned` once it is in the library, as `item`."
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "host": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Who makes it, or a channel's `@name`; null when nobody is named."
+            "description": "The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named."
           },
           "episodes": {
             "type": [
@@ -5489,13 +6145,6 @@
             ],
             "minimum": 0,
             "description": "How many it has, by the catalogue; null when it is not known."
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The path of its picture on this server. Null when it has none."
           },
           "status": {
             "anyOf": [
@@ -5523,10 +6172,6 @@
             "type": "boolean",
             "description": "Whether the person follows it."
           },
-          "youtube": {
-            "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
-          },
           "subscribers": {
             "type": "integer",
             "minimum": 0,
@@ -5535,10 +6180,14 @@
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "host",
           "episodes",
-          "art",
           "status",
           "item",
           "following"
@@ -5551,47 +6200,76 @@
           "ref": {
             "$ref": "#/components/schemas/MediaRef"
           },
+          "kind": {
+            "$ref": "#/components/schemas/CardKind",
+            "description": "Always `track`."
+          },
           "title": {
             "type": "string"
           },
-          "artists": {
+          "creators": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Each by name."
-          },
-          "album": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its album's title; null when it has none."
-          },
-          "duration": {
-            "type": "number",
-            "minimum": 0,
-            "description": "In seconds."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The same as `creators`."
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its album's title, also where that has no page to be its `parent`; null when it has none."
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "In seconds."
           }
         },
         "required": [
           "ref",
+          "kind",
           "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
           "artists",
           "album",
-          "duration",
-          "art",
-          "availability"
+          "duration"
         ],
         "description": "A song outside the library that plays straight away."
       },
@@ -6166,7 +6844,7 @@
           "episode",
           "song"
         ],
-        "description": "What an entry of a list is. A song is one that streams, or a track of the library."
+        "description": "What an entry of a list is. A `song` is what every other row calls a `track`, one that streams or the library's."
       },
       "ListItemNext": {
         "type": "object",
@@ -6203,19 +6881,57 @@
           "title": {
             "type": "string"
           },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Its authors, its host, its artists, or an episode's show, in one line; null when nobody is named."
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server. Null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `creators` in one line, or an episode's show; null when nobody is named."
           },
           "publishedAt": {
             "type": [
@@ -6232,19 +6948,6 @@
             "minimum": 0,
             "description": "In seconds; null on a show, and when it is not known."
           },
-          "progress": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 1,
-            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
-          },
-          "finished": {
-            "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song."
-          },
           "next": {
             "$ref": "#/components/schemas/ListItemNext",
             "description": "What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left; left out on any other list."
@@ -6254,12 +6957,15 @@
           "ref",
           "kind",
           "title",
-          "sub",
+          "creators",
           "art",
-          "publishedAt",
-          "duration",
+          "parent",
+          "availability",
           "progress",
-          "finished"
+          "finished",
+          "sub",
+          "publishedAt",
+          "duration"
         ],
         "description": "An entry of a list."
       },

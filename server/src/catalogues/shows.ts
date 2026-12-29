@@ -41,7 +41,8 @@ import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { personalView } from '../library/personal.js';
 import { feedKey, heldShows } from '../library/heldShows.js';
-import { requestStanding } from '../library/standing.js';
+import { askedCard } from '../library/cards.js';
+import { NOT_ASKED, requestStanding } from '../library/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 
@@ -502,19 +503,21 @@ export function showRows(db: Db, userId: string, shows: readonly FoundShow[]): S
       listed.add(key);
     }
     let status: RequestStatus | null = 'inLibrary';
+    let progress: number | null = null;
     let item: MediaRef | null = held;
     if (held === null) {
       const standing = requestStanding(db, userId, ref.data, false);
-      status = standing === null || standing === 'owned' ? null : standing.status;
-      item = standing === null || standing === 'owned' ? null : standing.item;
+      ({ status, progress, item } =
+        standing === null || standing === 'owned' ? NOT_ASKED : standing);
     }
+    const creators = show.host === null ? [] : [show.host];
+    const card = { title: show.title, creators, art: artUrlOf(show) };
     return [
       {
         ref: ref.data,
-        title: show.title,
+        ...askedCard('show', card, { status, progress }),
         host: show.host,
         episodes: show.episodes,
-        art: artUrlOf(show),
         status,
         item,
         following: item !== null && mine.holds(item),

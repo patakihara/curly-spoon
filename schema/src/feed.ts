@@ -2,8 +2,8 @@
  * Browse's shelves (`GET /api/feed`): Up next, then your second most recent book and show, each
  * a card for a book or episode to play next. Only what you own is served, and music never is.
  */
-import { Availability, Fraction } from './library.js';
-import { ArtUrl, MediaRef } from './play.js';
+import { CardFields, StandingFields } from './card.js';
+import { MediaRef } from './play.js';
 import { z } from './zod.js';
 
 /** The most cards Browse's Up next shelf holds. */
@@ -25,13 +25,10 @@ export const FeedCard = z
   .object({
     ref: MediaRef,
     kind: FeedCardKind,
-    title: z.string(),
-    /** A book's authors, in one line, or an episode's show; null when nobody is named. */
+    ...CardFields,
+    ...StandingFields,
+    /** A book's `creators`, in one line, or an episode's show; null when nobody is named. */
     sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
-    /** How far through it you are, from 0 to 1; null when not begun. */
-    progress: Fraction.nullable(),
-    availability: Availability,
   })
   .openapi('FeedCard');
 export type FeedCard = z.infer<typeof FeedCard>;

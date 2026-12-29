@@ -8,6 +8,7 @@
  */
 import {
   type ArtUrl,
+  type Parent,
   type MediaRef,
   type PlaybackMeta,
   type PlaybackPlan,
@@ -16,6 +17,7 @@ import {
 import { type JellyfinClient } from '../adapters/jellyfin/client.js';
 import { mimeOf } from '../adapters/jellyfin/formats.js';
 import { type PlayableItem } from '../adapters/jellyfin/schemas.js';
+import { line } from '../library/cards.js';
 import { Refusal } from '../route.js';
 import type { PlannedTrack } from '../listening/jellyfinReports.js';
 import { jellyfinTrackUrl } from '../queues/tracks.js';
@@ -27,24 +29,25 @@ function inAlbumOrder(tracks: PlayableItem[]): PlayableItem[] {
   return [...tracks].sort((a, b) => disc(a) - disc(b) || number(a) - number(b));
 }
 
-/** Names joined into one line; null when there are none. */
-const line = (names: readonly string[] | null | undefined): string | null =>
-  names !== null && names !== undefined && names.length > 0 ? names.join(', ') : null;
+/** An album as its songs name it, and its art; null for one the index does not hold. */
+type HeldIn = (album: MediaRef) => { parent: Parent; art: ArtUrl | null } | null;
 
 /**
  * What a track or an album is, as Jellyfin names it: a track by its title and artists, with its
- * album's art; an album by its title and album artist, with its own. `artOf` says where this
- * server serves an album's art, if it does.
+ * album's art; an album by its title and album artist, with its own. `heldIn` says what the index holds of
+ * an album, and where this server serves its art.
  */
-function jellyfinMeta(item: PlayableItem, artOf: (ref: MediaRef) => ArtUrl | null): PlaybackMeta {
+function jellyfinMeta(item: PlayableItem, heldIn: HeldIn): PlaybackMeta {
   const albumArtist = item.AlbumArtist ?? null;
   const track = item.Type === 'Audio';
   const albumId = track ? item.AlbumId : item.Id;
+  const album = albumId == null ? null : heldIn({ source: 'jellyfin', id: albumId });
   return {
+    kind: track ? 'track' : 'album',
     title: item.Name ?? '',
     sub: track ? (line(item.Artists) ?? albumArtist) : (albumArtist ?? line(item.Artists)),
-    art:
-      albumId === null || albumId === undefined ? null : artOf({ source: 'jellyfin', id: albumId }),
+    art: album?.art ?? null,
+    parent: track ? (album?.parent ?? null) : null,
     variant: 'music',
   };
 }
@@ -58,13 +61,13 @@ function jellyfinMeta(item: PlayableItem, artOf: (ref: MediaRef) => ArtUrl | nul
 export async function planJellyfin(
   jellyfin: JellyfinClient,
   item: PlayableItem,
-  artOf: (ref: MediaRef) => ArtUrl | null,
+  heldIn: HeldIn,
 ): Promise<JellyfinPlan> {
   if (item.Type !== 'Audio' && item.Type !== 'MusicAlbum') throw new Refusal('not_found');
   const files =
     item.Type === 'Audio' ? [item] : inAlbumOrder(await jellyfin.getAlbumPlayables(item.Id));
 
-  const meta = jellyfinMeta(item, artOf);
+  const meta = jellyfinMeta(item, heldIn);
   const tracks: PlaybackTrack[] = [];
   const played: PlannedTrack[] = [];
   let offset = 0;

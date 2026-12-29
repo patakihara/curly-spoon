@@ -25,6 +25,14 @@ const UpstreamId = z.string().regex(/^[\w-]{1,64}$/);
 export const MediaRef = z.object({ source: MediaSource, id: UpstreamId }).openapi('MediaRef');
 export type MediaRef = z.infer<typeof MediaRef>;
 
+/** What a thing is. A `track` is a song, whichever source it is from. */
+export const CardKind = z.enum(['book', 'show', 'episode', 'album', 'track']).openapi('CardKind');
+export type CardKind = z.infer<typeof CardKind>;
+
+/** The album a song is on, or the show an episode is of. */
+export const Parent = z.object({ ref: MediaRef, title: z.string() }).openapi('Parent');
+export type Parent = z.infer<typeof Parent>;
+
 /** What to play: a book, an episode, an album or a song. */
 export const PlayBody = z.object({ ref: MediaRef }).openapi('PlayBody');
 export type PlayBody = z.infer<typeof PlayBody>;
@@ -174,11 +182,15 @@ export type PlaybackVariant = z.infer<typeof PlaybackVariant>;
  */
 export const PlaybackMeta = z
   .object({
+    /** What the plan is of: an `album` while its songs play on from one another. */
+    kind: CardKind,
     /** Of the book, the episode, the song or the album. */
     title: z.string(),
     /** Its artists, its authors, or an episode's show; null when nobody is named. */
     sub: z.string().nullable(),
     art: ArtUrl.nullable(),
+    /** The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+    parent: Parent.nullable(),
     variant: PlaybackVariant,
     youtube: YoutubeFlag,
   })

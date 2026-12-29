@@ -26,7 +26,7 @@ import { played, type Reader } from '../lists/reader.js';
 import { ownedTracks } from '../catalogues/songs.js';
 import type { UserPlay } from '../store/listeningSessions.js';
 import { type Heard, heardItems, nextOf, ranked } from './upNext.js';
-import { entry } from '../library/cards.js';
+import { entry, line } from '../library/cards.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const MONTH_MS = 30 * DAY_MS;
@@ -70,9 +70,7 @@ function quickOf(kinds: readonly (readonly Played[])[]): Played[] {
 /** A row's card: a book, or a podcast. */
 function spokenCard(r: Reader, row: StoredRow): HomeCard {
   const kind = row.kind === 'book' ? 'book' : 'show';
-  const progress = kind === 'book' ? (r.access?.standing(row.id).progress ?? null) : null;
-  const { ref, title, sub, art } = entry(row, kind, progress);
-  return { ref, kind, title, sub, art, progress };
+  return entry(row, kind, kind === 'book' ? r.access?.standing(row.id) : undefined);
 }
 
 /** What holds a row heard: the book itself, or an episode's podcast. */
@@ -89,8 +87,8 @@ export async function composeHome(
 
   const shown = albumShower(db, ownedTracks(db), now);
   const albumCard = (album: PlayedAlbum) => (): HomeCard => {
-    const { ref, title, artist, art } = shown(album);
-    return { ref, kind: 'album', title, sub: artist === '' ? null : artist, art, progress: null };
+    const { artist: _artist, ...card } = shown(album);
+    return { ...card, kind: 'album', sub: line(card.creators), progress: null };
   };
   const nameOf = albumNames(db, userId);
   const everPlayed = albumsPlayed(db, userId, 0, nameOf);

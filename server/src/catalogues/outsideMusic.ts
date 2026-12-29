@@ -352,6 +352,7 @@ export class OutsideMusic {
         return {
           ref: { medium: 'album', target: { title, creator: artist || null, ids } },
           title,
+          creators: artist === '' ? [] : [artist],
           artist: artist || null,
           year,
           type,

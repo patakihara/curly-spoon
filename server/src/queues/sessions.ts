@@ -70,7 +70,6 @@ import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { albumTracks, indexedRow } from '../libraryIndex/store.js';
 import { getList, itemsOf, type StoredList } from '../store/lists.js';
 import { Refusal } from '../route.js';
-import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import {
   answeredCommands,
@@ -2008,7 +2007,6 @@ export class Sessions {
     return {
       ...shownItem(item),
       queue,
-      art: artOf(db, item.ref),
       autoplay,
       startAt: startAt(played, position),
       ...(speed === undefined ? {} : { speed }),

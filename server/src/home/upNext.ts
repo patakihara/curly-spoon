@@ -40,10 +40,9 @@ import { knownTo, opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
 import { episodesAhead } from '../runs/follow.js';
 import { laterInSeries } from '../library/series.js';
-import { artOf, artUrl } from '../library/art.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import type { SessionValue, UserPlay } from '../store/listeningSessions.js';
-import { entry } from '../library/cards.js';
+import { entry, feedCard, rowCard } from '../library/cards.js';
 
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
 export const DIGEST_SYNC_MS = 10 * 60 * 1000;
@@ -203,39 +202,24 @@ export function radioFollowing(r: Reader, ref: MediaRef, s: SessionValue): FeedC
         const row = indexedRow(r.db, pick.ref.source, pick.ref.id);
         return row === undefined ? [] : [cardOf(r, row)];
       }
-      return [
-        {
-          ref: pick.ref,
-          kind: 'episode',
-          title: known.title,
-          sub: known.showTitle,
-          art: artOf(r.db, pick.ref),
-          progress: r.access?.standing(known.id).progress ?? null,
-          availability: { kind: 'owned' },
-        },
-      ];
+      return [{ ...feedCard(known), ...standingFor(r, known) }];
     });
 }
 
+/** How the person stands with a book or an episode, as its card says. */
+function standingFor(r: Reader, { id }: { id: string }) {
+  const standing = r.access?.standing(id);
+  return standing === undefined
+    ? { progress: null }
+    : { progress: standing.progress, finished: standing.finished };
+}
+
 function cardOf(r: Reader, row: StoredRow): FeedCard {
-  const ref: MediaRef = { source: row.source, id: row.id };
-  const progress = r.access?.standing(row.id).progress ?? null;
-  const owned = { kind: 'owned' } as const;
-  if (row.kind === 'book') {
-    const { title, sub, art } = entry(row, 'book', progress);
-    return { ref, kind: 'book', title, sub, art, progress, availability: owned };
-  }
+  if (row.kind === 'book')
+    return { ...entry(row, 'book', r.access?.standing(row.id)), kind: 'book' };
   const show = indexedRow(r.db, row.source, row.parentId!)!;
-  const showRef: MediaRef = { source: show.source, id: show.id };
-  return {
-    ref,
-    kind: 'episode',
-    title: row.title,
-    sub: show.title,
-    art: show.hasArt ? artUrl(showRef) : null,
-    progress,
-    availability: owned,
-  };
+  const card = rowCard(row, show);
+  return { ...card, kind: 'episode', sub: show.title, ...standingFor(r, row) };
 }
 
 /**

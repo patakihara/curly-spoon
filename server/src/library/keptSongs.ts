@@ -12,12 +12,12 @@ import type { MediaRef, RequestRef } from '@auralis/schema';
 import { z } from 'zod';
 import { indexedRow, type StoredRow, albumTracks } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
+import type { RequestState } from '../store/requestMachine.js';
 import {
   arrivedRequests,
-  liveRequest,
-  peopleOn,
-  type StoredRequest,
   requestsInLibrary,
+  requestsOf,
+  type StoredRequest,
 } from '../store/requests.js';
 
 /** A song's request as the requests store finds it: by its id alone. */
@@ -36,11 +36,15 @@ export function keptTrack(db: Db, youtubeMusicId: string): MediaRef | null {
   return null;
 }
 
-/** The keep of this song under way that this person is on, if any. */
-export function liveKeep(db: Db, userId: string, youtubeMusicId: string): StoredRequest | null {
-  const live = liveRequest(db, songRef(youtubeMusicId));
-  return live !== undefined && peopleOn(db, live.id).includes(userId) ? live : null;
-}
+/** Where the person's keeps under way stand, by the song's id; one that failed is among them. */
+export const liveKeeps = (db: Db, userId: string): ReadonlyMap<string, RequestState> =>
+  new Map(
+    requestsOf(db, userId).flatMap(({ medium, target, state }) => {
+      const { youtubeMusicId: id } = target.ids;
+      const isLive = medium === 'song' && state.status !== 'inLibrary';
+      return isLive && id !== undefined ? [[id, state] as const] : [];
+    }),
+  );
 
 export interface MatchedArtist {
   name: string;

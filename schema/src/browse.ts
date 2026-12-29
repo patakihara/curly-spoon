@@ -2,7 +2,8 @@
  * Browse's recommendations (`GET /api/feed/shelves`): songs, albums, books and shows from outside the library,
  * each with what it is suggested for. And what a person played most (`GET /api/feed/top`). Up next and the second most recent are `GET /api/feed`'s.
  */
-import { ArtUrl, MediaRef } from './play.js';
+import { Availability, CardFields } from './card.js';
+import { CardKind, MediaRef } from './play.js';
 import { SearchAlbum, SearchBook, SearchShow, SearchSong } from './search.js';
 import { z } from './zod.js';
 
@@ -168,14 +169,17 @@ export const TopSong = z
      * The library's own track, or a song that streams; null while it is known by name alone, and cannot play.
      */
     ref: MediaRef.nullable(),
-    title: z.string(),
-    /** Each by name. */
+    /** Always `track`. */
+    kind: CardKind,
+    ...CardFields,
+    /** While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
+    availability: Availability,
+    /** The same as `creators`. */
     artists: z.array(z.string()),
-    /** The album it is on; null when it is not known. */
+    /** The title of the album it is on, also where that is not its `parent`; null when it is not known. */
     album: z.string().nullable(),
     /** In seconds; null when it is not known. */
     duration: z.number().nonnegative().nullable(),
-    art: ArtUrl.nullable(),
     /** How many times it was played. One left early counts as half a play. */
     plays: z.number().int().positive(),
   })
@@ -187,10 +191,13 @@ export const TopAlbum = z
   .object({
     /** The library's own; null for one the library lacks. */
     ref: MediaRef.nullable(),
-    title: z.string(),
-    /** Who it is by. */
+    /** Always `album`. */
+    kind: CardKind,
+    ...CardFields,
+    /** While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
+    availability: Availability,
+    /** The one of the `creators`; empty when nobody is named. */
     artist: z.string(),
-    art: ArtUrl.nullable(),
     /** How many times songs of it were played. */
     plays: z.number().int().positive(),
   })

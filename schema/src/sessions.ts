@@ -7,7 +7,7 @@
  * current item, and autoplay's pick, are kept as playback goes and leave `rev` alone, so a
  * progress report never makes a view stale.
  */
-import { MediaRef, YoutubeFlag } from './play.js';
+import { ArtUrl, CardKind, MediaRef, Parent, YoutubeFlag } from './play.js';
 import { z } from './zod.js';
 
 /** The most entries an answer shows of each of a queue's lists; `more` counts those after them. */
@@ -270,6 +270,8 @@ export type QueueHow = z.infer<typeof QueueHow>;
 
 // What a row of a queue shows of its entry.
 export const EntryLabel = {
+  /** What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now. */
+  kind: CardKind.nullable(),
   /**
    * Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be
    * read now.
@@ -282,6 +284,10 @@ export const EntryLabel = {
   sub: z.string().nullable(),
   /** How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
   duration: z.number().nonnegative().nullable(),
+  /** The path of its picture on this server, or of its album's or its show's; null when it has none. */
+  art: ArtUrl.nullable(),
+  /** The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+  parent: Parent.nullable(),
   youtube: YoutubeFlag,
 };
 

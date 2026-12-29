@@ -2,8 +2,8 @@
  * The top of Home (`GET /api/feed/home`), from what the person played: a few things to go back to at once,
  * and what they once played and left. Each is an album, a book or a podcast, never a song or an episode.
  */
-import { Fraction } from './library.js';
-import { ArtUrl, MediaRef } from './play.js';
+import { Availability, CardFields, StandingFields } from './card.js';
+import { MediaRef } from './play.js';
 import { z } from './zod.js';
 
 /** The most cards `quick` holds: two of each kind. */
@@ -21,12 +21,15 @@ export const HomeCard = z
     /** Null for an album the library lacks, which cannot be opened. */
     ref: MediaRef.nullable(),
     kind: HomeCardKind,
-    title: z.string(),
-    /** An album's artist, or a book's authors, in one line; null on a podcast, and when nobody is named. */
+    ...CardFields,
+    ...StandingFields,
+    /**
+     * An album the library lacks is `external`, and not `requestable`, as nothing here says what to ask for: a
+     * search finds that.
+     */
+    availability: Availability,
+    /** The `creators` in one line; null when nobody is named. */
     sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
-    /** How far through a book you are, from 0 to 1; null when not begun, and on anything else. */
-    progress: Fraction.nullable(),
   })
   .openapi('HomeCard');
 export type HomeCard = z.infer<typeof HomeCard>;

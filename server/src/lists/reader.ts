@@ -21,7 +21,6 @@ import {
 } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
-import { artOf, artUrl } from '../library/art.js';
 import { unfollowed } from '../store/claims.js';
 import { personalView } from '../library/personal.js';
 import { Reads } from '../runs/follow.js';
@@ -37,7 +36,8 @@ import { type AbsAccess, type Reach, standingOf, withStanding } from '../upstrea
 import { importOf, shownImport } from './import/state.js';
 import { newEpisodes, showFinished, subscribedShows } from './rules.js';
 import { refusalFor } from '../upstream/access.js';
-import { entry } from '../library/cards.js';
+import { entry, line, rowCard, songCard } from '../library/cards.js';
+import { liveKeeps } from '../library/keptSongs.js';
 
 /** What each kind of list takes as an entry, by the index's kind; a music list also takes streamed songs. */
 export const TAKES: Record<ListKind, readonly string[]> = {
@@ -223,15 +223,14 @@ export function songs(r: Reader, refs: readonly MediaRef[]): Song[] {
   });
 }
 
-function songItem(r: Reader, song: Song): ListItem {
+function songItem(r: Reader, { ref }: Song, keeps: ReturnType<typeof liveKeeps>): ListItem {
+  const card = songCard(r.db, ref, keeps);
+  if (card === null) throw new Error('invariant: a song on a list is one known here');
   return {
-    ref: song.ref,
+    ...card,
     kind: 'song',
-    title: song.title,
-    sub: song.artists.length > 0 ? song.artists.join(', ') : null,
-    art: artOf(r.db, song.ref),
+    sub: line(card.creators),
     publishedAt: null,
-    duration: song.duration,
     progress: null,
     finished: false,
   };
@@ -276,14 +275,11 @@ export function checked(r: Reader, kind: ListKind, refs: readonly MediaRef[]): M
 
 function episodeItem(r: Reader, row: StoredRow): ListItem {
   const show = holder(r, row)!;
-  const showRef: MediaRef = { source: show.source, id: show.id };
   const { progress, finished } = standing(r, row.id);
   return {
-    ref: { source: row.source, id: row.id },
+    ...rowCard(row, show),
     kind: 'episode',
-    title: row.title,
     sub: show.title,
-    art: show.hasArt ? artUrl(showRef) : null,
     publishedAt: row.publishedAt,
     duration: row.duration,
     progress,
@@ -294,22 +290,11 @@ function episodeItem(r: Reader, row: StoredRow): ListItem {
 function listeningItem(r: Reader, row: StoredRow): ListItem {
   if (row.kind === 'book') {
     const { progress, finished } = standing(r, row.id);
-    const { ref, title, sub, art } = entry(row, 'book', progress);
-    const book = { ref, kind: 'book', title, sub, art, publishedAt: null } as const;
-    return { ...book, duration: row.duration, progress, finished };
+    const book = entry(row, 'book', { progress, finished });
+    return { ...book, kind: 'book', publishedAt: null, duration: row.duration, finished };
   }
-  const { ref, title, sub, art } = entry(row, 'show', null);
-  return {
-    ref,
-    kind: 'show',
-    title,
-    sub,
-    art,
-    publishedAt: null,
-    duration: null,
-    progress: null,
-    finished: showFinished(r.db, row, (episode) => played(r, episode)),
-  };
+  const finished = showFinished(r.db, row, (episode) => played(r, episode));
+  return { ...entry(row, 'show'), kind: 'show', publishedAt: null, duration: null, finished };
 }
 
 /**
@@ -342,7 +327,8 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
     shows = digestShows(r, list);
     items = digestRows(r, list).map((row) => episodeItem(r, row));
   } else if (list.kind === 'music') {
-    items = songs(r, list.items).map((song) => songItem(r, song));
+    const keeps = liveKeeps(r.db, r.userId);
+    items = songs(r, list.items).map((song) => songItem(r, song, keeps));
   } else {
     const rows = reachable(r, list.items).filter((row) => TAKES[list.kind].includes(row.kind));
     items =
@@ -350,7 +336,7 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
         ? rows.filter((row) => !played(r, row)).map((row) => episodeItem(r, row))
         : rows.map((row) => listeningItem(r, row));
   }
-  const showEntries = shows.map((row) => entry(row, 'show', null));
+  const showEntries = shows.map((row) => entry(row, 'show'));
   const imported = list.kind === 'music' ? importOf(r.db, list.id) : null;
   const counted = (kind: ListItem['kind']) => items.filter((item) => item.kind === kind).length;
   return {

@@ -83,7 +83,7 @@ import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import type { Upstreams } from '../upstream/links.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
-import { artOf } from '../library/art.js';
+import { feedCard, heldIn, holderOf, metaOf, rowCard, streamedCard } from '../library/cards.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, planJellyfin, planRun } from '../playback/jellyfin.js';
 import { type OpenPlays, type UpstreamReport } from '../listening/openPlays.js';
@@ -104,7 +104,7 @@ import { speedOf } from '../library/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
 import { awaitedVideo, renamedRef, DIRECT_IDLE_MS } from '../libraryIndex/awaited.js';
-import { channelOfItem, youtubeFlag } from '../libraryIndex/youtube.js';
+import { channelOfItem } from '../libraryIndex/youtube.js';
 import { videoOfAudio } from '../libraryIndex/channelFeed.js';
 import { isStub } from '../youtube/stub.js';
 import type { YoutubeSync } from '../listening/youtubeSync.js';
@@ -143,13 +143,14 @@ type AbsSession = z.infer<typeof playSessionSchema>;
  */
 function absMeta(db: Db, session: AbsSession, ref: MediaRef, show: string | null): PlaybackMeta {
   const named = session.mediaMetadata?.title ?? null;
-  return {
+  const row = indexedRow(db, ref.source, ref.id);
+  const card = {
+    ...(row === undefined ? { art: null, parent: null } : rowCard(row, holderOf(db, row))),
+    kind: show === null ? ('book' as const) : ('episode' as const),
     title: session.displayTitle ?? named ?? '',
     sub: show === null ? (session.displayAuthor ?? null) : named,
-    art: artOf(db, show === null ? ref : { source: 'abs', id: show }),
-    variant: 'spoken',
-    ...youtubeFlag(db, ref),
   };
+  return metaOf(card, 'spoken');
 }
 
 /**
@@ -432,7 +433,7 @@ export function playRoutes(
     caller: Caller,
     ref: MediaRef,
   ): Promise<JellyfinPlan> => {
-    const art = (r: MediaRef) => artOf(db, r);
+    const held = (album: MediaRef) => heldIn(db, album);
     let run: { album: string | null; refs: MediaRef[] } = { album: null, refs: [ref] };
     try {
       run = sessions.albumRun(caller, ref);
@@ -441,7 +442,7 @@ export function playRoutes(
     }
     if (run.album !== null) {
       const album = await client.getPlayable(run.album).catch(refusalFor);
-      const whole = await planJellyfin(client, album, art).catch(refusalFor);
+      const whole = await planJellyfin(client, album, held).catch(refusalFor);
       const part = planRun(
         whole,
         run.refs.map((r) => r.id),
@@ -449,7 +450,7 @@ export function playRoutes(
       if (part !== null) return part;
     }
     const item = await client.getPlayable(ref.id).catch(refusalFor);
-    return planJellyfin(client, item, art).catch(refusalFor);
+    return planJellyfin(client, item, held).catch(refusalFor);
   };
 
   /** Keeps where the device is in a play's plan on its session; a failure is only logged. */
@@ -529,12 +530,7 @@ export function playRoutes(
       });
     });
     const plan: PlaybackPlan = {
-      meta: {
-        title: song.title,
-        sub: song.artists.join(', '),
-        art: artOf(db, ref),
-        variant: 'music',
-      },
+      meta: metaOf({ ...streamedCard(song), sub: song.artists.join(', ') }, 'music'),
       tracks: [{ url: `/api/media/${key}/tracks/0`, mime, duration: song.duration, offset: 0 }],
       chapters: [],
       startAt: 0,
@@ -567,7 +563,7 @@ export function playRoutes(
     const { headers, body } = await audioOf(video, 'bytes=-1');
     await body.cancel();
     const { duration } = row;
-    const show = indexedRow(db, 'abs', row.parentId);
+    const show = holderOf(db, row);
     const playId = randomUUID().replace(/-/g, '');
     const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
     const hold = ({ position, listened }: UpstreamReport, at = now()) => {
@@ -598,10 +594,7 @@ export function playRoutes(
     playCounts.claim(caller.id, ref, now());
     const plan: PlaybackPlan = {
       meta: {
-        title: row.title,
-        sub: show?.title ?? null,
-        art: artOf(db, { source: 'abs', id: row.parentId }),
-        variant: 'spoken',
+        ...metaOf({ ...rowCard(row, show), sub: show?.title ?? null }, 'spoken'),
         youtube: true,
       },
       tracks: [
@@ -656,12 +649,7 @@ export function playRoutes(
       }),
     );
     const plan: PlaybackPlan = {
-      meta: {
-        title: known.title,
-        sub: known.showTitle,
-        art: artOf(db, ref),
-        variant: 'spoken',
-      },
+      meta: metaOf(feedCard(known), 'spoken'),
       tracks: [{ url: `/api/media/${mediaRefKey(ref)}/tracks/0`, mime, duration, offset: 0 }],
       chapters: [],
       startAt: Math.min(startOf(caller, ref) ?? 0, duration),

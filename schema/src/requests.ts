@@ -3,38 +3,13 @@
  * vocabulary covers every medium, so a library card and a Requests row say the same thing. Each
  * medium passes only the statuses its route has (the server's request machine holds the routes).
  */
-import { ArtUrl, MediaRef } from './play.js';
+import { CardFields, RequestStatus } from './card.js';
+import { ArtUrl, CardKind, MediaRef } from './play.js';
 import { z } from './zod.js';
 
 /** What is asked for. A song is kept from YouTube Music, with `POST /api/keep`. */
 export const RequestMedium = z.enum(['book', 'album', 'song', 'podcast']).openapi('RequestMedium');
 export type RequestMedium = z.infer<typeof RequestMedium>;
-
-/**
- * Where a request stands. Each kind of thing passes only the ones it needs.
- *
- * - `requested`: made, and waiting its turn.
- * - `searching`: looking for a release.
- * - `needsChoice`: the person is to choose one of the `candidates`.
- * - `queued`: waiting to download.
- * - `downloading`: `progress` says how far.
- * - `importing`: being put in the library.
- * - `inLibrary`: done; it plays.
- * - `failed`: `reason` says why.
- */
-export const RequestStatus = z
-  .enum([
-    'requested',
-    'searching',
-    'needsChoice',
-    'queued',
-    'downloading',
-    'importing',
-    'inLibrary',
-    'failed',
-  ])
-  .openapi('RequestStatus');
-export type RequestStatus = z.infer<typeof RequestStatus>;
 
 /**
  * Why a request failed.
@@ -214,8 +189,10 @@ export const RequestView = z
     ref: RequestRef,
     /** What it became; null until it is on the household's servers. */
     item: MediaRef.nullable(),
-    title: z.string(),
-    /** Its author, artist or host; null when nobody is named. */
+    /** What it is, as `medium` says in a request's words. */
+    kind: CardKind,
+    ...CardFields,
+    /** The one of the `creators`; null when nobody is named. */
     creator: z.string().nullable(),
     /**
      * The path of the item's picture on this server; null until the library shows the item, and when it has
@@ -227,7 +204,10 @@ export const RequestView = z
     /** Its release's, in bytes; null while it has none, or when it is not known. */
     size: z.number().int().nonnegative().nullable(),
     status: RequestStatus,
-    /** How much is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+    /**
+     * How much is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is
+     * `downloading`.
+     */
     progress: z.number().nullable(),
     /** Why it failed; null unless `status` is `failed`. */
     reason: RequestFailure.nullable(),
