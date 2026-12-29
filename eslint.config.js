@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
+import { layers } from './scripts/lint/layers.mjs';
 import { HAND_UI_ALLOWED, noHandUi } from './scripts/lint/no-hand-ui.mjs';
 
 export default tseslint.config(
@@ -61,6 +62,13 @@ export default tseslint.config(
     ignores: ['web/src/generated/**', ...HAND_UI_ALLOWED],
     plugins: { auralis: { rules: { 'no-hand-ui': noHandUi } } },
     rules: { 'auralis/no-hand-ui': 'error' },
+  },
+  {
+    // Each server folder imports only from the layers below it; see scripts/lint/layers.mjs.
+    files: ['server/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    plugins: { server: { rules: { layers } } },
+    rules: { 'server/layers': 'error' },
   },
   prettier,
 );
