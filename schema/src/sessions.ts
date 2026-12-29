@@ -29,8 +29,8 @@ export const QueueStyle = z.enum(['youtube', 'spotify', 'auralis']).openapi('Que
 export type QueueStyle = z.infer<typeof QueueStyle>;
 
 /**
- * The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a
- * new pick of autoplay's, leaves it alone.
+ * The session's revision. It goes up by one with each answer that changed what is queued, however many commands
+ * did; a new place in what plays, or a new pick of autoplay's, leaves it alone.
  */
 export const Revision = z.number().int().nonnegative();
 export type Revision = z.infer<typeof Revision>;

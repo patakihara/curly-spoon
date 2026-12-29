@@ -414,6 +414,8 @@ export const closePlay = {
   path: '/api/play/{playId}/close',
   operationId: 'closePlay',
   summary: 'Close an open play, with a last progress report when given',
+  description:
+    'The report takes the next `seq`, as any other. A player that keeps a session need not close its plays: each closes as the next is planned, or by itself.',
   responseDescription: 'The play is closed.',
   response: Ok,
   access: 'member',
@@ -522,7 +524,7 @@ export const listRequests = {
   operationId: 'listRequests',
   summary: "The signed-in person's requests under way",
   responseDescription:
-    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.',
+    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.',
   response: RequestList,
   access: 'member',
   errors: [],
@@ -846,7 +848,7 @@ export const markPlayed = {
   operationId: 'markPlayed',
   summary: 'Mark an episode played',
   description:
-    'On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Books cannot be marked.',
+    'On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Anything but an episode is `not_found`, a book too.',
   responseDescription: 'You have finished the episode.',
   response: Ok,
   access: 'member',
@@ -902,7 +904,7 @@ export const getSearch = {
   operationId: 'getSearch',
   summary: 'Search the library and what is outside it',
   description:
-    "Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails answers no rows, and never fails the search. The search is kept among the person's recent ones.",
+    "Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails is named in `missing`, and never fails the search. The search is kept among the person's recent ones.",
   responseDescription: 'What each source found, best first. A list not asked for is empty.',
   response: SearchResults,
   access: 'member',

@@ -5,7 +5,7 @@
  * is one object with its kind, and the details only that kind has.
  */
 import { Availability, CardFields, Fraction, StandingFields } from './card.js';
-import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter } from './play.js';
+import { ArtUrl, CardKind, MediaRef, MediaRefKey, PlaybackChapter } from './play.js';
 import { RequestRef } from './requests.js';
 import { z } from './zod.js';
 
@@ -42,7 +42,8 @@ export const RequestedEntry = z
   .object({
     /** The request's, as `GET /api/requests/{id}` takes it. */
     id: z.string(),
-    kind: LibraryEntryKind,
+    /** What was asked for, as `GET /api/requests` has it: beside the albums, a song being kept is a `track`. */
+    kind: CardKind,
     ...CardFields,
     /** Always `requested`. */
     availability: Availability,

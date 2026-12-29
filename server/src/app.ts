@@ -175,6 +175,8 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     },
   });
   app.setErrorHandler(answerFailure);
+  // Fastify reads text too, which no route takes: it is refused as any other type is.
+  app.removeContentTypeParser('text/plain');
   await app.register(fastifyCookie);
   registerAccess(app, { db, proxy, cookieSecure, publicOrigin, now: Date.now });
 

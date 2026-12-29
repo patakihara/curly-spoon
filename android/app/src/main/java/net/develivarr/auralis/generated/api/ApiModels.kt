@@ -1727,7 +1727,7 @@ enum class RequestWait {
 @Serializable
 data class RequestedEntry(
     val id: String,
-    val kind: LibraryEntryKind,
+    val kind: CardKind,
     val title: String,
     val creators: List<String>,
     val art: String?,

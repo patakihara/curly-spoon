@@ -265,7 +265,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close an open play, with a last progress report when given */
+        /**
+         * Close an open play, with a last progress report when given
+         * @description The report takes the next `seq`, as any other. A player that keeps a session need not close its plays: each closes as the next is planned, or by itself.
+         */
         post: operations["closePlay"];
         delete?: never;
         options?: never;
@@ -821,7 +824,7 @@ export interface paths {
         get?: never;
         /**
          * Mark an episode played
-         * @description On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Books cannot be marked.
+         * @description On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Anything but an episode is `not_found`, a book too.
          */
         put: operations["markPlayed"];
         post?: never;
@@ -885,7 +888,7 @@ export interface paths {
         };
         /**
          * Search the library and what is outside it
-         * @description Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails answers no rows, and never fails the search. The search is kept among the person's recent ones.
+         * @description Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails is named in `missing`, and never fails the search. The search is kept among the person's recent ones.
          */
         get: operations["getSearch"];
         put?: never;
@@ -1290,9 +1293,9 @@ export interface components {
          *     - 404 `song_region_blocked`: The song is not available in the server's country.
          *     - 404 `song_members_only`: The song is for its channel's members only.
          *     - 408 `request_timeout`: The request took too long to arrive.
-         *     - 409 `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked.
-         *     - 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.
-         *     - 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied.
+         *     - 409 `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be.
+         *     - 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied: read it again, and send what still makes sense of it.
+         *     - 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied, nor ever will be while they are: throw them away.
          *     - 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
          *     - 409 `not_failed`: Only a failed request can be retried.
          *     - 409 `in_library`: The request is done: what it asked for is in the library.
@@ -1647,7 +1650,7 @@ export interface components {
          */
         ShowSort: "oldest" | "newest" | "random";
         /**
-         * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither.
+         * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: asked for and not there yet, `status` saying how far, or that it `failed`. `external`: neither.
          * @enum {string}
          */
         AvailabilityKind: "owned" | "streamable" | "requested" | "external";
@@ -2170,11 +2173,11 @@ export interface components {
         };
         /** @description A person's requests under way. */
         RequestList: {
-            /** @description Those that go on by themselves, and those that failed. */
+            /** @description The books, albums and songs that go on by themselves, and those that failed. */
             inFlight: components["schemas"]["RequestView"][];
             /** @description Those that wait for the person to choose a release. */
             needsChoice: components["schemas"]["RequestView"][];
-            /** @description The shows they have asked to follow and are not following yet, which are in neither of the others. Left out by an older server. */
+            /** @description The shows they have asked to follow and are not following yet, also those that failed, which are in neither of the others. Left out by an older server. */
             subscribing?: components["schemas"]["RequestView"][];
         };
         /** @description A choice of release. */
@@ -2202,7 +2205,7 @@ export interface components {
             /** @description The queue playback moves to after the current item; null when it stays. */
             switchAfterCurrent: components["schemas"]["QueueType"] | null;
             currents: components["schemas"]["QueueCurrents"];
-            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
+            /** @description The session's revision. It goes up by one with each answer that changed what is queued, however many commands did; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
             /** @description When it last changed, in milliseconds since the epoch. */
             updatedAt: number;
@@ -2285,7 +2288,7 @@ export interface components {
             more: components["schemas"]["QueueMore"];
             /** @description The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue. */
             digest: string | null;
-            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
+            /** @description The session's revision. It goes up by one with each answer that changed what is queued, however many commands did; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
             /** @description What plays, or would play again once this queue is active: switching away pauses a queue and keeps its current item. Null when there is none. */
             current: components["schemas"]["QueueViewItem"] | null;
@@ -2316,7 +2319,7 @@ export interface components {
         SessionView: {
             /** @description Whose it is, by an id of theirs, to send back as `person` with commands. */
             person: string;
-            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
+            /** @description The session's revision. It goes up by one with each answer that changed what is queued, however many commands did; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
             style: components["schemas"]["QueueStyle"];
             /** @description The queue the controls drive. The other one is paused as it was. */
@@ -2330,7 +2333,7 @@ export interface components {
             repeat: components["schemas"]["RepeatMode"];
             queues: components["schemas"]["QueueViews"];
             currents: components["schemas"]["CurrentEntries"];
-            /** @description What plays next, in order, across both queues: at most 20 queued entries, then at most 10 of autoplay's picks. The picks follow the last entry queued, so they are listed only when every entry ahead of them is. While music's whole queue repeats it is the coming round, the current item last, and no picks. After a `clear` it is empty. An answer never waits for picks being worked out: they are in the session's next answer. */
+            /** @description What plays next, in order, across both queues: at most 20 queued entries, then at most 10 of autoplay's picks. The picks follow the last entry queued, so they are listed only when every entry ahead of them is. While music's whole queue repeats it is the coming round, the current item last, and no picks. After a `clear` it is empty. An answer never waits for picks being worked out: they are in the session's next answer. Each entry is as it will be when it plays, so what put it there (`asked`, `called`, `paused`, `back`) is in `queues` alone. */
             upcoming: components["schemas"]["UpcomingEntry"][];
         };
         /**
@@ -2341,7 +2344,7 @@ export interface components {
         /**
          * @description Why a command was dropped, or applied in part.
          *
-         *     - `gone`: an entry it names is no longer there, or, for an `add`, the item is off the thing it is `of`.
+         *     - `gone`: an entry it names is not queued, as a current item is not for `remove`, or, for an `add`, the item is off the thing it is `of`.
          *     - `not_found`: the library does not hold what it adds.
          *     - `mixed_kinds`: it adds items of both queues.
          *     - `superseded`: of a position that was applied, a newer one is known, told by this device or from elsewhere, and stands. What was listened to counts all the same.
@@ -2430,12 +2433,12 @@ export interface components {
          *     | an album or a book, whole | the album or book | |
          *     | a song on its album's page | the song | the album |
          *     | an episode on its show's page | the episode | the show |
-         *     | a show: its latest listen goes on | the show | the show |
+         *     | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
          *     | a list, whole | nothing | the list |
          *     | a song or an episode on a list's page | it | the list |
          *     | a song, an episode or a show, then its radio | the same, or nothing | the radio |
          *
-         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
+         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come newer ones of its show, whatever the order of the page, but in random order those below it; after one that Play on the show began with, those below it on the page. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
          *
          *     While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`.
          */
@@ -2481,7 +2484,7 @@ export interface components {
              */
             type: "next";
         };
-        /** @description Back: what played before the current item plays again, under the command's own id. The item left waits right after it (`back`), and Next goes through what Back went past, in order, before the rest. */
+        /** @description Back: what played before the current item plays again, under the command's own id. A chapter or an episode goes on where it was left, or starts again when that was within 30 seconds of its end; a song starts again. The item left waits right after it (`back`), and Next goes through what Back went past, in order, before the rest, also where that is in the other queue, which `switchAfterCurrent` does not say. Once something new plays, the item first left counts as what played last. */
         BackCommand: {
             /**
              * Format: uuid
@@ -2550,7 +2553,7 @@ export interface components {
             /** @description While music's whole queue repeats, an entry comes round under the same id. This is the entry's own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart: the current entry started with a greater one than it has is a new play of it, and with the same, or none, is what plays already. */
             again?: number;
         };
-        /** @description Where the device was in an entry. Send one every 10 seconds or so while it plays, and at each pause and seek. The newest wins. */
+        /** @description Where the device was in an entry. Send one every 10 seconds or so while it plays, at each pause and seek, and at its end. The newest wins. One for an entry no queue holds any more is `gone`, and its `listened` is lost. */
         PositionCommand: {
             /**
              * Format: uuid
@@ -2573,17 +2576,17 @@ export interface components {
             ms: number;
             /** @description The seconds spent listening since the last one told. */
             listened: number;
-            /** @description Whether it was paused then. */
+            /** @description Whether it was paused then. No answer says so again: whether to play on is the player's to remember. */
             paused: boolean;
             /**
              * Format: uuid
              * @description Says that the device went back to before the chapter its queue is on (`itemId`, a chapter of a book), and is the id, a UUID the player makes, that the chapter `ms` falls in goes under from now on; the next `position` names it so. A seek is no play: the queue moves back there, history is left alone, and the chapters gone back over are queued after it again, in order, the one left under the id it had, in front of the rest of the book and behind what was put next.
              *
-             *     With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position older than one told already. Without it a position moves no queue; going forward is `started`.
+             *     With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position older than one told already. Without it a position moves no queue, though one outside the entry's chapter is where the person then is in the book; going forward is `started`, then a `position`.
              */
             backTo?: string;
         };
-        /** @description Entries taken out of their queues; never a current item. */
+        /** @description Entries taken out of their queues; never a current item, which `next` leaves. */
         RemoveCommand: {
             /**
              * Format: uuid
@@ -2715,7 +2718,7 @@ export interface components {
         Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"] | components["schemas"]["SpeedCommand"];
         /** @description What a player did, in order. */
         CommandsBody: {
-            /** @description The session's `rev` as last seen: when it has changed since, `stale_revision` answers and nothing applies. A player sending what it did offline leaves it out. */
+            /** @description The session's `rev` as last seen: when it has changed since, `stale_revision` answers and nothing applies. A player that sends a log of what it did leaves it out, and never gets that. */
             rev?: number;
             /** @description Whose doing they were, the session's `person`. When somebody else is signed in now, `other_person` answers and nothing applies. Send it with what was done offline. */
             person?: string;
@@ -2808,7 +2811,8 @@ export interface components {
         RequestedEntry: {
             /** @description The request's, as `GET /api/requests/{id}` takes it. */
             id: string;
-            kind: components["schemas"]["LibraryEntryKind"];
+            /** @description What was asked for, as `GET /api/requests` has it: beside the albums, a song being kept is a `track`. */
+            kind: components["schemas"]["CardKind"];
             title: string;
             /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
             creators: string[];
@@ -4799,7 +4803,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5220,7 +5224,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5340,7 +5344,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5452,7 +5456,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5545,7 +5549,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5698,7 +5702,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5789,7 +5793,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5899,7 +5903,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            /** @description `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5937,7 +5941,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which. */
+            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6672,8 +6676,8 @@ export interface operations {
                 };
             };
             /**
-             * @description - `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.
-             *     - `other_person`: The commands are of another person than who is signed in now. Nothing was applied.
+             * @description - `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied: read it again, and send what still makes sense of it.
+             *     - `other_person`: The commands are of another person than who is signed in now. Nothing was applied, nor ever will be while they are: throw them away.
              */
             409: {
                 headers: {

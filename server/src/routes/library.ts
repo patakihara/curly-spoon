@@ -82,14 +82,9 @@ const LISTS: Record<LibraryMedium, { kind: LibraryEntryKind; requests: RequestMe
 };
 
 /** A request on its way, as it shows beside the list. */
-const requestedEntry = (
-  db: Db,
-  request: StoredRequest,
-  kind: LibraryEntryKind,
-): RequestedEntry => ({
+const requestedEntry = (db: Db, request: StoredRequest): RequestedEntry => ({
   id: request.id,
   ...requestCard(db, request),
-  kind,
   sub: request.target.creator,
 });
 
@@ -152,7 +147,7 @@ export function libraryRoutes(
           one.state.status !== 'inLibrary' &&
           (one.result === null || !listed.has(mediaRefKey(one.result))),
       )
-      .map((one) => requestedEntry(db, one, kind));
+      .map((one) => requestedEntry(db, one));
 
     const seed =
       query.sort === 'random' ? (query.seed ?? randomInt(0, LIBRARY_SEED_MAX + 1)) : null;

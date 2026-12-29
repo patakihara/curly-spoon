@@ -36,7 +36,8 @@ export type RequestStatus = z.infer<typeof RequestStatus>;
 
 /**
  * `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST
- * /api/keep` brings it in. `requested`: on its way. `external`: neither.
+ * /api/keep` brings it in. `requested`: asked for and not there yet, `status` saying how far, or that it
+ * `failed`. `external`: neither.
  */
 export const AvailabilityKind = z
   .enum(['owned', 'streamable', 'requested', 'external'])
