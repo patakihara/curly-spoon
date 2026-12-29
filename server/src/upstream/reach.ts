@@ -31,6 +31,7 @@ import { type Finished, isPlayed, keepPlayed, type PlayedMark } from '../store/p
 import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import { isAuralisOwn } from '../youtube/awaited.js';
+import { getLink } from '../store/upstreamLinks.js';
 import { type Upstreams, upstreamFor } from './links.js';
 
 /** Where a person stands with one book or episode: how far through, and whether finished. */
@@ -223,6 +224,12 @@ export class Reach {
     return upstreams === null
       ? { abs: null, jellyfin: null }
       : upstreamFor({ db, ...upstreams }, user);
+  }
+
+  /** Whether they have an account on `source` that Auralis's link to does not work now: it says nothing of them. */
+  isCutOff(user: User, source: keyof Upstreams): boolean {
+    const state = getLink(this.db, user.id, source)?.state;
+    return this.upstreams !== null && (state === 'stale' || state === 'error');
   }
 
   /** Auralis's own client for `source`, where its key is set. */

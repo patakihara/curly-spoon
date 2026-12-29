@@ -145,23 +145,30 @@ export function markPlayed(db: Db, userId: string, ref: MediaRef, at: number): v
   ).run(userId, ref.source, ref.id, at);
 }
 
-/**
- * Notes that the mark is being sent to the upstream at `at`, and dates it then: a change there
- * before the send cannot unmark it once taken. Unchanged when it is taken already.
- */
+/** Notes that the mark is being sent to the upstream at `at`; unchanged when it is taken already. */
 export function sendingMark(db: Db, userId: string, ref: MediaRef, at: number): void {
   db.prepare(
-    `UPDATE played_marks SET marked_at = max(marked_at, @at), sent_at = @at
+    `UPDATE played_marks SET sent_at = @at
      WHERE user_id = @user AND source = @source AND upstream_id = @id AND confirmed = 0`,
   ).run({ user: userId, source: ref.source, id: ref.id, at });
 }
 
-/** Notes that the upstream took the mark made at `at`; a newer mark since is left waiting. */
-export function confirmMark(db: Db, userId: string, ref: MediaRef, at: number): void {
+/**
+ * Notes that the upstream took the mark made at `at` when it was sent at `sentAt`, and dates it then: a
+ * change there before the send cannot unmark it. A newer mark since is left waiting. One not taken keeps
+ * its date, so a place made since stands over it.
+ */
+export function confirmMark(
+  db: Db,
+  userId: string,
+  ref: MediaRef,
+  at: number,
+  sentAt: number,
+): void {
   db.prepare(
-    `UPDATE played_marks SET confirmed = 1
+    `UPDATE played_marks SET confirmed = 1, marked_at = max(marked_at, ?)
      WHERE user_id = ? AND source = ? AND upstream_id = ? AND marked_at = ?`,
-  ).run(userId, ref.source, ref.id, at);
+  ).run(sentAt, userId, ref.source, ref.id, at);
 }
 
 /** Notes that the upstream refused the mark made at `at`. */
