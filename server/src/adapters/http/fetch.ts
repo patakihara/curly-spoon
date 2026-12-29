@@ -91,15 +91,19 @@ async function readText(
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
-/** Fetches `url`, fails on a non-2xx status, and parses the body with `schema`. A JSON
- * content type is parsed as JSON; any other non-empty body reaches the schema as text. */
-export async function requestJson<T>(
+/** An answer read whole, whatever its status; `text` is null past the cap. */
+export interface TextAnswer {
+  call: string;
+  response: Response;
+  text: string | null;
+}
+
+/** Fetches `url` and reads the answer within the time limit. Fails only where there is none. */
+export async function requestText(
   fetch: FetchLike,
   url: string,
   init: RequestInitJson,
-  /** Any schema whose output is `T`, a transforming one included. */
-  schema: ZodType<T, ZodTypeDef, unknown>,
-): Promise<T> {
+): Promise<TextAnswer> {
   const method = init.method ?? 'GET';
   const call = `${method} ${new URL(url).pathname}`;
   const headers: Record<string, string> = { accept: 'application/json', ...init.headers };
@@ -132,7 +136,27 @@ export async function requestJson<T>(
   } finally {
     clearTimeout(timer);
   }
+  return { call, response, text };
+}
 
+/** Fetches `url`, fails on a non-2xx status, and parses the body with `schema`. A JSON
+ * content type is parsed as JSON; any other non-empty body reaches the schema as text. */
+export async function requestJson<T>(
+  fetch: FetchLike,
+  url: string,
+  init: RequestInitJson,
+  /** Any schema whose output is `T`, a transforming one included. */
+  schema: ZodType<T, ZodTypeDef, unknown>,
+): Promise<T> {
+  return parsedJson(await requestText(fetch, url, init), init, schema);
+}
+
+/** What `requestJson` makes of an answer. */
+export function parsedJson<T>(
+  { call, response, text }: TextAnswer,
+  init: Pick<RequestInitJson, 'maxBytes'>,
+  schema: ZodType<T, ZodTypeDef, unknown>,
+): T {
   // The status first: a refusal is a refusal whatever its body's size.
   if (!response.ok) {
     throw new AdapterError('status', call, `answered ${response.status}`, response.status);

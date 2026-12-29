@@ -12,7 +12,14 @@
  */
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
+import {
+  AdapterError,
+  type FetchLike,
+  parsedJson,
+  requestJson,
+  type RequestInitJson,
+  requestText,
+} from '../http/fetch.js';
 import { type UpstreamCandidate } from '../../upstream/mapping.js';
 
 export const absUsersSchema = z.object({
@@ -222,6 +229,9 @@ export const absUserProgressSchema = z.object({
   ),
 });
 
+/** How long making a show may take: Audiobookshelf downloads its cover before it answers. */
+const CREATE_TIMEOUT_MS = 60_000;
+
 /** How long deleting a show may take: its files, a thousand of them maybe, go one by one. */
 const DELETE_TIMEOUT_MS = 5 * 60_000;
 
@@ -363,22 +373,16 @@ export class AbsProvisioner {
    * cover there and no episode. `exists` when an item already sits at that path (recorded).
    */
   async createPodcast(podcast: NewPodcast): Promise<{ id: string } | 'exists'> {
-    const call = 'POST api/podcasts';
-    const response = await this.opts.fetch(this.url('api/podcasts'), {
+    const init: RequestInitJson = {
       method: 'POST',
-      headers: { ...this.headers, 'content-type': 'application/json' },
-      body: JSON.stringify(podcast),
-    });
-    if (response.status === 400 && (await response.text()).trim() === PODCAST_EXISTS) {
-      return 'exists';
-    }
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new AdapterError('status', call, `answered ${response.status}`, response.status);
-    }
-    const parsed = absPodcastCreatedSchema.safeParse(await response.json());
-    if (!parsed.success) throw new AdapterError('parse', call, 'not a library item');
-    return { id: parsed.data.id };
+      headers: this.headers,
+      json: podcast,
+      timeoutMs: CREATE_TIMEOUT_MS,
+    };
+    const answer = await requestText(this.opts.fetch, this.url('api/podcasts'), init);
+    if (answer.response.status === 400 && answer.text?.trim() === PODCAST_EXISTS) return 'exists';
+    const { id } = parsedJson(answer, init, absPodcastCreatedSchema);
+    return { id };
   }
 
   /** Every show in every Podcasts library, with its folder and feed. */
@@ -493,25 +497,20 @@ export class AbsProvisioner {
 
   /** Deletes a show with its files, as only an admin may; one that is already gone is fine. */
   async deleteShow(itemId: string): Promise<void> {
-    const response = await this.opts.fetch(
-      this.url(`api/items/${encodeURIComponent(itemId)}?hard=1`),
-      { method: 'DELETE', headers: this.headers, signal: AbortSignal.timeout(DELETE_TIMEOUT_MS) },
-    );
-    if (!response.ok && response.status !== 404) {
-      const { status } = response;
-      throw new AdapterError('status', 'DELETE api/items', `answered ${status}`, status);
-    }
+    await this.remove(`api/items/${encodeURIComponent(itemId)}?hard=1`, DELETE_TIMEOUT_MS);
   }
 
   /** Deletes a key, as the provisioning key; one that is already gone is fine. */
   async revoke(keyId: string): Promise<void> {
-    const call = 'DELETE api/api-keys';
-    const response = await this.opts.fetch(this.url(`api/api-keys/${encodeURIComponent(keyId)}`), {
-      method: 'DELETE',
-      headers: this.headers,
-    });
-    if (!response.ok && response.status !== 404) {
-      throw new AdapterError('status', call, `answered ${response.status}`, response.status);
+    await this.remove(`api/api-keys/${encodeURIComponent(keyId)}`);
+  }
+
+  private async remove(path: string, timeoutMs?: number): Promise<void> {
+    const init: RequestInitJson = { method: 'DELETE', headers: this.headers, timeoutMs };
+    try {
+      await requestJson(this.opts.fetch, this.url(path), init, z.unknown());
+    } catch (error) {
+      if (!(error instanceof AdapterError && error.status === 404)) throw error;
     }
   }
 }
