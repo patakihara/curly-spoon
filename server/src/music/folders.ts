@@ -13,6 +13,9 @@
  * it is made, in the request's own state, so a try cut short between making a folder and setting its
  * mode has the next try set it; a folder someone else made is never touched. A placing that fails
  * takes away the folders it made, each only while empty.
+ *
+ * Songs and albums come in side by side, so whoever changes Music looks and changes in one turn of
+ * `changingMusic`: what was found there, a household's track or an empty folder, is still so when acted on.
  */
 import { chmod, lstat, mkdir, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
@@ -37,6 +40,17 @@ export class FolderRefused extends Error {
   constructor(readonly reason: FolderRefusal) {
     super(`music folder refused: ${reason}`);
   }
+}
+
+/** The last change asked of each Music folder, which the next waits for. */
+const changes = new Map<string, Promise<unknown>>();
+
+/** Does `work`, which looks at Music and changes it, once every change asked for before it is over. */
+export function changingMusic<T>(musicDir: string, work: () => Promise<T>): Promise<T> {
+  const mine = (changes.get(musicDir) ?? Promise.resolve()).then(work);
+  const over = mine.catch(() => undefined);
+  changes.set(musicDir, over);
+  return mine;
 }
 
 const UNSAFE = /[/\\:*?"<>|\0]/g;

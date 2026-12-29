@@ -487,14 +487,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   if (options.requests !== undefined) {
     const { everyMs, maxLive: _maxLive, wake: _wake, ...requests } = options.requests;
-    const turns = new RequestTurns({ db, ...requests, log: app.log, now: options.now ?? Date.now });
-    wake.attach(() => turns.wake());
-    const stop = scheduleJob({ name: 'requests', everyMs, run: () => turns.tick() }, app.log);
+    const deps = { db, ...requests, log: app.log, now: options.now ?? Date.now };
+    const [prompt, slow] = [new RequestTurns(deps, true), new RequestTurns(deps, false)];
+    wake.attach(() => prompt.wake());
+    const stops = [prompt, slow].map((turns) =>
+      scheduleJob({ name: 'requests', everyMs, run: () => turns.tick() }, app.log),
+    );
     // A turn still going finishes before the server's store closes.
     app.addHook('onClose', async () => {
-      stop();
+      for (const stop of stops) stop();
       wake.attach(null);
-      await turns.stop();
+      await Promise.all([prompt.stop(), slow.stop()]);
     });
   }
 

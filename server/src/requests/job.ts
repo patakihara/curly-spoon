@@ -1,6 +1,6 @@
 /**
- * The advance job: each run moves every working request one step through its medium's steps, each
- * in its own try, so one failure never stops another. A step that fails leaves its request failed
+ * The advance job: each run moves every working request of its media one step through its medium's steps,
+ * each in its own try, so one failure never stops another. A step that fails leaves its request failed
  * with the step and a reason. The last step is shared: a request is in the library only once the
  * index has found the item its import named, which is what "done means it plays" asks; past a cap
  * it fails `notIndexed`. All a run keeps is in the store, so a restart picks up where it stood.
@@ -397,18 +397,18 @@ function movedOn(before: StoredRequest, after: StoredRequest | null): boolean {
 }
 
 /**
- * One run: every working request whose medium has steps moves one step, or with `only`, those of
- * the media it names. Each is read again just before its step, as the steps before it wait, and in
- * that wait it may have been cancelled. Answers the media whose requests a step moved on.
+ * One run: every working request of the media `isMine` names that have steps moves one step. Each is read
+ * again just before its step, as the steps before it wait, and in that wait it may have been cancelled.
+ * Answers whether a step moved any on.
  */
 export async function advanceRequests(
   deps: RequestJobDeps,
-  only?: (medium: RequestMedium) => boolean,
-): Promise<Set<RequestMedium>> {
-  const moved = new Set<RequestMedium>();
+  isMine: (medium: RequestMedium) => boolean,
+): Promise<boolean> {
+  let moved = false;
   for (const { id, medium, state } of workingRequests(deps.db, deps.log)) {
     const steps = deps.steps.get(medium);
-    if (steps === undefined || only?.(medium) === false) continue;
+    if (steps === undefined || !isMine(medium)) continue;
     let step = state.status;
     try {
       const request = getRequest(deps.db, id);
@@ -416,7 +416,7 @@ export async function advanceRequests(
       step = request.state.status;
       await advance(deps, steps, request);
       clearHeld(deps.db, id);
-      if (movedOn(request, getRequest(deps.db, id))) moved.add(medium);
+      if (movedOn(request, getRequest(deps.db, id))) moved = true;
     } catch (err) {
       deps.log.error({ request: id, step, err }, 'request step failed');
       try {
@@ -450,8 +450,9 @@ export class Wake {
 }
 
 /**
- * The job's turns, one at a time. The interval's turn moves every medium, and is skipped while a
- * turn runs. A wake asks for one more turn of the prompt media after the running one, or at once
+ * The job's turns for one half of the media, one at a time: the `prompt` ones, or the rest, whose steps may
+ * wait minutes on an indexer. Each half has its own, so a book's search never holds up a song. The
+ * interval's turn is skipped while a turn runs. A wake asks for one more after the running one, or at once
  * if none runs; wakes while one is waiting add nothing, so two turns never run at once and a burst
  * of wakes makes one turn. A turn that moved a prompt medium's request wakes again by itself, so
  * such a request walks its route in one go, each step as soon as the one before is saved.
@@ -460,11 +461,11 @@ export class RequestTurns {
   private running: Promise<void> | null = null;
   private again = false;
   private stopped = false;
-  private readonly prompt: (medium: RequestMedium) => boolean;
 
-  constructor(private readonly deps: RequestJobDeps) {
-    this.prompt = (medium) => deps.steps.get(medium)?.prompt === true;
-  }
+  constructor(
+    private readonly deps: RequestJobDeps,
+    private readonly prompt: boolean,
+  ) {}
 
   /** The interval's turn, or the one running. */
   tick(): Promise<void> {
@@ -473,7 +474,7 @@ export class RequestTurns {
 
   wake(): void {
     if (this.stopped) return;
-    if (this.running === null) void this.start(this.prompt);
+    if (this.running === null) void this.start();
     else this.again = true;
   }
 
@@ -484,17 +485,19 @@ export class RequestTurns {
     await this.running;
   }
 
-  private start(only?: (medium: RequestMedium) => boolean): Promise<void> {
-    const turn = advanceRequests(this.deps, only)
+  private start(): Promise<void> {
+    const isMine = (medium: RequestMedium) =>
+      (this.deps.steps.get(medium)?.prompt === true) === this.prompt;
+    const turn = advanceRequests(this.deps, isMine)
       .then((moved) => {
-        if ([...moved].some(this.prompt)) this.again = true;
+        if (this.prompt && moved) this.again = true;
       })
       .catch((err: unknown) => this.deps.log.error({ job: 'requests', err }, 'job failed'))
       .finally(() => {
         this.running = null;
         if (this.again && !this.stopped) {
           this.again = false;
-          void this.start(this.prompt);
+          void this.start();
         }
       });
     this.running = turn;

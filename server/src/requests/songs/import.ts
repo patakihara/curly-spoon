@@ -28,7 +28,7 @@ import type { CoverArtClient, Cover } from '../../adapters/coverart/client.js';
 import type { JellyfinClient, MusicLibrary } from '../../adapters/jellyfin/client.js';
 import type { FolderItem } from '../../adapters/jellyfin/schemas.js';
 import type { JobLog } from '../../jobs/schedule.js';
-import { albumFolders } from '../../music/folders.js';
+import { albumFolders, changingMusic } from '../../music/folders.js';
 import { indexOneJellyfinAlbum } from '../../libraryIndex/job.js';
 import { OpusRefused } from '../../music/opus/ebml.js';
 import { remux } from '../../music/opus/remux.js';
@@ -165,11 +165,16 @@ export function songImport(deps: SongImportDeps): MediumSteps['import'] {
     signal: AbortSignal | undefined,
   ): Promise<PlacedSong | 'staging'> => {
     const { id } = handle;
+    const { musicDir } = deps;
     const place = songPlace(match);
-    const folders = await albumFolders(deps.musicDir, place);
-    const there =
-      (await findPlaced(deps.musicDir, folders, place, id)) ??
-      (await householdTrack(deps.musicDir, folders, place));
+    const look = async () => {
+      const folders = await albumFolders(musicDir, place);
+      const there =
+        (await findPlaced(musicDir, folders, place, id)) ??
+        (await householdTrack(musicDir, folders, place));
+      return { folders, there };
+    };
+    const { there } = await look();
     if (there !== null) return there;
     const size = (await stat(stagedPath(deps.stagingDir, id)).catch(() => null))?.size;
     if (size !== handle.size) {
@@ -180,18 +185,23 @@ export function songImport(deps: SongImportDeps): MediumSteps['import'] {
     const cover = await coverOf(deps, id, match);
     const built = await build(deps, id, match, cover);
     try {
-      return await placeSong({
-        musicDir: deps.musicDir,
-        folders,
-        place,
-        youtubeMusicId: id,
-        built,
-        cover,
-        made: {
-          made: handle.made ?? [],
-          note: (made) => noteHandle(deps.db, request.id, { ...handle, made }),
-        },
-        ...(signal === undefined ? {} : { signal }),
+      return await changingMusic(musicDir, async () => {
+        // Its album may have come in while it was built.
+        const { folders, there: meanwhile } = await look();
+        if (meanwhile !== null) return meanwhile;
+        return placeSong({
+          musicDir,
+          folders,
+          place,
+          youtubeMusicId: id,
+          built,
+          cover,
+          made: {
+            made: handle.made ?? [],
+            note: (made) => noteHandle(deps.db, request.id, { ...handle, made }),
+          },
+          ...(signal === undefined ? {} : { signal }),
+        });
       });
     } finally {
       await rm(built, { force: true });

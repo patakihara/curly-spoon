@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { YtAlbumPage } from '../../adapters/ytmusic/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
+import { changingMusic } from '../../music/folders.js';
 import { RangeRefused, type StreamAnswer } from '../../music/streamCache.js';
 import type { TrackTags } from '../../music/tags.js';
 import { titleKey } from '../../text/fold.js';
@@ -308,7 +309,10 @@ export function youtubeDownload({ stream, mediaDir, log }: YoutubeDownloadDeps):
       run?.stop.abort();
       await run?.over;
       await rm(folderOf(key), { recursive: true, force: true });
-      if ('handle' in target) await unplace(target.handle);
+      if ('handle' in target) {
+        const { handle } = target;
+        await changingMusic(join(mediaDir, 'Music'), () => unplace(handle));
+      }
     },
   };
 }

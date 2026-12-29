@@ -41,6 +41,7 @@ import {
   type AlbumFolders,
   albumFolders,
   albumPlace,
+  changingMusic,
   COVER_FILE,
   MAX_NAME_BYTES,
   musicName,
@@ -345,7 +346,7 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
 
     const first = ready.tracks[0]!.tags;
     const year = yearOf(first.originalDate, first.date);
-    const folders = await albumFolders(musicDir, albumPlace(first.albumArtist, first.album, year));
+    const wanted = albumPlace(first.albumArtist, first.album, year);
     const staging = join(deps.mediaDir, ALBUM_STAGING, key);
     await rm(staging, { recursive: true, force: true });
     await mkdir(staging, { recursive: true });
@@ -359,23 +360,26 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
       }
       const cover = await ready.cover(staging);
       const notes = { ...handle };
-      const placed = await placeAlbum({
-        musicDir,
-        folders,
-        tracks: files,
-        cover,
-        made: {
-          made: handle.made ?? [],
-          note: (made) => noteHandle(deps.db, request.id, Object.assign(notes, { made })),
-        },
-        placing: {
-          placed: handle.placing ?? [],
-          note: (placing) => noteHandle(deps.db, request.id, Object.assign(notes, { placing })),
-        },
-        ...(signal === undefined ? {} : { signal }),
+      return await changingMusic(musicDir, async () => {
+        const folders = await albumFolders(musicDir, wanted);
+        const placed = await placeAlbum({
+          musicDir,
+          folders,
+          tracks: files,
+          cover,
+          made: {
+            made: handle.made ?? [],
+            note: (made) => noteHandle(deps.db, request.id, Object.assign(notes, { made })),
+          },
+          placing: {
+            placed: handle.placing ?? [],
+            note: (placing) => noteHandle(deps.db, request.id, Object.assign(notes, { placing })),
+          },
+          ...(signal === undefined ? {} : { signal }),
+        });
+        noteHandle(deps.db, request.id, Object.assign(notes, { placed, folders }));
+        return { placed, folders };
       });
-      noteHandle(deps.db, request.id, Object.assign(notes, { placed, folders }));
-      return { placed, folders };
     } finally {
       await rm(staging, { recursive: true, force: true });
     }

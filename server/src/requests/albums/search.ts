@@ -12,7 +12,7 @@
  *   4. `<artist>` alone, only when the forms before found nothing that may be the album.
  * A letter standing in for a Latin one is sent as that letter: "Яevolução" as "Revolução".
  * One search takes about 30 s (live) and a step may take 120 s, so a turn asks at most one thing of
- * Prowlarr: one form, or the links of the best few FLAC rows whose fit is unknown, which give a file
+ * Prowlarr: one form, or one link of the best few FLAC rows whose fit is unknown, which give a file
  * list (a `.torrent`) or a hash (a magnet) before any download. Whatever it already asked within
  * the day is read back. A turn with more left to ask answers `waiting`.
  *
@@ -46,7 +46,7 @@ import {
 const MAX_OTHERS = 3;
 /** The most a person is offered. */
 const MAX_CANDIDATES = 10;
-/** How many unproved FLAC rows a turn asks the links of. */
+/** How many unproved FLAC rows have their links asked. */
 const LINKS_ASKED = 3;
 /** A title of one word this long or shorter is not searched alone. */
 const SHORT_WORD = 10;
@@ -210,15 +210,16 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
       const clear = await clearPick();
       if (clear !== null) return clear;
 
-      const links = linksWorthAsking(pool, album).filter(
-        (link) => deps.prowlarr.keptLink(link) === undefined,
+      const [link, ...links] = linksWorthAsking(pool, album).filter(
+        (one) => deps.prowlarr.keptLink(one) === undefined,
       );
-      if (links.length === 0) continue;
+      if (link === undefined) continue;
       if (asked) return { kind: 'waiting' };
-      for (const link of links) await deps.prowlarr.askLink(link);
+      await deps.prowlarr.askLink(link);
       asked = true;
       const proved = await clearPick();
       if (proved !== null) return proved;
+      if (links.length > 0) return { kind: 'waiting' };
     }
     const ranked = rankAlbumRows(withAnswers(deps, pool), album);
     if (ranked.length === 0) return pick([], await youtube()) ?? none;

@@ -43,7 +43,7 @@ import {
   removeItem,
   type StoredRow,
 } from '../../libraryIndex/store.js';
-import { everyAlbumFolder } from '../../music/folders.js';
+import { changingMusic, everyAlbumFolder } from '../../music/folders.js';
 import { searchFold, titleKey } from '../../text/fold.js';
 import { addClaim } from '../../store/claims.js';
 import type { Db } from '../../store/connection.js';
@@ -399,7 +399,9 @@ export function replaceKept(deps: ReplaceDeps) {
       })();
     }
     let { deleted } = replacing;
-    if (deleted === undefined) ({ deleted } = await remove(replacing, note));
+    if (deleted === undefined) {
+      ({ deleted } = await changingMusic(deps.musicDir, () => remove(replacing, note)));
+    }
     if (deleted.length > 0 && replacing.reported !== true) {
       const paths = deleted.map(deps.jellyfinPath);
       await deps.jellyfin.reportDeleted(paths);
