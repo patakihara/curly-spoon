@@ -23,7 +23,7 @@ export async function loadModules(load, read) {
 }
 
 // The drawing's methods, given to a host (drawingOn). The host holds: model, player, dataSrc, design, darkDevice, comp,
-// the modules (CP, K, DR, DL, P, IX, O, S), web, keep, measured, places, reorder, steps, phoneRef, state.layout,
+// the modules (CP, K, DR, DL, P, IX, O, S), web, keep, measured, places, reorder, steps, phoneRef,
 // props.peek; and the platform's own: runAction, measure, scrollerFor, frontPlatform, appPagePlatform, coverSlot, focus.
 const Drawing = {
   // the design under the preferences (theme, text size)
@@ -40,14 +40,14 @@ const Drawing = {
 
   // ── model access ───────────────────────────────────────
   // 18.0: sizes come from design through composition (a look per env); what to draw comes from the contract tree
-  newModel(d) { return this.M.createModel(this.S.config, { width: d.width, touch: d.touch }, this.dataSrc, this.player, this.P.sizes(this.CP.lookAt(this.specs, this.comp, { layout: 'wide' }))); },
+  newModel(d) { return this.M.createModel(this.S.config, { width: d.width, height: d.height, touch: d.touch }, this.dataSrc, this.player, this.P.sizes(this.CP.lookAt(this.specs, this.comp, { layout: 'wide' }))); },
   look() { return this.CP.lookAt(this.specs, this.comp, this.lenv()); },
   tree() { return this.K.contractTree(this.model, this.specs, this.comp, { look: this.look(), measured: this.measured, peek: this.props.peek ?? 0, data: this.dataSrc, kept: this.keep.node }); },
 
   // ── geometry (view) ────────────────────────────────────
   // sizes come from layout (config + design tokens); the shell keeps none of its own
   geometry() {
-    const D = DEVICES[this.state.layout], g = this.pgeom();
+    const D = this.ms.device, g = this.pgeom();
     this.G = { PW: D.width, PH: g.height, touch: D.touch, layout: this.model.query.layoutClass(this.ms, this.model.config), side: g.side, RAIL: g.railWidth, CW: g.contentWidth, H: g.contentHeight, coveredBottom: g.coveredBottom };
   },
   pgeom() { return this.P.geometry(this.ms, this.model.config, this.model.query, this.look()); },

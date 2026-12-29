@@ -167,10 +167,13 @@ class Component extends DCLogic {
     window.addEventListener('keydown', this.onKey);
     this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.design = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); } catch (x) {} this.forceUpdate(); } };
     window.addEventListener('storage', this.onStorage);
+    // the artifact's full screen (platforms/web/build-artifact.mjs): the device is then as large as the screen
+    this.onScreen = () => { const s = (window.__bn || {}).screen || null, was = this.state.screen; if (JSON.stringify(s) === JSON.stringify(was)) return; this.setState({ screen: s }, () => this.dispatch({ type: 'setDevice', device: this.device() }, 'device · ' + (s ? s.width + ' × ' + s.height : this.CX.DEVICES[this.state.layout].label))); };
+    window.addEventListener('bn-screen', this.onScreen);
     this.setState({ ready: true });
     this.scheduleLaunch();
   }
-  componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); this.darkDevice && this.darkDevice.removeEventListener('change', this.onScheme); window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('bn-screen', this.onScreen); this.darkDevice && this.darkDevice.removeEventListener('change', this.onScheme); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev, origin, played) {
@@ -190,9 +193,11 @@ class Component extends DCLogic {
     e.preventDefault();
     this.runAction({ nav: i });
   }
+  // the simulated device: the chosen one, or this screen while the mockup is full screen
+  device() { const d = this.CX.DEVICES[this.state.layout]; return this.state.screen || { width: d.width, touch: d.touch }; }
   restart() {
-    const snap = this.model.query.snapshot(this.ms, this.model.config), d = this.CX.DEVICES[this.state.layout];
-    this.model = this.newModel(d);
+    const snap = this.model.query.snapshot(this.ms, this.model.config);
+    this.model = this.newModel(this.device());
     this.model.dispatch({ type: 'restore', snapshot: JSON.parse(JSON.stringify(snap)) });
     this.setState({ entry: null });
     this.steps.end();
@@ -369,7 +374,6 @@ class Component extends DCLogic {
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
     const v = { phoneRef: this.phoneRef };
-    v.phoneH = PHONE_H;
     // the app: the contract tree's root, drawn by App, each node with what only the platform has
     this.keep.next(this.changed ? null : MOVED_BY_BAR.concat(this.G.layout === 'wide' ? 'sheetLayer' : [])); this.changed = false;   // wide: the peek floats on the front layer's edge
     const alt = (this.props.palette ?? 'Grey') !== 'Grey';
@@ -377,7 +381,7 @@ class Component extends DCLogic {
     const app = this.arrange(this.tree(), alt ? this.specs.tokens['color.backLayerAlt'] : null);
     v.backBg = app.backFill;
     /* lint:on */
-    v.pw = this.G.PW;
+    v.pw = this.G.PW; v.phoneH = this.G.PH;
     const wide = this.G.layout === 'wide';
     v.app = { show: true, props: app.props };
     /* lint:off harness — debug side panel */
@@ -429,7 +433,7 @@ class Component extends DCLogic {
       if (e.key === 'Enter') { const u = this.state.urlDraft || ''; this.setState({ urlEditing: false }); this.dispatch({ type: 'navigateUrl', url: u }, 'navigateUrl · ' + u); }
       if (e.key === 'Escape') this.setState({ urlEditing: false });
     };
-    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], entry: null }); this.steps.end(); this.scheduleLaunch(); };
+    v.reset = () => { this.model = this.newModel(this.device()); this.setState({ log: ['reset'], entry: null }); this.steps.end(); this.scheduleLaunch(); };
     /* lint:on */
     return v;
   }

@@ -254,6 +254,15 @@ const WRAPPER_CSS = `
 .bn-main{flex:1;min-width:0;min-height:0;overflow:auto;position:relative;container-type:size}
 /* narrow screens: the mockup's frame loses its margins (the phone is scaled to the width by the script below) */
 @media (max-width:700px){.bn-main [data-harness="frame"]:has(> [data-harness="frame"]){padding:0 0 24px !important}}
+/* the mockup alone, as large as the screen (enter and leave: navigate below) */
+.bn-full-on{font:inherit;font-size:13px;line-height:17px;text-align:start;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;border-radius:8px;padding:4px 10px}
+.bn-full-on:hover{background:var(--hover)}
+.bn-full-off{display:none;position:fixed;inset-inline-end:4px;top:50%;translate:0 -50%;z-index:10;width:40px;height:40px;border:0;border-radius:20px;background:rgba(0,0,0,.45);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+html:not([data-page="mockup"]) .bn-full-on{display:none}
+html.bn-full .bn-nav,html.bn-full [data-harness="panel"]{display:none !important}
+html.bn-full .bn-main{overflow:hidden}
+html.bn-full .bn-main [data-harness="frame"]:has(> [data-harness="frame"]){padding:0 !important;gap:0 !important;min-height:0 !important}
+html.bn-full:not(:fullscreen) .bn-full-off{display:block}
 `;
 
 const rootDc = `<x-dc>
@@ -298,6 +307,7 @@ function prelude(data) {
 function navigate(pageCss, title) {
   const bn = window.__bn, links = [...document.querySelectorAll('.bn-nav a')], main = document.querySelector('.bn-main');
   const style = document.getElementById('bn-page-css');
+  const root = document.documentElement;
   let shown = null;
   const show = id => {
     const link = links.find(l => l.dataset.page === id) || links[0];
@@ -305,6 +315,7 @@ function navigate(pageCss, title) {
     bn.page = shown = link.dataset.page;
     links.forEach(l => l === link ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'));
     style.textContent = pageCss[shown];
+    root.dataset.page = shown;
     main.scrollTop = 0;
     document.title = link.textContent + ' · ' + title;
     window.dispatchEvent(new Event('bn-page'));
@@ -320,6 +331,19 @@ function navigate(pageCss, title) {
   });
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));
+
+  // Full screen: the mockup alone, its device as large as this screen (the shell hears of it through bn-screen). Where the browser
+  // gives no real full screen, it fills the frame it has, with a button to leave; in a real one the browser's own way out does.
+  let full = false;
+  const screen = () => { bn.screen = full ? { width: main.clientWidth, height: main.clientHeight, touch: matchMedia('(pointer:coarse)').matches } : null; window.dispatchEvent(new Event('bn-screen')); };
+  const setFull = on => { full = on; root.classList.toggle('bn-full', on); main.scrollTop = 0; screen(); };
+  document.querySelector('.bn-full-on').addEventListener('click', () => {
+    setFull(true);
+    try { const r = root.requestFullscreen && root.requestFullscreen({ navigationUI: 'hide' }); if (r) r.catch(() => {}); } catch (x) { /* it fills the frame */ }
+  });
+  document.querySelector('.bn-full-off').addEventListener('click', () => setFull(false));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full) setFull(false); });
+  new ResizeObserver(() => { if (full) screen(); }).observe(main);
 
   const narrow = window.matchMedia('(max-width:700px)');
   let phone = null;
@@ -425,6 +449,7 @@ const html = `<!DOCTYPE html>
   <nav class="bn-nav" aria-label="Pages">
     <div class="title">${TITLE}</div>
 ${PAGES.map(p => `    <a href="#${p.id}" data-page="${p.id}">${p.label}</a>`).join('\n')}
+    <button type="button" class="bn-full-on">Full screen</button>
     <div class="hint" style="margin-top:auto">Edits in Components, Tokens and the Specs editor show in the mockup, and Claude can read them.</div>
   </nav>
   <main class="bn-main">
@@ -434,6 +459,7 @@ ${rootLogic}
 </script>
   </main>
 </div>
+<button type="button" class="bn-full-off" aria-label="Leave full screen">×</button>
 <script>(${safeJs(prelude.toString())})(${safeJson({ files, dcs, assets, pageProps })});</script>
 <script>${safeJs(bundle)}</script>
 <script>(${safeJs(syncEdits.toString())})(${safeJson(PATCH_KEY)});</script>
