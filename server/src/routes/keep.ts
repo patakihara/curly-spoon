@@ -15,7 +15,7 @@ export function keepRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wake:
   const keep = songKeeper(deps);
 
   serve(app, keepSong, async (request, _reply, { ref }) => {
-    if (ref.source !== 'ytmusic') throw new Refusal(404, 'not_found');
+    if (ref.source !== 'ytmusic') throw new Refusal('not_found');
     return viewOf(await keep(signedIn(request).id, ref.id));
   });
 }

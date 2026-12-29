@@ -28,6 +28,7 @@ import { Download } from './download.js';
 import { Feed, Following } from './feed.js';
 import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
+import { type ErrorCode } from './errors.js';
 import { HealthResponse } from './health.js';
 import {
   AddListItemBody,
@@ -112,8 +113,11 @@ export interface Route<Response extends z.ZodTypeAny = z.ZodTypeAny> {
   /** `{name}` marks a path parameter, as OpenAPI writes it. */
   path: string;
   operationId: string;
+  /** One line: what it is for. */
   summary: string;
-  /** The 200 response's description. */
+  /** What it does besides, where the summary does not say all. */
+  description?: string;
+  /** What the answer holds. */
   responseDescription: string;
   response: Response;
   access: Access;
@@ -125,35 +129,58 @@ export interface Route<Response extends z.ZodTypeAny = z.ZodTypeAny> {
   params?: z.AnyZodObject;
   /** Answers 302 to the `location` the handler returns, not 200 with a body. */
   redirect?: true;
-  /** May answer 429 with `Retry-After`. */
-  rateLimited?: true;
   /**
    * Streams bytes instead of JSON, and `response` describes them. `audio` answers the whole file
-   * with 200, or with `Range` 206 and that range, or 416 for a range past the end; `image`
+   * with 200, or with `Range` 206 and that range; `image`
    * answers the whole image with 200 and takes no range. HEAD answers the same status and
    * headers with no body.
    */
   stream?: 'audio' | 'image';
+  /** What it may refuse with besides `IMPLIED`; scripts/lint/refusals.mjs holds the server to it. */
+  errors: readonly ErrorCode[];
 }
+
+/** What is refused before a route's own code runs, or for its stream alone, and which routes may. */
+const IMPLIED = {
+  ambiguous_credentials: () => true,
+  bad_request: ({ body, query, params }) => (body ?? query ?? params) !== undefined,
+  bad_range: ({ stream }) => stream === 'audio',
+  unauthenticated: ({ access }) => access !== 'public',
+  forbidden: ({ access }) => access === 'admin' || access === 'setup',
+  cross_origin: ({ method }) => method !== 'GET',
+  payload_too_large: ({ body }) => body !== undefined,
+  unsupported_media_type: ({ body }) => body !== undefined,
+  range_not_satisfiable: ({ stream }) => stream === 'audio',
+} satisfies Partial<Record<ErrorCode, (route: Route) => boolean>>;
+
+export const IMPLIED_ERRORS = Object.keys(IMPLIED) as (keyof typeof IMPLIED)[];
+
+/** Every code a route may refuse with. */
+export const refusalsOf = (route: Route): ErrorCode[] => [
+  ...IMPLIED_ERRORS.filter((code) => IMPLIED[code](route)),
+  ...route.errors,
+];
 
 export const health = {
   method: 'GET',
   path: '/api/health',
   operationId: 'getHealth',
-  summary: 'Whether the server is up',
+  summary: 'Whether the server is up, and which one it is',
   responseDescription: 'The server is up.',
   response: HealthResponse,
   access: 'public',
+  errors: [],
 } as const satisfies Route;
 
 export const getSetup = {
   method: 'GET',
   path: '/api/setup',
   operationId: 'getSetup',
-  summary: 'Whether an admin has been claimed',
-  responseDescription: 'Whether setup has run.',
+  summary: 'Whether the server has been set up',
+  responseDescription: 'Whether it has.',
   response: SetupStatus,
   access: 'public',
+  errors: [],
 } as const satisfies Route;
 
 export const postSetup = {
@@ -161,10 +188,13 @@ export const postSetup = {
   path: '/api/setup',
   operationId: 'postSetup',
   summary: 'Claim admin with the one-time code, or, as an admin, make another username admin',
+  description:
+    "While nobody is admin, anyone may call this with the one-time code the server wrote to its data folder, and is signed in by the answer's session cookie. After that only an admin may, without a code.",
   responseDescription: 'The user who is now an admin.',
   response: Me,
   access: 'setup',
   body: SetupBody,
+  errors: ['wrong_code'],
 } as const satisfies Route;
 
 export const login = {
@@ -172,12 +202,14 @@ export const login = {
   path: '/api/auth/login',
   operationId: 'login',
   summary: 'Start signing in through the household sign-on',
+  description:
+    'Not called with a fetch: a browser is sent here. "Signing in", at the top, has each step.',
   responseDescription: 'Sent on to the sign-on.',
   response: Redirect,
   access: 'public',
   query: LoginQuery,
   redirect: true,
-  rateLimited: true,
+  errors: ['code_challenge_required', 'sign_on_off', 'too_many_attempts'],
 } as const satisfies Route;
 
 export const loginCallback = {
@@ -185,34 +217,47 @@ export const loginCallback = {
   path: '/api/auth/callback',
   operationId: 'loginCallback',
   summary: 'Finish signing in: the sign-on sends the browser back here',
-  responseDescription: 'Signed in: back to the web app, or on to the Android app with a code.',
+  description:
+    "No client calls this itself. In a browser, a sign-in that fails after its `state` was known goes back to `/sign-in?error=<code>&return_to=<path>` with one of the codes below; an app's gets the refusal here.",
+  responseDescription: 'Signed in: back to the web app, or on to the app with a code.',
   response: Redirect,
   access: 'public',
   query: CallbackQuery,
   redirect: true,
-  rateLimited: true,
+  errors: [
+    'bad_state',
+    'sign_on_refused',
+    'bad_token',
+    'not_household',
+    'bad_username',
+    'username_taken',
+    'sign_on_off',
+    'too_many_attempts',
+    'sign_on_unavailable',
+  ],
 } as const satisfies Route;
 
 export const appToken = {
   method: 'POST',
   path: '/api/auth/token',
   operationId: 'appToken',
-  summary: "Swap the Android app's one-time code for its bearer token",
+  summary: "Swap an app's one-time code for its bearer token",
   responseDescription: "The app's token and device.",
   response: AppToken,
   access: 'public',
   body: TokenBody,
-  rateLimited: true,
+  errors: ['bad_code', 'sign_on_off', 'too_many_attempts'],
 } as const satisfies Route;
 
 export const getMe = {
   method: 'GET',
   path: '/api/auth/me',
   operationId: 'getMe',
-  summary: 'Who is signed in, on which device, and their upstream links',
+  summary: 'Who is signed in, on which device, and their accounts behind the server',
   responseDescription: 'The signed-in user.',
   response: Account,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const logout = {
@@ -223,6 +268,7 @@ export const logout = {
   responseDescription: 'Signed out.',
   response: Ok,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const listDevices = {
@@ -233,6 +279,7 @@ export const listDevices = {
   responseDescription: 'Every device this user has signed in from.',
   response: DeviceList,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const renameDevice = {
@@ -245,6 +292,7 @@ export const renameDevice = {
   access: 'member',
   params: DeviceParams,
   body: RenameDeviceBody,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const deleteDevice = {
@@ -256,6 +304,7 @@ export const deleteDevice = {
   response: Ok,
   access: 'member',
   params: DeviceParams,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const listUsers = {
@@ -266,6 +315,7 @@ export const listUsers = {
   responseDescription: 'Every user.',
   response: UserList,
   access: 'admin',
+  errors: [],
 } as const satisfies Route;
 
 export const listJobs = {
@@ -273,9 +323,10 @@ export const listJobs = {
   path: '/api/admin/jobs',
   operationId: 'listJobs',
   summary: 'The extractor job: what is in use, and what its canary last said',
-  responseDescription: 'Each job, with its state.',
+  responseDescription: 'Each job, with its state; none while streaming is off here.',
   response: JobList,
   access: 'admin',
+  errors: [],
 } as const satisfies Route;
 
 export const runJob = {
@@ -287,6 +338,7 @@ export const runJob = {
   response: Ok,
   access: 'admin',
   params: JobParams,
+  errors: [],
 } as const satisfies Route;
 
 export const play = {
@@ -294,10 +346,26 @@ export const play = {
   path: '/api/play',
   operationId: 'play',
   summary: 'Plan how to play an item, as the signed-in person',
+  description:
+    'Plays one book, episode, album or song on this device. It opens a play, `progressTarget`, which the listening is reported to, and closes the one this device had. The session follows: when the item is what a queue is on, or what comes next in it, that queue goes on from there; otherwise it plays now, as an `add` of it with `how` `now` would have it. "Playing", at the top, says when a player that keeps a session needs this.',
   responseDescription: 'The tracks to play, streamed through this server, and where to start.',
   response: PlaybackPlan,
   access: 'member',
   body: PlayBody,
+  errors: [
+    'not_found',
+    'youtube_gone',
+    'not_linked',
+    'unsupported_format',
+    'song_live',
+    'song_premiere',
+    'song_no_length',
+    'song_region_blocked',
+    'song_members_only',
+    'upstream_failed',
+    'streaming_unavailable',
+    'youtube_resting',
+  ],
 } as const satisfies Route;
 
 export const mediaTrack = {
@@ -305,47 +373,68 @@ export const mediaTrack = {
   path: '/api/media/{ref}/tracks/{n}',
   operationId: 'getMediaTrack',
   summary: "One track of an item, with the signed-in person's own access, ranges and all",
+  description:
+    "A player takes this address from a plan's, an entry's or a download's `tracks`. It opens no play and counts none.",
   responseDescription: 'The whole track.',
   response: AudioBytes,
   access: 'member',
   params: MediaTrackParams,
   stream: 'audio',
+  errors: [
+    'not_found',
+    'youtube_gone',
+    'not_linked',
+    'unsupported_format',
+    'song_live',
+    'song_premiere',
+    'song_no_length',
+    'song_region_blocked',
+    'song_members_only',
+    'upstream_failed',
+    'streaming_unavailable',
+    'youtube_resting',
+  ],
 } as const satisfies Route;
 
 export const reportProgress = {
   method: 'POST',
   path: '/api/progress',
   operationId: 'reportProgress',
-  summary: "Report where the person is in a plan's item, and how long they listened, to its server",
-  responseDescription:
-    "Whether the report was taken, reaching the item's server, and the number of the last one taken.",
+  summary: 'Report where the person is in an open play, and how long they listened',
+  description:
+    'Send one every 10 seconds or so while it plays, and at each pause and seek. 404 `not_found` when the play is closed, idle for too long or lost with a restart: plan the item again, and report to that play.',
+  responseDescription: 'Whether the report was taken, and the number of the last one taken.',
   response: ProgressAnswer,
   access: 'member',
   body: ProgressBody,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const closePlay = {
   method: 'POST',
   path: '/api/play/{playId}/close',
   operationId: 'closePlay',
-  summary: "Close a plan's open playback session, with a last progress report when given",
-  responseDescription: 'The session is closed.',
+  summary: 'Close an open play, with a last progress report when given',
+  responseDescription: 'The play is closed.',
   response: Ok,
   access: 'member',
   params: PlayParams,
   body: ProgressReport.optional(),
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const tellPlays = {
   method: 'POST',
   path: '/api/plays',
   operationId: 'tellPlays',
-  summary: 'Tell songs the person played, for what Home starts from; one told before adds nothing',
-  responseDescription:
-    'The plays are kept, but for songs the server does not know. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone.',
+  summary: 'Tell songs the person played, for what they play most and their home page',
+  description:
+    'For a player that plays songs without the server knowing, as from its own files. One told before adds nothing, and songs the server does not know are passed over. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone.',
+  responseDescription: 'The plays are kept.',
   response: Ok,
   access: 'member',
   body: SongPlaysBody,
+  errors: [],
 } as const satisfies Route;
 
 export const mediaHls = {
@@ -353,11 +442,14 @@ export const mediaHls = {
   path: '/api/media/{ref}/hls/{playId}/{file}',
   operationId: 'getMediaHls',
   summary: "A transcode's playlist or one of its segments, with the signed-in person's own access",
+  description:
+    "A player of HLS comes here by itself from the playlist's address in `tracks`. Only the device that opened the play can.",
   responseDescription: 'The playlist, its segment names relative to it, or the segment.',
   response: AudioBytes,
   access: 'member',
   params: MediaHlsParams,
   stream: 'audio',
+  errors: ['not_found', 'not_linked', 'upstream_failed'],
 } as const satisfies Route;
 
 export const listBookmarks = {
@@ -369,6 +461,7 @@ export const listBookmarks = {
   response: BookmarkList,
   access: 'member',
   query: BookmarksQuery,
+  errors: ['no_bookmarks', 'not_linked', 'upstream_failed'],
 } as const satisfies Route;
 
 export const createBookmark = {
@@ -376,10 +469,12 @@ export const createBookmark = {
   path: '/api/bookmarks',
   operationId: 'createBookmark',
   summary: 'Bookmark a place in an item, on its own server, as the signed-in person',
+  description: 'A second one at the same second takes the place of the first.',
   responseDescription: 'The bookmark made.',
   response: Bookmark,
   access: 'member',
   body: CreateBookmarkBody,
+  errors: ['no_bookmarks', 'not_found', 'not_linked', 'upstream_failed'],
 } as const satisfies Route;
 
 export const deleteBookmark = {
@@ -391,6 +486,7 @@ export const deleteBookmark = {
   response: Ok,
   access: 'member',
   params: BookmarkParams,
+  errors: ['no_bookmarks', 'not_found', 'not_linked', 'upstream_failed'],
 } as const satisfies Route;
 
 export const createRequest = {
@@ -398,10 +494,13 @@ export const createRequest = {
   path: '/api/requests',
   operationId: 'createRequest',
   summary: 'Request something for the household, or join the request already under way for it',
+  description:
+    "Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A show the household holds already is followed at once.",
   responseDescription: 'The request, made, joined, or already in the library.',
   response: RequestView,
   access: 'member',
   body: CreateRequestBody,
+  errors: ['use_keep', 'medium_unavailable', 'album_unknown', 'too_many_requests'],
 } as const satisfies Route;
 
 export const keepSong = {
@@ -409,20 +508,25 @@ export const keepSong = {
   path: '/api/keep',
   operationId: 'keepSong',
   summary: 'Keep a song from YouTube Music in the library, or join the keep already under way',
+  description:
+    'The song is named by the ref a search, a list or a queue has it by, `ytmusic:…`; any other is `not_found`.',
   responseDescription: 'The song request, made, joined, or already in the library.',
   response: RequestView,
   access: 'member',
   body: KeepBody,
+  errors: ['not_found', 'medium_unavailable', 'too_many_requests'],
 } as const satisfies Route;
 
 export const listRequests = {
   method: 'GET',
   path: '/api/requests',
   operationId: 'listRequests',
-  summary: "The signed-in person's requests under way, the shows they are subscribing to apart",
-  responseDescription: 'Requests in flight, and those waiting for a choice of release.',
+  summary: "The signed-in person's requests under way",
+  responseDescription:
+    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled.',
   response: RequestList,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const getRequest = {
@@ -434,6 +538,7 @@ export const getRequest = {
   response: RequestView,
   access: 'member',
   params: RequestParams,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const retryRequest = {
@@ -445,6 +550,7 @@ export const retryRequest = {
   response: RequestView,
   access: 'member',
   params: RequestParams,
+  errors: ['not_found', 'medium_unavailable', 'not_failed'],
 } as const satisfies Route;
 
 export const cancelRequest = {
@@ -456,18 +562,20 @@ export const cancelRequest = {
   response: Ok,
   access: 'member',
   params: RequestParams,
+  errors: ['not_found', 'in_library', 'past_cancel'],
 } as const satisfies Route;
 
 export const chooseRelease = {
   method: 'POST',
   path: '/api/requests/{id}/choose',
   operationId: 'chooseRelease',
-  summary: 'Take one of the candidates a request offers, one tap even from a failure',
+  summary: 'Take one of the candidates a request offers',
   responseDescription: 'The request, queued with that release.',
   response: RequestView,
   access: 'member',
   params: RequestParams,
   body: ChooseReleaseBody,
+  errors: ['not_found', 'medium_unavailable', 'not_offered'],
 } as const satisfies Route;
 
 export const listSessions = {
@@ -478,6 +586,7 @@ export const listSessions = {
   responseDescription: 'Each device with a session, which one is asking, and what each plays.',
   response: ListeningSessionList,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const getSession = {
@@ -485,10 +594,12 @@ export const getSession = {
   path: '/api/sessions/this',
   operationId: 'getSession',
   summary: "This device's session: both queues as the queue page shows them, and what plays next",
+  description: 'A device always has a session, an empty one at first. Reading it changes nothing.',
   responseDescription:
-    "The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow.",
+    'The session. Where the person is in what a queue is on is the newest place known of them, from any of their devices.',
   response: SessionView,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const sendCommands = {
@@ -496,11 +607,14 @@ export const sendCommands = {
   path: '/api/sessions/this/commands',
   operationId: 'sendCommands',
   summary: "Change this device's session: every change to a queue, live or made offline, in order",
+  description:
+    'The one way to change a queue. Each command applies as of the time it happened, so a player that was offline sends all it did, in order. A command that cannot apply is dropped, and the others apply; a refusal applies none.',
   responseDescription:
-    'The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.',
+    'The session after them, as `GET /api/sessions/this` answers it, and what became of each.',
   response: CommandsAnswer,
   access: 'member',
   body: CommandsBody,
+  errors: ['stale_revision', 'other_person'],
 } as const satisfies Route;
 
 export const getSettings = {
@@ -511,6 +625,7 @@ export const getSettings = {
   responseDescription: 'Every setting, a default for each one never changed.',
   response: Settings,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const putSettings = {
@@ -522,6 +637,7 @@ export const putSettings = {
   response: Settings,
   access: 'member',
   body: SettingsBody,
+  errors: [],
 } as const satisfies Route;
 
 export const getYoutubeAccount = {
@@ -532,6 +648,7 @@ export const getYoutubeAccount = {
   responseDescription: 'Its state; nothing of the sign-in itself is ever answered.',
   response: YoutubeAccount,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const putYoutubeAccount = {
@@ -539,11 +656,18 @@ export const putYoutubeAccount = {
   path: '/api/settings/youtube-account',
   operationId: 'putYoutubeAccount',
   summary: "Connect the signed-in person's YouTube account, or connect it again",
-  responseDescription:
-    'The account, connected once YouTube says it is signed in. 422 `no_youtube_cookies` when the text holds no YouTube sign-in, 422 `youtube_signed_out` when YouTube does not take it, 503 `youtube_resting` while YouTube turns the server away, 503 `streaming_unavailable` while YouTube is off here.',
+  description: 'YouTube is asked whether it takes the sign-in before it is kept.',
+  responseDescription: 'The account, connected.',
   response: YoutubeAccount,
   access: 'member',
   body: YoutubeAccountBody,
+  errors: [
+    'no_youtube_cookies',
+    'youtube_signed_out',
+    'upstream_failed',
+    'streaming_unavailable',
+    'youtube_resting',
+  ],
 } as const satisfies Route;
 
 export const deleteYoutubeAccount = {
@@ -554,6 +678,7 @@ export const deleteYoutubeAccount = {
   responseDescription: 'The sign-in and what was last seen of each video are gone; places stay.',
   response: YoutubeAccount,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const listLibrary = {
@@ -562,11 +687,12 @@ export const listLibrary = {
   operationId: 'listLibrary',
   summary: "The signed-in person's books, podcast shows or albums",
   responseDescription:
-    'Every indexed book, show or album in the libraries this person may open: by title, by author, host or artist, or shuffled by a seed.',
+    'Theirs are those they asked for, added, follow or have played; with their setting `showEveryonesLibrary` on, all the household holds.',
   response: LibraryList,
   access: 'member',
   params: LibraryParams,
   query: LibraryQuery,
+  errors: [],
 } as const satisfies Route;
 
 export const listMusicTracks = {
@@ -578,39 +704,45 @@ export const listMusicTracks = {
     'The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none.',
   response: LibraryMusic,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const getFeed = {
   method: 'GET',
   path: '/api/feed',
   operationId: 'getFeed',
-  summary: "Browse's Up next and second-most-recent shelves for the signed-in person",
+  summary: 'What to go on with: the next of what the person listened to lately',
   responseDescription:
-    'Up next, then your second most recent book and show: each card is what plays next of something you listened to, and only what you own. An empty shelf is left out; someone with no Audiobookshelf link and no household account to play through gets no shelves, and its failure answers 502 `upstream_failed`.',
+    'Up next, then their second most recent book and show: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves.',
   response: Feed,
   access: 'member',
+  errors: ['upstream_failed'],
 } as const satisfies Route;
 
 export const getFeedHome = {
   method: 'GET',
   path: '/api/feed/home',
   operationId: 'getFeedHome',
-  summary: 'What the signed-in person played last and most, and what they left',
+  summary: 'What the person played last and most, and what they left',
   responseDescription:
-    'For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.',
+    'For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left.',
   response: Home,
   access: 'member',
+  errors: ['upstream_failed'],
 } as const satisfies Route;
 
 export const getFeedShelves = {
   method: 'GET',
   path: '/api/feed/shelves',
   operationId: 'getFeedShelves',
-  summary: 'What the signed-in person might like that the library lacks',
+  summary: 'What the person might like that the library lacks',
+  description:
+    'A job gathers the cards from what the person listened to, so this asks no other service and answers fast. There are none until it has run.',
   responseDescription:
-    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
+    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature; and the order of the rows of a home page.',
   response: Browse,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const getFeedTop = {
@@ -623,6 +755,7 @@ export const getFeedTop = {
   query: TopQuery,
   response: Top,
   access: 'member',
+  errors: [],
 } as const satisfies Route;
 
 export const getArtists = {
@@ -633,6 +766,7 @@ export const getArtists = {
   responseDescription: 'Each artist of the music library that has a picture, by name.',
   response: ArtistPictures,
   access: 'member',
+  errors: ['upstream_failed'],
 } as const satisfies Route;
 
 export const getItem = {
@@ -640,12 +774,14 @@ export const getItem = {
   path: '/api/items/{ref}',
   operationId: 'getItem',
   summary: 'One book, show, episode or album the signed-in person may open',
-  responseDescription:
-    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
+  description:
+    'A book has its chapters, a show its episodes, an album its tracks, and an episode its show and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.',
+  responseDescription: 'The page: a header every kind has, then what its kind has.',
   response: ItemDetail,
   access: 'member',
   params: ItemParams,
   query: ItemQuery,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const getFollowing = {
@@ -658,6 +794,7 @@ export const getFollowing = {
   response: Following,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const sortShow = {
@@ -665,12 +802,14 @@ export const sortShow = {
   path: '/api/items/{ref}/sort',
   operationId: 'sortShow',
   summary: "Choose the order of a show's episodes, for yourself on every device",
-  responseDescription:
-    "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked.",
+  description:
+    "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with.",
+  responseDescription: 'The order is kept.',
   body: SortBody,
   response: Ok,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const followShow = {
@@ -678,11 +817,12 @@ export const followShow = {
   path: '/api/subscriptions/{ref}',
   operationId: 'followShow',
   summary: 'Follow a show the household holds: it joins your library and The Digest',
-  responseDescription:
-    'You follow the show; 404 for anything but an indexed show. No upstream is asked.',
+  description: 'For a show the household lacks, `POST /api/requests` asks for it, and follows it.',
+  responseDescription: 'You follow the show.',
   response: Ok,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const unfollowShow = {
@@ -690,11 +830,13 @@ export const unfollowShow = {
   path: '/api/subscriptions/{ref}',
   operationId: 'unfollowShow',
   summary: 'Unfollow a show: it leaves your library and your digests, for you alone',
-  responseDescription:
-    'You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then. 404 for anything but an indexed show.',
+  description:
+    'It stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then.',
+  responseDescription: 'You no longer follow the show.',
   response: Ok,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const markPlayed = {
@@ -702,11 +844,13 @@ export const markPlayed = {
   path: '/api/played/{ref}',
   operationId: 'markPlayed',
   summary: 'Mark an episode played',
-  responseDescription:
-    'You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  description:
+    'On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Books cannot be marked.',
+  responseDescription: 'You have finished the episode.',
   response: Ok,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const markUnplayed = {
@@ -714,24 +858,28 @@ export const markUnplayed = {
   path: '/api/played/{ref}',
   operationId: 'markUnplayed',
   summary: 'Mark an episode unplayed',
-  responseDescription:
-    'You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  description:
+    'On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first.',
+  responseDescription: 'You have never finished the episode, and are at its start.',
   response: Ok,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const mediaArt = {
   method: 'GET',
   path: '/api/media/{ref}/art',
   operationId: 'getMediaArt',
-  summary: "A book's, show's or album's art, with the signed-in person's own access",
+  summary: "An item's art",
+  description: 'A client takes this address from an `art` field, and adds `size`.',
   responseDescription: 'The image, at the size asked for, or as stored.',
   response: ImageBytes,
   access: 'member',
   params: ItemParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const getSearchSuggest = {
@@ -744,18 +892,21 @@ export const getSearchSuggest = {
   response: SuggestionList,
   access: 'member',
   query: SuggestQuery,
+  errors: [],
 } as const satisfies Route;
 
 export const getSearch = {
   method: 'GET',
   path: '/api/search',
   operationId: 'getSearch',
-  summary: "A search of the household's library, kept among the signed-in person's recent searches",
-  responseDescription:
-    'The best results first, of the kinds asked for, or of every kind, and the books the library lacks.',
+  summary: 'Search the library and what is outside it',
+  description:
+    "Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails answers no rows, and never fails the search. The search is kept among the person's recent ones.",
+  responseDescription: 'What each source found, best first. A list not asked for is empty.',
   response: SearchResults,
   access: 'member',
   query: SearchQuery,
+  errors: [],
 } as const satisfies Route;
 
 export const searchBookArt = {
@@ -770,6 +921,7 @@ export const searchBookArt = {
   params: SearchBookParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const getSearchAlbum = {
@@ -782,6 +934,7 @@ export const getSearchAlbum = {
   access: 'member',
   params: SearchAlbumParams,
   query: SearchAlbumQuery,
+  errors: ['not_found', 'upstream_unavailable'],
 } as const satisfies Route;
 
 export const getArtistAlbums = {
@@ -793,6 +946,7 @@ export const getArtistAlbums = {
   response: ArtistAlbums,
   access: 'member',
   query: ArtistAlbumsQuery,
+  errors: ['catalogue_busy'],
 } as const satisfies Route;
 
 export const getSearchShow = {
@@ -800,11 +954,11 @@ export const getSearchShow = {
   path: '/api/search/shows',
   operationId: 'getSearchShow',
   summary: 'A podcast or YouTube channel a search found, to look at before following it',
-  responseDescription:
-    'Its row, what it says of itself and its newest episodes; 404 when its address answers no show, 503 `youtube_resting` while YouTube turns the server away.',
+  responseDescription: 'Its row, what it says of itself and its newest episodes.',
   response: SearchShowPage,
   access: 'member',
   query: SearchShowPageQuery,
+  errors: ['one_address', 'not_an_address', 'not_found', 'upstream_unavailable', 'youtube_resting'],
 } as const satisfies Route;
 
 export const searchArtistArt = {
@@ -818,6 +972,7 @@ export const searchArtistArt = {
   params: SearchArtistParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const searchAlbumArt = {
@@ -832,6 +987,7 @@ export const searchAlbumArt = {
   params: SearchAlbumParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const searchPlaylistArt = {
@@ -845,6 +1001,7 @@ export const searchPlaylistArt = {
   params: SearchPlaylistParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const searchShowArt = {
@@ -858,6 +1015,7 @@ export const searchShowArt = {
   params: SearchShowParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const searchIndexShowArt = {
@@ -871,6 +1029,7 @@ export const searchIndexShowArt = {
   params: SearchIndexShowParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const searchChannelArt = {
@@ -884,6 +1043,7 @@ export const searchChannelArt = {
   params: SearchChannelParams,
   query: ArtQuery,
   stream: 'image',
+  errors: ['not_found'],
 } as const satisfies Route;
 
 export const getLyrics = {
@@ -891,11 +1051,14 @@ export const getLyrics = {
   path: '/api/lyrics/{ref}',
   operationId: 'getLyrics',
   summary: "One track's lyrics, for a signed-in person who may open its album",
+  description:
+    'Only a track of the library, `jellyfin:…`, has lyrics; any other ref is `not_found`. A track nobody has lyrics for answers `status` `none`.',
   responseDescription:
     "Jellyfin's own synced lines, else LRCLIB's, else plain lines, an instrumental or none, kept once found.",
   response: Lyrics,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const getSkips = {
@@ -903,11 +1066,13 @@ export const getSkips = {
   path: '/api/skips/{ref}',
   operationId: 'getSkips',
   summary: 'The parts of a YouTube episode a player passes over by itself',
-  responseDescription:
-    'Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole.',
+  description:
+    'Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.',
+  responseDescription: 'Sponsors, self-promotion and reminders, as SponsorBlock has them now.',
   response: Skips,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const getDownload = {
@@ -915,22 +1080,25 @@ export const getDownload = {
   path: '/api/downloads/{ref}',
   operationId: 'getDownload',
   summary: 'What a device needs to keep a book or an episode and play it offline',
-  responseDescription:
-    'Its files, chapters and where the person is in it. 404 for anything else, and 422 `unsupported_format` for one the clients do not play as it is.',
+  description:
+    'It opens no play, so what the device plays goes on. Anything but a book or an episode is `not_found`.',
+  responseDescription: 'Its files, its chapters and where the person is in it.',
   response: Download,
   access: 'member',
   params: ItemParams,
+  errors: ['not_found', 'unsupported_format', 'upstream_failed'],
 } as const satisfies Route;
 
 export const listLists = {
   method: 'GET',
   path: '/api/lists',
   operationId: 'listLists',
-  summary: "The signed-in person's listening lists, podcast playlists, mixes and digests",
+  summary: "The signed-in person's lists",
   responseDescription:
     'The Digest first, then In Progress, both made on the first ask, then the others, oldest first.',
   response: ListSummaryList,
   access: 'member',
+  errors: ['upstream_failed'],
 } as const satisfies Route;
 
 export const createList = {
@@ -938,11 +1106,13 @@ export const createList = {
   path: '/api/lists',
   operationId: 'createList',
   summary: 'Make a listening list, a podcast playlist, a mix or a custom digest',
-  responseDescription:
-    'The list made; 400 `wrong_kind` for shows or an order on a list that is not a digest, or a show that is not one, 404 for a show not indexed or outside your libraries.',
+  description:
+    'Any list but a digest starts empty. `not_found` is for a show named that is not indexed or not yours to open.',
+  responseDescription: 'The list made.',
   response: ListDetail,
   access: 'member',
   body: CreateListBody,
+  errors: ['wrong_kind', 'list_full', 'not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const getList = {
@@ -951,10 +1121,11 @@ export const getList = {
   operationId: 'getList',
   summary: "One of the signed-in person's lists, with its entries as they stand now",
   responseDescription:
-    "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, a mix's titles; 404 for a list not yours.",
+    "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles.",
   response: ListDetail,
   access: 'member',
   params: ListParams,
+  errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const updateList = {
@@ -962,12 +1133,14 @@ export const updateList = {
   path: '/api/lists/{id}',
   operationId: 'updateList',
   summary: "Rename a list, change a digest's order, or choose a custom digest's shows",
-  responseDescription:
-    'The list as it now is; 400 `fixed_list` for a new name or shows on The Digest or In Progress, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed.',
+  description:
+    'A refused change changes nothing. The Digest and In Progress keep their name and shows; only a digest has an order and shows.',
+  responseDescription: 'The list as it now is.',
   response: ListDetail,
   access: 'member',
   params: ListParams,
   body: UpdateListBody,
+  errors: ['wrong_kind', 'fixed_list', 'list_full', 'not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const deleteList = {
@@ -975,38 +1148,42 @@ export const deleteList = {
   path: '/api/lists/{id}',
   operationId: 'deleteList',
   summary: "Delete one of the signed-in person's lists",
-  responseDescription:
-    'The list is gone; 400 `fixed_list` for The Digest and In Progress, 404 for a list not yours.',
+  description: 'What a queue plays from it stays queued.',
+  responseDescription: 'The list is gone.',
   response: Ok,
   access: 'member',
   params: ListParams,
+  errors: ['fixed_list', 'not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const addListItem = {
   method: 'POST',
   path: '/api/lists/{id}/items',
   operationId: 'addListItem',
-  summary:
-    'Add a book or show to the end of a listening list or a mix, or an episode to a playlist',
-  responseDescription:
-    'The list as it now is; 404 for an entry not indexed or outside your libraries, whatever its kind, 400 `wrong_kind` for one the list does not take or any digest, `list_full` past the most a list holds.',
+  summary: 'Add an entry to the end of a list',
+  description:
+    'A listening list and a mix take books and shows, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.',
+  responseDescription: 'The list as it now is.',
   response: ListDetail,
   access: 'member',
   params: ListParams,
   body: AddListItemBody,
+  errors: ['wrong_kind', 'fixed_list', 'list_full', 'not_found', 'upstream_failed'],
 } as const satisfies Route;
 
 export const setListItems = {
   method: 'PUT',
   path: '/api/lists/{id}/items',
   operationId: 'setListItems',
-  summary: 'Set the entries of a listening list, a playlist or a mix, whole and in order',
-  responseDescription:
-    'The list as it now is; refused as adding one entry is, and nothing changed.',
+  summary: 'Set the entries of a list, whole and in order',
+  description:
+    'This is how entries are reordered and removed. Of a mix or a music list, entries that `GET` left out, as those the library no longer holds, are kept, last.',
+  responseDescription: 'The list as it now is.',
   response: ListDetail,
   access: 'member',
   params: ListParams,
   body: PutListItemsBody,
+  errors: ['wrong_kind', 'fixed_list', 'list_full', 'not_found', 'importing', 'upstream_failed'],
 } as const satisfies Route;
 
 export const playList = {
@@ -1014,12 +1191,14 @@ export const playList = {
   path: '/api/lists/{id}/play',
   operationId: 'playList',
   summary: "Play a list now, in its order, on this device's queue of its kind",
-  responseDescription:
-    'The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`, one chapter or episode from where its latest run is, and keeps the queue `going` from then on. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, and keeps that queue `going`, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.',
+  description:
+    'The same as an `add` of the list with `how` `now` (`AddedOf`), which every list can be played by, offline too; a player that keeps a session sends that.\n\nA listening list or a playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`: one chapter or episode, from where the person is in it, and keeps the queue `going` from then on. A digest plays in a queue of its own (`digest` names it), from `start` or the episode it was left on, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played.',
+  responseDescription: 'The queue it plays on, playing from the list.',
   response: Queue,
   access: 'member',
   params: ListParams,
   body: PlayListBody,
+  errors: ['nothing_to_play', 'not_found', 'stale_revision', 'upstream_failed'],
 } as const satisfies Route;
 
 export const importList = {
@@ -1027,11 +1206,20 @@ export const importList = {
   path: '/api/lists/import',
   operationId: 'importList',
   summary: 'Import a public Spotify playlist as a music list of yours, in its order',
-  responseDescription:
-    "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
+  description:
+    "The list is made at once, with the playlist's name and its import `reading`. Its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music; read the list again to see how far it is. One import runs at a time. Importing a playlist you imported before replaces that list's songs, keeping its id and name.",
+  responseDescription: 'The list made, or the one from before.',
   response: ListDetail,
   access: 'member',
   body: ImportListBody,
+  errors: [
+    'not_a_spotify_playlist',
+    'playlist_not_found',
+    'importing',
+    'medium_unavailable',
+    'upstream_failed',
+    'spotify_unavailable',
+  ],
 } as const satisfies Route;
 
 export const importSpotifyFile = {
@@ -1039,11 +1227,14 @@ export const importSpotifyFile = {
   path: '/api/lists/import/spotify-file',
   operationId: 'importSpotifyFile',
   summary: "Import the playlists of Spotify's account data export as music lists of yours",
+  description:
+    "One list is made for each playlist that holds a track. Their songs fill in as an imported link's do; the import of one stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. The body may be up to 8 MiB.",
   responseDescription:
-    "The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB.",
+    "The lists made, in the file's order, and the playlists skipped, each with why.",
   response: SpotifyFileImport,
   access: 'member',
   body: ImportSpotifyFileBody,
+  errors: ['medium_unavailable', 'upstream_failed'],
 } as const satisfies Route;
 
 export const reimportList = {
@@ -1051,11 +1242,13 @@ export const reimportList = {
   path: '/api/lists/{id}/import',
   operationId: 'reimportList',
   summary: 'Import a list again from its Spotify playlist',
-  responseDescription:
-    "The list, its import `reading` again: its songs become the playlist's as it is now, in its order, then those the person added, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
+  description:
+    "Its songs become the playlist's as it is now, in its order, then those you added; it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. `not_found` is also for a list never imported.",
+  responseDescription: 'The list, its import `reading` again.',
   response: ListDetail,
   access: 'member',
   params: ListParams,
+  errors: ['not_found', 'importing', 'imported_from_file', 'medium_unavailable', 'upstream_failed'],
 } as const satisfies Route;
 
 /** Every route the API has. The generator and the server's route test both read this list. */
@@ -1121,6 +1314,7 @@ export const routes: readonly Route[] = [
   getSearchAlbum,
   searchAlbumArt,
   searchArtistArt,
+  getSearchShow,
   searchPlaylistArt,
   searchShowArt,
   searchIndexShowArt,

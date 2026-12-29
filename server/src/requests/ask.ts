@@ -143,7 +143,7 @@ export function requestDoor(deps: RequestDoorDeps) {
     ref: RequestRef,
     owned: MediaRef | null = null,
   ): Promise<StoredRequest> => {
-    if (!steps.has(ref.medium)) throw new Refusal(409, 'medium_unavailable');
+    if (!steps.has(ref.medium)) throw new Refusal('medium_unavailable');
     const there = arrived(ref);
     if (there?.result != null) {
       joinArrivedRequest(db, there.id, userId, ref, now());
@@ -154,7 +154,7 @@ export function requestDoor(deps: RequestDoorDeps) {
     if (live === undefined && owned !== null) return arrivedAs(userId, ref, owned);
     const holdsIt = live !== undefined && peopleOn(db, live.id).includes(userId);
     if (!holdsIt && liveRequestCount(db, userId, log) >= maxLive) {
-      throw new Refusal(429, 'too_many_requests');
+      throw new Refusal('too_many_requests');
     }
     const made = createRequest(db, userId, ref, now(), log);
     const retried =

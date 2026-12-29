@@ -22,7 +22,6 @@ import { libraryAccessSchema, type MediaProgress } from '../adapters/audiobooksh
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { Refusal } from '../route.js';
 import { Kept } from './kept.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
@@ -132,7 +131,9 @@ async function absAccess(
 ): Promise<AbsAccess> {
   const me = await abs.getMe();
   const access = libraryAccessSchema.safeParse(me);
-  if (!access.success) throw new Refusal(502, 'upstream_failed');
+  if (!access.success) {
+    throw new AdapterError('parse', 'GET /api/me', 'it does not say what the person may open');
+  }
   const { permissions, librariesAccessible } = access.data;
   const stands = standsIn(me.mediaProgress, madeAt);
   const shows = new Map(

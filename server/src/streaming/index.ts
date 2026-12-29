@@ -5,7 +5,7 @@
  * image with no network starts, and owned music never touches any of it. No play ever carries a
  * stream's URL: every byte comes through the cache.
  */
-import type { MediaRef, SearchSong } from '@auralis/schema';
+import type { ErrorCode, MediaRef, SearchSong } from '@auralis/schema';
 import { basename, dirname, join } from 'node:path';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { publicFetch } from '../adapters/http/publicFetch.js';
@@ -57,12 +57,12 @@ export const ROWS_RESOLVED_AHEAD = 2;
 /** At most this many resolves ahead in any minute, whatever is searched: ten searches' worth. */
 export const MOST_AHEAD_PER_MINUTE = 20;
 
-/** This track cannot play, and that says nothing of streaming. `error` is what a client is told. */
+/** What a client is told of a song that cannot play. */
+export type SongError = Extract<ErrorCode, 'not_found' | 'unsupported_format' | `song_${string}`>;
+
+/** This track cannot play, and that says nothing of streaming. */
 export class TrackRefused extends Error {
-  constructor(
-    readonly error = 'not_found',
-    readonly status: 404 | 422 = 404,
-  ) {
+  constructor(readonly error: SongError = 'not_found') {
     super(error);
     this.name = 'TrackRefused';
   }
@@ -126,7 +126,7 @@ export interface DirectState {
 }
 
 /** A reason that belongs to one track, or to the client, and says nothing of streaming. */
-const TRACK_ERRORS = new Map<string, string>([
+const TRACK_ERRORS = new Map<string, SongError>([
   ['gone', 'not_found'],
   ['badId', 'not_found'],
   ['changed', 'not_found'],
@@ -169,7 +169,7 @@ export class Music {
         ? await this.extractor.resolveAhead(id, options)
         : await this.extractor.resolve(id, options);
       if (audio.duration > MOST_SONG_SECONDS && !isEpisode(this.deps.db, id)) {
-        throw new TrackRefused('unsupported_format', 422);
+        throw new TrackRefused('unsupported_format');
       }
       this.deps.warmHost?.(audio.url);
       return audio;

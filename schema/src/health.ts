@@ -5,26 +5,28 @@ export const CommitId = z.string().regex(/^[0-9a-f]{40}$/, 'a full 40-character 
 
 export const Version = z.string().regex(/^\d+\.\d+\.\d+(?:-[\w.]+)?$/, 'a release, such as 0.22.0');
 
-/**
- * What GET /api/health answers while the server is up. Routes and fields are only ever added, so a client that
- * knows since which `version` a thing is there knows whether this server has it; a route the server does not
- * have answers 404 `no_such_route`.
- */
+/** The server that answers: which one it is, and what it has. */
 export const HealthResponse = z
   .object({
+    /** Always `ok`: a server that is not up does not answer. */
     status: z.literal('ok'),
-    /** The commit the running image was built from; null for a server not built into an image. */
+    /** The commit the server was built from; null for one that was not built into an image. */
     commit: CommitId.nullable(),
-    /** The release the image is; left out on one that is none, such as each build of `main`. */
-    version: Version.optional(),
     /**
-     * Whether the server has a household sign-on: with one, a signed-out visitor goes to sign in;
-     * with none, nobody can sign in, and the web app draws the canvas's placeholders.
+     * The release the server is, such as `0.22.0`; left out on one that is none, such as each build of `main`.
+     * A client that knows since which version a thing is there knows whether this server has it.
      */
+    version: Version.optional(),
+    /** Whether the server has a household sign-on. Without one nobody can sign in. */
     signOn: z.boolean(),
-    /** True while the library index holds other numbers of albums or songs than its source; else left out. */
+    /**
+     * True while the library index holds other numbers of albums or songs than Jellyfin does; else left out.
+     */
     libraryDiffers: z.boolean().optional(),
-    /** Whether an `add` of a radio may name an episode or a show (`AddedOf`); left out where only a song can be. */
+    /**
+     * True where an `add` may start the radio of an episode or a show (`AddedOf`); left out where only a song
+     * has one.
+     */
     episodeRadio: z.boolean().optional(),
   })
   .openapi('HealthResponse');

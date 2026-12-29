@@ -8,7 +8,7 @@
 import { QueueStyle } from './sessions.js';
 import { z } from './zod.js';
 
-/** Light or dark from the system, unless the person picks one. */
+/** `system`: light or dark as the device is; `light` or `dark`: always so. */
 export const Theme = z.enum(['system', 'light', 'dark']).openapi('Theme');
 export type Theme = z.infer<typeof Theme>;
 
@@ -17,19 +17,24 @@ export type Theme = z.infer<typeof Theme>;
  * go on whatever this says.
  */
 export const AutoplaySwitches = z
-  .object({ music: z.boolean(), spoken: z.boolean() })
+  .object({
+    /** The music queue. */
+    music: z.boolean(),
+    /** The queue of podcasts and books. */
+    spoken: z.boolean(),
+  })
   .openapi('AutoplaySwitches');
 export type AutoplaySwitches = z.infer<typeof AutoplaySwitches>;
 
-/** A person's settings, every one answered. */
+/** A person's settings, every one answered, a default for each they never changed. */
 export const Settings = z
   .object({
     theme: Theme,
     autoplay: AutoplaySwitches,
     queueStyle: QueueStyle,
-    /** Whether this person has finished first-run setup; Setup then goes straight to Browse. */
+    /** Whether they have been through the app's first-run pages. */
     firstRunDone: z.boolean(),
-    /** Whether this person's library lists everything indexed, not just their own. */
+    /** Whether their library lists all that the household holds, and not just what is theirs. */
     showEveryonesLibrary: z.boolean(),
   })
   .openapi('Settings');
@@ -49,18 +54,25 @@ export const DEFAULT_SETTINGS: Settings = {
 
 /** A change to some autoplay switches: only those named change. */
 export const AutoplaySwitchesChange = z
-  .object({ music: z.boolean().optional(), spoken: z.boolean().optional() })
+  .object({
+    /** The music queue. */
+    music: z.boolean().optional(),
+    /** The queue of podcasts and books. */
+    spoken: z.boolean().optional(),
+  })
   .strict()
   .openapi('AutoplaySwitchesChange');
 export type AutoplaySwitchesChange = z.infer<typeof AutoplaySwitchesChange>;
 
-/** A change to some settings: only those named change, and an unknown one is refused. */
+/** A change to some settings: only those named change. A name that is no setting is refused. */
 export const SettingsBody = z
   .object({
     theme: Theme.optional(),
     autoplay: AutoplaySwitchesChange.optional(),
     queueStyle: QueueStyle.optional(),
+    /** Whether they have been through the app's first-run pages. */
     firstRunDone: z.boolean().optional(),
+    /** Whether their library lists all that the household holds, and not just what is theirs. */
     showEveryonesLibrary: z.boolean().optional(),
   })
   .strict()
@@ -73,6 +85,10 @@ export type SettingsBody = z.infer<typeof SettingsBody>;
  */
 export const YoutubeAccount = z
   .object({
+    /**
+     * `off` until they connect one; `connected`; or `expired`, once YouTube no longer takes its sign-in, when
+     * they connect it again.
+     */
     state: z.enum(['off', 'connected', 'expired']),
     /** When it last synced, in milliseconds since the epoch; null if it never has. */
     lastSyncedAt: z.number().int().nullable(),
@@ -80,9 +96,12 @@ export const YoutubeAccount = z
   .openapi('YoutubeAccount');
 export type YoutubeAccount = z.infer<typeof YoutubeAccount>;
 
-/** A YouTube sign-in, as a browser exports it: a Netscape `cookies.txt`, or a `Cookie` header. */
+/** A sign-in to YouTube, as a browser holds it. */
 export const YoutubeAccountBody = z
-  .object({ cookies: z.string().min(1).max(200_000) })
+  .object({
+    /** The text of a Netscape `cookies.txt`, or of a `Cookie` header. */
+    cookies: z.string().min(1).max(200_000),
+  })
   .strict()
   .openapi('YoutubeAccountBody');
 export type YoutubeAccountBody = z.infer<typeof YoutubeAccountBody>;

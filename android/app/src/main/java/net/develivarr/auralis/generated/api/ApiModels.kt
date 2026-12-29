@@ -297,6 +297,11 @@ data class BrowseSong(
 )
 
 @Serializable
+data class ChooseReleaseBody(
+    val candidate: String,
+)
+
+@Serializable
 @SerialName("clear")
 data class ClearCommand(
     val id: String,
@@ -376,6 +381,11 @@ data class CreateListBody(
 )
 
 @Serializable
+data class CreateRequestBody(
+    val ref: RequestRef,
+)
+
+@Serializable
 data class CurrentEntries(
     val music: UpcomingEntry?,
     val spoken: UpcomingEntry?,
@@ -412,6 +422,136 @@ enum class EpisodeOrder {
     OLDEST,
     @SerialName("newest")
     NEWEST,
+}
+
+@Serializable
+enum class ErrorCode {
+    @SerialName("bad_request")
+    BAD_REQUEST,
+    @SerialName("ambiguous_credentials")
+    AMBIGUOUS_CREDENTIALS,
+    @SerialName("bad_range")
+    BAD_RANGE,
+    @SerialName("code_challenge_required")
+    CODE_CHALLENGE_REQUIRED,
+    @SerialName("bad_state")
+    BAD_STATE,
+    @SerialName("sign_on_refused")
+    SIGN_ON_REFUSED,
+    @SerialName("bad_token")
+    BAD_TOKEN,
+    @SerialName("bad_code")
+    BAD_CODE,
+    @SerialName("no_bookmarks")
+    NO_BOOKMARKS,
+    @SerialName("use_keep")
+    USE_KEEP,
+    @SerialName("one_address")
+    ONE_ADDRESS,
+    @SerialName("not_an_address")
+    NOT_AN_ADDRESS,
+    @SerialName("wrong_kind")
+    WRONG_KIND,
+    @SerialName("fixed_list")
+    FIXED_LIST,
+    @SerialName("list_full")
+    LIST_FULL,
+    @SerialName("nothing_to_play")
+    NOTHING_TO_PLAY,
+    @SerialName("not_a_spotify_playlist")
+    NOT_A_SPOTIFY_PLAYLIST,
+    @SerialName("unauthenticated")
+    UNAUTHENTICATED,
+    @SerialName("forbidden")
+    FORBIDDEN,
+    @SerialName("cross_origin")
+    CROSS_ORIGIN,
+    @SerialName("wrong_code")
+    WRONG_CODE,
+    @SerialName("not_household")
+    NOT_HOUSEHOLD,
+    @SerialName("bad_username")
+    BAD_USERNAME,
+    @SerialName("username_taken")
+    USERNAME_TAKEN,
+    @SerialName("not_found")
+    NOT_FOUND,
+    @SerialName("no_such_route")
+    NO_SUCH_ROUTE,
+    @SerialName("sign_on_off")
+    SIGN_ON_OFF,
+    @SerialName("youtube_gone")
+    YOUTUBE_GONE,
+    @SerialName("playlist_not_found")
+    PLAYLIST_NOT_FOUND,
+    @SerialName("song_live")
+    SONG_LIVE,
+    @SerialName("song_premiere")
+    SONG_PREMIERE,
+    @SerialName("song_no_length")
+    SONG_NO_LENGTH,
+    @SerialName("song_region_blocked")
+    SONG_REGION_BLOCKED,
+    @SerialName("song_members_only")
+    SONG_MEMBERS_ONLY,
+    @SerialName("request_timeout")
+    REQUEST_TIMEOUT,
+    @SerialName("not_linked")
+    NOT_LINKED,
+    @SerialName("stale_revision")
+    STALE_REVISION,
+    @SerialName("other_person")
+    OTHER_PERSON,
+    @SerialName("medium_unavailable")
+    MEDIUM_UNAVAILABLE,
+    @SerialName("not_failed")
+    NOT_FAILED,
+    @SerialName("in_library")
+    IN_LIBRARY,
+    @SerialName("past_cancel")
+    PAST_CANCEL,
+    @SerialName("not_offered")
+    NOT_OFFERED,
+    @SerialName("importing")
+    IMPORTING,
+    @SerialName("imported_from_file")
+    IMPORTED_FROM_FILE,
+    @SerialName("payload_too_large")
+    PAYLOAD_TOO_LARGE,
+    @SerialName("unsupported_media_type")
+    UNSUPPORTED_MEDIA_TYPE,
+    @SerialName("range_not_satisfiable")
+    RANGE_NOT_SATISFIABLE,
+    @SerialName("unsupported_format")
+    UNSUPPORTED_FORMAT,
+    @SerialName("album_unknown")
+    ALBUM_UNKNOWN,
+    @SerialName("no_youtube_cookies")
+    NO_YOUTUBE_COOKIES,
+    @SerialName("youtube_signed_out")
+    YOUTUBE_SIGNED_OUT,
+    @SerialName("too_many_attempts")
+    TOO_MANY_ATTEMPTS,
+    @SerialName("too_many_requests")
+    TOO_MANY_REQUESTS,
+    @SerialName("request_header_fields_too_large")
+    REQUEST_HEADER_FIELDS_TOO_LARGE,
+    @SerialName("internal")
+    INTERNAL,
+    @SerialName("upstream_failed")
+    UPSTREAM_FAILED,
+    @SerialName("upstream_unavailable")
+    UPSTREAM_UNAVAILABLE,
+    @SerialName("sign_on_unavailable")
+    SIGN_ON_UNAVAILABLE,
+    @SerialName("streaming_unavailable")
+    STREAMING_UNAVAILABLE,
+    @SerialName("youtube_resting")
+    YOUTUBE_RESTING,
+    @SerialName("catalogue_busy")
+    CATALOGUE_BUSY,
+    @SerialName("spotify_unavailable")
+    SPOTIFY_UNAVAILABLE,
 }
 
 @Serializable
@@ -709,6 +849,11 @@ data class JumpCommand(
     val itemId: String,
     val again: Long? = null,
 ) : Command
+
+@Serializable
+data class KeepBody(
+    val ref: MediaRef,
+)
 
 @Serializable
 data class LibraryAlbum(
@@ -1602,6 +1747,13 @@ data class SearchBook(
 )
 
 @Serializable
+data class SearchEpisode(
+    val title: String,
+    val publishedAt: Long?,
+    val duration: Double?,
+)
+
+@Serializable
 enum class SearchFrom {
     @SerialName("library")
     LIBRARY,
@@ -1697,6 +1849,13 @@ data class SearchShow(
     val following: Boolean,
     val youtube: Boolean? = null,
     val subscribers: Long? = null,
+)
+
+@Serializable
+data class SearchShowPage(
+    val show: SearchShow,
+    val description: String?,
+    val episodes: List<SearchEpisode>,
 )
 
 @Serializable

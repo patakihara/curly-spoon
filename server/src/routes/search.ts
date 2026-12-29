@@ -370,30 +370,30 @@ export function searchRoutes(
   serve(app, getSearchShow, async (request, reply, _body, { query }) => {
     const user = signedIn(request);
     if ((query.feedUrl === undefined) === (query.youtubeChannelId === undefined)) {
-      throw new Refusal(400, 'one_address');
+      throw new Refusal('one_address');
     }
     if (query.feedUrl !== undefined && !isFeedAddress(query.feedUrl)) {
-      throw new Refusal(400, 'not_an_address');
+      throw new Refusal('not_an_address');
     }
     let page;
     try {
       page = (await shows?.page(query, clientGone(reply))) ?? null;
     } catch (err) {
-      if (err instanceof YoutubeResting) throw new Refusal(503, 'youtube_resting');
+      if (err instanceof YoutubeResting) throw new Refusal('youtube_resting');
       request.log.warn({ err: err instanceof Error ? err.name : 'unknown' }, 'no show page');
-      throw new Refusal(502, 'upstream_unavailable');
+      throw new Refusal('upstream_unavailable');
     }
-    if (page === null) throw new Refusal(404, 'not_found');
+    if (page === null) throw new Refusal('not_found');
     if (holdsAny(db, [page.show])) await reach.ownAbs(user).catch(() => null);
     const [show] = showRows(db, user.id, [page.show]);
-    if (show === undefined) throw new Refusal(404, 'not_found');
+    if (show === undefined) throw new Refusal('not_found');
     return { show, description: page.description, episodes: page.episodes };
   });
 
   serveStream(app, searchBookArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await catalogue?.art(params.asin, signal);
-    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {
@@ -409,9 +409,9 @@ export function searchRoutes(
     const user = signedIn(request);
     const page = await outside?.page(params.id, query, user.id).catch((err: unknown) => {
       request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no album page');
-      throw new Refusal(502, 'upstream_unavailable');
+      throw new Refusal('upstream_unavailable');
     });
-    if (page == null) throw new Refusal(404, 'not_found');
+    if (page == null) throw new Refusal('not_found');
     return { album: page.album, songs: pageSongs(db, user.id, page.songs) };
   });
 
@@ -426,7 +426,7 @@ export function searchRoutes(
     // MusicBrainz knows artists that YouTube Music does not, and answers in its own time.
     if (albumCatalogue === undefined) return { albums: [] };
     const hits = await albumCatalogue.albumsBy(query.name).catch(() => {
-      throw new Refusal(503, 'catalogue_busy');
+      throw new Refusal('catalogue_busy');
     });
     return { albums: albumRows(db, user.id, hits, { art: albumCatalogue.hasArt }) };
   });
@@ -434,7 +434,7 @@ export function searchRoutes(
   /** A picture YouTube Music has, of an album or an artist it was asked about here. */
   const pictured = async (id: string) => {
     const url = outside?.artUrl(id) ?? null;
-    if (url === null || music === null) throw new Refusal(404, 'not_found');
+    if (url === null || music === null) throw new Refusal('not_found');
     return artAnswer(await music.openImage(url).catch(artRefusal));
   };
 
@@ -447,7 +447,7 @@ export function searchRoutes(
     signedIn(request);
     if (params.id.startsWith('MPREb_')) return pictured(params.id);
     const art = await albumCatalogue?.art(params.id, signal);
-    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {
@@ -462,7 +462,7 @@ export function searchRoutes(
   serveStream(app, searchShowArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await shows?.art(params.itunesId, signal);
-    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {
@@ -477,7 +477,7 @@ export function searchRoutes(
   serveStream(app, searchIndexShowArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await shows?.indexArt(params.indexId, signal);
-    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {
@@ -492,7 +492,7 @@ export function searchRoutes(
   serveStream(app, searchChannelArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await shows?.channelArt(params.channelId, signal);
-    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {
@@ -515,7 +515,7 @@ export function searchRoutes(
         'no playlist cover',
       );
     }
-    if (art === null) throw new Refusal(404, 'not_found');
+    if (art === null) throw new Refusal('not_found');
     return {
       status: 200,
       headers: {

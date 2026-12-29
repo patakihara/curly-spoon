@@ -8,7 +8,6 @@ export {
   DEVICE_COOKIE,
   DeviceList,
   DeviceParams,
-  ErrorResponse,
   LinkStatus,
   LOGIN_COOKIE,
   LoginQuery,
@@ -25,6 +24,7 @@ export {
   UserList,
   Username,
 } from './auth.js';
+export { ErrorCode, ErrorResponse, ERRORS } from './errors.js';
 export {
   Bookmark,
   BookmarkList,
@@ -280,6 +280,8 @@ export {
   type Access,
   updateList,
   type Route,
+  IMPLIED_ERRORS,
+  refusalsOf,
 } from './routes.js';
 export {
   ChooseReleaseBody,

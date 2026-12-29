@@ -38,14 +38,14 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
   /** The request a path names, if the signed-in person is on it. */
   const own = (request: FastifyRequest, id: string) => {
     const found = requestOf(db, id, signedIn(request).id, log);
-    if (found === null) throw new Refusal(404, 'not_found');
+    if (found === null) throw new Refusal('not_found');
     return found;
   };
 
   /** The same, for a move only its medium's steps can carry on from. */
   const movable = (request: FastifyRequest, id: string) => {
     const found = own(request, id);
-    if (!steps.has(found.medium)) throw new Refusal(409, 'medium_unavailable');
+    if (!steps.has(found.medium)) throw new Refusal('medium_unavailable');
     return found;
   };
 
@@ -66,14 +66,14 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
     ]);
     // The pair is only what this server matched, so a client cannot tie one album to another.
     if (found === undefined) return { ...ref, target: { ...ref.target, ids: { youtubeAlbumId } } };
-    if (found === null && mbid === undefined) throw new Refusal(422, 'album_unknown');
+    if (found === null && mbid === undefined) throw new Refusal('album_unknown');
     const ids = found === null ? { mbid } : { youtubeAlbumId, mbid: found };
     return { ...ref, target: { ...ref.target, ids } };
   };
 
   // A song is kept by `POST /keep`, which names it as search did: one door per medium.
   serve(app, createRequestRoute, async (request, _reply, { ref }) => {
-    if (ref.medium === 'song') throw new Refusal(400, 'use_keep');
+    if (ref.medium === 'song') throw new Refusal('use_keep');
     if (ref.medium === 'album') {
       const { id } = signedIn(request);
       return viewOf(await askFor(id, await exactAlbum(ref), null));
@@ -112,14 +112,14 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
   serve(app, retryRequestRoute, async (request, _reply, _body, { params }) => {
     movable(request, params.id);
     const retried = await retryRequest(deps, params.id);
-    if (retried === null) throw new Refusal(409, 'not_failed');
+    if (retried === null) throw new Refusal('not_failed');
     return viewOf(retried);
   });
 
   serve(app, cancelRequestRoute, async (request, _reply, _body, { params }) => {
     const found = own(request, params.id);
-    if (found.state.status === 'inLibrary') throw new Refusal(409, 'in_library');
-    if (pastCancel(found)) throw new Refusal(409, 'past_cancel');
+    if (found.state.status === 'inLibrary') throw new Refusal('in_library');
+    if (pastCancel(found)) throw new Refusal('past_cancel');
     await cancelRequest(deps, found, signedIn(request).id);
     return { ok: true };
   });
@@ -130,12 +130,12 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
     const found = movable(request, params.id);
     if (found.state.status === 'failed') {
       if (!otherReleases(found).some(({ id }) => id === candidate)) {
-        throw new Refusal(409, 'not_offered');
+        throw new Refusal('not_offered');
       }
       await pickAnotherRelease(deps, params.id);
     }
     const chosen = chooseRelease(deps, params.id, candidate);
-    if (chosen === null) throw new Refusal(409, 'not_offered');
+    if (chosen === null) throw new Refusal('not_offered');
     return viewOf(chosen);
   });
 }

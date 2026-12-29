@@ -322,7 +322,7 @@ export function listRoutes(
     const r = await reader(request, body.refs);
     const list = entriesOf(r, params.id);
     const imported = importOf(db, list.id);
-    if (imported !== null && running(imported)) throw new Refusal(409, 'importing');
+    if (imported !== null && running(imported)) throw new Refusal('importing');
     const refs = [...checked(r, list.kind, body.refs), ...unseen(r, list)];
     if (refs.length > LIST_ENTRIES_MAX) throw listFull();
     const set = edited(
@@ -377,7 +377,7 @@ export function listRoutes(
   /** Import is on only while YouTube Music streaming is: 409 `medium_unavailable` otherwise. */
   const importing = (): ListImports => {
     const imports = context.imports;
-    if (imports === null || !imports.available()) throw new Refusal(409, 'medium_unavailable');
+    if (imports === null || !imports.available()) throw new Refusal('medium_unavailable');
     return imports;
   };
 
@@ -385,7 +385,7 @@ export function listRoutes(
   const reimported = (r: Reader, imports: ListImports, listId: string) => {
     const before = importOf(db, listId);
     if (before === null) throw notFound();
-    if (running(before)) throw new Refusal(409, 'importing');
+    if (running(before)) throw new Refusal('importing');
     requeueImport(db, listId, r.now);
     imports.job.wake();
     return shown(r, owned(r, listId));
@@ -393,7 +393,7 @@ export function listRoutes(
 
   serve(app, importList, async (request, _reply, body) => {
     const playlistId = spotifyPlaylistId(body.from);
-    if (playlistId === null) throw new Refusal(400, NOT_A_SPOTIFY_PLAYLIST);
+    if (playlistId === null) throw new Refusal(NOT_A_SPOTIFY_PLAYLIST);
     const imports = importing();
     const r = await reader(request);
     const before = importFor(db, r.userId, playlistId);
@@ -402,7 +402,7 @@ export function listRoutes(
     try {
       ({ name } = await imports.spotify.playlistHeader(playlistId));
     } catch (error) {
-      if (error instanceof SpotifyError) throw new Refusal(error.status, error.code);
+      if (error instanceof SpotifyError) throw new Refusal(error.code);
       throw error;
     }
     const made = db.transaction(() => {
@@ -413,7 +413,7 @@ export function listRoutes(
       queueImport(db, { listId: list.id, userId: r.userId, playlistId }, r.now);
       return list;
     })();
-    if (made === null) throw new Refusal(409, 'importing');
+    if (made === null) throw new Refusal('importing');
     imports.job.wake();
     return shown(r, owned(r, made.id));
   });
@@ -424,7 +424,7 @@ export function listRoutes(
     async (request, _reply, { playlists }) => {
       // Streaming may be off: the songs the library holds need none.
       const { imports } = context;
-      if (imports === null) throw new Refusal(409, 'medium_unavailable');
+      if (imports === null) throw new Refusal('medium_unavailable');
       const r = await reader(request);
       const made: store.StoredList[] = [];
       const skipped: SkippedPlaylist[] = [];
@@ -453,8 +453,8 @@ export function listRoutes(
     const { id } = owned(r, params.id);
     const before = importOf(db, id);
     if (before?.fromFile !== true) return reimported(r, importing(), id);
-    if (before.state === 'done') throw new Refusal(409, 'imported_from_file');
-    if (context.imports === null) throw new Refusal(409, 'medium_unavailable');
+    if (before.state === 'done') throw new Refusal('imported_from_file');
+    if (context.imports === null) throw new Refusal('medium_unavailable');
     return reimported(r, context.imports, id);
   });
 }

@@ -96,7 +96,7 @@ type Openable =
       image: string;
     };
 
-const notFound = () => new Refusal(404, 'not_found');
+const notFound = () => new Refusal('not_found');
 
 /** Who an album's track names under its title: its own artists. */
 function trackSub(row: StoredRow): string | null {
@@ -141,7 +141,7 @@ function tracks(album: WholeAlbum): ItemTrack[] {
 
 /** A song's art cannot be served: it has none, or its host would not answer. */
 export function artRefusal(error: unknown): never {
-  if (error instanceof TrackRefused) throw new Refusal(404, 'not_found');
+  if (error instanceof TrackRefused) throw new Refusal('not_found');
   return refusalFor(error);
 }
 
@@ -329,7 +329,7 @@ export function itemRoutes(
     const user = signedIn(request);
     const ref = parseMediaRefKey(params.ref);
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
-    if (row?.kind !== 'show') throw new Refusal(404, 'not_found');
+    if (row?.kind !== 'show') throw new Refusal('not_found');
     chooseSort(db, user.id, row.id, sort);
     options.sessions.reworkAutoplay(user);
     return { ok: true };
@@ -339,7 +339,7 @@ export function itemRoutes(
     const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     if (params.ref.startsWith('ytmusic:')) {
       const id = params.ref.slice('ytmusic:'.length);
-      if (!options.music) throw new Refusal(404, 'not_found');
+      if (!options.music) throw new Refusal('not_found');
       return artAnswer(await options.music.openArt(id, width).catch(artRefusal));
     }
     const named = parseMediaRefKey(params.ref);

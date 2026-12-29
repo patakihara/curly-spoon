@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "eslint . && node scripts/plan/lint.mjs",
+    "lint": "eslint . && tsx scripts/lint/refusals.mjs && node scripts/plan/lint.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "canvas:shoot": "tsx scripts/canvas/shoot.mjs",

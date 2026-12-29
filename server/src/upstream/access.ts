@@ -20,14 +20,14 @@ export interface UpstreamAccess {
  */
 export function refusalFor(error: unknown): never {
   if (error instanceof AdapterError) {
-    if (error.status === 404) throw new Refusal(404, 'not_found');
+    if (error.status === 404) throw new Refusal('not_found');
     if (error.status === 416) {
       const size = error instanceof RangeNotSatisfiable ? error.size : undefined;
       const headers: Record<string, string> =
         size === undefined ? {} : { 'content-range': `bytes */${size}` };
-      throw new Refusal(416, 'range_not_satisfiable', headers);
+      throw new Refusal('range_not_satisfiable', headers);
     }
-    throw new Refusal(502, 'upstream_failed');
+    throw new Refusal('upstream_failed');
   }
   throw error;
 }

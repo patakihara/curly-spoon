@@ -224,12 +224,12 @@ function passOn(opened: UpstreamFile, contentType?: string): StreamAnswer {
 
 /** Why a streamed song cannot play, as this server's answer. */
 export function songRefusal(error: unknown): never {
-  if (error instanceof StreamingUnavailable) throw new Refusal(503, 'streaming_unavailable');
-  if (error instanceof TrackRefused) throw new Refusal(error.status, error.error);
+  if (error instanceof StreamingUnavailable) throw new Refusal('streaming_unavailable');
+  if (error instanceof TrackRefused) throw new Refusal(error.error);
   if (error instanceof RangeRefused) {
     const headers: Record<string, string> =
       error.size === undefined ? {} : { 'content-range': `bytes */${error.size}` };
-    throw new Refusal(416, 'range_not_satisfiable', headers);
+    throw new Refusal('range_not_satisfiable', headers);
   }
   throw error;
 }
@@ -238,13 +238,13 @@ export function songRefusal(error: unknown): never {
 function youtubeRefusal(error: unknown): never {
   if (error instanceof YoutubeResting) {
     const seconds = Math.max(1, Math.ceil((error.until - Date.now()) / 1000));
-    throw new Refusal(503, 'youtube_resting', { 'retry-after': String(seconds) });
+    throw new Refusal('youtube_resting', { 'retry-after': String(seconds) });
   }
   if (error instanceof ExtractorFailure && error.reason !== 'unavailable') {
-    throw new Refusal(404, 'youtube_gone');
+    throw new Refusal('youtube_gone');
   }
   if (error instanceof ExtractorFailure || error instanceof StreamFailure) {
-    throw new Refusal(502, 'upstream_failed');
+    throw new Refusal('upstream_failed');
   }
   return songRefusal(error);
 }
@@ -326,7 +326,7 @@ export function playRoutes(
     const own = reach.own(user)[source];
     const row = indexedRow(db, ref.source, ref.id);
     const stayOwn = () => {
-      if (own === null) throw new Refusal(409, 'not_linked');
+      if (own === null) throw new Refusal('not_linked');
       return { client: own as NonNullable<Upstreams[S]>, household: false, ...owner };
     };
     if (row === undefined || reach.household(source) === null) return stayOwn();
@@ -497,8 +497,8 @@ export function playRoutes(
   ): Promise<PlaybackPlan> => {
     const started = performance.now();
     const song = streamedTrack(db, ref.id);
-    if (song === undefined) throw new Refusal(404, 'not_found');
-    if (song.duration > MOST_SONG_SECONDS) throw new Refusal(422, 'unsupported_format');
+    if (song === undefined) throw new Refusal('not_found');
+    if (song.duration > MOST_SONG_SECONDS) throw new Refusal('unsupported_format');
     const { mime, tier } = await songs.plan(ref.id).catch(songRefusal);
     const resolveMs = Math.round(performance.now() - started);
     const key = mediaRefKey(ref);
@@ -558,11 +558,11 @@ export function playRoutes(
   ): Promise<PlaybackPlan> => {
     const row = indexedRow(db, ref.source, ref.id);
     if (row === undefined || row.parentId === null || row.duration === null) {
-      throw new Refusal(404, 'not_found');
+      throw new Refusal('not_found');
     }
     const caller = signedIn(request);
     const { household, userId, deviceId } = await absFor(request, ref);
-    if (!options.youtube) throw new Refusal(503, 'streaming_unavailable');
+    if (!options.youtube) throw new Refusal('streaming_unavailable');
     // Asked before the play starts, so a refusal is said in words and never as silence.
     const { headers, body } = await audioOf(video, 'bytes=-1');
     await body.cancel();
@@ -629,10 +629,10 @@ export function playRoutes(
     heldBefore: string | null,
   ): Promise<PlaybackPlan> => {
     const known = feedEpisode(db, ref);
-    if (known === undefined) throw new Refusal(404, 'not_found');
-    if (!options.feedAudio) throw new Refusal(503, 'streaming_unavailable');
+    if (known === undefined) throw new Refusal('not_found');
+    if (!options.feedAudio) throw new Refusal('streaming_unavailable');
     const measured = await options.feedAudio.measured(known).catch(refusalFor);
-    if (measured === null) throw new Refusal(422, 'unsupported_format');
+    if (measured === null) throw new Refusal('unsupported_format');
     const { mime, duration } = measured;
     rememberFeedEpisode(db, { ...known, mime, duration }, now());
     const owner = { userId: caller.id, deviceId: caller.deviceId };
@@ -675,13 +675,13 @@ export function playRoutes(
     const heldBefore = open.heldBy({ userId: caller.id, deviceId: caller.deviceId });
     const kept = body.ref.source === 'ytmusic' ? keptTrack(db, body.ref.id) : null;
     if (body.ref.source === 'ytmusic' && kept === null) {
-      if (music === null) throw new Refusal(409, 'not_linked');
+      if (music === null) throw new Refusal('not_linked');
       return playSong(music, caller, body.ref, heldBefore);
     }
     const asked = kept ?? body.ref;
     const ref = mediaRefKey(asked);
     if (asked.source === 'jellyfin') {
-      if (parseMediaRefKey(ref) === null) throw new Refusal(400, 'bad_request');
+      if (parseMediaRefKey(ref) === null) throw new Refusal('bad_request');
       const { client, household, userId, deviceId } = await personFor(request, 'jellyfin', asked);
       const { plan, played } = await jellyfinPlan(client, caller, asked);
       // Jellyfin's own play session ids are 32 hex digits (recorded).
@@ -770,7 +770,7 @@ export function playRoutes(
       // A failed close loses nothing.
       await abs.closeSession(session.id).catch(() => undefined);
       await open.planOn({ userId, deviceId }, () => open.closeDevice(userId, deviceId));
-      throw new Refusal(422, 'unsupported_format');
+      throw new Refusal('unsupported_format');
     }
     const playId = plan.progressTarget.playId;
     // A book queues as its chapters; an episode, or a book without chapters, as itself.
@@ -863,7 +863,7 @@ export function playRoutes(
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const { playId, ...report } = body;
     const answer = await open.report(playId, owner, report).catch(refusalFor);
-    if (answer === null) throw new Refusal(404, 'not_found');
+    if (answer === null) throw new Refusal('not_found');
     const held = open.planOf(playId, owner);
     if (answer.taken) keepPosition(caller, held, report);
     const endAt = stopAt(caller, held, answer.taken ? report.position : undefined);
@@ -876,7 +876,7 @@ export function playRoutes(
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
-    if (closed === null) throw new Refusal(404, 'not_found');
+    if (closed === null) throw new Refusal('not_found');
     if (body !== undefined && closed.taken) keepPosition(caller, held, body);
     return { ok: true };
   });
@@ -891,13 +891,13 @@ export function playRoutes(
 
   serveStream(app, mediaTrack, async (request, { params, range, signal }) => {
     const ref = parseMediaRefKey(params.ref);
-    if (ref === null) throw new Refusal(400, 'bad_request');
+    if (ref === null) throw new Refusal('bad_request');
     if (ref.source === 'ytmusic') {
       const song = streamedTrack(db, ref.id);
       if (params.n !== '0' || music === null || song === undefined) {
-        throw new Refusal(404, 'not_found');
+        throw new Refusal('not_found');
       }
-      if (song.duration > MOST_SONG_SECONDS) throw new Refusal(422, 'unsupported_format');
+      if (song.duration > MOST_SONG_SECONDS) throw new Refusal('unsupported_format');
       const started = performance.now();
       const answer = await music.open(ref.id, range, signal).catch(songRefusal);
       return {
@@ -913,16 +913,16 @@ export function playRoutes(
     if (ref.source === 'jellyfin') {
       // A Jellyfin track is its own ref's only track. Jellyfin streams to anyone with the id, so
       // the person's own lookup decides whether they may have it.
-      if (params.n !== '0') throw new Refusal(404, 'not_found');
+      if (params.n !== '0') throw new Refusal('not_found');
       const { client } = await personFor(request, 'jellyfin', ref);
       const item = await client.getPlayable(ref.id).catch(refusalFor);
-      if (item.Type !== 'Audio') throw new Refusal(404, 'not_found');
+      if (item.Type !== 'Audio') throw new Refusal('not_found');
       return passOn(await client.openAudio(ref.id, range).catch(refusalFor));
     }
     if (isFeedEpisode(ref)) {
       const known = feedEpisode(db, ref);
       if (params.n !== '0' || known === undefined || !options.feedAudio) {
-        throw new Refusal(404, 'not_found');
+        throw new Refusal('not_found');
       }
       return options.feedAudio.open(known, range, signal).catch(refusalFor);
     }
@@ -931,7 +931,7 @@ export function playRoutes(
       // Its player goes on with the same bytes after Audiobookshelf's own episode took its place.
       const known = renamedRef(db, ref);
       if (params.n !== '0' || !options.youtube || indexedRow(db, 'abs', known.id) === undefined) {
-        throw new Refusal(404, 'not_found');
+        throw new Refusal('not_found');
       }
       await absFor(request, known);
       return audioOf(awaited, range, signal);
@@ -940,28 +940,28 @@ export function playRoutes(
     const show = showOf(ref.id);
     if (show !== null) {
       // An episode is one file of its show, read as the index reads the show.
-      if (params.n !== '0') throw new Refusal(404, 'not_found');
+      if (params.n !== '0') throw new Refusal('not_found');
       const episode = await episodeOf(abs, show, ref.id);
       const video = videoOf(episode);
       if (video !== null) return audioOf(video, range, signal);
       const ino = episode?.audioFile?.ino;
-      if (ino === undefined) throw new Refusal(404, 'not_found');
+      if (ino === undefined) throw new Refusal('not_found');
       return passOn(await abs.openFile({ itemId: show, ino }, range).catch(refusalFor));
     }
     const item = await abs.getItem(ref.id).catch(refusalFor);
     const track = item.media.tracks?.[Number(params.n)];
     const file = track === undefined ? null : contentUrlParts(track.contentUrl);
-    if (file === null) throw new Refusal(404, 'not_found');
+    if (file === null) throw new Refusal('not_found');
     return passOn(await abs.openFile(file, range).catch(refusalFor));
   });
 
   serveStream(app, mediaHls, async (request, { params, range, signal }) => {
     const ref = parseMediaRefKey(params.ref);
-    if (ref === null) throw new Refusal(400, 'bad_request');
+    if (ref === null) throw new Refusal('bad_request');
     const { abs, userId, deviceId } = await absFor(request, ref);
     // ABS's HLS route checks no owner: only the device that planned a transcode may reach it.
     if (open.touch(params.playId, { userId, deviceId, ref: params.ref }) === null) {
-      throw new Refusal(404, 'not_found');
+      throw new Refusal('not_found');
     }
     if (params.file === 'output.m3u8') {
       const playlist = await abs.getHlsPlaylist(params.playId).catch(refusalFor);

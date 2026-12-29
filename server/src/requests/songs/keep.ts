@@ -25,7 +25,7 @@ export function songKeeper(
   const { askFor } = requestDoor(deps);
   return async (userId, youtubeMusicId) => {
     const song = streamedTrack(deps.db, youtubeMusicId);
-    if (song === undefined) throw new Refusal(404, 'not_found');
+    if (song === undefined) throw new Refusal('not_found');
     // Parsed, so a name past a target's length is cut rather than stored unreadable.
     const asked = RequestRef.parse({
       medium: 'song',

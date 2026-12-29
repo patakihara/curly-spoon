@@ -15,7 +15,7 @@ import type * as store from '../store/lists.js';
 import { played, type Reader, reachable, songs, TAKES } from './reader.js';
 import type { Expansion } from '../store/queueEntries.js';
 
-export const nothingToPlay = () => new Refusal(400, 'nothing_to_play');
+export const nothingToPlay = () => new Refusal('nothing_to_play');
 
 const refOf = (row: StoredRow): MediaRef => ({ source: row.source, id: row.id });
 

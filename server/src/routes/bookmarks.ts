@@ -32,8 +32,8 @@ import { refusalFor } from '../upstream/access.js';
 
 /** The Audiobookshelf item a ref names; a ref anywhere else keeps no bookmarks. */
 function absItemOf(ref: MediaRef | null): string {
-  if (ref === null) throw new Refusal(400, 'bad_request');
-  if (ref.source !== 'abs') throw new Refusal(400, 'no_bookmarks');
+  if (ref === null) throw new Refusal('bad_request');
+  if (ref.source !== 'abs') throw new Refusal('no_bookmarks');
   return ref.id;
 }
 
@@ -54,7 +54,7 @@ export function bookmarkRoutes(
   /** The caller's own Audiobookshelf client. */
   const ownAbs = (user: User): AbsClient => {
     const abs = reach.own(user).abs;
-    if (abs === null) throw new Refusal(409, 'not_linked');
+    if (abs === null) throw new Refusal('not_linked');
     return abs;
   };
 
@@ -134,7 +134,7 @@ export function bookmarkRoutes(
     const user = signedIn(request);
     const abs = await keeperOf(user, itemId);
     if (abs === null) {
-      if (!dropHeldBookmark(db, user.id, itemId, time)) throw new Refusal(404, 'not_found');
+      if (!dropHeldBookmark(db, user.id, itemId, time)) throw new Refusal('not_found');
       return { ok: true };
     }
     await moveHeld(user, abs, itemId);

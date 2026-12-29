@@ -3,7 +3,7 @@
 The one place an API shape is written. Everything else that knows the API's shapes is generated
 from here.
 
-- `src/` holds the zod schemas and the route declarations (method, path, response schema). The
+- `src/` holds the zod schemas, the route declarations and the guide for whoever writes a client. The
   server serves each declared route and parses its answer through the route's schema.
 - `cases/queue.json` holds what the server's queue does with one command, recorded from the server
   itself, for a player to be held to; its format is below.
@@ -35,46 +35,21 @@ a non-string enum, two enum values with the same constant name, an array without
 unresolvable `$ref`, a component or property name that is not a Kotlin identifier (or is a Kotlin
 keyword), and an inline enum class name that a component or another inline enum already has.
 
-## Building a player
+## Writing a client
 
-A device's session is read with `GET /api/sessions/this` and changed with
-`POST /api/sessions/this/commands`. What each field and command means stands beside it in
-`src/sessions.ts` and `src/commands.ts`; this is who does what.
+`generated/openapi.json` says all a client needs: how to sign in and how to play at its top, from `src/guide.md`, then
+every route, field and refusal. Each release has it attached under its version. Any OpenAPI viewer shows it as pages.
 
-The server decides:
+What it says of a schema or a field is the `/** … */` comment that stands on it in `src/`, and nowhere else; a `//`
+comment there is for this repo's readers alone. What a refusal means is in `src/errors.ts`. `pnpm gen` refuses a route
+without a summary, a field nobody explained, unless its name says it all, and one that may be null and does not say
+when; `pnpm lint` refuses a route that declares other refusals than the server's code comes to
+(`scripts/lint/refusals.mjs`).
 
-- what is queued, once it has a player's commands: its answer replaces what the player holds;
-- what a list, an album or a show holds when an `add` names it by `of`, and what of a list of episodes
-  or books is left out as played already;
-- where a book or an episode goes on, unless `from` says;
-- autoplay's picks, and the order a shuffle puts entries in, unless `order` says;
-- what moves in a queue when somebody changes a playlist it plays from;
-- in YouTube Music style, how many of the entries past those shown give way to a whole thing played now. A
-  player leaves `more` as it is till the answer.
+## `cases/queue.json`
 
-A player does itself, whenever the server is out of reach or slow to answer:
-
-- plays through `upcoming`, which has the files to play, and tells `started` as it goes on;
-- keeps its commands in a log, each with an id and the time it happened, until an answer names it;
-  a batch sent twice applies once;
-- moves its own copy of the queue as each command will: where an added item lands (`placement`), what
-  gives way to it (`replaces`), what it cuts short in the middle and brings back, under which ids
-  (`entryIds`, `groupId`), what plays after what across the two queues, and what a jump, a seek to another
-  chapter, Back, a removal, a move, Clear or a round of repeat does. The rules are
-  at the top of `server/src/queues/engine.ts`, and the cases below hold a player to them;
-- tells a seek into another chapter of the book that plays as `started` going forward, and as a `position`
-  with `backTo` going back, whatever is queued in between: what was put next stays next;
-- loops the one song that repeats;
-- passes over the parts `GET /api/skips/{ref}` names in a YouTube episode. It asks as the episode begins,
-  without waiting for it, and lets a part play when the person went into it.
-
-A list longer than `QUEUE_SHOWN` is cut, and `more` counts what follows. A player adds to that count
-what lands past what it was shown. Once it has played all it was shown of a cut list, only the server
-knows what is next. When it reaches a whole thing in a cut `line`, and has that thing's entries up to
-where the list is cut, what `more` counts there goes along to what the queue plays from: the server alone
-knows how much of it is of that thing.
-
-### `cases/queue.json`
+What the server's queues do with one command, for a player that moves its own copy of them to be held to. The rules
+themselves are at the top of `server/src/queues/engine.ts`.
 
 One JSON object, plain data, written by `pnpm gen` from `server/src/queues/cases.ts`:
 

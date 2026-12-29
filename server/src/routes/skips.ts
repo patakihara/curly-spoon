@@ -25,12 +25,12 @@ export function skipRoutes(
     const ref = parseMediaRefKey(params.ref);
     if (ref !== null && feedEpisode(db, ref) !== undefined) return { ref, skips: [] };
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
-    if (ref === null || row === undefined) throw new Refusal(404, 'not_found');
+    if (ref === null || row === undefined) throw new Refusal('not_found');
     const video = videoOf(db, ref);
     if (video === null || skips === null) return { ref, skips: [] };
     const show = row.parentId === null ? undefined : indexedRow(db, row.source, row.parentId);
     const { acting } = await reach.pickAbs(user, show ?? row).catch(refusalFor);
-    if (acting === null) throw new Refusal(404, 'not_found');
+    if (acting === null) throw new Refusal('not_found');
     return { ref, skips: await skips.of(video, row.duration).catch(refusalFor) };
   });
 }

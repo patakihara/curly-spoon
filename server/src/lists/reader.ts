@@ -50,10 +50,10 @@ export const TAKES: Record<ListKind, readonly string[]> = {
 
 const byTitle = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
-export const notFound = () => new Refusal(404, 'not_found');
-export const wrongKind = () => new Refusal(400, 'wrong_kind');
-export const fixedList = () => new Refusal(400, 'fixed_list');
-export const listFull = () => new Refusal(400, 'list_full');
+export const notFound = () => new Refusal('not_found');
+export const wrongKind = () => new Refusal('wrong_kind');
+export const fixedList = () => new Refusal('fixed_list');
+export const listFull = () => new Refusal('list_full');
 
 /** Where lists are read from: the store, each person's own accounts, and the clock. */
 export interface ListsContext {
