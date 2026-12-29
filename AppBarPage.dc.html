@@ -8,11 +8,11 @@
 <body>
 <x-dc>
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
-<div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ bottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
+<div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
 <div data-piece="frame" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px)">
   <div data-piece="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
     <div ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
-      <div data-piece="rows" style="flex:none;display:flex;flex-direction:column">
+      <div data-piece="rows" style="flex:none;display:flex;flex-direction:column;padding-bottom:{{ bottom }}px">
         <div style="flex:none;height:{{ sheetH }}px"></div>
         <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:{{ v.bodyAlign }};gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
@@ -89,7 +89,7 @@
 // While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
 // text with the layer's peek controls) and the sheet starts below it.
 // Props from the node: slots { header, content, body, sheet, controls }, visuals. From the platform (the shell): refs { scroller } (the
-// content's scroll surface), width (px of the screen's content), bottom (px of the screen the navigation covers), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop), scrollbar(el, thumbEl, options) (the mouse on the thumb). From
+// content's scroll surface), width (px of the screen's content), bottom (px of the screen covered below the content: the page goes on behind it, and its content can scroll clear of it), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop), scrollbar(el, thumbEl, options) (the mouse on the thumb). From
 // the sheet layer holding it: titleIx (a tap on the title), mini
 // { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
