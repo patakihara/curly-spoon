@@ -10,15 +10,16 @@
   const look = (c, st, status) => c.props.look ? c.props.look(st, status || []) || {} : {};
   // what scrolls under a still pointer is not hovered: an enter where the pointer last moved, after a scroll, is the
   // content's move. Such a control is hovered once the pointer moves on it
-  let at = null, scrolled = false;
+  let at = null, scrolled = false, scrolledAt = -1e9;
   const passed = new Set();
-  addEventListener('scroll', () => { scrolled = true; }, { capture: true, passive: true });
+  addEventListener('scroll', () => { scrolled = true; scrolledAt = performance.now(); }, { capture: true, passive: true });
   addEventListener('pointermove', e => {
     at = [e.clientX, e.clientY]; scrolled = false;
     passed.forEach(c => { if (c.rootRef.current && c.rootRef.current.contains(e.target)) set(c, { hovered: true }); });
     passed.clear();
   }, { capture: true, passive: true });
-  function enter(c, e) { if (scrolled && at && e.clientX === at[0] && e.clientY === at[1]) passed.add(c); else set(c, { hovered: true }); }
+  // (a finger does not hover: it presses, or it scrolls)
+  function enter(c, e) { if (e.pointerType === 'touch') return; if (scrolled && at && e.clientX === at[0] && e.clientY === at[1]) passed.add(c); else set(c, { hovered: true }); }
   function leave(c) { passed.delete(c); if (c.state && c.state.input && c.state.input.hovered) set(c, { hovered: false }); }
   function drop(c) { passed.delete(c); if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; c._heldAs = null; }
   // a press's disc, drawn whole where it was pressed (part ripple), moved by the press and release steps
@@ -37,15 +38,24 @@
     (c._rips = c._rips || []).push(box);
     c._endRipple = () => release().then(() => { box.remove(); c._rips = (c._rips || []).filter(b => b !== box); }, () => {});
   }
+  const WAIT = 100, SLOP = 10, STOPS = 80;   // ms a finger stays before its press shows · px it may move · ms since a scroll moved
   function down(c, e) {
     e.stopPropagation();
     const v = view(c); if (!v.activatable) return;
-    set(c, { pressed: true });
-    ripple(c, e, look(c, 'pressed', v.status).ripple);
-    const up = () => { c._offUp(); set(c, { pressed: false }); if (c._endRipple) { c._endRipple(); c._endRipple = null; } };
     if (c._offUp) c._offUp();
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-    c._offUp = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); c._offUp = null; };
+    // a finger may be about to scroll: its press shows once it has stayed a moment, or on letting go, and not at all once it
+    // moves away or scrolls, nor where it only stops a scroll
+    const touch = e.pointerType === 'touch', x = e.clientX, y = e.clientY;
+    if (touch && performance.now() - scrolledAt < STOPS) return;
+    let shown = false;
+    const show = () => { shown = true; set(c, { pressed: true }); ripple(c, { clientX: x, clientY: y }, look(c, 'pressed', v.status).ripple); };
+    const end = () => { c._offUp(); if (!shown) return; set(c, { pressed: false }); if (c._endRipple) { c._endRipple(); c._endRipple = null; } };
+    const up = () => { if (!shown) show(); end(); };
+    const moved = m => { if (touch && m.pointerId === e.pointerId && Math.hypot(m.clientX - x, m.clientY - y) > SLOP) end(); };
+    const timer = touch ? setTimeout(show, WAIT) : show();
+    const on = { pointerup: up, pointercancel: end, pointermove: moved, 'touch-scroll': end };
+    Object.entries(on).forEach(([k, f]) => window.addEventListener(k, f));
+    c._offUp = () => { clearTimeout(timer); Object.entries(on).forEach(([k, f]) => window.removeEventListener(k, f)); c._offUp = null; };
   }
   // a picture of the pressed state (props.held) shows a whole press, its disc too, pressed in the middle
   function hold(c) {

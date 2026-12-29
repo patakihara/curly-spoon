@@ -58,7 +58,8 @@ function ours(el, dy) {
 // one surface answers a wheel or a move: the innermost (_cf on the event). What is passed on keeps to the vertical: a sideways
 // wheel or swipe stays with what is under it (a row of chips)
 function listen(src, target) {
-  let y = null, x = null, manual = false, sideways = null, path = [];
+  let y = null, x = null, manual = false, sideways = null, path = [], stopped = false;
+  const noPress = () => window.dispatchEvent(new Event('touch-scroll'));   // what is under the finger is not being pressed (interactive.js)
   const mine = e => { if (e._cf) return false; e._cf = true; return true; };
   const calm = t => !!(t._cf && t._cf.reduced && t._cf.reduced());
   src.addEventListener('wheel', e => {
@@ -70,7 +71,8 @@ function listen(src, target) {
   }, { passive: false });
   src.addEventListener('touchstart', e => {
     ({ clientX: x, clientY: y } = e.touches[0]); manual = false; sideways = null; path = [];
-    const t = target(); if (t) halt(t);
+    const t = target(); stopped = !!(t && t._glide); if (t) halt(t);
+    if (stopped) noPress();
   }, { passive: true });
   src.addEventListener('touchmove', e => {
     const t = target(); if (y == null || !t) return; const { clientX: nx, clientY: ny } = e.touches[0], dy = y - ny;
@@ -79,6 +81,7 @@ function listen(src, target) {
     y = ny;
     if (!manual && src === t && !ours(t, dy)) return;
     if (!e.cancelable) return;
+    if (!manual) noPress();
     e.preventDefault(); manual = true;   // a gesture that began here is carried on here
     path = [...path.filter(p => e.timeStamp - p.at < 100), { at: e.timeStamp, dy }];
     move(t, dy);
@@ -90,8 +93,9 @@ function listen(src, target) {
       const speed = path.slice(1).reduce((sum, p) => sum + p.dy, 0) / ms;
       if (Math.abs(speed) > 0.1) glide(t, speed * FLICK, FLICK);
     }
-    y = null; manual = false; path = [];
-  }, { passive: true });
+    if (stopped && !manual && e.cancelable) e.preventDefault();   // a touch that stops the scroll presses nothing
+    y = null; manual = false; path = []; stopped = false;
+  }, { passive: false });
 }
 
 export function bind(el, s) {
