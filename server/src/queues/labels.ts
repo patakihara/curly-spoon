@@ -8,19 +8,19 @@
  * fails is logged and leaves the entry unlabelled. A streamed song is read from its own table, with
  * no upstream call; a kept one is its Jellyfin track's row.
  */
-import type { MediaRef } from '@auralis/schema';
+import { mediaRefKey, type MediaRef } from '@auralis/schema';
 import type { ItemSummary } from '../adapters/audiobookshelf/schemas.js';
 import type { Creator } from '../libraryIndex/rows.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { keptTrack } from '../library/keptSongs.js';
 import type { Db } from '../store/connection.js';
-import type { QueueEntry } from '../store/listening.js';
+import type { QueueEntry } from '../store/listeningSessions.js';
 import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { youtubeFlag } from '../libraryIndex/youtube.js';
 import type { BookChapter } from '../chapters/choose.js';
 import { shownChapters } from '../chapters/kept.js';
-import type { IndexLookup } from './lookup.js';
+import type { IndexLookup } from '../listening/lookup.js';
 
 export interface EntryLabel {
   title: string;
@@ -63,8 +63,6 @@ const SUB_ROLE: Record<string, Creator['role']> = {
   album: 'album-artist',
   show: 'host',
 };
-
-const key = (ref: MediaRef) => `${ref.source}:${ref.id}`;
 
 /** Names joined into one line; null when there are none. */
 const line = (names: readonly string[] | null | undefined): string | null =>
@@ -156,16 +154,16 @@ export async function labelled(
   const unindexed = new Map<string, MediaRef>();
   for (const { ref } of entries) {
     if (ref.source === 'ytmusic' || isFeedEpisode(ref)) continue;
-    if (indexedRow(db, ref.source, ref.id) === undefined) unindexed.set(key(ref), ref);
+    if (indexedRow(db, ref.source, ref.id) === undefined) unindexed.set(mediaRefKey(ref), ref);
   }
   const read = new Map<string, ReadLabel>();
   await Promise.all(
     [...unindexed.values()].map(async (ref) => {
       try {
         if (ref.source === 'jellyfin') {
-          if (jellyfin !== null) read.set(key(ref), await fromJellyfin(jellyfin, ref.id));
+          if (jellyfin !== null) read.set(mediaRefKey(ref), await fromJellyfin(jellyfin, ref.id));
         } else if (abs !== null) {
-          read.set(key(ref), await fromAbs(db, abs, ref.id, showOf));
+          read.set(mediaRefKey(ref), await fromAbs(db, abs, ref.id, showOf));
         }
       } catch (err) {
         log.warn(
@@ -190,6 +188,6 @@ export async function labelled(
     }
     const row = indexedRow(db, entry.ref.source, entry.ref.id);
     if (row !== undefined) return fromIndex(db, lookup, row, entry);
-    return read.get(key(entry.ref))?.(entry) ?? UNLABELLED;
+    return read.get(mediaRefKey(entry.ref))?.(entry) ?? UNLABELLED;
   };
 }

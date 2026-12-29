@@ -1,7 +1,7 @@
 /**
  * Listening to books and episodes that no play held open reports, as after a while offline: when it
  * was and where, one row per stretch, until the person's own Audiobookshelf has it. Audiobookshelf
- * takes each as a session of its own with these times (`queues/positions.ts`), so it counts on the day
+ * takes each as a session of its own with these times (`listening/positions.ts`), so it counts on the day
  * it was, also when a newer place from elsewhere stands.
  *
  * What a device tells soon after joins its stretch. The row's id is the session's, so one told again,

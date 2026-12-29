@@ -28,7 +28,7 @@ import { dropHeldBookmark, heldBookmarks, keepBookmark } from '../store/heldBook
 import type { User } from '../store/users.js';
 import { type Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
-import { refusalFor } from './play.js';
+import { refusalFor } from '../upstream/access.js';
 
 /** The Audiobookshelf item a ref names; a ref anywhere else keeps no bookmarks. */
 function absItemOf(ref: MediaRef | null): string {

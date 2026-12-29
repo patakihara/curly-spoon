@@ -16,7 +16,7 @@ import { loadConfig } from '../config.js';
 import { loadSecretKey } from '../crypto/secretBox.js';
 import { getUserByUsername } from '../store/users.js';
 import { disconnectAccount, youtubeAccount } from '../store/youtubeAccounts.js';
-import { connectYoutube } from './sync.js';
+import { connectYoutube } from '../listening/youtubeSync.js';
 
 const config = loadConfig();
 const [command, username = ''] = process.argv.slice(2);

@@ -26,21 +26,19 @@ import type {
   SessionItem,
   SessionQueue,
   SessionValue,
-} from '../store/listening.js';
+} from '../store/listeningSessions.js';
 import {
   digestHolds,
   endDigest,
   type EngineDeps,
-  entryOf,
   isTakenOut,
   joinOn,
   keepOnly,
-  listsOf,
-  queued,
   repeats,
   settle,
   takeOut,
 } from './engine.js';
+import { entryOf, listsOf, queued } from '../store/queueEntries.js';
 
 /** What `list` held, and what it holds now. */
 export interface ListEdit {

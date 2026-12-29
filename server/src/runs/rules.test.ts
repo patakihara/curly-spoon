@@ -3,7 +3,7 @@
  * and the queue model's podcast cases name.
  */
 import { describe, expect, it } from 'vitest';
-import { ahead, playOn, resume, type Run, type Show, type Went } from './runs.js';
+import { ahead, playOn, resume, type Run, type Show, type Went } from './rules.js';
 
 const NOW = 1000;
 const ids = (from: number, to: number) =>

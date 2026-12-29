@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { type Command, type MediaRef, type QueueItem, type QueueType } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
-import { emptyQueue, type SessionItem, type SessionValue } from '../store/listening.js';
+import { emptyQueue, type SessionItem, type SessionValue } from '../store/listeningSessions.js';
 import { storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
-import { type Expansion, queued } from './engine.js';
+import { type Expansion, queued } from '../store/queueEntries.js';
 
 /** Songs, an album of ten, episodes and a book, named by their ids: the engine reads no more of them. */
 const song = (id: string): MediaRef => ({ source: 'jellyfin', id });

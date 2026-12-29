@@ -39,7 +39,7 @@ import {
   isFeedEpisode,
   rememberFeedEpisode,
 } from '../store/feedEpisodes.js';
-import type { RadioShow, SpokenRun } from '../store/listening.js';
+import type { RadioShow, SpokenRun } from '../store/listeningSessions.js';
 import { finishedTimes } from '../store/played.js';
 import type { FeedAudio } from './audio.js';
 

@@ -8,25 +8,21 @@
  * lone song too, when search or radio has named it, and so does an episode a radio plays from its feed,
  * which comes with no show.
  */
-import type { MediaRef } from '@auralis/schema';
+import { mediaRefKey, type MediaRef } from '@auralis/schema';
 import { wholeAlbum } from '../library/discSets.js';
-import { booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
-import type { QueueEntry, SessionValue } from '../store/listening.js';
+import type { QueueEntry } from '../store/listeningSessions.js';
 import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
-import { itemsOf } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
-import { followed } from './autoplay.js';
-import type { Expansion } from './engine.js';
 import type { BookChapter, FiledBook } from '../chapters/choose.js';
 import { shownChapters } from '../chapters/kept.js';
+import type { Expansion } from '../store/queueEntries.js';
 
 /** What reads a book's chapters, as the person. */
 export interface ChapterSource {
   getBookDetail(itemId: string): Promise<FiledBook>;
 }
-
-const key = (ref: MediaRef) => `${ref.source}:${ref.id}`;
 
 export class IndexLookup {
   /** Each book as its files give it, by ref key, with the index version it was read for. */
@@ -47,10 +43,13 @@ export class IndexLookup {
     await Promise.all(
       refs.map(async (ref) => {
         const row = this.book(ref);
-        if (row === null || this.read.get(key(ref))?.version === row.version) return;
+        if (row === null || this.read.get(mediaRefKey(ref))?.version === row.version) return;
         try {
           const { title, duration, chapters } = await abs.getBookDetail(ref.id);
-          this.read.set(key(ref), { version: row.version, book: { title, duration, chapters } });
+          this.read.set(mediaRefKey(ref), {
+            version: row.version,
+            book: { title, duration, chapters },
+          });
         } catch (err) {
           this.log.warn({ err, ref }, "a book's chapters could not be read; it plays as one entry");
         }
@@ -109,13 +108,16 @@ export class IndexLookup {
   covered(ref: MediaRef): Set<string> {
     const row = indexedRow(this.db, ref.source, ref.id);
     const tracks = row?.kind === 'album' ? wholeAlbum(this.db, row).tracks() : [];
-    return new Set([key(ref), ...tracks.map((t) => key({ source: t.row.source, id: t.row.id }))]);
+    return new Set([
+      mediaRefKey(ref),
+      ...tracks.map((t) => mediaRefKey({ source: t.row.source, id: t.row.id })),
+    ]);
   }
 
   /** A book's chapters as shown, when it was read for its current index version; else null. */
   chapters(ref: MediaRef): readonly BookChapter[] | null {
     const row = this.book(ref);
-    const held = this.read.get(key(ref));
+    const held = this.read.get(mediaRefKey(ref));
     if (row === null || held?.version !== row.version) return null;
     return shownChapters(this.db, row.id, held.book);
   }
@@ -148,21 +150,6 @@ export class IndexLookup {
     const end = chapters.at(-1)?.end ?? this.endOf({ ref });
     const past = end !== null && ms >= end * 1000;
     return { index, ms: past ? start : Math.max(ms, start) };
-  }
-
-  /**
-   * The books autoplay on the spoken queue may need chapters of: the book it follows and every book
-   * of that book's series, and those of the mix that keeps it going. One on the listening list has them read
-   * as it is picked.
-   */
-  autoplayBooks(session: SessionValue): MediaRef[] {
-    const { going } = session.queues.spoken;
-    const mixed = going?.kind === 'list' ? itemsOf(this.db, going.list) : [];
-    const after = followed(session, 'spoken');
-    const row = after === null ? null : this.book(after.ref);
-    if (row === null) return mixed;
-    const series = row.series.flatMap((s) => booksInSeries(this.db, s.id));
-    return [...mixed, ...[row, ...series].map((b) => ({ source: b.source, id: b.id }))];
   }
 
   private book(ref: MediaRef): StoredRow | null {

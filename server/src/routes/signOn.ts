@@ -27,7 +27,7 @@ import { RateLimiter } from '../auth/rateLimit.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { reuseOrCreateDevice } from '../store/devices.js';
-import { BEARER_TTL_MS, createSession } from '../store/sessions.js';
+import { BEARER_TTL_MS, createSession } from '../store/signInSessions.js';
 import {
   issueAppCode,
   LOGIN_TTL_MS,

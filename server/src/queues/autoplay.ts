@@ -15,8 +15,8 @@
  *
  * Spoken: the coming turns of the mix that keeps the queue going (`lists/mixes.ts`), whatever autoplay's
  * switch says, and in a digest's queue those of the digest and nothing else. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
- * episode, those the person's runs of its show go on to (`bookmarks.ts`), and for a book its next
- * chapters, then the first unfinished thing on their listening list (`lists/listening.ts`), then the first
+ * episode, those the person's runs of its show go on to (`runs/follow.ts`), and for a book its next
+ * chapters, then the first unfinished thing on their listening list (`lists/listeningList.ts`), then the first
  * unfinished book after it in its series, either book from where Play would start it. What they have finished
  * is read from Audiobookshelf as the person, and noted.
  *
@@ -39,12 +39,18 @@
  * off in the person's settings: any picks it still keeps go unread. After Clear nothing follows at all, a
  * mix's turns and a radio's songs included, until something is played or added there.
  */
-import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
+import {
+  type MediaRef,
+  type QueueItem,
+  type QueueType,
+  UPCOMING_PICKS,
+  mediaRefKey,
+} from '@auralis/schema';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { trackHeldFor } from '../music/catalogue.js';
-import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listening.js';
+import { booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listeningList.js';
 import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
 import type { Db } from '../store/connection.js';
 import type {
@@ -54,15 +60,14 @@ import type {
   SessionPlay,
   SessionValue,
   SpokenRun,
-} from '../store/listening.js';
-import type { Expansion } from './engine.js';
-import { queued } from './engine.js';
+} from '../store/listeningSessions.js';
 import { laterInSeries } from '../library/series.js';
-import { episodesAhead, Reads } from './bookmarks.js';
-import { listeningList, type StoredList } from '../store/lists.js';
+import { episodesAhead, Reads } from '../runs/follow.js';
+import { itemsOf, listeningList, type StoredList } from '../store/lists.js';
 import type { Finished } from '../store/played.js';
 import { openRuns } from '../store/runs.js';
 import type { AbsAccess } from '../upstream/reach.js';
+import { type Expansion, queued, sameEntry, entryOf } from '../store/queueEntries.js';
 
 export interface AutoplayDeps {
   /** The library index. */
@@ -130,16 +135,6 @@ export function autoplayStale(session: SessionValue, now: number): boolean {
 
 const QUEUES: readonly QueueType[] = ['music', 'spoken'];
 
-const key = (ref: MediaRef) => `${ref.source}:${ref.id}`;
-
-const entryOf = (item: QueueEntry): QueueEntry => ({
-  ref: item.ref,
-  ...(item.chapter === undefined ? {} : { chapter: item.chapter }),
-});
-
-const sameEntry = (a: QueueEntry, b: QueueEntry) =>
-  key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
-
 /** Whether `going`, what keeps the spoken queue going, does so whatever its autoplay switch says. */
 export const goesByItself = (going: Going | null): boolean =>
   going?.kind === 'list' || going?.kind === 'radio';
@@ -181,6 +176,21 @@ export function followed(s: SessionValue, queue: QueueType): QueueEntry | null {
   const item =
     line.findLast(({ called }) => !called) ?? q.current ?? line.at(-1) ?? newestPlay(s, queue);
   return item === undefined ? null : entryOf(item);
+}
+
+/**
+ * The books autoplay on the spoken queue may need chapters of: the book it follows and every book of that
+ * book's series, and those of the mix that keeps it going. One on the listening list has them read as it is
+ * picked.
+ */
+export function autoplayBooks(db: Db, session: SessionValue): MediaRef[] {
+  const { going } = session.queues.spoken;
+  const mixed = going?.kind === 'list' ? itemsOf(db, going.list) : [];
+  const after = followed(session, 'spoken');
+  const row = after === null ? undefined : indexedRow(db, after.ref.source, after.ref.id);
+  if (row?.kind !== 'book') return mixed;
+  const series = row.series.flatMap((s) => booksInSeries(db, s.id));
+  return [...mixed, ...[row, ...series].map((b) => ({ source: b.source, id: b.id }))];
 }
 
 /** The queues whose picks no longer follow in `after` what they followed in `before`. */
@@ -294,7 +304,7 @@ export function pendingPicks(queue: QueueType, session: SessionValue): readonly 
 /** The items `queue` holds: its current one and those queued. */
 const held = (s: SessionValue, queue: QueueType): string[] =>
   [s.queues[queue].current, ...queued(s.queues[queue])].flatMap((item) =>
-    item === null ? [] : [key(item.ref)],
+    item === null ? [] : [mediaRefKey(item.ref)],
   );
 
 /**
@@ -351,8 +361,8 @@ async function spokenRadioPicks(
     userId,
     seed,
     run: s.spokenRadio,
-    held: new Set([key(after.ref), ...held(s, 'spoken')]),
-    played: s.history.map(({ ref, playedAt }) => ({ key: key(ref), at: playedAt })),
+    held: new Set([mediaRefKey(after.ref), ...held(s, 'spoken')]),
+    played: s.history.map(({ ref, playedAt }) => ({ key: mediaRefKey(ref), at: playedAt })),
     most: UPCOMING_PICKS,
     finished: async () => (await account()).finished,
   });
@@ -457,15 +467,24 @@ async function musicPicks(
   const run = s.radio;
   const onRadio =
     run !== null &&
-    (key(run.seed) === key(after.ref) || run.tracks.some((t) => key(t) === key(after.ref)));
+    (mediaRefKey(run.seed) === mediaRefKey(after.ref) ||
+      run.tracks.some((t) => mediaRefKey(t) === mediaRefKey(after.ref)));
   // Decision (M1.queue): a song a jump passed over is not offered again: jumping to autoplay's
   // third pick would otherwise be followed by its first two.
-  const heard = new Set([key(after.ref), ...s.history.map((h) => key(h.ref)), ...held(s, 'music')]);
+  const heard = new Set([
+    mediaRefKey(after.ref),
+    ...s.history.map((h) => mediaRefKey(h.ref)),
+    ...held(s, 'music'),
+  ]);
   const streaming = deps.ytmusic?.available() === true;
   const playable = (t: MediaRef) => t.source !== 'ytmusic' || streaming;
   const entries = (refs: readonly MediaRef[]) =>
     refs
-      .filter((t, at) => !heard.has(key(t)) && refs.findIndex((u) => key(u) === key(t)) === at)
+      .filter(
+        (t, at) =>
+          !heard.has(mediaRefKey(t)) &&
+          refs.findIndex((u) => mediaRefKey(u) === mediaRefKey(t)) === at,
+      )
       .map((ref) => ({ ref }));
   const left = onRadio ? entries(run.tracks.filter(playable)) : [];
   if (left.length > 0) return left;
@@ -498,11 +517,12 @@ async function radioPicks(
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
   const streaming = deps.ytmusic?.available() === true;
-  const waits = new Set([key(after.ref), ...held(s, 'music')]);
-  const playable = (t: MediaRef) => (t.source !== 'ytmusic' || streaming) && !waits.has(key(t));
+  const waits = new Set([mediaRefKey(after.ref), ...held(s, 'music')]);
+  const playable = (t: MediaRef) =>
+    (t.source !== 'ytmusic' || streaming) && !waits.has(mediaRefKey(t));
   /** When each song was last heard, or passed over. */
-  const heard = new Map(s.history.map(({ ref, seq }) => [key(ref), seq]));
-  const isNew = (t: MediaRef) => playable(t) && !heard.has(key(t));
+  const heard = new Map(s.history.map(({ ref, seq }) => [mediaRefKey(ref), seq]));
+  const isNew = (t: MediaRef) => playable(t) && !heard.has(mediaRefKey(t));
   const entries = (refs: readonly MediaRef[]) => refs.map((ref) => ({ ref }));
   const left = (s.radio?.tracks ?? []).filter(isNew);
   if (left.length > 0) return entries(left);
@@ -510,13 +530,13 @@ async function radioPicks(
   const last = lastOfRadio(s) ?? { ref: seed, seq: -1 };
   // Heard again since, as on an album played in between, one has had its turn.
   const round = (s.autoplay.music?.picks ?? []).filter(
-    ({ ref }) => playable(ref) && (heard.get(key(ref)) ?? -1) < last.seq,
+    ({ ref }) => playable(ref) && (heard.get(mediaRefKey(ref)) ?? -1) < last.seq,
   );
   if (round.length > 0) return round;
 
   const named = new Map<string, MediaRef>();
   let failed: unknown;
-  for (const from of key(last.ref) === key(seed) ? [seed] : [last.ref, seed]) {
+  for (const from of mediaRefKey(last.ref) === mediaRefKey(seed) ? [seed] : [last.ref, seed]) {
     try {
       const tracks = await joinedRadio(from, streaming, deps);
       const fresh = tracks.filter(isNew);
@@ -524,7 +544,7 @@ async function radioPicks(
         s.radio = { seed: from, tracks: fresh };
         return entries(fresh);
       }
-      for (const track of tracks) named.set(key(track), track);
+      for (const track of tracks) named.set(mediaRefKey(track), track);
     } catch (err) {
       deps.log.warn({ err, from }, 'a radio had no answer for one of its songs');
       failed = err;
@@ -534,10 +554,10 @@ async function radioPicks(
     if (failed !== undefined) throw failed;
     return [];
   }
-  named.set(key(seed), seed);
+  named.set(mediaRefKey(seed), seed);
   const again = [...named.values()]
     .filter(playable)
-    .sort((a, b) => (heard.get(key(a)) ?? -1) - (heard.get(key(b)) ?? -1));
+    .sort((a, b) => (heard.get(mediaRefKey(a)) ?? -1) - (heard.get(mediaRefKey(b)) ?? -1));
   if (again.length > 0) s.radio = { seed: last.ref, tracks: again };
   return entries(again);
 }
@@ -552,9 +572,9 @@ function lastOfRadio({
   radio,
 }: SessionValue): { ref: MediaRef; seq: number } | null {
   if (radio === null) return null;
-  const its = new Set([radio.seed, ...radio.tracks].map(key));
+  const its = new Set([radio.seed, ...radio.tracks].map(mediaRefKey));
   const isIts = ({ ref, group }: QueueEntry & { group?: string }) =>
-    group === undefined && its.has(key(ref));
+    group === undefined && its.has(mediaRefKey(ref));
   const { current } = queues.music;
   if (current !== null && isIts(current)) return { ref: current.ref, seq: Infinity };
   return history.findLast((play) => play.skipped !== true && isIts(play)) ?? null;
@@ -607,8 +627,8 @@ async function joinedRadio(
   const joined: MediaRef[] = [];
   for (let at = 0; at < Math.max(owned.length, streamed.length); at += 1) {
     for (const ref of [owned[at], streamed[at]]) {
-      if (ref === undefined || seen.has(key(ref))) continue;
-      seen.add(key(ref));
+      if (ref === undefined || seen.has(mediaRefKey(ref))) continue;
+      seen.add(mediaRefKey(ref));
       joined.push(ref);
     }
   }

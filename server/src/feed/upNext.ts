@@ -17,7 +17,7 @@
  * Only what the index holds, in a library the person may open, is kept, so every card is owned.
  * A book's card is the book while it is unfinished, else the first unfinished later book of its
  * series. A show's card is its newest episode heard while that is unplayed (it resumes), else
- * the one the person's runs of the show go on to (`queues/bookmarks.ts`), passing over what is
+ * the one the person's runs of the show go on to (`runs/follow.ts`), passing over what is
  * played. Played is finished on Audiobookshelf
  * or marked played by Auralis, as for a list, so a digest's finish is skipped too. Up next holds
  * each card once, newest first, at most `UP_NEXT_MAX`. The second shelf holds, for books and for
@@ -34,16 +34,16 @@ import {
   UP_NEXT_MAX,
 } from '@auralis/schema';
 import { type EpisodeSpan, indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { listAhead } from '../lists/listening.js';
+import { listAhead } from '../lists/listeningList.js';
 import { mixGoing } from '../lists/mixes.js';
 import { knownTo, opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
-import { episodesAhead } from '../queues/bookmarks.js';
+import { episodesAhead } from '../runs/follow.js';
 import { laterInSeries } from '../library/series.js';
 import { artOf, artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
-import type { SessionValue, UserPlay } from '../store/listening.js';
+import type { SessionValue, UserPlay } from '../store/listeningSessions.js';
 
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
 export const DIGEST_SYNC_MS = 10 * 60 * 1000;

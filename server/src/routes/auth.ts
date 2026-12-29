@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { clearSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { serve } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { deleteSession } from '../store/sessions.js';
+import { deleteSession } from '../store/signInSessions.js';
 import { listLinks, SERVICES } from '../store/upstreamLinks.js';
 import type { User } from '../store/users.js';
 

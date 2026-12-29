@@ -12,8 +12,7 @@ import { songOf } from '../browse/seeds.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { AutoKeep } from '../music/autoKeep.js';
 import { keptTrack } from '../library/keptSongs.js';
-import { type JellyfinLine, jellyfinLine, jellyfinReports } from '../routes/jellyfinPlay.js';
-import type { UpstreamReport } from '../routes/openPlays.js';
+import type { UpstreamReport } from './openPlays.js';
 import { addClaim, followShow, unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { hasToldPlays } from '../store/devices.js';
@@ -21,7 +20,8 @@ import { isFeedEpisode } from '../store/feedEpisodes.js';
 import { type ImportedPlay, keepHeardSong, lastHeardSong } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { Reach } from '../upstream/reach.js';
-import type { Caller, PlanEntry } from './sessions.js';
+import type { Caller, PlanEntry } from './types.js';
+import { type JellyfinLine, jellyfinLine, jellyfinReports } from './jellyfinReports.js';
 
 /** Some of a song's play, as its device told it. */
 export interface ToldListen {
@@ -60,7 +60,7 @@ export function songPlay(
   return { title, artist, trackId: mediaRefKey(ref), at, playedMs, skipped, planned };
 }
 
-export class Listens {
+export class PlayCounts {
   /** Each device's line to Jellyfin, by `userId deviceId`, kept for every play it makes. */
   private readonly lines = new Map<string, JellyfinLine>();
 

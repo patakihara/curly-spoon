@@ -3,18 +3,16 @@
  * ones by a capital, and each step answers with what plays.
  */
 import type { MediaRef, QueueItem, QueueType, RepeatMode } from '@auralis/schema';
-import { emptyQueue, type GroupFrom, type SessionValue } from '../../store/listening.js';
+import { emptyQueue, type GroupFrom, type SessionValue } from '../../store/listeningSessions.js';
 import {
   type AddDeps,
   addEntries,
   type Block,
   clear,
   type EngineDeps,
-  type Expansion,
   isShuffled,
   jump,
   move,
-  queued,
   remove,
   setRepeat,
   shuffle,
@@ -25,6 +23,7 @@ import {
 } from '../engine.js';
 import { followList, forgetList } from '../followList.js';
 import { upcoming } from '../upcoming.js';
+import { type Expansion, queued } from '../../store/queueEntries.js';
 
 export const STYLES = ['youtube', 'spotify', 'auralis'] as const;
 

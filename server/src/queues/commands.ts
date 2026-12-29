@@ -15,12 +15,11 @@ import {
   mediaRefKey,
   type QueueItem,
   type QueuePosition,
-  type ShowSort,
 } from '@auralis/schema';
 import { type Tapped, tappedIn } from '../lists/play.js';
-import type { QueueEntry, SessionItem, SessionValue } from '../store/listening.js';
+import type { QueueEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
 import { bookPicked } from './autoplay.js';
-import type { Came, Picked } from './bookmarks.js';
+import type { Came, Picked, ShowPage } from '../runs/follow.js';
 import {
   actionOf,
   addEntries,
@@ -28,7 +27,6 @@ import {
   clear,
   endGoing,
   enterDigest,
-  type Expansion,
   goOnWith,
   idsFor,
   isTurn,
@@ -36,11 +34,9 @@ import {
   leaveDigest,
   move,
   playedOn,
-  queued,
   queueFor,
   remove,
   renamed,
-  sameEntry,
   seekTo,
   setRepeat,
   shuffle,
@@ -48,6 +44,7 @@ import {
   step,
   switchTo,
 } from './engine.js';
+import { type Expansion, queued, sameEntry } from '../store/queueEntries.js';
 
 /** A command that changes what is queued or what plays. */
 export type QueueCommand = Exclude<Command, { type: 'position' | 'speed' }>;
@@ -76,13 +73,6 @@ export interface CommandDeps extends PlayDeps {
   /** Whether a radio of an episode or a show can be played. */
   hasSpokenRadio: boolean;
 }
-
-/** In which order the page of a show has its episodes. */
-export type ShowPage = {
-  sort?: ShowSort | undefined;
-  /** What a random `sort` is made of; undefined from a player that does not say. */
-  seed?: number | undefined;
-};
 
 /** A whole thing going in, which of its entries was tapped, and whether that was played before. */
 export interface Whole {

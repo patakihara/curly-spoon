@@ -12,7 +12,7 @@ import { albumTracks, indexedRow, topLevelOf, topLevelOfKind } from '../libraryI
 import { type BrowseMedium, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { type importedPlays, songKey } from '../store/importedPlays.js';
-import type { UserPlay } from '../store/listening.js';
+import type { UserPlay } from '../store/listeningSessions.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold } from '../text/fold.js';
 import type { Heard } from '../upstream/reach.js';

@@ -13,7 +13,7 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { type ListsContext, opens, readerFor } from '../lists/reader.js';
 import { Refusal, serve } from '../route.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
-import { digestQueued, openSession, userPlays } from '../store/listening.js';
+import { digestQueued, openSession, userPlays } from '../store/listeningSessions.js';
 import { signedIn } from './auth.js';
 
 export function feedRoutes(app: FastifyInstance, context: ListsContext): void {

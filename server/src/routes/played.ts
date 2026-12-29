@@ -25,9 +25,9 @@ import { restartOn } from '../store/runs.js';
 import type { User } from '../store/users.js';
 import { finishEpisode, isHeldHere } from '../upstream/finish.js';
 import { type Reach } from '../upstream/reach.js';
-import type { YoutubeSync } from '../youtube/sync.js';
+import type { YoutubeSync } from '../listening/youtubeSync.js';
 import { signedIn } from './auth.js';
-import { refusalFor } from './play.js';
+import { refusalFor } from '../upstream/access.js';
 
 export function playedRoutes(
   app: FastifyInstance,

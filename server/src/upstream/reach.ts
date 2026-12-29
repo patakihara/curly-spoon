@@ -7,7 +7,7 @@
  *
  * Nobody's account changes for a household play: where the person is stays in Auralis
  * (`store/heldProgress.ts`), and shows wherever a standing shows, the newer of it
- * and their own account's (`queues/place.ts`). So when their own account later gains the item, nothing is lost: the
+ * and their own account's (`listening/place.ts`). So when their own account later gains the item, nothing is lost: the
  * next plan starts at the held position if it is the newer, the first sync their account takes
  * carries it over, and the held row goes.
  *
@@ -24,7 +24,6 @@ import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
 import { Kept } from './kept.js';
-import type { UpstreamAccess } from '../routes/play.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { type Finished, isPlayed, keepPlayed, type PlayedMark } from '../store/played.js';
@@ -33,6 +32,7 @@ import type { User } from '../store/users.js';
 import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import { getLink } from '../store/upstreamLinks.js';
 import { type Upstreams, upstreamFor } from './links.js';
+import type { UpstreamAccess } from './access.js';
 
 /** Where a person stands with one book or episode: how far through, and whether finished. */
 export interface Standing {

@@ -9,8 +9,8 @@
  * heard out leaves by its being played, so it moves a run only where something was passed over.
  */
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import type { Reads } from '../queues/bookmarks.js';
-import type { SessionItem } from '../store/listening.js';
+import type { Reads } from '../runs/follow.js';
+import type { SessionItem } from '../store/listeningSessions.js';
 import { type StoredList, turnsOf } from '../store/lists.js';
 import { digestRun, dropRun, keepRun, type StoredRun } from '../store/runs.js';
 import type { Titles } from './mixes.js';

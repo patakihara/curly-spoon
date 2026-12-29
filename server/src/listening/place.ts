@@ -9,7 +9,7 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { heldOf, heldProgressOf } from '../store/heldProgress.js';
 import { playedMark } from '../store/played.js';
 import { type AbsAccess, type Heard, type Stand, withStanding } from '../upstream/reach.js';
-import { chapterIn, placeInRun, type Reads } from './bookmarks.js';
+import { chapterIn, placeInRun, type Reads } from '../runs/follow.js';
 
 /** The newer of two positions in the same item, the second of two of one date; either may be missing. */
 export function newer<T extends QueuePosition>(a: T | null, b: T | null): T | null {

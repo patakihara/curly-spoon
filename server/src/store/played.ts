@@ -1,13 +1,13 @@
 /**
  * What a person has played: what they finished, and the episodes Auralis marked played for them as a digest
  * went on past, which their own Audiobookshelf is told of and may not take. Whether one counts as played now
- * is `isPlayed`'s to say, with where they stand in it (`queues/place.ts`).
+ * is `isPlayed`'s to say, with where they stand in it (`listening/place.ts`).
  *
  * What they have finished at least once is noted too (migration 52). Audiobookshelf forgets that an episode was
  * finished as soon as it is played again, so Auralis notes each finished one it reads there or
  * holds itself, and a replay shows as both finished before and under way. Marking an episode
  * unplayed is the only thing that takes the note away. When it was last finished is noted too
- * (migration 57), so a run (`runs.ts`) knows what was heard since it began, and when it first was
+ * (migration 57), so a run (`runs/rules.ts`) knows what was heard since it began, and when it first was
  * (migration 74), so it knows whether it began on a finished one.
  */
 import { type MediaRef, mediaRefKey, MediaSource } from '@auralis/schema';

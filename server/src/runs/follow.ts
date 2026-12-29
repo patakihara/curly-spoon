@@ -1,5 +1,5 @@
 /**
- * A person's runs (`store/runs.ts`) as their devices play: what follows an episode by them (`runs.ts`),
+ * A person's runs (`store/runs.ts`) as their devices play: what follows an episode by them (`rules.ts`),
  * and which one a play starts, goes on with or moves.
  *
  * Play on an episode or a book, on its own, starts a run or goes on with one. What a queue comes to by
@@ -15,7 +15,7 @@
  * Whose it is counts, not on which device: only what is queued, what played there, and which run of a title
  * it is on, is a device's own.
  */
-import type { EpisodeOrder, ItemListen, MediaRef, QueuePosition } from '@auralis/schema';
+import type { EpisodeOrder, ItemListen, MediaRef, QueuePosition, ShowSort } from '@auralis/schema';
 import {
   type EpisodeSpan,
   episodeSpans,
@@ -31,7 +31,7 @@ import type {
   SessionItem,
   SessionQueue,
   SessionValue,
-} from '../store/listening.js';
+} from '../store/listeningSessions.js';
 import { itemsOf, joinListeningList } from '../store/lists.js';
 import { type FinishedTimes, finishedTimes } from '../store/played.js';
 import {
@@ -47,13 +47,28 @@ import {
 } from '../store/runs.js';
 import { keptIds } from '../store/youtube.js';
 import type { Stand } from '../upstream/reach.js';
-import type { ShowPage } from './commands.js';
-import { queued } from './engine.js';
-import { ahead, isBehind, playOn, resume, type Run, type Show, turned, type Went } from './runs.js';
+import {
+  ahead,
+  isBehind,
+  playOn,
+  resume,
+  type Run,
+  type Show,
+  turned,
+  type Went,
+} from './rules.js';
+import { queued } from '../store/queueEntries.js';
+
+/** In which order the page of a show has its episodes. */
+export type ShowPage = {
+  sort?: ShowSort | undefined;
+  /** What a random `sort` is made of; undefined from a player that does not say. */
+  seed?: number | undefined;
+};
 
 const same = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
 
-/** A show with the person's runs of it, the latest first, as `runs.ts` takes them. */
+/** A show with the person's runs of it, the latest first, as `rules.ts` takes them. */
 interface Known {
   show: Show;
   runs: Run[];
@@ -67,7 +82,7 @@ export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): b
 /** A place this near the end, in seconds, played to it: Play then starts over, and does not go on. */
 export const ENDED_WITHIN_S = 2;
 
-/** A show's run as `runs.ts` takes it, the episode it is on heard to its end when `done`. */
+/** A show's run as `rules.ts` takes it, the episode it is on heard to its end when `done`. */
 const asRun = (run: StoredRun, done: boolean): Run => ({
   id: run.id,
   at: run.episode!,

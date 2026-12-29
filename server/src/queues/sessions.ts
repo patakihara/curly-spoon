@@ -13,7 +13,7 @@
  * within one play, an entry is recorded at most once. Where a device is in its current entry is
  * kept from those reports, in the entry's own item: from the start of a book for its chapters,
  * from the start of a track for an album's. On a play or a read, the newest of that and all else that says
- * where the person is wins (`place.ts`), and a play of a book goes on to the chapter that is in. That resumes
+ * where the person is wins (`listening/place.ts`), and a play of a book goes on to the chapter that is in. That resumes
  * the same entry only: a plan after a Back, or a Next within the item, starts at the start of the entry it reached.
  *
  * A seek is not a play: a position in an earlier track or chapter of the plan moves the current
@@ -24,7 +24,7 @@
  * longer current changes nothing on the session (the upstream still hears it). The play is named
  * by the play id its plan answered, which every report carries.
  *
- * An entry's play counts once beyond the session too (`listens.ts`), whether a play planned here reports
+ * An entry's play counts once beyond the session too (`listening/playCounts.ts`), whether a play planned here reports
  * it, commands tell of it, or both by turns: the entry keeps what is counted already (`heard`).
  *
  * A track a queue is on plays on through the rest of its album as one plan, as far as stepping
@@ -32,7 +32,7 @@
  * album keeps it gapless.
  *
  * What a device plays starts and moves the person's runs of shows and books, and where it is in them is
- * kept there too (`bookmarks.ts`). While a mix keeps the spoken queue going, whose turn it is follows what
+ * kept there too (`runs/follow.ts`). While a mix keeps the spoken queue going, whose turn it is follows what
  * plays, written with the session (`lists/mixes.ts`), and its coming turns are worked out within a batch of
  * commands too once those kept are used up, so a player back from offline is where it would be live.
  *
@@ -90,7 +90,7 @@ import {
   type SessionValue,
   StaleRevision,
   type StoredSession,
-} from '../store/listening.js';
+} from '../store/listeningSessions.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
 import {
@@ -102,7 +102,7 @@ import {
   type Went,
 } from '../lists/mixes.js';
 import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
-import { heldOf } from '../store/heldProgress.js';
+import { FINISHED_WITHIN_S, heldOf } from '../store/heldProgress.js';
 import {
   confirmMark,
   markPlayed,
@@ -118,6 +118,7 @@ import type { User } from '../store/users.js';
 import { type AbsAccess, type Age, noAccount, type Reach, type Stand } from '../upstream/reach.js';
 import {
   asPicks,
+  autoplayBooks,
   type AutoplayRadio,
   autoplayDue,
   autoplayKept,
@@ -143,7 +144,7 @@ import {
   Reads,
   showPlays,
   type Spot,
-} from './bookmarks.js';
+} from '../runs/follow.js';
 import {
   applyCommand,
   type CommandDeps,
@@ -163,9 +164,7 @@ import {
   isShuffled,
   isTurn,
   lineLength,
-  listsOf,
   movedBack,
-  queued,
   resumeSaved,
   seekTo,
   setQueueStyle,
@@ -176,10 +175,10 @@ import {
 import { followList, forgetList, type ListEdit } from './followList.js';
 import { Kept } from '../upstream/kept.js';
 import { type EntryLabel, labelled } from './labels.js';
-import type { Listens } from './listens.js';
-import type { ChapterSource, IndexLookup } from './lookup.js';
-import { newer, placeOf, toldPlace } from './place.js';
-import type { Positions, ToldPosition } from './positions.js';
+import type { PlayCounts } from '../listening/playCounts.js';
+import type { ChapterSource, IndexLookup } from '../listening/lookup.js';
+import { newer, placeOf, toldPlace } from '../listening/place.js';
+import type { Positions, ToldPosition } from '../listening/positions.js';
 import {
   labelledQueue,
   type On,
@@ -192,38 +191,14 @@ import {
 import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
-
-/** The signed-in person on one of their devices. */
-export type Caller = User & { deviceId: string };
-
-export interface Log {
-  warn(detail: object, message: string): void;
-}
-
-/** One entry a plan plays, and where it starts in the plan, in seconds. */
-export interface PlanEntry {
-  entry: QueueEntry;
-  start: number;
-}
+import { listsOf, queued, sameEntry, entryOf } from '../store/queueEntries.js';
+import type { Caller, HeldPlan, Log, PlanEntry } from '../listening/types.js';
 
 /** A device's current play: its play id, and each entry it recorded as played, with its play. */
 interface CurrentPlay {
   playId: string;
   recorded: Map<string, number>;
 }
-
-/**
- * A play the device holds: its play id, the ref key it was planned for, and the entries it plays,
- * in order.
- */
-export interface HeldPlan {
-  playId: string;
-  ref: string;
-  entries: readonly PlanEntry[];
-}
-
-/** How near its end, in seconds, a saved queue's current item, or one a play cuts short, counts as finished. */
-export const FINISHED_WITHIN_S = 30;
 
 /** How long a Jellyfin track read for what plays next is kept; a changed one is read again. */
 const PLAYABLES_KEPT_MS = 24 * 60 * 60_000;
@@ -258,11 +233,9 @@ export const LIST_KEPT =
 export const AUTOPLAY_MISSED =
   'autoplay was worked out twice for a session that changed meanwhile; its picks wait for the next run';
 
-const key = (ref: MediaRef) => `${ref.source}:${ref.id}`;
 const QUEUES: readonly QueueType[] = ['music', 'spoken'];
 
-const entryKey = (e: QueueEntry) => `${key(e.ref)}#${e.chapter ?? ''}`;
-const sameEntry = (a: QueueEntry, b: QueueEntry) => entryKey(a) === entryKey(b);
+const entryKey = (e: QueueEntry) => `${mediaRefKey(e.ref)}#${e.chapter ?? ''}`;
 
 /** How far past a chapter's end a player that is to stop there may run before it does, in seconds. */
 const RUNS_OVER_S = 1;
@@ -272,11 +245,6 @@ const entryAt = (entries: readonly PlanEntry[], seconds: number): number => {
   const at = entries.findLastIndex((e) => e.start <= seconds);
   return at === -1 ? 0 : at;
 };
-
-const entryOf = ({ ref, chapter }: QueueEntry): QueueEntry => ({
-  ref,
-  ...(chapter === undefined ? {} : { chapter }),
-});
 
 /** The lists commands add from, by id, each as it was when they came, and who reads it. */
 type NamedLists = Map<string, { list: StoredList; reader: Reader }>;
@@ -454,7 +422,7 @@ export class Sessions {
       /** Passes on to an item's upstream where a device tells it was. */
       positions: Positions;
       /** Counts what a device tells it listened to. */
-      listens: Listens;
+      playCounts: PlayCounts;
       now: () => number;
       log: Log;
       /** How long a play or a Next waits for autoplay; `AUTOPLAY_WAIT_MS` when not given. */
@@ -562,7 +530,7 @@ export class Sessions {
       going?.kind === 'list' ? itemsOf(this.options.db, going.list) : [],
     );
     const isMixed = s.queues.spoken.going?.kind === 'list';
-    return [...(isMixed ? this.options.lookup.autoplayBooks(s) : []), ...aside];
+    return [...(isMixed ? autoplayBooks(this.options.db, s) : []), ...aside];
   }
 
   /**
@@ -625,15 +593,15 @@ export class Sessions {
    *
    * A Next at a queue's end waits for autoplay's pick being worked out, up to the wait. An episode a
    * Next, a jump or a player's moving on takes out of a digest's queue is marked played; one passed
-   * over is not. Where the device was is kept in the session and told upstream (`positions.ts`), and
-   * what it listened to counts (`listens.ts`).
+   * over is not. Where the device was is kept in the session and told upstream (`listening/positions.ts`), and
+   * what it listened to counts (`listening/playCounts.ts`).
    */
   async apply(
     caller: Caller,
     { rev, person, sentAt, ...body }: CommandsBody,
   ): Promise<CommandResult[]> {
     if (person !== undefined && person !== caller.id) throw new Refusal(409, 'other_person');
-    const { db, positions, listens } = this.options;
+    const { db, positions, playCounts } = this.options;
     const arrived = this.options.now();
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
     const goesBack = commands.some((c) => c.type === 'position' && c.backTo !== undefined);
@@ -664,7 +632,7 @@ export class Sessions {
     /** Those, and where each listen picked here plays from. */
     const places: ToldPosition[] = [];
     const deps: CommandDeps = {
-      ...this.playDeps(caller, reads, (ref) => standings.get(key(ref)) ?? null),
+      ...this.playDeps(caller, reads, (ref) => standings.get(mediaRefKey(ref)) ?? null),
       hasSpokenRadio: this.options.spokenRadio !== undefined,
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
       listen: (s, ref, listen) =>
@@ -707,7 +675,7 @@ export class Sessions {
           const entry = entryOf(place.item);
           const before = place.item.heard;
           const counted = listened > 0 ? positions.heard(caller, entry, before, listened) : null;
-          if (counted !== null && before === undefined) listens.claim(caller.id, entry.ref, at);
+          if (counted !== null && before === undefined) playCounts.claim(caller.id, entry.ref, at);
           const one = { id, entry, ms, listened, paused, at, counted };
           told.push(one);
           places.push(one);
@@ -846,7 +814,7 @@ export class Sessions {
     const title = command.type === 'add' && command.listen !== undefined && command.refs[0]?.ref;
     if (!title) return command;
     const at = pickedAt(reads, title, command.at);
-    const told = toldPlace(reads, title, standings.get(key(title)) ?? null);
+    const told = toldPlace(reads, title, standings.get(mediaRefKey(title)) ?? null);
     leaveListen(reads, title, told, this.options.lookup.chapters(title), at);
     return { ...command, at };
   }
@@ -1042,7 +1010,7 @@ export class Sessions {
           // A play just closed is dated anew there.
           await this.options.positions.settled(caller, ref);
           const own = await this.ownStand(caller, ref, 'now');
-          if (own !== null) found.set(key(ref), own);
+          if (own !== null) found.set(mediaRefKey(ref), own);
         });
     });
     if (asked.length > 0) await this.within(Promise.all(asked));
@@ -1060,7 +1028,7 @@ export class Sessions {
     own: Stand | null,
   ): QueuePosition | 'finished' | null {
     const { current, position } = s.queues.spoken;
-    const mine = (item: SessionItem) => key(item.ref) === key(ref);
+    const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
     const isOn = current !== null && mine(current);
     if (isOn && position === null && this.stepTo(s, current)) return null;
     const here = [
@@ -1094,13 +1062,13 @@ export class Sessions {
     told: readonly (ToldPosition & { id: string })[],
   ): Promise<ReadonlyMap<string, QueuePosition>> {
     const beaten = new Map<string, QueuePosition>();
-    const refs = new Map(told.map(({ entry: { ref } }) => [key(ref), ref]));
+    const refs = new Map(told.map(({ entry: { ref } }) => [mediaRefKey(ref), ref]));
     const asked = [...refs].map(async ([refKey, ref]) => {
       const own = await this.ownStand(caller, ref, 'tap');
       if (own === null) return;
       const stands = { ms: own.ms, takenAt: own.takenAt };
       for (const t of told) {
-        if (key(t.entry.ref) === refKey && t.at < own.takenAt) beaten.set(t.id, stands);
+        if (mediaRefKey(t.entry.ref) === refKey && t.at < own.takenAt) beaten.set(t.id, stands);
       }
     });
     await this.within(Promise.all(asked));
@@ -1115,7 +1083,7 @@ export class Sessions {
     const { queues } = this.open(caller);
     const queue = QUEUES.find((q) => {
       const c = queues[q].current;
-      return c !== null && key(c.ref) === key(ref);
+      return c !== null && mediaRefKey(c.ref) === mediaRefKey(ref);
     });
     const { current, position } = queue === undefined ? { current: null } : queues[queue];
     const heard = current?.heard;
@@ -1264,7 +1232,7 @@ export class Sessions {
     if (show === null || mark === undefined) return;
     const sentAt = this.options.now();
     sendingMark(db, caller.id, ref, sentAt);
-    const sending = `${caller.id} ${key(ref)}`;
+    const sending = `${caller.id} ${mediaRefKey(ref)}`;
     const abs = this.options.reach.own(caller).abs;
     const sent = (async () => {
       try {
@@ -1341,11 +1309,14 @@ export class Sessions {
     const reads = new Reads(db, caller.id, caller.deviceId);
     const deps = this.playDeps(caller, reads, () => own);
     // What the plan plays: an album's tracks, or a track and the rest of its album after it.
-    const covered = new Set([...lookup.covered(ref), ...entries.map((e) => key(e.entry.ref))]);
+    const covered = new Set([
+      ...lookup.covered(ref),
+      ...entries.map((e) => mediaRefKey(e.entry.ref)),
+    ]);
     const s = this.open(caller);
     const holding = QUEUES.find((q) => {
       const c = s.queues[q].current;
-      return c !== null && covered.has(key(c.ref));
+      return c !== null && covered.has(mediaRefKey(c.ref));
     });
     const value = valueOf(s);
     const advanced = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
@@ -1384,7 +1355,8 @@ export class Sessions {
     }
     // An item the session could not take (one the index does not hold) has nothing after it.
     const now = currentOf(saved);
-    if (now === null || !covered.has(key(now.ref))) return { next: undefined, position: null };
+    if (now === null || !covered.has(mediaRefKey(now.ref)))
+      return { next: undefined, position: null };
     const position = this.startIn(deps, saved, ref, entries);
     if (indexedRow(db, ref.source, ref.id)?.kind === 'book') {
       // Its place is the run's.
@@ -1448,7 +1420,7 @@ export class Sessions {
       if (this.plays.get(this.device(caller))?.playId !== playId) return undefined;
       const s = valueOf(this.open(caller));
       const now = currentOf(s);
-      if (now === null || !covered.has(key(now.ref))) return undefined;
+      if (now === null || !covered.has(mediaRefKey(now.ref))) return undefined;
       return this.nextAfter(s, covered).next;
     } catch (err) {
       this.options.log.warn({ err }, 'the listening session could not say what plays next');
@@ -1504,7 +1476,7 @@ export class Sessions {
     const now = this.options.now();
     const queue = QUEUES.find((q) => {
       const c = s.queues[q].current;
-      return c !== null && key(c.ref) === key(ref);
+      return c !== null && mediaRefKey(c.ref) === mediaRefKey(ref);
     });
     if (queue !== undefined) {
       const { position: kept } = s.queues[queue];
@@ -1563,7 +1535,7 @@ export class Sessions {
     const s = valueOf(this.open(caller));
     const queue = QUEUES.find((q) => {
       const c = s.queues[q].current;
-      return c !== null && c.chapter === undefined && key(c.ref) === key(ref);
+      return c !== null && c.chapter === undefined && mediaRefKey(c.ref) === mediaRefKey(ref);
     });
     if (queue === undefined) return lone;
     // Decision (M1.shell): a Next or Back inside an album plans the rest of the album the queue
@@ -1577,7 +1549,7 @@ export class Sessions {
       if (
         c === null ||
         c.chapter !== undefined ||
-        key(c.ref) !== key({ source: 'jellyfin', id: order[at]! })
+        mediaRefKey(c.ref) !== mediaRefKey({ source: 'jellyfin', id: order[at]! })
       )
         break;
       refs.push(c.ref);
@@ -1589,7 +1561,7 @@ export class Sessions {
   private stepTo(s: SessionValue, current: SessionItem): boolean {
     if (current.replayOf !== undefined) return true;
     const followed = s.history.find((h) => h.seq === current.after);
-    return followed !== undefined && key(followed.ref) === key(current.ref);
+    return followed !== undefined && mediaRefKey(followed.ref) === mediaRefKey(current.ref);
   }
 
   /**
@@ -1603,7 +1575,7 @@ export class Sessions {
   ): SessionValue | null {
     const current = currentOf(s);
     if (current === null) return null;
-    const before = new Set([key(current.ref)]);
+    const before = new Set([mediaRefKey(current.ref)]);
     if (heldBefore !== null) {
       const [source, ...id] = heldBefore.split(':');
       const held = { source, id: id.join(':') } as MediaRef;
@@ -1612,8 +1584,8 @@ export class Sessions {
     const t = structuredClone(s);
     for (const c of this.steps(t)) {
       if (c === null) return null;
-      if (key(c.ref) === key(ref)) return t;
-      if (!before.has(key(c.ref))) return null;
+      if (mediaRefKey(c.ref) === mediaRefKey(ref)) return t;
+      if (!before.has(mediaRefKey(c.ref))) return null;
     }
     return null;
   }
@@ -1641,14 +1613,14 @@ export class Sessions {
   private resumed(reads: Reads, from: SessionValue, covered: Set<string>): SessionValue | null {
     const s = this.withSavedTurns(reads, from);
     const held = s.saved.find(
-      (q) => q.queue.current !== null && covered.has(key(q.queue.current.ref)),
+      (q) => q.queue.current !== null && covered.has(mediaRefKey(q.queue.current.ref)),
     );
     if (held !== undefined) return resumeSaved(s, held.owner, this.deps);
     const next = s.saved.find((q) => {
       // A mix or a radio plays on whatever the switch says.
       const goesOn = s.autoplayOn.spoken || goesByItself(q.queue.going);
       const following = this.savedNext(q, goesOn);
-      return following !== null && covered.has(key(following.ref));
+      return following !== null && covered.has(mediaRefKey(following.ref));
     });
     return next === undefined
       ? null
@@ -1689,7 +1661,7 @@ export class Sessions {
     const asked = this.askedReady();
     for (const c of this.steps(structuredClone(s), asked.deps)) {
       if (c === null) return { next: undefined, waiting: !asked.ready() };
-      if (!covered.has(key(c.ref))) return { next: c.ref, waiting: false };
+      if (!covered.has(mediaRefKey(c.ref))) return { next: c.ref, waiting: false };
     }
     return { next: undefined, waiting: false };
   }
@@ -1749,7 +1721,7 @@ export class Sessions {
     const target = plan.entries[at];
     const position = (entry: QueueEntry | undefined, start: number) => ({
       ms: Math.round(
-        (seconds - (entry === undefined || key(entry.ref) === plan.ref ? 0 : start)) * 1000,
+        (seconds - (entry === undefined || mediaRefKey(entry.ref) === plan.ref ? 0 : start)) * 1000,
       ),
       takenAt: now,
     });
@@ -1757,7 +1729,7 @@ export class Sessions {
     const spoken = s.queues.spoken.current;
     let reworks = false;
     if (target !== undefined && spoken !== null && isOwnEntry(spoken)) {
-      if (key(spoken.ref) === key(target.entry.ref)) {
+      if (mediaRefKey(spoken.ref) === mediaRefKey(target.entry.ref)) {
         const ms = Math.round(seconds * 1000);
         const since = [s.queues.spoken.position?.takenAt];
         const heard = { entry: target.entry, ms, listened, at: now, since };
@@ -1771,7 +1743,7 @@ export class Sessions {
       const placed = plan.entries.findIndex((e) => sameEntry(e.entry, current));
       if (placed === -1) {
         // The plan's own item, queued as one entry: the position is in that item.
-        if (key(current.ref) === plan.ref) {
+        if (mediaRefKey(current.ref) === plan.ref) {
           savePosition(this.options.db, caller.id, caller.deviceId, queue, current.itemId, {
             ms: Math.round(seconds * 1000),
             takenAt: now,
@@ -2174,7 +2146,7 @@ export class Sessions {
       const due = new Set([...autoplayDue(s, this.options.now()), ...moved]);
       if (due.size === 0) return;
       const clients = this.options.reach.own(caller);
-      await lookup.load(lookup.autoplayBooks(s), this.chapterSource(caller));
+      await lookup.load(autoplayBooks(db, s), this.chapterSource(caller));
       const household = this.options.reach.household('jellyfin');
       const unlinked = (service: string) => () =>
         Promise.reject(new Error(`no ${service} account is linked`));
