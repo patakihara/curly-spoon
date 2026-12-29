@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { type Recording, recordingSchema } from './recording.js';
 import { type Finding, scanRecording } from './scan.js';
 
-const adapters = join(dirname(fileURLToPath(import.meta.url)), '..');
+const adapters = join(dirname(fileURLToPath(import.meta.url)), '../../src/adapters');
 
 /** Every committed recording, as [file relative to adapters/, parsed JSON]. */
 function committedRecordings(): [string, unknown][] {

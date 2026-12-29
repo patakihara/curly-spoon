@@ -1,6 +1,6 @@
 /**
  * A kept song's import. The staged stream's Opus packets move into an Ogg Opus file unchanged,
- * tagged from the match with its cover inside (`music/opus`), and the file is linked into its place
+ * tagged from the match with its cover inside (`audioFiles/opus`), and the file is linked into its place
  * in Music (place.ts). Jellyfin is then told of that one path, `POST /Library/Media/Updated` as
  * `Created`, which is what its own folder monitor reports: never a library scan, never an item's
  * refresh. Jellyfin sees the file at its Music library's one folder, read at the first import.
