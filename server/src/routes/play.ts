@@ -70,10 +70,9 @@ import {
 import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { RangeNotSatisfiable, type UpstreamFile } from '../adapters/stream.js';
-import { songOf } from '../browse/seeds.js';
 import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import type { Listens } from '../queues/listens.js';
+import { type Listens, songPlay } from '../queues/listens.js';
 import { Reads } from '../queues/bookmarks.js';
 import { placeOf } from '../queues/place.js';
 import type { Positions } from '../queues/positions.js';
@@ -99,7 +98,8 @@ import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { feedEpisode, isFeedEpisode, rememberFeedEpisode } from '../store/feedEpisodes.js';
-import { keepAirwyrmPlays } from '../store/importedPlays.js';
+import { tellsPlays } from '../store/devices.js';
+import { keepToldPlays } from '../store/importedPlays.js';
 import { speedOf } from '../store/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
@@ -148,8 +148,6 @@ const DEFAULT_IDLE_MS = 10 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 /** How often held plays are checked for idleness, besides on every playback request. */
 const SWEEP_EVERY_MS = 60_000;
-/** A song left before this part of it was skipped. */
-const HEARD_WHOLE = 0.9;
 
 /** Waits `ms`, or less if `signal` aborts first. */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -560,8 +558,13 @@ export function playRoutes(
     const playId = randomUUID().replace(/-/g, '');
     const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
     const owner = { userId: caller.id, deviceId: caller.deviceId };
-    const before = sessions.carriedOn(caller, ref) ?? 0;
-    const heard = listens.keeping(caller.id, ref.id, song.duration, before);
+    const before = sessions.carriedOn(caller, ref);
+    const keeps = listens.keeping(caller.id, ref.id, song.duration, before ?? 0);
+    const hearing = listens.hearing(caller, entries, song.duration, before !== null);
+    const heard = (report: UpstreamReport) => {
+      keeps(report);
+      hearing.report(report);
+    };
     await open.planOn(owner, async () => {
       await open.closeDevice(owner.userId, owner.deviceId);
       await open.open({
@@ -574,6 +577,7 @@ export function playRoutes(
         report: async (report) => heard(report),
         close: async (report) => {
           if (report !== undefined) heard(report);
+          hearing.end();
         },
       });
     });
@@ -746,6 +750,8 @@ export function playRoutes(
       }));
       const last = plan.tracks[plan.tracks.length - 1]!;
       const counted = sessions.carriedOn(caller, body.ref) !== null;
+      const duration = last.offset + last.duration;
+      const hearing = listens.hearing(caller, entries, duration, counted);
       await open.planOn({ userId, deviceId }, async () => {
         // The device's track before stops before Jellyfin hears this one started.
         await open.closeDevice(userId, deviceId);
@@ -757,10 +763,17 @@ export function playRoutes(
           deviceId,
           ref,
           entries,
-          duration: last.offset + last.duration,
+          duration,
           idleMs: directIdleMs,
-          report: async (report) => reports.report(report),
-          close: async (report) => reports.close(report),
+          report: async (report) => {
+            reports.report(report);
+            hearing.report(report);
+          },
+          close: async (report) => {
+            reports.close(report);
+            if (report !== undefined) hearing.report(report);
+            hearing.end();
+          },
         });
       });
       listens.claim(caller.id, asked, now());
@@ -922,14 +935,10 @@ export function playRoutes(
   });
 
   serve(app, tellPlays, async (request, _reply, { plays }) => {
-    const known = plays.flatMap(({ ref, at, listened, position, planned }) => {
-      const song = songOf(db, ref);
-      if (song === null) return [];
-      const playedMs = Math.round(listened * 1000);
-      const skipped = song.duration !== null && position < song.duration * HEARD_WHOLE;
-      return [{ ...song, trackId: mediaRefKey(ref), at, playedMs, skipped, planned }];
-    });
-    keepAirwyrmPlays(db, signedIn(request).id, known, now());
+    const { id, deviceId } = signedIn(request);
+    tellsPlays(db, deviceId);
+    const known = plays.flatMap(({ ref, ...play }) => songPlay(db, ref, play) ?? []);
+    keepToldPlays(db, id, known, now());
     return { ok: true };
   });
 

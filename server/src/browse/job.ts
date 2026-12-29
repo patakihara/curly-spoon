@@ -16,7 +16,7 @@ import {
   writeCandidates,
 } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
-import { importedPlays, importedSong, rememberSong } from '../store/importedPlays.js';
+import { importedPlays, importedSong, isHere, rememberSong } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Reach } from '../upstream/reach.js';
@@ -127,10 +127,10 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
           }),
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
-    airwyrm: songs.filter(({ source }) => source === 'airwyrm'),
+    here: songs.filter(({ source }) => isHere(source)),
     imported: await playedElsewhere(
       deps,
-      songs.filter(({ source }) => source !== 'airwyrm'),
+      songs.filter(({ source }) => !isHere(source)),
     ),
   };
   if (deps.stopped?.() === true) return;

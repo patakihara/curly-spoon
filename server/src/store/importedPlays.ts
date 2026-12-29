@@ -1,19 +1,31 @@
 /**
- * Songs a person played elsewhere, from the exports Spotify and YouTube give of their history. Each play
+ * Songs a person played, with how much of each was heard. Those played elsewhere are from the exports Spotify and YouTube give of their history. Each play
  * carries the import it came by, so an import can be taken out again whole. A play is one song of one
  * service at one moment, so reading the same export twice adds nothing.
  *
- * Songs played in Airwyrm are kept here too, as one import that grows, so they can be taken out the same way.
+ * Songs played here are kept too, as one import that grows, so they can be taken out the same way: those a player
+ * tells of by itself (`POST /plays`), as Airwyrm does, and those counted from what the others report as they play
+ * (`queues/listens.ts`). A play is one or the other, never both.
  */
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import { searchFold, titleKey } from '../text/fold.js';
 import type { Db } from './connection.js';
 
-export type HistorySource = 'spotify' | 'youtube' | 'airwyrm';
+/** Where a song was played: `airwyrm` says so of its own, and `auralis` is what is counted here. */
+const Source = z.enum(['spotify', 'youtube', 'airwyrm', 'auralis']);
+export type HistorySource = z.infer<typeof Source>;
+type HereSource = Extract<HistorySource, 'airwyrm' | 'auralis'>;
+
+/** Whether what was played there was one of the songs that are here: its `trackId` is that one's ref. */
+export const isHere = (source: HistorySource): source is HereSource =>
+  source === 'airwyrm' || source === 'auralis';
+
+/** That, of a row's source in SQL. */
+export const HERE = `('airwyrm', 'auralis')`;
 
 export interface ImportedPlay {
-  /** The song's id at the service: a Spotify track id, or a YouTube one. Its ref's key for Airwyrm. */
+  /** The song's id at the service: a Spotify track id, or a YouTube one. Its ref's key for one played here. */
   trackId: string;
   title: string;
   artist: string;
@@ -71,29 +83,87 @@ function addPlays(
   return added;
 }
 
-/** Keeps songs a person played in Airwyrm. One told before adds nothing. */
-export function keepAirwyrmPlays(
+const LABELS: Record<HereSource, string> = {
+  airwyrm: 'Played in Airwyrm',
+  auralis: 'Played in Auralis',
+};
+
+/** The import that grows with what a person plays here, made on first use. */
+function hereImport(db: Db, userId: string, source: HereSource, now: number) {
+  db.prepare(
+    `INSERT INTO play_imports (user_id, source, label, at) VALUES (?, ?, ?, ?)
+     ON CONFLICT DO NOTHING`,
+  ).run(userId, source, LABELS[source], now);
+  const { id } = z
+    .object({ id: z.number() })
+    .parse(
+      db
+        .prepare('SELECT id FROM play_imports WHERE user_id = ? AND source = ?')
+        .get(userId, source),
+    );
+  return { id, userId, source };
+}
+
+/** How far apart a player and this server may say that one play of a song began. */
+const SAME_PLAY_MS = 2 * 60_000;
+
+/**
+ * Keeps songs a person's player told of by itself; one told before adds nothing. What was counted here of the
+ * same plays, before the player had told of any, goes.
+ */
+export function keepToldPlays(
   db: Db,
   userId: string,
   plays: readonly ImportedPlay[],
   now: number,
 ): void {
   if (plays.length === 0) return;
-  const source = 'airwyrm';
   db.transaction(() => {
-    db.prepare(
-      `INSERT INTO play_imports (user_id, source, label, at) VALUES (?, ?, 'Played in Airwyrm', ?)
-       ON CONFLICT DO NOTHING`,
-    ).run(userId, source, now);
-    const { id } = z
-      .object({ id: z.number() })
-      .parse(
-        db
-          .prepare('SELECT id FROM play_imports WHERE user_id = ? AND source = ?')
-          .get(userId, source),
-      );
-    addPlays(db, { id, userId, source }, plays);
+    addPlays(db, hereImport(db, userId, 'airwyrm', now), plays);
+    const drop = db.prepare(
+      `DELETE FROM imported_plays
+       WHERE user_id = ? AND source = 'auralis' AND song = ? AND abs(at - ?) <= ?`,
+    );
+    for (const { title, artist, at } of plays) {
+      drop.run(userId, songKey(title, artist), at, SAME_PLAY_MS);
+    }
   })();
+}
+
+/** Keeps a song counted here as it plays; one that began at the same moment is that play, heard further. */
+export function keepHeardSong(db: Db, userId: string, play: ImportedPlay, now: number): void {
+  const { trackId, at, playedMs, skipped } = play;
+  db.transaction(() => {
+    if (addPlays(db, hereImport(db, userId, 'auralis', now), [play]) > 0) return;
+    db.prepare(
+      `UPDATE imported_plays SET played_ms = ?, skipped = ?
+       WHERE user_id = ? AND source = 'auralis' AND at = ? AND track_id = ?`,
+    ).run(playedMs, skipped ? 1 : 0, userId, at, trackId);
+  })();
+}
+
+/** A song paused for longer than this is played anew. */
+const GOES_ON_MS = 60 * 60_000;
+
+/** The play counted here of a song, by its ref's key, that goes on `at` a time: when it began, and how much was heard (ms). */
+export function lastHeardSong(
+  db: Db,
+  userId: string,
+  trackId: string,
+  at: number,
+): { at: number; playedMs: number } | undefined {
+  return z
+    .object({ at: z.number(), playedMs: z.number() })
+    .optional()
+    .parse(
+      db
+        .prepare(
+          `SELECT at, coalesce(played_ms, 0) AS playedMs FROM imported_plays
+           WHERE user_id = ? AND source = 'auralis' AND track_id = ? AND at <= ?
+             AND at + coalesce(played_ms, 0) >= ? ORDER BY at DESC LIMIT 1`,
+        )
+        .get(userId, trackId, at, at - GOES_ON_MS),
+    );
 }
 
 /** Adds the plays not held yet. Null when there were none, and then nothing is written. */
@@ -142,7 +212,7 @@ const importRow = z
   .object({
     id: z.number(),
     user_id: z.string(),
-    source: z.enum(['spotify', 'youtube', 'airwyrm']),
+    source: Source,
     label: z.string(),
     at: z.number(),
     plays: z.number(),
@@ -188,7 +258,7 @@ export function importedYears(db: Db, userId: string): z.infer<typeof yearRow>[]
 }
 
 const heardRow = z.object({
-  source: z.enum(['spotify', 'youtube', 'airwyrm']),
+  source: Source,
   track_id: z.string(),
   title: z.string(),
   artist: z.string(),
@@ -219,7 +289,9 @@ export function importedPlays(db: Db, userId: string, since: number) {
 /** When the last play an export holds was, in milliseconds since the epoch; null without one. */
 export function importsEnd(db: Db, userId: string): number | null {
   const row = db
-    .prepare(`SELECT max(at) AS last FROM imported_plays WHERE user_id = ? AND source != 'airwyrm'`)
+    .prepare(
+      `SELECT max(at) AS last FROM imported_plays WHERE user_id = ? AND source NOT IN ${HERE}`,
+    )
     .get(userId) as { last: number | null };
   return row.last;
 }

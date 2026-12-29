@@ -13,6 +13,7 @@
 import { z } from 'zod';
 import { discTitle } from '../adapters/jellyfin/discs.js';
 import type { Db } from '../store/connection.js';
+import { HERE } from '../store/importedPlays.js';
 import { searchFold, titleKey } from '../text/fold.js';
 
 /** How often songs of a title must follow one another, in what share of each's plays, and within how long. */
@@ -232,7 +233,7 @@ function workOut(db: Db, userId: string): AlbumNames {
       .prepare(
         `SELECT DISTINCT t.album, coalesce(json_extract(t.artists, '$[0]'), '') AS artist, t.art_url AS art
          FROM imported_plays p CROSS JOIN streamed_tracks t ON t.id = substr(p.track_id, 9)
-         WHERE p.user_id = ? AND p.source = 'airwyrm' AND p.track_id LIKE 'ytmusic:%' AND t.album IS NOT NULL AND t.art_url IS NOT NULL`,
+         WHERE p.user_id = ? AND p.source IN ${HERE} AND p.track_id LIKE 'ytmusic:%' AND t.album IS NOT NULL AND t.art_url IS NOT NULL`,
       )
       .all(userId),
   );
