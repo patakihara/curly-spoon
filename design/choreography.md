@@ -109,7 +109,7 @@ started. The bar along the bottom slides away with it. With reduced motion it ch
 Now playing grows from its peek into the player, emphasized and very slow: a bottom sheet rises and its corners straighten, a
 side sheet slides in and its scrim fades. The cover flies between the peek row and the page, on
 the sheet's own clock, so it stays inside it. On opening the row's words and buttons fade out at once and the page fades in after them,
-and the pill's colour gives way to the page's last of all;
+the corners stay round until the sheet is mostly open, and the pill's colour gives way to the page's last of all;
 on closing the page fades out and the row in at once (sequence playerMoves). While the page's own sheet is up, the cover flies from or to
 the small row above it. What is beside a side sheet narrows and widens with it, on its clock. With reduced motion only those fades play,
 quickly.

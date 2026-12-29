@@ -1695,7 +1695,7 @@
               "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.emphasized"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -1714,6 +1714,28 @@
             },
             "easing": {
               "token": "motion.easing.standard"
+            },
+            "grow": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "radius": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "delay": {
+              "token": "motion.duration.medium"
             }
           }
         },
@@ -1821,6 +1843,25 @@
             "row": 175,
             "after": 0,
             "page": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            },
+            "grow": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "radius": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
             "easing": {
               "token": "motion.easing.emphasized"
             }
@@ -4203,17 +4244,14 @@
             "top": {},
             "left": {},
             "width": {},
-            "height": {},
-            "radius": {}
+            "height": {}
           },
           "clock": {
             "clock": "time",
             "ms": {
               "token": "motion.duration.extraLong"
             },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
+            "easing": "$grow"
           }
         },
         {
