@@ -102,6 +102,7 @@ import {
   confirmMark,
   markPlayed,
   markRefused,
+  outliveMark,
   playedMark,
   playedMarks,
   sendingMark,
@@ -217,7 +218,7 @@ export const MARK_FAILED =
 /** How long a mark Audiobookshelf has not taken waits before it is sent again. */
 export const MARK_RESEND_MS = 10 * 60_000;
 
-/** How long after a mark is dated Audiobookshelf may date its own copy of it. */
+/** How long after a mark is dated Audiobookshelf may date its own copy of it, or the end of the play it ended. */
 const MARK_LANDS_MS = 5_000;
 
 /** How many refused sends of a mark it takes to stop sending it; the local mark still holds. */
@@ -1231,6 +1232,16 @@ export class Sessions {
         // Part way through it again since: finishing it there now would lose their place.
         const held = heldOf(db, caller.id, ref);
         if (held !== undefined && !held.finished && held.updatedAt > mark.at) return;
+        // Sent again, their own account may say so too, once the places told here are dated right there. The
+        // play that ended with the mark wrote its last there close by it.
+        if (mark.sentAt !== null) {
+          await this.options.positions.settled(caller, ref);
+          const there = await this.options.reach.ownStand(caller, ref, 'now');
+          if (there !== null && !there.finished && there.takenAt > mark.at + MARK_LANDS_MS) {
+            outliveMark(db, caller.id, ref, there.takenAt);
+            return;
+          }
+        }
         if (abs === null) throw new Error('no Audiobookshelf account is linked');
         await this.options.closePlay?.(caller, ref, endedBy);
         await abs.markEpisodeFinished(show, ref.id);
