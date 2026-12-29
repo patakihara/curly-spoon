@@ -275,10 +275,15 @@ async function spokenPicks(
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
   const { db, userId } = deps;
+  const going = mixGoing(new Reads(db, userId), s);
+  const titles = going === null ? null : await deps.titles(going);
+  // Read again, as reading its titles brings In Progress up to date.
   const reads = new Reads(db, userId);
   const mix = mixGoing(reads, s);
   const turns =
-    mix === null ? [] : mixAhead(reads, s, mix, UPCOMING_PICKS, deps.now(), await deps.titles(mix));
+    mix === null || titles === null
+      ? []
+      : mixAhead(reads, s, mix, UPCOMING_PICKS, deps.now(), titles);
   // With nothing left in a mix, only what the switch allows follows, and after a digest nothing.
   if (turns.length > 0 || s.spokenDigest !== null || !s.autoplayOn.spoken) return turns;
   const row = indexedRow(db, after.ref.source, after.ref.id);

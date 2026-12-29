@@ -5,7 +5,7 @@
  * runs. What is new to it comes last, so the order its titles take turns in stays.
  *
  * It is brought up to date as it is read or played, while Audiobookshelf says how they stand. A title some
- * queue plays from it stays until that has moved on, as its turn is still to end.
+ * queue played from it within the last day stays until that has moved on, as its turn is still to end.
  */
 import type { MediaRef } from '@auralis/schema';
 import { ranked, nextOf } from '../feed/upNext.js';
@@ -14,7 +14,8 @@ import { digestQueued, playingFrom, userPlays } from '../store/listening.js';
 import { ensureInProgress, setInProgress, type StoredList } from '../store/lists.js';
 import type { Reader } from './reader.js';
 
-const MONTH_MS = 30 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const MONTH_MS = 30 * DAY_MS;
 
 async function inTheMiddleOf(r: Reader): Promise<string[]> {
   const { db, userId, now } = r;
@@ -40,7 +41,7 @@ export async function inProgress(
   const list = ensureInProgress(db, userId, now);
   if (r.access === null || r.kept === true) return { list, titles: null };
   const found = await inTheMiddleOf(r);
-  const playing = playingFrom(db, list.id).map((ref) => topLevelOf(db, ref).id);
+  const playing = playingFrom(db, list.id, now - DAY_MS).map((ref) => topLevelOf(db, ref).id);
   const had = list.items.map(({ id }) => id);
   const stay = had.filter((id) => found.includes(id) || playing.includes(id));
   const titles = [...new Set([...stay, ...found])];
