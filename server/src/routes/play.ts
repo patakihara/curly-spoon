@@ -74,6 +74,8 @@ import { songOf } from '../browse/seeds.js';
 import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Listens } from '../queues/listens.js';
+import { Reads } from '../queues/bookmarks.js';
+import { placeOf } from '../queues/place.js';
 import type { Positions } from '../queues/positions.js';
 import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
@@ -81,7 +83,7 @@ import type { Db } from '../store/connection.js';
 import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
-import { absAccess, Reach } from '../upstream/reach.js';
+import { Reach, type Stand } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
@@ -426,28 +428,12 @@ export function playRoutes(
     options.youtube!.channels.audio(video, range, signal).catch(youtubeRefusal);
 
   /**
-   * Where a play's plan starts. A household play's own position is what Auralis holds. On the
-   * person's own account, what it held from before their account reached the item counts while it
-   * is the newer, by when the person was where Audiobookshelf has them and not by when it heard of it;
-   * Audiobookshelf says the rest. A finished item starts over.
+   * Where a play's plan starts, in seconds, when the session does not say, their account having them at `own`:
+   * a finished item starts over. Null when nothing says.
    */
-  const startOf = async (
-    abs: AbsClient,
-    household: boolean,
-    caller: Caller,
-    ref: MediaRef,
-    upstream: number,
-  ): Promise<number> => {
-    const held = heldOf(db, caller.id, ref);
-    if (household) return held === undefined || held.finished ? 0 : held.position;
-    if (held === undefined) return upstream;
-    const own = await absAccess(abs).catch(() => null);
-    const lastUpdate = own?.standing(ref.id).updatedAt ?? 0;
-    if (positions.madeAt(caller, ref, lastUpdate) > held.updatedAt) {
-      dropHeld(db, caller.id, ref, now());
-      return upstream;
-    }
-    return held.finished ? 0 : held.position;
+  const startOf = (caller: Caller, ref: MediaRef, own: Stand | null = null): number | null => {
+    const place = placeOf(new Reads(db, caller.id), ref, { own });
+    return place && (place.finished ? 0 : place.ms / 1000);
   };
 
   /**
@@ -461,6 +447,7 @@ export function playRoutes(
     ref: MediaRef,
     heldBefore: string | null,
     entries: readonly PlanEntry[],
+    own: Stand | null = null,
   ): Promise<PlaybackPlan> => {
     const speed = speedOf(db, caller.id, ref);
     const plan = speed === undefined ? planned : { ...planned, speed };
@@ -474,7 +461,7 @@ export function playRoutes(
         ref,
         heldBefore,
         entries,
-        { startAt: plan.startAt },
+        { startAt: plan.startAt, own },
       );
       const last = plan.tracks[plan.tracks.length - 1]!;
       const length = last.offset + last.duration;
@@ -659,7 +646,6 @@ export function playRoutes(
       }),
     );
     listens.claim(caller.id, ref, now());
-    const held = heldOf(db, userId, ref);
     const plan: PlaybackPlan = {
       meta: {
         title: row.title,
@@ -677,7 +663,7 @@ export function playRoutes(
         },
       ],
       chapters: [],
-      startAt: held === undefined || held.finished ? 0 : held.position,
+      startAt: startOf(caller, ref) ?? 0,
       progressTarget: { playId },
     };
     return inSession(caller, plan, ref, heldBefore, entries);
@@ -719,7 +705,6 @@ export function playRoutes(
         },
       }),
     );
-    const held = heldOf(db, caller.id, ref);
     const plan: PlaybackPlan = {
       meta: {
         title: known.title,
@@ -729,7 +714,7 @@ export function playRoutes(
       },
       tracks: [{ url: `/api/media/${mediaRefKey(ref)}/tracks/0`, mime, duration, offset: 0 }],
       chapters: [],
-      startAt: held === undefined || held.finished ? 0 : Math.min(held.position, duration),
+      startAt: Math.min(startOf(caller, ref) ?? 0, duration),
       progressTarget: { playId },
     };
     return inSession(caller, plan, ref, heldBefore, entries);
@@ -803,7 +788,17 @@ export function playRoutes(
     const session = await (
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
-    const startAt = await startOf(abs, household, caller, body.ref, session.currentTime ?? 0);
+    const there = await sessions.ownStand(caller, body.ref, false);
+    // Auralis lets go of a place their account has a newer one than.
+    if (
+      !household &&
+      (there?.takenAt ?? 0) > (heldOf(db, userId, body.ref)?.updatedAt ?? Infinity)
+    ) {
+      dropHeld(db, userId, body.ref, now());
+    }
+    // Auralis's own account says nothing of the person.
+    const startAt =
+      startOf(caller, body.ref, there) ?? (household ? 0 : (session.currentTime ?? 0));
     const meta = absMeta(db, session, body.ref, show);
     const own = session.chapters ?? [];
     // The show's page lists no chapters, so an episode's stay as its file names them.
@@ -900,7 +895,7 @@ export function playRoutes(
       }),
     );
     listens.claim(caller.id, body.ref, now());
-    return inSession(caller, plan, body.ref, heldBefore, entries);
+    return inSession(caller, plan, body.ref, heldBefore, entries, there);
   });
 
   serve(app, reportProgress, async (request, _reply, body) => {

@@ -50,6 +50,7 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'runs', source: null, of: 'abs', id: 'episode_id' },
   { table: 'runs', source: null, of: 'abs', id: 'began_on' },
   { table: 'late_listens', source: null, of: 'abs', id: 'item_id' },
+  { table: 'told_places', source: null, of: 'abs', id: 'item_id', keyed: true },
   { table: 'imported_songs', source: 'source', id: 'id' },
   { table: 'saved_shuffles', source: 'source', id: 'upstream_id', keyed: true },
 ];

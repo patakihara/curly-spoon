@@ -46,6 +46,7 @@ import {
   type StoredRun,
 } from '../store/runs.js';
 import { keptIds } from '../store/youtube.js';
+import type { Stand } from '../upstream/reach.js';
 import type { ShowPage } from './commands.js';
 import { queued } from './engine.js';
 import { ahead, isBehind, playOn, resume, type Run, type Show, turned, type Went } from './runs.js';
@@ -427,7 +428,7 @@ const cameIn = ({ history }: SessionValue, item: SessionItem | null): string | u
     : history.find(({ seq }) => seq === item.replayOf)?.group;
 
 /** The chapter `ms` into a book is in, by its place among `chapters`; null for a book of none. */
-const chapterIn = (chapters: readonly { start: number }[], ms: number): number | null =>
+export const chapterIn = (chapters: readonly { start: number }[], ms: number): number | null =>
   chapters.length === 0
     ? null
     : Math.max(
@@ -783,16 +784,18 @@ export function placeLeft(
  */
 export function placeInRun(
   reads: Reads,
-  book: StoredRow,
+  bookId: string,
   chapters: readonly { start: number }[] | null,
-): (QueuePosition & { finished: boolean; isStart: boolean }) | null {
-  const [run] = openRuns(reads.db, reads.userId, book.id);
-  if (run === undefined) return null;
+): (Stand & { isStart: boolean }) | null {
+  const [run] = openRuns(reads.db, reads.userId, bookId);
+  const book = run?.kind === 'book' ? indexedRow(reads.db, 'abs', bookId) : undefined;
+  if (run === undefined || book === undefined) return null;
   const isStart = run.ms === 0;
   const ms = placeOf(run, chapters);
   if (ms === 0) return null;
   const isFinished = isDone(run, book.duration, reads.finished().get(book.id));
-  return { ms, takenAt: run.heardAt, finished: isFinished, isStart };
+  const share = book.duration === null ? 0 : ms / 1000 / book.duration;
+  return { ms, takenAt: run.heardAt, finished: isFinished, share, isStart };
 }
 
 /** Keeps the run that went on, now on `episode` at `ms`, which this device is on, and ends those that ended. */

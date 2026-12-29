@@ -2155,6 +2155,21 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE play_history ADD COLUMN radio INTEGER NOT NULL DEFAULT 0 CHECK (radio IN (0, 1));
       `),
   },
+  {
+    // When what Audiobookshelf was last told of each item was made (store/toldPlaces.ts).
+    id: 82,
+    name: 'told_places',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE told_places (
+          user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          item_id     TEXT NOT NULL,
+          last_update INTEGER NOT NULL,
+          made_at     INTEGER NOT NULL,
+          PRIMARY KEY (user_id, item_id)
+        ) STRICT, WITHOUT ROWID;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

@@ -6,14 +6,15 @@
  * goes first where it reaches, and an item the index does not hold is theirs alone to ask for.
  *
  * Nobody's account changes for a household play: where the person is stays in Auralis
- * (`store/heldProgress.ts`), and `withHeld` shows it wherever a standing shows, the newer of it
- * and their own account's. So when their own account later gains the item, nothing is lost: the
+ * (`store/heldProgress.ts`), and shows wherever a standing shows, the newer of it
+ * and their own account's (`queues/place.ts`). So when their own account later gains the item, nothing is lost: the
  * next plan starts at the held position if it is the newer, the first sync their account takes
  * carries it over, and the held row goes.
  *
  * A check of their own account is kept a minute per person, as `accessCache` keeps it; a token
  * their upstream refuses reaches nothing.
  */
+import type { QueuePosition } from '@auralis/schema';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { libraryAccessSchema, type MediaProgress } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError } from '../adapters/http/fetch.js';
@@ -23,8 +24,8 @@ import { Refusal } from '../route.js';
 import { accessCache } from '../routes/accessCache.js';
 import type { UpstreamAccess } from '../routes/play.js';
 import type { Db } from '../store/connection.js';
-import { heldProgressOf } from '../store/heldProgress.js';
 import { type Finished, keepPlayed } from '../store/played.js';
+import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import { type Upstreams, upstreamFor } from './links.js';
 
@@ -35,6 +36,28 @@ export interface Standing {
   finished: boolean;
   /** When Audiobookshelf last changed it, in milliseconds since the epoch; null if never. */
   updatedAt: number | null;
+}
+
+/** Where a person is said to be in an item, and when they were. */
+export interface Stand extends QueuePosition {
+  finished: boolean;
+  /** How much of it that is, from 0 to 1. */
+  share: number;
+}
+
+/** Where a person's own Audiobookshelf has them in each item, by the episode's id or the book's. */
+export function standsIn(
+  progress: readonly MediaProgress[],
+  madeAt: (id: string, lastUpdate: number) => number,
+): Map<string, Stand> {
+  return new Map(
+    progress.map((p) => {
+      const id = p.episodeId ?? p.libraryItemId;
+      const takenAt = p.lastUpdate === undefined ? 0 : madeAt(id, p.lastUpdate);
+      const ms = Math.round(p.currentTime * 1000);
+      return [id, { ms, takenAt, finished: p.isFinished, share: p.progress }];
+    }),
+  );
 }
 
 /** A book or episode the person has begun or finished on Audiobookshelf. */
@@ -48,7 +71,9 @@ export interface Heard {
 /** What the person's own Audiobookshelf `GET /api/me` says: what they may open, how far they are. */
 export interface AbsAccess {
   open(libraryId: string | null): boolean;
-  /** A book's standing by its id, or an episode's by its own id. */
+  /** Where they are in a book by its id, or an episode by its own id; null where nothing says. */
+  stand(id: string): Stand | null;
+  /** That, as it shows. */
   standing(id: string): Standing;
   /** The books and episodes finished now, by the id their standing goes by, each with when. */
   finished: readonly Finished[];
@@ -74,24 +99,30 @@ export const finishedIn = (progress: readonly MediaProgress[]): Finished[] =>
     .filter((p) => p.isFinished)
     .map((p) => ({ id: p.episodeId ?? p.libraryItemId, at: p.finishedAt ?? p.lastUpdate ?? 0 }));
 
-export async function absAccess(abs: AbsClient): Promise<AbsAccess> {
+/** How a person stands with what they are at `stand` in, as it shows. */
+export function standingOf(stand: Stand | null): Standing {
+  if (stand === null) return { progress: null, finished: false, updatedAt: null };
+  const { finished, takenAt } = stand;
+  const share = finished ? 1 : Math.min(1, stand.share);
+  return { progress: share > 0 ? share : null, finished, updatedAt: takenAt || null };
+}
+
+/** `access` with each standing as its stands have it. */
+export const withStanding = (access: Omit<AbsAccess, 'standing'>): AbsAccess => ({
+  ...access,
+  standing: (id) => standingOf(access.stand(id)),
+});
+
+/** `madeAt` is when they were where a progress of `lastUpdate` has them (`store/toldPlaces.ts`). */
+export async function absAccess(
+  abs: AbsClient,
+  madeAt: (id: string, lastUpdate: number) => number,
+): Promise<AbsAccess> {
   const me = await abs.getMe();
   const access = libraryAccessSchema.safeParse(me);
   if (!access.success) throw new Refusal(502, 'upstream_failed');
   const { permissions, librariesAccessible } = access.data;
-  const standings = new Map<string, Standing>(
-    me.mediaProgress.map((p) => {
-      const share = p.isFinished ? 1 : Math.min(1, p.progress);
-      return [
-        p.episodeId ?? p.libraryItemId,
-        {
-          progress: share > 0 ? share : null,
-          finished: p.isFinished,
-          updatedAt: p.lastUpdate ?? null,
-        },
-      ];
-    }),
-  );
+  const stands = standsIn(me.mediaProgress, madeAt);
   const hiddenIds = new Set(
     me.mediaProgress
       .filter((p) => p.hideFromContinueListening === true)
@@ -99,74 +130,25 @@ export async function absAccess(abs: AbsClient): Promise<AbsAccess> {
   );
   const hiddenSeries = new Set(me.seriesHideFromContinueListening ?? []);
   const begun = me.mediaProgress.filter((p) => p.isFinished || p.progress > 0 || p.currentTime > 0);
-  return {
+  return withStanding({
     open: (libraryId) =>
       permissions.accessAllLibraries ||
       (libraryId !== null && librariesAccessible.includes(libraryId)),
-    standing: (id) => standings.get(id) ?? { progress: null, finished: false, updatedAt: null },
+    stand: (id) => stands.get(id) ?? null,
     finished: finishedIn(me.mediaProgress),
     heard: begun
       .filter((p) => p.hideFromContinueListening !== true)
-      .map((p) => ({ id: p.episodeId ?? p.libraryItemId, updatedAt: p.lastUpdate ?? null })),
+      .map((p) => p.episodeId ?? p.libraryItemId)
+      .map((id) => ({ id, updatedAt: stands.get(id)!.takenAt || null })),
     begun: [...new Set(begun.map((p) => p.libraryItemId))],
     hidden: (id) => hiddenIds.has(id),
     seriesHidden: (seriesId) => hiddenSeries.has(seriesId),
-  };
+  });
 }
 
 /** The ids of the Jellyfin libraries the person sees, hidden from their home screen or not. */
 export async function jellyfinViews(jellyfin: JellyfinClient): Promise<Set<string>> {
   return new Set((await jellyfin.getUserViews()).map((view) => view.Id));
-}
-
-const NOT_STARTED: Standing = { progress: null, finished: false, updatedAt: null };
-
-/**
- * A person's standing as it shows everywhere: `own`, their Audiobookshelf's, with where Auralis
- * holds them on household plays, the newer winning for each book or episode. With `household`
- * they may open every library; without it, only what `own` opens. Null when there is neither.
- */
-export function withHeld(
-  db: Db,
-  userId: string,
-  own: AbsAccess | null,
-  household: boolean,
-): AbsAccess | null {
-  if (own === null && !household) return null;
-  const held = heldProgressOf(db, userId, 'abs');
-  const standing = (id: string): Standing => {
-    const mine = own?.standing(id) ?? NOT_STARTED;
-    const kept = held.get(id);
-    if (kept === undefined || (mine.updatedAt !== null && mine.updatedAt > kept.updatedAt)) {
-      return mine;
-    }
-    const share = kept.finished ? 1 : kept.duration > 0 ? kept.position / kept.duration : 0;
-    return {
-      progress: share > 0 ? Math.min(1, share) : null,
-      finished: kept.finished,
-      updatedAt: kept.updatedAt,
-    };
-  };
-  const heardHere = [...held]
-    .filter(([, kept]) => kept.finished || kept.position > 0)
-    .map(([id, kept]): Heard => ({ id, updatedAt: kept.updatedAt }));
-  const ownHeard = new Map((own?.heard ?? []).map((one) => [one.id, one]));
-  for (const one of heardHere) {
-    const theirs = ownHeard.get(one.id);
-    if (theirs === undefined || (theirs.updatedAt ?? 0) < (one.updatedAt ?? 0)) {
-      ownHeard.set(one.id, one);
-    }
-  }
-  const holders = heardHere.map(({ id }) => indexedRow(db, 'abs', id)?.parentId ?? id);
-  return {
-    open: (libraryId) => household || (own?.open(libraryId) ?? false),
-    standing,
-    finished: own?.finished ?? [],
-    heard: [...ownHeard.values()],
-    begun: [...new Set([...(own?.begun ?? []), ...holders])],
-    hidden: (id) => own?.hidden(id) ?? false,
-    seriesHidden: (seriesId) => own?.seriesHidden(seriesId) ?? false,
-  };
 }
 
 /** Whether a failed check of a person's own account means it reaches nothing: its token is refused. */
@@ -213,7 +195,7 @@ export class Reach {
     if (abs === null) return null;
     // Noted while Audiobookshelf still says so: it forgets a finish once the item is played again.
     const read = async () => {
-      const access = await absAccess(abs);
+      const access = await absAccess(abs, (id, date) => madeAt(this.db, user.id, id, date));
       keepPlayed(this.db, user.id, 'abs', access.finished);
       return access;
     };

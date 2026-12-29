@@ -22,14 +22,17 @@ import { YoutubeBlocked } from '../adapters/youtube/client.js';
 import { readCookies } from '../adapters/youtube/cookies.js';
 import type { YtHistoryPlace, YtPlace } from '../adapters/youtube/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
+import { Reads } from '../queues/bookmarks.js';
+import { placeOf } from '../queues/place.js';
 import type { Positions } from '../queues/positions.js';
 import type { Caller, Sessions } from '../queues/sessions.js';
 import type { OpenPlays } from '../routes/openPlays.js';
 import { claimsOf } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
-import { FINISHED_WITHIN_S, heldProgressOf } from '../store/heldProgress.js';
+import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import { playedMarks } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
+import { madeAt } from '../store/toldPlaces.js';
 import { getUserById, type User } from '../store/users.js';
 import { awaitedId, videosOf } from '../store/youtube.js';
 import {
@@ -45,7 +48,7 @@ import {
   youtubeAccount,
 } from '../store/youtubeAccounts.js';
 import { finishEpisode } from '../upstream/finish.js';
-import type { Reach } from '../upstream/reach.js';
+import { type Reach, standsIn } from '../upstream/reach.js';
 import { renamedRef, videoOf } from './awaited.js';
 import {
   type Channels,
@@ -116,7 +119,7 @@ export async function connectYoutube(
 }
 
 /** A place as both sides are compared by; null for none. Near enough the end is finished. */
-function placeOf(position: number, duration: number, finished: boolean): YtPlace | null {
+function sidePlace(position: number, duration: number, finished: boolean): YtPlace | null {
   if (finished || (duration > 0 && position >= duration - FINISHED_WITHIN_S)) {
     return { position: 0, finished: true };
   }
@@ -227,7 +230,7 @@ export class YoutubeSync {
       if (this.stopping.signal.aborted) return;
       if (youtubeAccount(db, userId)?.state !== 'connected') return;
       const video = videoOf(db, ref);
-      const place = placeOf(position, duration, false);
+      const place = sidePlace(position, duration, false);
       const channel = video === null ? null : channelOfItem(db, renamedRef(db, ref));
       if (video === null || place === null || channel === null) return;
       if (!this.channelsOf(userId).some(({ id }) => id === channel)) return;
@@ -393,20 +396,15 @@ export class YoutubeSync {
         if (!isTurnedAway) throw error;
         return undefined;
       });
-    const told = new Map(me?.mediaProgress.map((p) => [p.episodeId ?? p.libraryItemId, p]));
-    const held = heldProgressOf(db, user.id, 'abs');
+    const stands = standsIn(me?.mediaProgress ?? [], (id, date) => madeAt(db, user.id, id, date));
+    const reads = new Reads(db, user.id);
     const marks = playedMarks(db, user.id);
     return (ref, duration) => {
+      const stand = placeOf(reads, ref, { own: stands.get(ref.id) ?? null });
       let own: OwnPlace = { place: null, at: 0 };
-      const abs = told.get(ref.id);
-      if (abs !== undefined) {
-        const place = placeOf(abs.currentTime, abs.duration || duration, abs.isFinished);
-        own = { place, at: abs.lastUpdate ?? 0 };
-      }
-      const here = held.get(ref.id);
-      if (here !== undefined && here.updatedAt >= own.at) {
-        const place = placeOf(here.position, here.duration || duration, here.finished);
-        own = { place, at: here.updatedAt };
+      if (stand !== null) {
+        const place = sidePlace(stand.ms / 1000, duration, stand.finished);
+        own = { place, at: stand.takenAt };
       }
       // A mark Audiobookshelf has not taken yet shows nowhere else.
       const mark = marks.get(mediaRefKey(ref));
@@ -457,7 +455,7 @@ export class YoutubeSync {
         read === undefined || this.isJustSent(user.id, video)
           ? last.youtube
           : readPlace(read, last.youtube);
-      const youtube = there && placeOf(there.position, duration, there.finished);
+      const youtube = there && sidePlace(there.position, duration, there.finished);
       const here = ownOf(refOf(video), duration);
       if (here === null) continue;
       const { place: own, at } = here;

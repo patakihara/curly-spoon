@@ -46,6 +46,7 @@ import {
   untoldLate,
 } from '../store/lateListens.js';
 import type { Heard, QueueEntry } from '../store/listening.js';
+import { madeAt, noteTold, toldPlace } from '../store/toldPlaces.js';
 import type { Reach } from '../upstream/reach.js';
 import { isAuralisOwn } from '../youtube/awaited.js';
 import type { Listens } from './listens.js';
@@ -96,8 +97,6 @@ function startOf(plan: HeldPlan, entry: QueueEntry): number | null {
 export class Positions {
   /** What is being told of each item, by `userId ref`: the next waits for it. */
   private readonly telling = new Map<string, Promise<void>>();
-  /** The date Audiobookshelf gave what was last sent it of each item, and when that was made. */
-  private readonly sent = new Map<string, { lastUpdate: number; at: number }>();
 
   constructor(
     private readonly options: {
@@ -239,7 +238,7 @@ export class Positions {
     }
     const { client } = acting;
     const lastUpdate = (await this.progress(client, ref))?.lastUpdate ?? 0;
-    const upstream = this.madeAt(caller, ref, lastUpdate);
+    const upstream = madeAt(db, caller.id, ref.id, lastUpdate);
     // The device's play would take the person back there.
     this.keepDates(
       caller,
@@ -319,7 +318,7 @@ export class Positions {
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       this.inTurn(caller, ref, async () => {
-        const isNewerThere = (this.sent.get(`${caller.id} ${mediaRefKey(ref)}`)?.at ?? 0) > at;
+        const isNewerThere = (toldPlace(this.options.db, caller.id, ref.id)?.at ?? 0) > at;
         let names: boolean;
         try {
           names = await close(isNewerThere);
@@ -414,7 +413,7 @@ export class Positions {
   ): Promise<number | undefined> {
     const lastUpdate = (await this.progress(abs, ref))?.lastUpdate;
     if (lastUpdate === undefined) return undefined;
-    this.sent.set(`${caller.id} ${mediaRefKey(ref)}`, { lastUpdate, at });
+    noteTold(this.options.db, caller.id, ref.id, { lastUpdate, at });
     return lastUpdate;
   }
 
@@ -448,15 +447,6 @@ export class Positions {
       const refused = err instanceof AdapterError && err.status !== undefined;
       if (refused || (await this.progress(abs, ref))?.lastUpdate === lastUpdate) throw err;
     }
-  }
-
-  /**
-   * When the person was where Audiobookshelf's progress of `lastUpdate` has them (ms): that date, or
-   * when it was made, for one this server sent.
-   */
-  madeAt(caller: Caller, ref: MediaRef, lastUpdate: number): number {
-    const sent = this.sent.get(`${caller.id} ${mediaRefKey(ref)}`);
-    return sent?.lastUpdate === lastUpdate ? sent.at : lastUpdate;
   }
 
   private progress(abs: AbsClient, ref: MediaRef): Promise<MediaProgress | null> {

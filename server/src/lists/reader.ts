@@ -28,10 +28,12 @@ import { refusalFor, type UpstreamAccess } from '../routes/play.js';
 import { addPlayedClaims, unfollowed } from '../store/claims.js';
 import { personalView } from '../library/personal.js';
 import { Reads } from '../queues/bookmarks.js';
+import { accessOf } from '../queues/place.js';
 import type { Db } from '../store/connection.js';
 import * as store from '../store/lists.js';
 import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
+import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import { digestAhead } from './digests.js';
 import type { Titles } from './mixes.js';
@@ -41,7 +43,7 @@ import {
   absAccess,
   jellyfinViews,
   type Standing,
-  withHeld,
+  withStanding,
 } from '../upstream/reach.js';
 import { importOf, shownImport } from './import/state.js';
 import { isPlayed, newEpisodes, showFinished, subscribedShows } from './rules.js';
@@ -130,7 +132,7 @@ export async function readerFor(
   let own: AbsAccess | null = null;
   if (abs !== null) {
     try {
-      own = await absAccess(abs);
+      own = await absAccess(abs, (id, date) => madeAt(db, user.id, id, date));
     } catch (error) {
       if (error instanceof Refusal) throw error;
       refusalFor(error);
@@ -143,19 +145,19 @@ export async function readerFor(
     addPlayedClaims(db, user.id, begun, now);
   }
   store.ensureTheDigest(db, user.id, now);
-  const access = withHeld(db, user.id, own, (upstreams?.household?.abs ?? null) !== null);
   const asksJellyfin =
     (kind === undefined || kind === 'music') &&
     (named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id));
   const views = asksJellyfin ? await viewsOf(context, user) : null;
-  const reads = new Reads(db, user.id, access?.finished);
+  const reads = new Reads(db, user.id, own?.finished);
+  const access = accessOf(reads, own, (upstreams?.household?.abs ?? null) !== null);
   return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, reads, now };
 }
 
 /** What a reader says of one who has played nothing. */
 export const nothingPlayed = (r: Reader): Reader => ({
   ...r,
-  access: r.access && { ...r.access, standing: () => NOT_STARTED },
+  access: r.access && withStanding({ ...r.access, stand: () => null }),
   marks: new Map(),
 });
 
@@ -166,16 +168,13 @@ export const nothingPlayed = (r: Reader): Reader => ({
  */
 export function keptReader(db: Db, userId: string, now: number): Reader {
   const finished = playedOf(db, userId, 'abs');
-  const held = withHeld(db, userId, null, true)!;
-  const access: AbsAccess = {
+  const reads = new Reads(db, userId);
+  const held = accessOf(reads, null, true)!;
+  const over = { ms: 0, takenAt: 0, finished: true, share: 1 };
+  const access = withStanding({
     ...held,
-    standing: (id) => {
-      const own = held.standing(id);
-      return own.updatedAt === null && finished.has(id)
-        ? { progress: 1, finished: true, updatedAt: null }
-        : own;
-    },
-  };
+    stand: (id) => held.stand(id) ?? (finished.has(id) ? over : null),
+  });
   const marks = store.playedMarks(db, userId);
   return {
     db,
@@ -183,7 +182,7 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
     access,
     marks,
     views: 'all',
-    reads: new Reads(db, userId),
+    reads,
     now,
     kept: true,
   };
@@ -192,12 +191,7 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
 /** What `r` knows of the person, for what plays next in a list of theirs; what they played, by now. */
 export const knownTo = (r: Reader): Omit<Titles, 'books'> => ({
   plays: (row) => opens(r, row),
-  stands: (book) => {
-    const { progress, finished, updatedAt } = standing(r, book.id);
-    if (updatedAt === null) return null;
-    const ms = Math.round((progress ?? 0) * (book.duration ?? 0) * 1000);
-    return { ms, takenAt: updatedAt, finished };
-  },
+  stands: (book) => r.access?.stand(book.id) ?? null,
   news: (digest) => newEpisodes(r.db, digestShows(r, digest), digest.order ?? 'oldest', r.now),
   hasPlayed: (episode) => {
     const ref: MediaRef = { source: episode.source, id: episode.id };

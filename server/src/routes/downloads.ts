@@ -11,12 +11,13 @@ import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { SUPPORTED_MIME_TYPES } from '../adapters/audiobookshelf/schemas.js';
 import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { Reads } from '../queues/bookmarks.js';
+import { placeOf } from '../queues/place.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode, seeFeedEpisode } from '../store/feedEpisodes.js';
-import { heldOf } from '../store/heldProgress.js';
 import { speedOf } from '../store/speeds.js';
-import { Reach, withHeld } from '../upstream/reach.js';
+import { Reach, type Stand } from '../upstream/reach.js';
 import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
 import { youtubeFlag } from '../youtube/flag.js';
 import { artOf } from './art.js';
@@ -46,6 +47,12 @@ function tracksOf(
   if (tracks.length === 0) throw new Refusal(404, 'not_found');
   return tracks;
 }
+
+/** Where a player starts it, once downloaded: over from its start once finished. */
+const placeIn = (place: Stand | null): Pick<Download, 'place'> =>
+  place === null || place.takenAt === 0
+    ? {}
+    : { place: { ms: place.finished ? 0 : place.ms, takenAt: place.takenAt } };
 
 export function downloadRoutes(
   app: FastifyInstance,
@@ -101,16 +108,14 @@ export function downloadRoutes(
       seeFeedEpisode(db, ref.id, now());
       const key = mediaRefKey(ref);
       const { title, showTitle: sub, mime, duration } = fromFeed;
-      const held = heldOf(db, user.id, ref);
       const speed = speedOf(db, user.id, ref);
-      const ms = Math.round((held?.finished ? 0 : (held?.position ?? 0)) * 1000);
       return {
         ref,
         meta: { title, sub, art: artOf(db, ref), variant: 'spoken' },
         tracks: tracksOf(key, [{ mime, duration }]),
         chapters: [],
         ...(speed === undefined ? {} : { speed }),
-        ...(held === undefined ? {} : { place: { ms, takenAt: held.updatedAt } }),
+        ...placeIn(placeOf(new Reads(db, user.id), ref, { own: null })),
       };
     }
     const row = ref?.source === 'abs' ? indexedRow(db, 'abs', ref.id) : undefined;
@@ -125,9 +130,10 @@ export function downloadRoutes(
     const { title, sub, tracks, chapters } = await (
       show ? episodeOf(acting.client, row, show, key) : bookOf(acting.client, row, key)
     ).catch(refusalFor);
-    const last = tracks[tracks.length - 1]!;
-    const standing = withHeld(db, user.id, own, reach.household('abs') !== null)?.standing(ref.id);
-    const at = standing?.finished ? 0 : (standing?.progress ?? 0) * (last.offset + last.duration);
+    const place = placeOf(new Reads(db, user.id), ref, {
+      own: own?.stand(ref.id) ?? null,
+      chapters,
+    });
     const speed = speedOf(db, user.id, ref);
     return {
       ref,
@@ -141,9 +147,7 @@ export function downloadRoutes(
       tracks,
       chapters,
       ...(speed === undefined ? {} : { speed }),
-      ...(standing?.updatedAt
-        ? { place: { ms: Math.round(at * 1000), takenAt: standing.updatedAt } }
-        : {}),
+      ...placeIn(place),
     };
   });
 }

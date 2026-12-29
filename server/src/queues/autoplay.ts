@@ -63,7 +63,7 @@ import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList, type StoredList } from '../store/lists.js';
 import { type Finished, keepPlayed } from '../store/played.js';
 import { openRuns } from '../store/runs.js';
-import { finishedIn } from '../upstream/reach.js';
+import { finishedIn, standsIn } from '../upstream/reach.js';
 
 export interface AutoplayDeps {
   /** The library index. */
@@ -80,7 +80,7 @@ export interface AutoplayDeps {
   /** Audiobookshelf as the user, for what they have finished. */
   abs: { getMe(): Promise<AbsMe> };
   /** When they were where Audiobookshelf's progress on a book, of `lastUpdate`, has them. */
-  madeAt(book: MediaRef, lastUpdate: number): number;
+  madeAt(id: string, lastUpdate: number): number;
   /** Auralis has an Audiobookshelf account of its own, which plays what the person's does not reach. */
   household?: boolean;
   /** Jellyfin as the user, or Auralis's own for someone with no account, for Instant Mix. */
@@ -368,6 +368,7 @@ async function spokenRadioPicks(
 /** What the person's own account says of them, and what else Auralis's plays for them. */
 function knownOf(me: AbsMe, { household, madeAt, books }: AutoplayDeps): Knows {
   const access = libraryAccessSchema.safeParse(me).data;
+  const stands = standsIn(me.mediaProgress, madeAt);
   return {
     plays: ({ libraryId }) =>
       household === true ||
@@ -375,13 +376,7 @@ function knownOf(me: AbsMe, { household, madeAt, books }: AutoplayDeps): Knows {
       access.permissions.accessAllLibraries ||
       access.librariesAccessible.includes(libraryId ?? ''),
     books,
-    stands: ({ source, id }) => {
-      const own = me.mediaProgress.find((p) => (p.episodeId ?? p.libraryItemId) === id);
-      if (own === undefined) return null;
-      const { currentTime, lastUpdate = 0, isFinished } = own;
-      const takenAt = madeAt({ source, id }, lastUpdate);
-      return { ms: Math.round(currentTime * 1000), takenAt, finished: isFinished };
-    },
+    stands: ({ id }) => stands.get(id) ?? null,
   };
 }
 

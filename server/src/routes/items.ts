@@ -51,16 +51,16 @@ import { type WholeAlbum, wholeAlbum } from '../library/discSets.js';
 import { albumBy, episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { shownChapters } from '../chapters/kept.js';
 import { earlierListens, Reads } from '../queues/bookmarks.js';
+import { accessOf, placeOf } from '../queues/place.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { type FeedEpisode, feedEpisode } from '../store/feedEpisodes.js';
-import { heldOf } from '../store/heldProgress.js';
 import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
-import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
+import { type AbsAccess, Reach, standingOf } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { artOf, PAGE_KINDS } from './art.js';
 import { signedIn } from './auth.js';
@@ -86,6 +86,8 @@ type Openable =
       kind: 'book' | 'show';
       abs: Abs;
       access: AbsAccess;
+      /** What their own account says. */
+      own: AbsAccess | null;
       /** Whether the person follows it, for a show. */
       following: boolean;
     }
@@ -211,10 +213,10 @@ export function itemRoutes(
       }
       const { acting, own } = await reach.pickAbs(user, show ?? row, !forArt);
       if (acting === null) throw notFound();
-      const access = withHeld(db, user.id, own, reach.household('abs') !== null)!;
+      const access = accessOf(new Reads(db, user.id), own, reach.household('abs') !== null)!;
       if (show !== undefined) return { row, kind: 'episode', show, abs: acting.client, access };
       const following = follows(db, user.id, { source: row.source, id: row.id }, own);
-      return { row, kind: row.kind as 'book' | 'show', abs: acting.client, access, following };
+      return { row, kind: row.kind as 'book' | 'show', abs: acting.client, access, own, following };
     } catch (error) {
       if (error instanceof Refusal) throw error;
       return refusalFor(error);
@@ -253,9 +255,7 @@ export function itemRoutes(
 
   /** The page of an episode that plays from its show's feed. */
   const feedPage = (userId: string, ref: MediaRef, known: FeedEpisode): ItemDetail => {
-    const held = heldOf(db, userId, ref);
-    const finished = held?.finished ?? false;
-    const share = finished ? 1 : (held?.position ?? 0) / known.duration;
+    const { progress, finished } = accessOf(new Reads(db, userId), null, true)!.standing(ref.id);
     const { title, showTitle: sub, duration, description, publishedAt } = known;
     const played = finished || playedOf(db, userId, 'abs').has(ref.id);
     return {
@@ -264,7 +264,7 @@ export function itemRoutes(
       title,
       sub,
       art: artOf(db, ref),
-      progress: share > 0 ? Math.min(1, share) : null,
+      progress,
       duration,
       availability: { kind: 'owned' },
       chapters: [],
@@ -315,12 +315,18 @@ export function itemRoutes(
     if (item.kind === 'episode') return episodePage(signedIn(request).id, item);
     const detail = await item.abs.getBookDetail(row.id).catch(refusalFor);
     const chapters = shownChapters(db, row.id, detail);
+    const reads = new Reads(db, signedIn(request).id);
+    const place = placeOf(
+      reads,
+      { source: 'abs', id: row.id },
+      { own: item.own?.stand(row.id) ?? null, chapters },
+    );
     return {
-      ...entry(row, 'book', item.access.standing(row.id).progress),
+      ...entry(row, 'book', standingOf(place).progress),
       duration: detail.duration,
       ...none,
       chapters,
-      listens: earlierListens(new Reads(db, signedIn(request).id), row, chapters),
+      listens: earlierListens(reads, row, chapters),
     };
   });
 
