@@ -21,7 +21,7 @@ import { refusalFor } from '../upstream/access.js';
 /** How long a person waits on LRCLIB for one track; the job, unhurried, takes the default. */
 export const LRCLIB_ROUTE_TIMEOUT_MS = 5_000;
 
-const notFound = () => new Refusal(404, 'not_found');
+const notFound = () => new Refusal('not_found');
 
 /** The indexed Jellyfin track `id` names, as the index holds it now; else 404. */
 function indexedTrack(db: Db, id: string): StoredRow {

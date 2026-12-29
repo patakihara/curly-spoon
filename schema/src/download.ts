@@ -7,16 +7,21 @@ import { MediaRef, PlaybackChapter, PlaybackMeta, PlaybackTrack, Speed } from '.
 import { QueuePosition } from './sessions.js';
 import { z } from './zod.js';
 
+/** What a device needs to keep a book or an episode and play it with no connection. */
 export const Download = z
   .object({
-    /** The item's name now: an episode kept from YouTube before Audiobookshelf had it has another by then. */
+    /**
+     * The item's name now. An episode kept from YouTube before Audiobookshelf had it gets another once it has.
+     */
     ref: MediaRef,
     meta: PlaybackMeta,
-    /** Each file whole at its `url`, ranges and all, never a transcode. */
+    /** Its files in order, each whole at its `url` and never a transcode. */
     tracks: z.array(PlaybackTrack).min(1),
+    /** Its chapters in order; empty when it has none. */
     chapters: z.array(PlaybackChapter),
+    /** How fast the person plays it. */
     speed: Speed.optional(),
-    /** Where the person is in it, and since when; at 0 once finished, and absent when never begun. */
+    /** Where the person is in it, and since when: at 0 once finished, and left out when never begun. */
     place: QueuePosition.optional(),
   })
   .openapi('Download');

@@ -60,7 +60,7 @@ export async function planJellyfin(
   item: PlayableItem,
   artOf: (ref: MediaRef) => ArtUrl | null,
 ): Promise<JellyfinPlan> {
-  if (item.Type !== 'Audio' && item.Type !== 'MusicAlbum') throw new Refusal(404, 'not_found');
+  if (item.Type !== 'Audio' && item.Type !== 'MusicAlbum') throw new Refusal('not_found');
   const files =
     item.Type === 'Audio' ? [item] : inAlbumOrder(await jellyfin.getAlbumPlayables(item.Id));
 
@@ -71,10 +71,10 @@ export async function planJellyfin(
   for (const file of files) {
     const ticks = file.RunTimeTicks;
     if (file.Type !== 'Audio' || ticks === null || ticks === undefined) {
-      throw new Refusal(502, 'upstream_failed');
+      throw new Refusal('upstream_failed');
     }
     const mime = mimeOf(file);
-    if (mime === null) throw new Refusal(422, 'unsupported_format');
+    if (mime === null) throw new Refusal('unsupported_format');
     const duration = ticks / 1e7;
     const sub = line(file.Artists) ?? file.AlbumArtist ?? null;
     tracks.push({
@@ -88,7 +88,7 @@ export async function planJellyfin(
     played.push({ id: file.Id, offset, duration });
     offset += duration;
   }
-  if (tracks.length === 0) throw new Refusal(404, 'not_found');
+  if (tracks.length === 0) throw new Refusal('not_found');
   return { plan: { meta, tracks, chapters: [], startAt: 0 }, played };
 }
 

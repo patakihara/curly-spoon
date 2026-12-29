@@ -8,7 +8,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the server is up */
+        /** Whether the server is up, and which one it is */
         get: operations["getHealth"];
         put?: never;
         post?: never;
@@ -25,10 +25,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether an admin has been claimed */
+        /** Whether the server has been set up */
         get: operations["getSetup"];
         put?: never;
-        /** Claim admin with the one-time code, or, as an admin, make another username admin */
+        /**
+         * Claim admin with the one-time code, or, as an admin, make another username admin
+         * @description While nobody is admin, anyone may call this with the one-time code the server wrote to its data folder, and is signed in by the answer's session cookie. After that only an admin may, without a code.
+         */
         post: operations["postSetup"];
         delete?: never;
         options?: never;
@@ -43,7 +46,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Start signing in through the household sign-on */
+        /**
+         * Start signing in through the household sign-on
+         * @description Not called with a fetch: a browser is sent here. "Signing in", at the top, has each step.
+         */
         get: operations["login"];
         put?: never;
         post?: never;
@@ -60,7 +66,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Finish signing in: the sign-on sends the browser back here */
+        /**
+         * Finish signing in: the sign-on sends the browser back here
+         * @description No client calls this itself. In a browser, a sign-in that fails after its `state` was known goes back to `/sign-in?error=<code>&return_to=<path>` with one of the codes below; an app's gets the refusal here.
+         */
         get: operations["loginCallback"];
         put?: never;
         post?: never;
@@ -79,7 +88,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Swap the Android app's one-time code for its bearer token */
+        /** Swap an app's one-time code for its bearer token */
         post: operations["appToken"];
         delete?: never;
         options?: never;
@@ -94,7 +103,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Who is signed in, on which device, and their upstream links */
+        /** Who is signed in, on which device, and their accounts behind the server */
         get: operations["getMe"];
         put?: never;
         post?: never;
@@ -216,7 +225,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plan how to play an item, as the signed-in person */
+        /**
+         * Plan how to play an item, as the signed-in person
+         * @description Plays one book, episode, album or song on this device. It opens a play, `progressTarget`, which the listening is reported to, and closes the one this device had. The session follows: when the item is what a queue is on, or what comes next in it, that queue goes on from there; otherwise it plays now, as an `add` of it with `how` `now` would have it. "Playing", at the top, says when a player that keeps a session needs this.
+         */
         post: operations["play"];
         delete?: never;
         options?: never;
@@ -233,7 +245,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report where the person is in a plan's item, and how long they listened, to its server */
+        /**
+         * Report where the person is in an open play, and how long they listened
+         * @description Send one every 10 seconds or so while it plays, and at each pause and seek. 404 `not_found` when the play is closed, idle for too long or lost with a restart: plan the item again, and report to that play.
+         */
         post: operations["reportProgress"];
         delete?: never;
         options?: never;
@@ -250,7 +265,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close a plan's open playback session, with a last progress report when given */
+        /** Close an open play, with a last progress report when given */
         post: operations["closePlay"];
         delete?: never;
         options?: never;
@@ -267,7 +282,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Tell songs the person played, for what Home starts from; one told before adds nothing */
+        /**
+         * Tell songs the person played, for what they play most and their home page
+         * @description For a player that plays songs without the server knowing, as from its own files. One told before adds nothing, and songs the server does not know are passed over. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone.
+         */
         post: operations["tellPlays"];
         delete?: never;
         options?: never;
@@ -282,13 +300,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One track of an item, with the signed-in person's own access, ranges and all */
+        /**
+         * One track of an item, with the signed-in person's own access, ranges and all
+         * @description A player takes this address from a plan's, an entry's or a download's `tracks`. It opens no play and counts none.
+         */
         get: operations["getMediaTrack"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
-        /** One track of an item, with the signed-in person's own access, ranges and all */
+        /**
+         * One track of an item, with the signed-in person's own access, ranges and all
+         * @description A player takes this address from a plan's, an entry's or a download's `tracks`. It opens no play and counts none.
+         */
         head: operations["getMediaTrackHead"];
         patch?: never;
         trace?: never;
@@ -300,13 +324,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A transcode's playlist or one of its segments, with the signed-in person's own access */
+        /**
+         * A transcode's playlist or one of its segments, with the signed-in person's own access
+         * @description A player of HLS comes here by itself from the playlist's address in `tracks`. Only the device that opened the play can.
+         */
         get: operations["getMediaHls"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
-        /** A transcode's playlist or one of its segments, with the signed-in person's own access */
+        /**
+         * A transcode's playlist or one of its segments, with the signed-in person's own access
+         * @description A player of HLS comes here by itself from the playlist's address in `tracks`. Only the device that opened the play can.
+         */
         head: operations["getMediaHlsHead"];
         patch?: never;
         trace?: never;
@@ -318,7 +348,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What a device needs to keep a book or an episode and play it offline */
+        /**
+         * What a device needs to keep a book or an episode and play it offline
+         * @description It opens no play, so what the device plays goes on. Anything but a book or an episode is `not_found`.
+         */
         get: operations["getDownload"];
         put?: never;
         post?: never;
@@ -338,7 +371,10 @@ export interface paths {
         /** The signed-in person's bookmarks in one item, from its own server */
         get: operations["listBookmarks"];
         put?: never;
-        /** Bookmark a place in an item, on its own server, as the signed-in person */
+        /**
+         * Bookmark a place in an item, on its own server, as the signed-in person
+         * @description A second one at the same second takes the place of the first.
+         */
         post: operations["createBookmark"];
         delete?: never;
         options?: never;
@@ -370,10 +406,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's requests under way, the shows they are subscribing to apart */
+        /** The signed-in person's requests under way */
         get: operations["listRequests"];
         put?: never;
-        /** Request something for the household, or join the request already under way for it */
+        /**
+         * Request something for the household, or join the request already under way for it
+         * @description Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A show the household holds already is followed at once.
+         */
         post: operations["createRequest"];
         delete?: never;
         options?: never;
@@ -390,7 +429,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Keep a song from YouTube Music in the library, or join the keep already under way */
+        /**
+         * Keep a song from YouTube Music in the library, or join the keep already under way
+         * @description The song is named by the ref a search, a list or a queue has it by, `ytmusic:…`; any other is `not_found`.
+         */
         post: operations["keepSong"];
         delete?: never;
         options?: never;
@@ -458,7 +500,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Take one of the candidates a request offers, one tap even from a failure */
+        /** Take one of the candidates a request offers */
         post: operations["chooseRelease"];
         delete?: never;
         options?: never;
@@ -490,7 +532,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** This device's session: both queues as the queue page shows them, and what plays next */
+        /**
+         * This device's session: both queues as the queue page shows them, and what plays next
+         * @description A device always has a session, an empty one at first. Reading it changes nothing.
+         */
         get: operations["getSession"];
         put?: never;
         post?: never;
@@ -509,7 +554,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Change this device's session: every change to a queue, live or made offline, in order */
+        /**
+         * Change this device's session: every change to a queue, live or made offline, in order
+         * @description The one way to change a queue. Each command applies as of the time it happened, so a player that was offline sends all it did, in order. A command that cannot apply is dropped, and the others apply; a refusal applies none.
+         */
         post: operations["sendCommands"];
         delete?: never;
         options?: never;
@@ -544,7 +592,10 @@ export interface paths {
         };
         /** Whether the signed-in person's YouTube account is connected, and when it last synced */
         get: operations["getYoutubeAccount"];
-        /** Connect the signed-in person's YouTube account, or connect it again */
+        /**
+         * Connect the signed-in person's YouTube account, or connect it again
+         * @description YouTube is asked whether it takes the sign-in before it is kept.
+         */
         put: operations["putYoutubeAccount"];
         post?: never;
         /** Disconnect the signed-in person's YouTube account */
@@ -595,7 +646,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Browse's Up next and second-most-recent shelves for the signed-in person */
+        /** What to go on with: the next of what the person listened to lately */
         get: operations["getFeed"];
         put?: never;
         post?: never;
@@ -612,7 +663,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the signed-in person played last and most, and what they left */
+        /** What the person played last and most, and what they left */
         get: operations["getFeedHome"];
         put?: never;
         post?: never;
@@ -629,7 +680,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the signed-in person might like that the library lacks */
+        /**
+         * What the person might like that the library lacks
+         * @description A job gathers the cards from what the person listened to, so this asks no other service and answers fast. There are none until it has run.
+         */
         get: operations["getFeedShelves"];
         put?: never;
         post?: never;
@@ -680,7 +734,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One book, show, episode or album the signed-in person may open */
+        /**
+         * One book, show, episode or album the signed-in person may open
+         * @description A book has its chapters, a show its episodes, an album its tracks, and an episode its show and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.
+         */
         get: operations["getItem"];
         put?: never;
         post?: never;
@@ -715,7 +772,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Choose the order of a show's episodes, for yourself on every device */
+        /**
+         * Choose the order of a show's episodes, for yourself on every device
+         * @description The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with.
+         */
         put: operations["sortShow"];
         post?: never;
         delete?: never;
@@ -732,10 +792,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Follow a show the household holds: it joins your library and The Digest */
+        /**
+         * Follow a show the household holds: it joins your library and The Digest
+         * @description For a show the household lacks, `POST /api/requests` asks for it, and follows it.
+         */
         put: operations["followShow"];
         post?: never;
-        /** Unfollow a show: it leaves your library and your digests, for you alone */
+        /**
+         * Unfollow a show: it leaves your library and your digests, for you alone
+         * @description It stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then.
+         */
         delete: operations["unfollowShow"];
         options?: never;
         head?: never;
@@ -750,10 +816,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Mark an episode played */
+        /**
+         * Mark an episode played
+         * @description On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first. Books cannot be marked.
+         */
         put: operations["markPlayed"];
         post?: never;
-        /** Mark an episode unplayed */
+        /**
+         * Mark an episode unplayed
+         * @description On your Audiobookshelf too, where your account reaches the episode. An open play of it, on any of your devices, is closed first.
+         */
         delete: operations["markUnplayed"];
         options?: never;
         head?: never;
@@ -767,13 +839,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A book's, show's or album's art, with the signed-in person's own access */
+        /**
+         * An item's art
+         * @description A client takes this address from an `art` field, and adds `size`.
+         */
         get: operations["getMediaArt"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
-        /** A book's, show's or album's art, with the signed-in person's own access */
+        /**
+         * An item's art
+         * @description A client takes this address from an `art` field, and adds `size`.
+         */
         head: operations["getMediaArtHead"];
         patch?: never;
         trace?: never;
@@ -802,7 +880,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A search of the household's library, kept among the signed-in person's recent searches */
+        /**
+         * Search the library and what is outside it
+         * @description Without `from` it asks every source at once and waits for the slowest. A client that shows each part as it comes asks once for each `from` it wants. A source that fails answers no rows, and never fails the search. The search is kept among the person's recent ones.
+         */
         get: operations["getSearch"];
         put?: never;
         post?: never;
@@ -900,6 +981,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/shows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A podcast or YouTube channel a search found, to look at before following it */
+        get: operations["getSearchShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search/playlists/{image}/art": {
         parameters: {
             query?: never;
@@ -979,7 +1077,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One track's lyrics, for a signed-in person who may open its album */
+        /**
+         * One track's lyrics, for a signed-in person who may open its album
+         * @description Only a track of the library, `jellyfin:…`, has lyrics; any other ref is `not_found`. A track nobody has lyrics for answers `status` `none`.
+         */
         get: operations["getLyrics"];
         put?: never;
         post?: never;
@@ -996,7 +1097,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The parts of a YouTube episode a player passes over by itself */
+        /**
+         * The parts of a YouTube episode a player passes over by itself
+         * @description Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.
+         */
         get: operations["getSkips"];
         put?: never;
         post?: never;
@@ -1013,10 +1117,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's listening lists, podcast playlists, mixes and digests */
+        /** The signed-in person's lists */
         get: operations["listLists"];
         put?: never;
-        /** Make a listening list, a podcast playlist, a mix or a custom digest */
+        /**
+         * Make a listening list, a podcast playlist, a mix or a custom digest
+         * @description Any list but a digest starts empty. `not_found` is for a show named that is not indexed or not yours to open.
+         */
         post: operations["createList"];
         delete?: never;
         options?: never;
@@ -1035,11 +1142,17 @@ export interface paths {
         get: operations["getList"];
         put?: never;
         post?: never;
-        /** Delete one of the signed-in person's lists */
+        /**
+         * Delete one of the signed-in person's lists
+         * @description What a queue plays from it stays queued.
+         */
         delete: operations["deleteList"];
         options?: never;
         head?: never;
-        /** Rename a list, change a digest's order, or choose a custom digest's shows */
+        /**
+         * Rename a list, change a digest's order, or choose a custom digest's shows
+         * @description A refused change changes nothing. The Digest and In Progress keep their name and shows; only a digest has an order and shows.
+         */
         patch: operations["updateList"];
         trace?: never;
     };
@@ -1051,9 +1164,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the entries of a listening list, a playlist or a mix, whole and in order */
+        /**
+         * Set the entries of a list, whole and in order
+         * @description This is how entries are reordered and removed. Of a mix or a music list, entries that `GET` left out, as those the library no longer holds, are kept, last.
+         */
         put: operations["setListItems"];
-        /** Add a book or show to the end of a listening list or a mix, or an episode to a playlist */
+        /**
+         * Add an entry to the end of a list
+         * @description A listening list and a mix take books and shows, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.
+         */
         post: operations["addListItem"];
         delete?: never;
         options?: never;
@@ -1070,7 +1189,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Play a list now, in its order, on this device's queue of its kind */
+        /**
+         * Play a list now, in its order, on this device's queue of its kind
+         * @description The same as an `add` of the list with `how` `now` (`AddedOf`), which every list can be played by, offline too; a player that keeps a session sends that.
+         *
+         *     A listening list or a playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`: one chapter or episode, from where the person is in it, and keeps the queue `going` from then on. A digest plays in a queue of its own (`digest` names it), from `start` or the episode it was left on, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played.
+         */
         post: operations["playList"];
         delete?: never;
         options?: never;
@@ -1087,7 +1211,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a public Spotify playlist as a music list of yours, in its order */
+        /**
+         * Import a public Spotify playlist as a music list of yours, in its order
+         * @description The list is made at once, with the playlist's name and its import `reading`. Its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music; read the list again to see how far it is. One import runs at a time. Importing a playlist you imported before replaces that list's songs, keeping its id and name.
+         */
         post: operations["importList"];
         delete?: never;
         options?: never;
@@ -1104,7 +1231,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import the playlists of Spotify's account data export as music lists of yours */
+        /**
+         * Import the playlists of Spotify's account data export as music lists of yours
+         * @description One list is made for each playlist that holds a track. Their songs fill in as an imported link's do; the import of one stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. The body may be up to 8 MiB.
+         */
         post: operations["importSpotifyFile"];
         delete?: never;
         options?: never;
@@ -1121,7 +1251,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a list again from its Spotify playlist */
+        /**
+         * Import a list again from its Spotify playlist
+         * @description Its songs become the playlist's as it is now, in its order, then those you added; it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. `not_found` is also for a list never imported.
+         */
         post: operations["reimportList"];
         delete?: never;
         options?: never;
@@ -1134,569 +1267,1189 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description The mime type of a transcode's one track: an HLS playlist.
+         * @description The `mime` of a transcode's one track: an HLS playlist.
          * @constant
          * @enum {string}
          */
         HlsMime: "application/vnd.apple.mpegurl";
+        /**
+         * @description Why a request was refused, each with the one status it comes with. More codes are added in time, so take one you do not know by its status alone, and never fail to read an answer over it.
+         *
+         *     - 400 `bad_request`: The body, the query or the path does not parse.
+         *     - 400 `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+         *     - 400 `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.
+         *     - 400 `code_challenge_required`: An app started signing in without a `code_challenge`.
+         *     - 400 `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.
+         *     - 400 `sign_on_refused`: The household sign-on did not let the person in.
+         *     - 400 `bad_token`: What the household sign-on said of the person does not verify.
+         *     - 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.
+         *     - 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.
+         *     - 400 `use_keep`: A song is asked for with `POST /api/keep`.
+         *     - 400 `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.
+         *     - 400 `not_an_address`: `feedUrl` is not the address of a feed.
+         *     - 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+         *     - 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
+         *     - 400 `list_full`: The list would hold more than the most it can, 1,000 entries.
+         *     - 400 `nothing_to_play`: The list has nothing left to play.
+         *     - 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.
+         *     - 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.
+         *     - 403 `forbidden`: Only an admin may do this.
+         *     - 403 `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.
+         *     - 403 `wrong_code`: The one-time setup code is missing or wrong.
+         *     - 403 `not_household`: The person is signed on, but is not of this household.
+         *     - 403 `bad_username`: Auralis cannot take the person's username at the sign-on.
+         *     - 403 `username_taken`: The username is another person's here.
+         *     - 404 `not_found`: It is not there, or is not the person's to open; the answer does not say which.
+         *     - 404 `no_such_route`: This server has no such route, as one older than the route does not.
+         *     - 404 `sign_on_off`: The server has no household sign-on, so nobody can sign in.
+         *     - 404 `youtube_gone`: YouTube no longer has the video this episode plays from.
+         *     - 404 `playlist_not_found`: The Spotify playlist is gone, or is private.
+         *     - 404 `song_live`: The song is a live stream, which cannot play.
+         *     - 404 `song_premiere`: The song has not premiered yet.
+         *     - 404 `song_no_length`: The song has no set length, so it cannot play.
+         *     - 404 `song_region_blocked`: The song is not available in the server's country.
+         *     - 404 `song_members_only`: The song is for its channel's members only.
+         *     - 408 `request_timeout`: The request took too long to arrive.
+         *     - 409 `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked.
+         *     - 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.
+         *     - 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied.
+         *     - 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
+         *     - 409 `not_failed`: Only a failed request can be retried.
+         *     - 409 `in_library`: The request is done: what it asked for is in the library.
+         *     - 409 `past_cancel`: The song is being put in the library already, so it is too late to cancel.
+         *     - 409 `not_offered`: The request does not offer this candidate, or no longer.
+         *     - 409 `importing`: The list's import is running; wait until it is done.
+         *     - 409 `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.
+         *     - 413 `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.
+         *     - 415 `unsupported_media_type`: The body is not `application/json`.
+         *     - 416 `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known.
+         *     - 422 `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays.
+         *     - 422 `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched.
+         *     - 422 `no_youtube_cookies`: The text holds no sign-in to YouTube.
+         *     - 422 `youtube_signed_out`: YouTube no longer takes this sign-in.
+         *     - 429 `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again.
+         *     - 429 `too_many_requests`: The person has as many requests under way as one may; wait until some are done.
+         *     - 431 `request_header_fields_too_large`: The headers are too long.
+         *     - 500 `internal`: The server failed. Its log says how.
+         *     - 502 `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.
+         *     - 502 `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later.
+         *     - 502 `sign_on_unavailable`: The household sign-on failed or did not answer.
+         *     - 503 `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.
+         *     - 503 `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.
+         *     - 503 `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon.
+         *     - 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer.
+         * @enum {string}
+         */
+        ErrorCode: "bad_request" | "ambiguous_credentials" | "bad_range" | "code_challenge_required" | "bad_state" | "sign_on_refused" | "bad_token" | "bad_code" | "no_bookmarks" | "use_keep" | "one_address" | "not_an_address" | "wrong_kind" | "fixed_list" | "list_full" | "nothing_to_play" | "not_a_spotify_playlist" | "unauthenticated" | "forbidden" | "cross_origin" | "wrong_code" | "not_household" | "bad_username" | "username_taken" | "not_found" | "no_such_route" | "sign_on_off" | "youtube_gone" | "playlist_not_found" | "song_live" | "song_premiere" | "song_no_length" | "song_region_blocked" | "song_members_only" | "request_timeout" | "not_linked" | "stale_revision" | "other_person" | "medium_unavailable" | "not_failed" | "in_library" | "past_cancel" | "not_offered" | "importing" | "imported_from_file" | "payload_too_large" | "unsupported_media_type" | "range_not_satisfiable" | "unsupported_format" | "album_unknown" | "no_youtube_cookies" | "youtube_signed_out" | "too_many_attempts" | "too_many_requests" | "request_header_fields_too_large" | "internal" | "upstream_failed" | "upstream_unavailable" | "sign_on_unavailable" | "streaming_unavailable" | "youtube_resting" | "catalogue_busy" | "spotify_unavailable";
+        /** @description What the last trial said of asking YouTube's own player, which is tried ahead of the extractor. */
         JobDirect: {
+            /** @description Whether it worked. */
             passed: boolean;
+            /** @description Why it did not, in one word; null when it did. */
             reason: string | null;
+            /** @description When it was tried, in milliseconds since the epoch. */
             at: number;
         };
-        /** @enum {string} */
+        /**
+         * @description Which service an item is from: `abs`, Audiobookshelf (books, shows and episodes); `jellyfin` (albums and tracks); or `ytmusic`, YouTube Music (songs, by the video's id).
+         * @enum {string}
+         */
         MediaSource: "abs" | "jellyfin" | "ytmusic";
+        /** @description A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its show's own feed. */
         MediaRef: {
             source: components["schemas"]["MediaSource"];
+            /** @description The item's id at its source. */
             id: string;
         };
-        /** @enum {string} */
+        /**
+         * @description Why a request failed.
+         *
+         *     - `noRelease`: nothing to download was found.
+         *     - `searchFailed`: the search itself failed.
+         *     - `downloadFailed`: the download failed.
+         *     - `downloadStalled`: the download got no further.
+         *     - `importFailed`: the files could not be put in the library.
+         *     - `notIndexed`: the files are in place, and the library does not show the item.
+         *     - `cancelledUpstream`: somebody removed the download outside Auralis.
+         *     - `wrongRelease`: the files are not what was asked for.
+         *     - `privateAddress`: the feed's address leads off the public internet, and was not read.
+         *     - `noPodcastLibrary`: Audiobookshelf has no library for podcasts.
+         *     - `feedUnreachable`: the feed's address cannot be read.
+         * @enum {string}
+         */
         RequestFailure: "noRelease" | "searchFailed" | "downloadFailed" | "downloadStalled" | "importFailed" | "notIndexed" | "cancelledUpstream" | "wrongRelease" | "privateAddress" | "noPodcastLibrary" | "feedUnreachable";
-        /** @enum {string} */
+        /**
+         * @description `music`; or `spoken`, which podcasts and books share.
+         * @enum {string}
+         */
         QueueType: "music" | "spoken";
+        /** @description An entry of a queue. A book is queued as one entry for each chapter. */
         QueueItem: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry's own id, which commands name it by. It tells two entries of one item apart.
+             */
             itemId: string;
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`. */
             chapter?: number;
+            /** @description There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out. */
             again?: number;
         };
+        /** @description A place in an item, and when somebody was there. Of two, the later one counts, whichever device it is from. */
         QueuePosition: {
+            /** @description In milliseconds from the start of the whole item: of the book, not of the chapter. */
             ms: number;
+            /** @description When it was, in milliseconds since the epoch. */
             takenAt: number;
         };
-        /** @enum {string} */
+        /**
+         * @description `show`; `playlist`, a mix or a digest; or `radio`.
+         * @enum {string}
+         */
         QueueGoingKind: "show" | "playlist" | "radio";
+        /** @description What keeps a queue going once nothing is left in it. */
         QueueGoing: {
             kind: components["schemas"]["QueueGoingKind"];
+            /** @description The show, or what a radio was started from: a song, or an episode or a show. Left out on a mix or a digest. */
             ref?: components["schemas"]["MediaRef"];
+            /** @description The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
             list?: string;
+            /** @description What it is called; null when the server does not know. */
             title: string | null;
         };
-        /** @enum {string} */
+        /**
+         * @description What kind of whole thing it is. `playlist` is any of the person's own lists.
+         * @enum {string}
+         */
         PlayingFromKind: "album" | "playlist" | "show" | "book";
+        /** @description A whole thing, as a queue names it: by its `ref`, or a list of the person's by `list`. */
         QueueFrom: {
             kind: components["schemas"]["PlayingFromKind"];
+            /** @description The album, the show or the book; left out on a list. */
             ref?: components["schemas"]["MediaRef"];
+            /** @description The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
             list?: string;
+            /** @description What it is called; null when the server does not know. */
             title: string | null;
         };
-        /** @enum {string} */
+        /**
+         * @description How the person put an entry in its queue: with Play next (`next`), or with Play last (`last`).
+         * @enum {string}
+         */
         Asked: "next" | "last";
+        /** @description An entry of a queue, with what a row shows of it. */
         QueueViewItem: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry's own id, which commands name it by. It tells two entries of one item apart.
+             */
             itemId: string;
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`. */
             chapter?: number;
+            /** @description There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out. */
             again?: number;
+            /** @description The whole thing it came with, one of the queue's `groups`; left out on a single thing. */
             group?: string;
+            /** @description What put it there; left out when it came with Play. Once a thing is reached, none of it has this. */
             asked?: components["schemas"]["Asked"];
+            /** @description True when it was put last from the other queue. Once that one has nothing left but autoplay, all the entries `called` play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`). */
             called?: boolean;
+            /** @description True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue may have no `current` meanwhile; with nothing left ahead of it, it is that again. */
             paused?: boolean;
+            /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
             back?: boolean;
+            /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
+            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
+            /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description What a queue plays from, as `QueueContext` has it, each entry with what a row shows of it. */
         QueueViewContext: {
+            /** @description Which of the queue's `groups` it is. */
             group: string;
+            /** @description What that is; null as in the group. */
             from: components["schemas"]["QueueFrom"] | null;
+            /** @description What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list, `user`, holds the rest too. */
             items: components["schemas"]["QueueViewItem"][];
         };
+        /** @description What autoplay has picked to play once the queue runs out, with what a row shows of it. */
         QueueViewAutoplay: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book it is, by its place among them, from 0; left out on anything else. */
             chapter?: number;
+            /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
+            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
+            /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description How fast a book or an episode plays for this person, on every device. The command `speed` changes it. */
         Speed: {
+            /** @description What the speed is kept for: the book, or the show the episode is of, so that all its episodes share it. The command names this. */
             of: components["schemas"]["MediaRef"];
+            /** @description How many times normal speed: 1 until the person chooses. */
             rate: number;
         };
+        /** @description One audio file to play, streamed through this server. */
         PlaybackTrack: {
+            /** @description Its path on this server. A file's own takes ranges; a transcode's is an HLS playlist. */
             url: string;
+            /** @description The file's audio type, or `application/vnd.apple.mpegurl` for a transcode. */
             mime: string;
+            /** @description How long it is, in seconds. */
             duration: number;
+            /** @description Where it starts within the whole item, in seconds. */
             offset: number;
+            /** @description A music track's own title: in an album's plan, the song playing, while `meta` names the album. Left out on a book's and an episode's, which go by the item's title. */
             title?: string;
+            /** @description A music track's artists, only where they differ from the plan's `meta.sub`. */
             sub?: string;
         };
+        /** @description An entry with all it takes to play it, so that a player plays on without asking. */
         UpcomingEntry: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry's own id, which commands name it by. It tells two entries of one item apart.
+             */
             itemId: string;
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`. */
             chapter?: number;
+            /** @description There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out. */
             again?: number;
+            /** @description The whole thing it came with, one of the queue's `groups`; left out on a single thing. */
             group?: string;
+            /** @description What put it there; left out when it came with Play. Once a thing is reached, none of it has this. */
             asked?: components["schemas"]["Asked"];
+            /** @description True when it was put last from the other queue. Once that one has nothing left but autoplay, all the entries `called` play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`). */
             called?: boolean;
+            /** @description True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue may have no `current` meanwhile; with nothing left ahead of it, it is that again. */
             paused?: boolean;
+            /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
             back?: boolean;
+            /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
+            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
+            /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
+            /** @description The queue it is in. */
             queue: components["schemas"]["QueueType"];
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Whether autoplay picked it. False on what a queue is on now. */
             autoplay: boolean;
+            /** @description Where to start, in seconds from the start of the whole item: of the book, not of the chapter. `ms` of a `position` counts from there too. */
             startAt: number;
+            /** @description How fast the person plays it, on a book or an episode. */
             speed?: components["schemas"]["Speed"];
+            /** @description Where a book's chapter ends, in seconds from the start of the whole book, mostly inside the last of `tracks`: the player stops there, or runs on into the next chapter. Left out where an entry ends with its last track. */
             endAt?: number;
+            /** @description The files to play it from; of a chapter, those of the book's it is in. Null when the server cannot say without opening the item where it is from (it plays as a transcode), or when it cannot play now: `POST /api/play` then plans it, or says why not. A streamed song that has not been opened yet is given the type most have; the file's own answer says what it is. */
             tracks: components["schemas"]["PlaybackTrack"][] | null;
         };
+        /** @description Why a card is here: what it is like. */
         BrowseReason: {
+            /** @description Of what it is like. */
             title: string;
+            /** @description Whether you listened to that. Someone who has played no music gets an album of the library's here instead. */
             heard: boolean;
         };
-        /** @enum {string} */
+        /**
+         * @description What MusicBrainz says it is.
+         * @enum {string}
+         */
         AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
-        /** @enum {string} */
+        /**
+         * @description Where a request stands. Each kind of thing passes only the ones it needs.
+         *
+         *     - `requested`: made, and waiting its turn.
+         *     - `searching`: looking for a release.
+         *     - `needsChoice`: the person is to choose one of the `candidates`.
+         *     - `queued`: waiting to download.
+         *     - `downloading`: `progress` says how far.
+         *     - `importing`: being put in the library.
+         *     - `inLibrary`: done; it plays.
+         *     - `failed`: `reason` says why.
+         * @enum {string}
+         */
         RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
-        /** @enum {string} */
+        /**
+         * @description What is asked for. A song is kept from YouTube Music, with `POST /api/keep`.
+         * @enum {string}
+         */
         RequestMedium: "book" | "album" | "song" | "podcast";
+        /** @description The ids that name what is asked for. A book needs `asin` or `isbn`; an album `mbid` or `youtubeAlbumId`; a song `youtubeMusicId`; a podcast `feedUrl` or `youtubeChannelId`. Send what a search row's `ref` has. */
         RequestIds: {
+            /** @description A book's id at Audible: 10 letters and digits. */
             asin?: string;
+            /** @description An ISBN-10 or ISBN-13, without dashes. */
             isbn?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description A MusicBrainz release group: an album, whichever its edition.
+             */
             mbid?: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description The address of a podcast's feed, with no user name or password in it.
+             */
             feedUrl?: string;
+            /** @description A YouTube channel, followed as a podcast. */
             youtubeChannelId?: string;
+            /** @description An album's page on YouTube Music, `MPREb_…`. */
             youtubeAlbumId?: string;
+            /** @description A song at YouTube Music. */
             youtubeMusicId?: string;
+            /** @description A podcast's id at iTunes, beside its `feedUrl`. */
             itunesId?: string;
         };
+        /** @description What is asked for. */
         RequestTarget: {
+            /** @description 1 to 300 characters. */
             title: string;
+            /** @description Its author, artist or host, at most 300 characters; null when nobody is named. */
             creator: string | null;
+            /** @description At least one that names this medium. */
             ids: components["schemas"]["RequestIds"];
         };
+        /** @description What can be asked for. Every row of a search from outside the library has one, to send as it is. */
         RequestRef: {
             medium: components["schemas"]["RequestMedium"];
             target: components["schemas"]["RequestTarget"];
         };
-        /** @enum {string} */
+        /**
+         * @description By when each was published, the `oldest` or the `newest` first, or at `random`.
+         * @enum {string}
+         */
         ShowSort: "oldest" | "newest" | "random";
+        /** @description The album a track is on, or the show an episode is of. */
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
         };
+        /** @description An album the library lacks. One the household holds is not listed, unless every track of it is a song kept from YouTube Music, or the person's own request brought it. */
         SearchAlbum: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Null when nobody is named. */
             artist: string | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description Null when it is not known. */
             type: components["schemas"]["AlbumType"] | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
+            /** @description How many songs of it the person has kept. */
             kept: number;
         };
-        /** @enum {string} */
+        /**
+         * @description Where the lyrics came from: the household's own Jellyfin, or LRCLIB.
+         * @enum {string}
+         */
         LyricsSource: "jellyfin" | "lrclib";
-        /** @enum {string} */
+        /**
+         * @description By when each was published, the `oldest` or the `newest` first.
+         * @enum {string}
+         */
         EpisodeOrder: "oldest" | "newest";
-        /** @enum {string} */
+        /**
+         * @description Why an import stopped: the playlist is gone or private (`playlist_not_found`), Spotify kept refusing (`spotify_unavailable`), or YouTube Music streaming went off (`medium_unavailable`). `POST /api/lists/{id}/import` goes on from where it stopped.
+         * @enum {string}
+         */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
-        /** @enum {string} */
+        /**
+         * @description `reading` the playlist, or waiting its turn to; `matching` its songs to ones that play here; `done`; or `stopped`.
+         * @enum {string}
+         */
         ListImportState: "reading" | "matching" | "done" | "stopped";
-        /** @enum {string} */
+        /**
+         * @description Why a playlist's entry is not on the list: nothing found was close enough (`noMatch`), it is an episode or a local file (`notASong`), Spotify says nothing of it (`unavailable`), or the list is full (`listFull`).
+         * @enum {string}
+         */
         UnmatchedReason: "noMatch" | "notASong" | "unavailable" | "listFull";
+        /** @description An entry of the playlist that is not on the list. */
         ListUnmatched: {
+            /** @description Its place in the playlist, from 0. */
             position: number;
             reason: components["schemas"]["UnmatchedReason"];
+            /** @description As Spotify names it; null when Spotify does not. */
             title: string | null;
+            /** @description Each by name, as Spotify names them. */
             artists: string[];
+            /** @description As Spotify names it; null when Spotify does not. */
             album: string | null;
+            /** @description In seconds; null when Spotify does not say. */
             duration: number | null;
         };
+        /** @description How far the import of a Spotify playlist into a list is. */
         ListImport: {
-            /** @enum {string} */
+            /**
+             * @description Always `spotify`.
+             * @enum {string}
+             */
             source: "spotify";
+            /** @description Whether it came from Spotify's data export, which has nothing newer to import once done. */
             fromFile: boolean;
             state: components["schemas"]["ListImportState"];
+            /** @description How many of the playlist's entries have been looked at. */
             done: number;
+            /** @description How many entries the playlist has. */
             total: number;
+            /** @description The entries that are not on the list, in the playlist's order. */
             unmatched: components["schemas"]["ListUnmatched"][];
+            /** @description How many entries were a song already on the list, which stays in its first place. */
             duplicates: number;
+            /** @description Why it stopped; null unless `state` is `stopped`. */
             stopped: components["schemas"]["ListImportStop"] | null;
+            /** @description When it was last started, in milliseconds since the epoch. */
             importedAt: number;
         };
+        /** @description An entry of a queue, current or waiting, with how it came there. */
         QueuedItem: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry's own id, which commands name it by. It tells two entries of one item apart.
+             */
             itemId: string;
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`. */
             chapter?: number;
+            /** @description There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out. */
             again?: number;
+            /** @description The whole thing it came with, one of the queue's `groups`; left out on a single thing. */
             group?: string;
+            /** @description What put it there; left out when it came with Play. Once a thing is reached, none of it has this. */
             asked?: components["schemas"]["Asked"];
+            /** @description True when it was put last from the other queue. Once that one has nothing left but autoplay, all the entries `called` play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`). */
             called?: boolean;
+            /** @description True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue may have no `current` meanwhile; with nothing left ahead of it, it is that again. */
             paused?: boolean;
+            /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
             back?: boolean;
         };
+        /**
+         * @description What a queue plays from, and what is left of it. It is kept once `items` runs out.
+         *
+         *     Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and each with entries queued and none of them `asked`.
+         *
+         *     What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style never.
+         */
         QueueContext: {
+            /** @description Which of the queue's `groups` it is. */
             group: string;
+            /** @description What that is; null as in the group. */
             from: components["schemas"]["QueueFrom"] | null;
+            /** @description What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list, `user`, holds the rest too. */
             items: components["schemas"]["QueuedItem"][];
         };
+        /** @description A track, as the export names it. */
         SpotifyFileTrack: {
+            /** @description Null or left out when the export does not say. */
             trackName?: string | null;
+            /** @description The first artist only. Null or left out when the export does not say. */
             artistName?: string | null;
+            /** @description Null or left out when the export does not say. */
             albumName?: string | null;
+            /** @description Its Spotify URI. Null or left out when the export does not say. */
             trackUri?: string | null;
         };
+        /** @description An episode, an audiobook or a local file in the export: no song, and passed over. */
         SpotifyFileOther: {
+            /** @description Its Spotify URI. Null or left out when the export does not say. */
             uri?: string | null;
         };
+        /** @description The server that answers: which one it is, and what it has. */
         HealthResponse: {
-            /** @enum {string} */
+            /**
+             * @description Always `ok`: a server that is not up does not answer.
+             * @enum {string}
+             */
             status: "ok";
+            /** @description The commit the server was built from; null for one that was not built into an image. */
             commit: string | null;
+            /** @description The release the server is, such as `0.22.0`; left out on one that is none, such as each build of `main`. A client that knows since which version a thing is there knows whether this server has it. */
             version?: string;
+            /** @description Whether the server has a household sign-on. Without one nobody can sign in. */
             signOn: boolean;
+            /** @description True while the library index holds other numbers of albums or songs than Jellyfin does; else left out. */
             libraryDiffers?: boolean;
+            /** @description True where an `add` may start the radio of an episode or a show (`AddedOf`); left out where only a song has one. */
             episodeRadio?: boolean;
         };
+        /** @description How everything but a success is answered. */
+        ErrorResponse: {
+            /** @description An `ErrorCode`, or one newer than this description. */
+            error: string;
+        };
+        /** @description Whether the server has been set up. */
         SetupStatus: {
+            /** @description Whether somebody is admin yet. Until then, the first to give the setup code becomes it. */
             configured: boolean;
         };
-        /** @enum {string} */
+        /**
+         * @description An admin sets the server up and sees its jobs and users; a member listens and asks for things.
+         * @enum {string}
+         */
         Role: "admin" | "member";
+        /** @description A person, by the username they sign in with. */
         Me: {
+            /** @description Their username at the household sign-on. */
             username: string;
             role: components["schemas"]["Role"];
         };
-        ErrorResponse: {
-            error: string;
-        };
+        /** @description Who becomes an admin. */
         SetupBody: {
+            /** @description The one-time setup code, needed while nobody is admin, and left out once somebody is. */
             code?: string;
+            /** @description Their username at the household sign-on. */
             username: string;
         };
         /**
+         * @description `web`, a browser, signed in with a cookie; or `android`, any app of a device, signed in with a bearer token.
          * @default web
          * @enum {string}
          */
         ClientKind: "web" | "android";
+        /** @description An app's sign-in. */
         AppToken: {
+            /** @description Sent as `Authorization: Bearer <token>`. It is not shown again. */
             token: string;
+            /** @description The device the app is from now on; send it as `device_id` when signing in again. */
             deviceId: string;
+            /** @description When the token stops working if it is not used until then, in milliseconds since the epoch: 90 days on. Each use puts it off. */
             expiresAt: number;
         };
+        /** @description What an app swaps for its token. */
         TokenBody: {
+            /** @description The `code` it was sent back with. It works once, for a minute. */
             code: string;
+            /** @description The PKCE verifier behind the `code_challenge` it started with. */
             codeVerifier: string;
         };
-        /** @enum {string} */
+        /**
+         * @description A service that holds media and has an account for each person: `abs`, Audiobookshelf (books and podcasts), or `jellyfin` (music).
+         * @enum {string}
+         */
         Service: "abs" | "jellyfin";
-        /** @enum {string} */
+        /**
+         * @description How a link stands: `linked`; `unlinked`, with no account of theirs found; `stale`, when the service no longer takes what Auralis signs in there with; or `error`, when the service failed. Auralis links them again as they sign in.
+         * @enum {string}
+         */
         LinkState: "linked" | "unlinked" | "stale" | "error";
+        /** @description Whether the person's own account on a service is linked. Without one they still play all the household holds, where the server has an account of its own there. */
         LinkStatus: {
             service: components["schemas"]["Service"];
             state: components["schemas"]["LinkState"];
+            /** @description Why it is not linked, a word or a few for whoever keeps the server; null when it is, or nothing is known. */
             detail: string | null;
         };
+        /** @description Who is signed in, on which device, and their accounts on the services behind the server. */
         Account: {
+            /** @description Their username at the household sign-on. */
             username: string;
             role: components["schemas"]["Role"];
+            /** @description This device, as `GET /api/devices` lists it. */
             deviceId: string;
+            /** @description One for each `Service`. */
             links: components["schemas"]["LinkStatus"][];
         };
+        /** @description It is done. Whether it was is said by the status, so `ok` is always true. */
         Ok: {
             ok: boolean;
         };
+        /** @description A browser or an app somebody signed in with. Each has a session of its own. */
         Device: {
             id: string;
             kind: components["schemas"]["ClientKind"];
+            /** @description What it is called: a default name, until the person gives another. */
             name: string;
+            /** @description When it first signed in, in milliseconds since the epoch. */
             createdAt: number;
+            /** @description When it was last used, in milliseconds since the epoch. */
             lastSeenAt: number;
+            /** @description Whether it is the one asking. */
             current: boolean;
         };
+        /** @description The person's devices. */
         DeviceList: {
+            /** @description Every device they have signed in from and not removed. */
             devices: components["schemas"]["Device"][];
         };
+        /** @description A device's new name. */
         RenameDeviceBody: {
+            /** @description 1 to 64 characters, without the spaces around them. */
             name: string;
         };
+        /** @description Everyone who has signed in, or was made an admin. */
         UserList: {
+            /** @description By username. */
             users: components["schemas"]["Me"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `extractor`: finds and checks new versions of what opens YouTube's songs.
+         * @enum {string}
+         */
         JobName: "extractor";
+        /** @description A version of the extractor the server has, and what its last trial run, the canary, said of it. */
         JobVersion: {
+            /** @description The version's own name, a date. */
             version: string;
-            /** @enum {string} */
+            /**
+             * @description Where it came from: `image`, built in; `release`; or `nightly`.
+             * @enum {string}
+             */
             source: "image" | "release" | "nightly";
-            /** @enum {string} */
+            /**
+             * @description `promoted`, in use; `kept`, to go back to; or `failed`, not used again.
+             * @enum {string}
+             */
             state: "promoted" | "kept" | "failed";
+            /** @description When it was last tried, in milliseconds since the epoch; null when it never was. */
             canaryAt: number | null;
+            /** @description How long it took to find and open a song, in milliseconds; null when it was not tried, or failed. */
             canaryMs: number | null;
+            /** @description Which way of asking YouTube worked, for whoever keeps the server; null when none did. */
             tier: string | null;
+            /** @description Why it failed, in one word; null when it did not. */
             reason: string | null;
         };
+        /** @description A job, with what it has found. */
         Job: {
             name: components["schemas"]["JobName"];
-            /** @enum {string} */
+            /**
+             * @description `unavailable` while nothing from outside the library can play.
+             * @enum {string}
+             */
             state: "ok" | "unavailable";
+            /** @description Why it cannot, in one word; null while it can. */
             reason: string | null;
+            /** @description The version in use. */
             current: string;
+            /** @description Every version it knows of. */
             versions: components["schemas"]["JobVersion"][];
+            /** @description What the last trial said of the way tried first; null before the first run. */
             direct: components["schemas"]["JobDirect"] | null;
         };
+        /** @description The server's jobs. */
         JobList: {
+            /** @description One for each `JobName` that runs here. */
             jobs: components["schemas"]["Job"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `music`, or `spoken`: a book or an episode, which players give a speed and a sleep timer.
+         * @enum {string}
+         */
         PlaybackVariant: "music" | "spoken";
+        /** @description What a plan plays, as a whole, for a player and the system's media controls to show. While music plays, the track's own `title` and `sub` come first, where it has them. */
         PlaybackMeta: {
+            /** @description Of the book, the episode, the song or the album. */
             title: string;
+            /** @description Its artists, its authors, or an episode's show; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
             variant: components["schemas"]["PlaybackVariant"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description A named span of the whole item, across its files: a chapter in the second file starts after the whole first file. A track's `offset` finds the file it falls in. */
         PlaybackChapter: {
             title: string;
+            /** @description In seconds from the start of the whole item. */
             start: number;
+            /** @description In seconds from the start of the whole item. */
             end: number;
         };
+        /** @description The play a plan opened, where the player reports (`POST /api/progress`) and which it closes when done with the plan (`POST /api/play/{playId}/close`). */
         ProgressTarget: {
+            /** @description The open play, as a plan's `progressTarget` names it. */
             playId: string;
         };
+        /** @description How to play an item from here on. */
         PlaybackPlan: {
             meta: components["schemas"]["PlaybackMeta"];
+            /** @description Its files in order. */
             tracks: components["schemas"]["PlaybackTrack"][];
+            /** @description Its chapters in order; empty when it has none. */
             chapters: components["schemas"]["PlaybackChapter"][];
+            /** @description Where to start, in seconds from the start of the whole item: where the person is in it, or 0 when they finished it. */
             startAt: number;
+            /** @description How fast the person plays it; left out on music. */
             speed?: components["schemas"]["Speed"];
             progressTarget: components["schemas"]["ProgressTarget"];
+            /** @description What plays when this item ends, by what is known now; left out when nothing does. The session's `upcoming` says it better, for a player that keeps a session. */
             next?: components["schemas"]["MediaRef"];
         };
+        /** @description What to play: a book, an episode, an album or a song. */
         PlayBody: {
             ref: components["schemas"]["MediaRef"];
         };
+        /** @description What became of a progress report. */
         ProgressAnswer: {
+            /** @description False when it was no newer than one taken before. */
             taken: boolean;
+            /** @description The number of the newest report taken on the play. A player that numbered its own from 0 again goes on from the one after it. */
             lastSeq: number;
+            /** @description Where in the plan's item, in seconds from its start, the play must stop instead of playing on: there when what comes next lies outside this plan, as after a Play next in the middle of a book or an album. The player pauses there and starts no further file of it. A report already past it is answered with its own position: stop now. */
             endAt?: number;
         };
+        /** @description One progress report on an open play. */
         ProgressBody: {
+            /** @description The open play, as a plan's `progressTarget` names it. */
             playId: string;
+            /** @description Numbers the reports on one play in the order the player made them, from 0. One no newer than a report already taken is dropped, so one that comes late or twice never moves the place back or counts twice. */
             seq: number;
+            /** @description Where they are, in seconds from the start of the whole item. */
             position: number;
+            /** @description Seconds spent playing since the last report the server answered, by the clock on the wall. It is never a difference of positions, so a seek or a skip does not count. */
             listened: number;
+            /** @description Whether playback is paused now. */
             paused: boolean;
+            /** @description True when a seek went on to the chapter `position` falls in, which matters in a mix: that chapter plays then, though another title comes after the one left. Without it, a place just past the chapter's end is taken for the play running over it. */
             sought?: boolean;
         };
+        /** @description Where the person is in the whole item, and how long they listened. */
         ProgressReport: {
+            /** @description Numbers the reports on one play in the order the player made them, from 0. One no newer than a report already taken is dropped, so one that comes late or twice never moves the place back or counts twice. */
             seq: number;
+            /** @description Where they are, in seconds from the start of the whole item. */
             position: number;
+            /** @description Seconds spent playing since the last report the server answered, by the clock on the wall. It is never a difference of positions, so a seek or a skip does not count. */
             listened: number;
+            /** @description Whether playback is paused now. */
             paused: boolean;
+            /** @description True when a seek went on to the chapter `position` falls in, which matters in a mix: that chapter plays then, though another title comes after the one left. Without it, a place just past the chapter's end is taken for the play running over it. */
             sought?: boolean;
         };
+        /** @description A song played, told once it is over. */
         SongPlay: {
             ref: components["schemas"]["MediaRef"];
+            /** @description When it began, in milliseconds since the epoch. */
             at: number;
+            /** @description The seconds spent playing it. */
             listened: number;
+            /** @description Where in it, in seconds, it was left. */
             position: number;
+            /** @description True when the server knew of the play already, by a plan of it or by commands, and has counted it. */
             planned: boolean;
         };
+        /** @description Songs a player has played. */
         SongPlaysBody: {
+            /** @description 1 to 200 of them. A player with more tells them in parts. */
             plays: components["schemas"]["SongPlay"][];
         };
+        /** @description What a device needs to keep a book or an episode and play it with no connection. */
         Download: {
+            /** @description The item's name now. An episode kept from YouTube before Audiobookshelf had it gets another once it has. */
             ref: components["schemas"]["MediaRef"];
             meta: components["schemas"]["PlaybackMeta"];
+            /** @description Its files in order, each whole at its `url` and never a transcode. */
             tracks: components["schemas"]["PlaybackTrack"][];
+            /** @description Its chapters in order; empty when it has none. */
             chapters: components["schemas"]["PlaybackChapter"][];
+            /** @description How fast the person plays it. */
             speed?: components["schemas"]["Speed"];
+            /** @description Where the person is in it, and since when: at 0 once finished, and left out when never begun. */
             place?: components["schemas"]["QueuePosition"];
         };
+        /** @description A named place in an item. A podcast episode's is kept on its show. */
         Bookmark: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Where in the item, in seconds from its start. It tells an item's bookmarks apart. Those made here are at whole seconds; one made by another client of Audiobookshelf may not be. */
             time: number;
             title: string;
+            /** @description When it was made, in milliseconds since the epoch. */
             createdAt: number;
         };
+        /** @description An item's bookmarks, in the order they sit in it. */
         BookmarkList: {
+            /** @description In the order of their `time`. */
             bookmarks: components["schemas"]["Bookmark"][];
         };
+        /** @description A bookmark to make. */
         CreateBookmarkBody: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Where in the item, in whole seconds from its start. */
             time: number;
+            /** @description 1 to 200 characters, without the spaces around them. */
             title: string;
         };
-        /** @enum {string} */
+        /**
+         * @description What the person can do to a request now: `retry` and `cancel` are routes of those names. `choose` takes one of the candidates while a choice is waited for, and `pickAnother` drops the release that failed and takes another; `POST /api/requests/{id}/choose` does both.
+         * @enum {string}
+         */
         RequestVerb: "retry" | "cancel" | "choose" | "pickAnother";
+        /** @description A release to choose from. */
         RequestCandidate: {
             id: string;
             title: string;
+            /** @description Where it was found. */
             source: string;
+            /** @description In bytes; null when it is not known. */
             size: number | null;
         };
-        /** @enum {string} */
+        /**
+         * @description `youtube`: YouTube turned the server away for a while.
+         * @enum {string}
+         */
         RequestWait: "youtube";
+        /** @description A request, as the person sees it. */
         RequestView: {
             id: string;
             medium: components["schemas"]["RequestMedium"];
+            /** @description What was asked for, as Search's rows name it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it became; null until it is on the household's servers. */
             item: components["schemas"]["MediaRef"] | null;
             title: string;
+            /** @description Its author, artist or host; null when nobody is named. */
             creator: string | null;
+            /** @description The path of the item's picture on this server; null until the library shows the item, and when it has none. */
             art: string | null;
+            /** @description Where its release was found; null while it has none. */
             source: string | null;
+            /** @description Its release's, in bytes; null while it has none, or when it is not known. */
             size: number | null;
             status: components["schemas"]["RequestStatus"];
+            /** @description How much is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description Why it failed; null unless `status` is `failed`. */
             reason: components["schemas"]["RequestFailure"] | null;
+            /** @description What can be done to it now. */
             verbs: components["schemas"]["RequestVerb"][];
+            /** @description What `choose` or `pickAnother` can take; empty when neither can be done. */
             candidates: components["schemas"]["RequestCandidate"][];
+            /** @description What holds it up, when something does. It goes on by itself. */
             waiting?: components["schemas"]["RequestWait"];
         };
+        /** @description What to ask for. */
+        CreateRequestBody: {
+            /** @description A search row's `ref`, as it is. Of a song, `POST /api/keep` takes its place. */
+            ref: components["schemas"]["RequestRef"];
+        };
+        /** @description A song to keep. */
+        KeepBody: {
+            ref: components["schemas"]["MediaRef"];
+        };
+        /** @description A person's requests under way. */
         RequestList: {
+            /** @description Those that go on by themselves, and those that failed. */
             inFlight: components["schemas"]["RequestView"][];
+            /** @description Those that wait for the person to choose a release. */
             needsChoice: components["schemas"]["RequestView"][];
+            /** @description The shows they have asked to follow and are not following yet, which are in neither of the others. Left out by an older server. */
             subscribing?: components["schemas"]["RequestView"][];
         };
+        /** @description A choice of release. */
+        ChooseReleaseBody: {
+            /** @description The `id` of one of the request's `candidates`. */
+            candidate: string;
+        };
+        /** @description What each queue is on. */
         QueueCurrents: {
+            /** @description What plays, or would play again once the music queue is active; null when there is nothing. */
             music: components["schemas"]["QueueItem"] | null;
+            /** @description The same of the spoken queue; null when there is nothing. */
             spoken: components["schemas"]["QueueItem"] | null;
         };
+        /** @description What plays on a device, in short. */
         ListeningSession: {
+            /** @description The device, as `GET /api/devices` lists it. */
             deviceId: string;
+            /** @description What the device is called. */
             deviceName: string;
+            /** @description Whether it is the one asking. */
             thisDevice: boolean;
+            /** @description The queue its controls drive. */
             active: components["schemas"]["QueueType"];
+            /** @description The queue playback moves to after the current item; null when it stays. */
             switchAfterCurrent: components["schemas"]["QueueType"] | null;
             currents: components["schemas"]["QueueCurrents"];
+            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
+            /** @description When it last changed, in milliseconds since the epoch. */
             updatedAt: number;
         };
+        /** @description What plays on the person's devices. */
         ListeningSessionList: {
+            /** @description One for each device that has one. */
             sessions: components["schemas"]["ListeningSession"][];
         };
-        /** @enum {string} */
+        /**
+         * @description How the person's queues behave: where what is added lands, and what a play takes the place of. It is one of their settings. "The queues", at the top, has the table.
+         *
+         *     - `youtube`: one list after the current item, as in YouTube Music.
+         *     - `spotify`: what was added first, then the rest of what the queue plays from, as in Spotify.
+         *     - `auralis`: what plays right after, then what the queue plays from, then what is lined up.
+         * @enum {string}
+         */
         QueueStyle: "youtube" | "spotify" | "auralis";
-        /** @enum {string} */
+        /**
+         * @description Music's repeat: `off`; `queue`, the whole queue over and over; or `one`, one song, which the player loops itself.
+         * @enum {string}
+         */
         RepeatMode: "off" | "queue" | "one";
+        /** @description What some of a queue's entries came with: one play, or one add, of a whole thing. The same album added twice makes two. */
         QueueGroup: {
+            /** @description What the entries name it by, in `group`. Of the first thing a command adds it is the command's own id. */
             id: string;
+            /** @description What it is; null for several loose songs or episodes one command added, as an artist's songs are, which are a whole thing with no name. */
             from: components["schemas"]["QueueFrom"] | null;
+            /** @description Whether it went in shuffled. Once it is what music plays from, that is what the session's `shuffle` says. */
             shuffled: boolean;
         };
+        /** @description How many entries each of a queue's lists holds after the 100 that are shown. */
         QueueMore: {
+            /** @description After those of `user`. */
             user: number;
+            /** @description After those of `context.items`. */
             context: number;
+            /** @description After those of `line`. */
             line: number;
         };
+        /** @description A play from the session's history, with what a row shows of it. */
         QueueViewPlayed: {
+            /** @description The place of the play in the session's history, from 0. A later play has a greater one. */
             seq: number;
             queue: components["schemas"]["QueueType"];
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of a book it was, by its place among them, from 0; left out on anything else. */
             chapter?: number;
+            /** @description When, in milliseconds since the epoch. */
             playedAt: number;
+            /** @description True on an entry a jump passed over: listed, and never played, so Back does not return to it. */
             skipped?: boolean;
+            /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
+            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
+            /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description A queue of this device, as `Queue` has it, with what each row shows. */
         QueueView: {
             type: components["schemas"]["QueueType"];
+            /** @description Where the person is in the `current` item; null when nowhere yet, or with none. */
             position: components["schemas"]["QueuePosition"] | null;
+            /** @description What keeps the queue going once its three lists are empty; null when nothing does but autoplay. What plays then is in the session's `upcoming`. */
             going: components["schemas"]["QueueGoing"] | null;
+            /** @description True on a queue that Clear left with its current item alone, which nothing follows by itself, until something is played or added there. */
             cleared?: boolean;
+            /** @description The whole things its entries came with, in no order. */
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
+            /** @description The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue. */
             digest: string | null;
+            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
+            /** @description What plays, or would play again once this queue is active: switching away pauses a queue and keeps its current item. Null when there is none. */
             current: components["schemas"]["QueueViewItem"] | null;
+            /** @description What plays right after the current item, in order. */
             user: components["schemas"]["QueueViewItem"][];
+            /** @description What the queue plays from; null when it plays from nothing. */
             context: components["schemas"]["QueueViewContext"] | null;
+            /** @description What is lined up after that, in order. Only `auralis` style fills it. */
             line: components["schemas"]["QueueViewItem"][];
+            /** @description What autoplay has picked to play once the queue runs out; null when it has picked nothing yet. */
             autoplay: components["schemas"]["QueueViewAutoplay"] | null;
+            /** @description The session's newest plays, of both queues, at most 20, the newest last. */
             played: components["schemas"]["QueueViewPlayed"][];
         };
+        /** @description Both of a device's queues. */
         QueueViews: {
             music: components["schemas"]["QueueView"];
             spoken: components["schemas"]["QueueView"];
         };
+        /** @description What each queue is on: its current item, or else the one `paused` behind what was put ahead of it. For the queue that is not active, it is what a button to go on with it names. */
         CurrentEntries: {
+            /** @description Null when the music queue is on nothing. */
             music: components["schemas"]["UpcomingEntry"] | null;
+            /** @description Null when the spoken queue is on nothing. */
             spoken: components["schemas"]["UpcomingEntry"] | null;
         };
+        /** @description What plays on this device and what comes next, with all it takes to play on. */
         SessionView: {
+            /** @description Whose it is, by an id of theirs, to send back as `person` with commands. */
             person: string;
+            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
             style: components["schemas"]["QueueStyle"];
+            /** @description The queue the controls drive. The other one is paused as it was. */
             active: components["schemas"]["QueueType"];
+            /** @description The queue playback moves to after the current item, for what was put next there; null when it stays. */
             switchAfterCurrent: components["schemas"]["QueueType"] | null;
+            /** @description The other queue, when it holds entries `called`: playback moves to those once the active one has nothing left but autoplay, which a queue that repeats never comes to. Null when it holds none. */
             switchAtEnd: components["schemas"]["QueueType"] | null;
+            /** @description Whether what music plays from is shuffled, or, with nothing it plays from, the session itself. */
             shuffle: boolean;
             repeat: components["schemas"]["RepeatMode"];
             queues: components["schemas"]["QueueViews"];
             currents: components["schemas"]["CurrentEntries"];
+            /** @description What plays next, in order, across both queues: at most 20 queued entries, then at most 10 of autoplay's picks. The picks follow the last entry queued, so they are listed only when every entry ahead of them is. While music's whole queue repeats it is the coming round, the current item last, and no picks. After a `clear` it is empty. An answer never waits for picks being worked out: they are in the session's next answer. */
             upcoming: components["schemas"]["UpcomingEntry"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `applied`; `repeated`, applied already by an earlier send; or `dropped`, which it stays however often it is sent.
+         * @enum {string}
+         */
         CommandOutcome: "applied" | "repeated" | "dropped";
-        /** @enum {string} */
+        /**
+         * @description Why a command was dropped, or applied in part.
+         *
+         *     - `gone`: an entry it names is no longer there, or, for an `add`, the item is off the thing it is `of`.
+         *     - `not_found`: the library does not hold what it adds.
+         *     - `mixed_kinds`: it adds items of both queues.
+         *     - `superseded`: of a position that was applied, a newer one is known, told by this device or from elsewhere, and stands. What was listened to counts all the same.
+         * @enum {string}
+         */
         CommandReason: "gone" | "not_found" | "mixed_kinds" | "superseded";
+        /** @description What became of a command. */
         CommandResult: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's.
+             */
             id: string;
             outcome: components["schemas"]["CommandOutcome"];
+            /** @description Why it was dropped, or which part of it could not apply; left out when all of it did. */
             reason?: components["schemas"]["CommandReason"];
+            /** @description Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for; when it brought back a queue left part played, those of the item there. An `add` with `of`, which may put in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the command's. One sent again names them again. */
             entries?: components["schemas"]["QueueItem"][];
+            /** @description Of a `superseded` position: the one that counts. Of several told of one item, the last one's answer is the one to go by. */
             stands?: components["schemas"]["QueuePosition"];
         };
+        /** @description What a batch of commands came to. */
         CommandsAnswer: {
+            /** @description The session after them. */
             session: components["schemas"]["SessionView"];
+            /** @description One for each command, in the order sent. */
             results: components["schemas"]["CommandResult"][];
         };
+        /** @description An item to add. */
         AddedRef: {
             ref: components["schemas"]["MediaRef"];
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id its entry is to get, a UUID the player makes, for an item that goes in as one entry: a song or an episode. Later commands can then name it before the server has answered. Without it, and for an item that goes in as several, the ids are worked out from the command's ("Playing with no connection", at the top). An id another entry has already is not taken: the command's result names the entries as they are.
+             */
             itemId?: string;
         };
-        /** @enum {string} */
+        /**
+         * @description `now`, Play; `next`, Play next; `end`, Play last; or `default`, whatever the item's plain button does (`AddCommand`).
+         * @enum {string}
+         */
         QueueHow: "now" | "next" | "end" | "default";
-        /** @enum {string} */
+        /**
+         * @description What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode or a show, without end.
+         * @enum {string}
+         */
         AddedOfKind: "album" | "book" | "show" | "list" | "radio";
+        /**
+         * @description The whole thing an `add` is of: the page an item was tapped on, or what is added whole. The server reads what it holds as the command applies, so a list edited while a player was offline goes in as it is now.
+         *
+         *     A radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not, by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the rest soon after. Only when no source has anything does the queue stop.
+         *
+         *     An episode of a show the person does not follow plays straight from the show's feed. Its ref is `abs:feed-…`, an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played as any other, but it is in no library, search or list, and playing it follows nothing.
+         *
+         *     To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify` style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health` says that the server has an episode's; one without it answers `not_found`.
+         *
+         *     Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but Play on a show's own page takes a spoken one's place.
+         */
         AddedOf: {
             kind: components["schemas"]["AddedOfKind"];
+            /** @description The album, the book or the show, or what a radio starts from. Needed for any `kind` but `list`. */
             ref?: components["schemas"]["MediaRef"];
+            /** @description The list's id. Needed when `kind` is `list`. */
             list?: string;
+            /** @description The tapped item's index in the thing as the player showed it. It tells apart one the thing holds twice, counting only when that item is there. And once the thing no longer holds the item, that item still plays, then what is there now from that place on; without `at`, it plays on its own. */
             at?: number;
+            /** @description How the page of a show is sorted, which is where Play on the show begins while no listen of it is under way. A listen under way that goes on turns to this order if one of the two is `random`. */
             sort?: components["schemas"]["ShowSort"];
+            /** @description The page's own `seed`, of its random order, which counts even if the show was shuffled again since. Without it, the order it has now does. */
             seed?: number;
         };
+        /**
+         * @description Items put into their queue as one block, in the order given; all of one queue, else the command is dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes next. With nothing playing, all four play. Where each lands is by the queue's style ("The queues", at the top).
+         *
+         *     Several songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.
+         *
+         *     Play on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an episode from elsewhere takes the place of nothing.
+         *
+         *     What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.
+         *
+         *     With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing itself says too:
+         *
+         *     | To play | `refs` | `of` |
+         *     |---|---|---|
+         *     | a song or an episode from anywhere | it | |
+         *     | an album or a book, whole | the album or book | |
+         *     | a song on its album's page | the song | the album |
+         *     | an episode on its show's page | the episode | the show |
+         *     | a show: its latest listen goes on | the show | the show |
+         *     | a list, whole | nothing | the list |
+         *     | a song or an episode on a list's page | it | the list |
+         *     | a song, an episode or a show, then its radio | the same, or nothing | the radio |
+         *
+         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
+         *
+         *     While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`.
+         */
         AddCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "add";
+            /** @description The items, at most 500; none, or the one tapped, with `of`. Those of a list Auralis does not hold go in one command, as only the items of one are one thing. */
             refs: components["schemas"]["AddedRef"][];
             how: components["schemas"]["QueueHow"];
+            /** @description For several `refs` played now: the index of the one that becomes current. Those before it count as passed over, as `jump` passes them. */
             start?: number;
+            /** @description Where to start a lone book or episode played now, in milliseconds from its start (past its end, a book's last chapter starts). Without it, it starts where the person is in it, or over when it is finished. A book enters from the chapter that falls in: those before it neither played nor were skipped, and are reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the spoken queue is on already plays on there, as the same play; in another of its chapters that is a seek, as `started` has it, and what was put next stays right after it. Any other `add` ignores this. */
             from?: number;
+            /** @description Plays the one book or show in `refs` in another listen of it than the latest; with `how` `now`, and without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place another listen or Audiobookshelf has, and in a show what follows is what follows in it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then on, unless another was heard after `at`, and the listens before it keep their places. It is a new play, even of the book or episode playing. One the server does not know, or a book it cannot start, is not found. */
             listen?: string;
+            /** @description What the items are of. */
             of?: components["schemas"]["AddedOf"];
+            /** @description How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says nothing of loose songs, a book or a show. */
             shuffle?: boolean;
         };
+        /** @description Next: what follows the current item plays, the first of `upcoming`. */
         NextCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1704,9 +2457,14 @@ export interface components {
              */
             type: "next";
         };
+        /** @description Back: what played before the current item plays again, under the command's own id. The item left waits right after it (`back`), and Next goes through what Back went past, in order, before the rest. */
         BackCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1714,79 +2472,143 @@ export interface components {
              */
             type: "back";
         };
+        /** @description An entry of a queue, or one of autoplay's picks, plays now. Those before it are passed over. */
         JumpCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "jump";
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description An entry's id, as the session's answers give it or as the player made it in an `add`.
+             */
             itemId: string;
+            /** @description The current entry's own coming round, last in `upcoming` while music's whole queue repeats, is named by its `again`, as in `started`. Without it, a jump to the current entry changes nothing. */
             again?: number;
         };
+        /**
+         * @description The player moved on by itself to this entry. An id the session does not know is looked for by `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
+         *
+         *     Right after a `back`, it is what the player went back to. When `back` led to something else, that was passed over before it was ever heard, and the queue goes back further, to the newest play of `ref`.
+         *
+         *     Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what was put next is right after the chapter come to. That has the id it is queued under. With nothing of the book queued any more, what follows in it is queued again, but in a mix's turn, which is the one chapter: the next title plays after it. Back, it does as `backTo` of `position` says.
+         */
         StartedCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "started";
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry's id, as `upcoming` has it.
+             */
             itemId: string;
+            /** @description What the entry is of. */
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of the book, as the entry has it; left out on anything else. */
             chapter?: number;
+            /** @description While music's whole queue repeats, an entry comes round under the same id. This is the entry's own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart: the current entry started with a greater one than it has is a new play of it, and with the same, or none, is what plays already. */
             again?: number;
         };
+        /** @description Where the device was in an entry. Send one every 10 seconds or so while it plays, and at each pause and seek. The newest wins. */
         PositionCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "position";
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description An entry's id, as the session's answers give it or as the player made it in an `add`.
+             */
             itemId: string;
+            /** @description In milliseconds from the start of the whole item: of the book, not of the chapter. */
             ms: number;
+            /** @description The seconds spent listening since the last one told. */
             listened: number;
+            /** @description Whether it was paused then. */
             paused: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Says that the device went back to before the chapter its queue is on (`itemId`, a chapter of a book), and is the id, a UUID the player makes, that the chapter `ms` falls in goes under from now on; the next `position` names it so. A seek is no play: the queue moves back there, history is left alone, and the chapters gone back over are queued after it again, in order, the one left under the id it had, in front of the rest of the book and behind what was put next.
+             *
+             *     With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position older than one told already. Without it a position moves no queue; going forward is `started`.
+             */
             backTo?: string;
         };
+        /** @description Entries taken out of their queues; never a current item. */
         RemoveCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "remove";
+            /** @description At least one. */
             itemIds: string[];
         };
+        /** @description An entry moved within its queue. It joins the list it is dropped in, and leaves its group when it is dropped outside it. It takes on the `asked` of the entry it is put before (or, at the end, behind); beside one with none it loses its own, unless it is still in its group. */
         MoveCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "move";
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description An entry's id, as the session's answers give it or as the player made it in an `add`.
+             */
             itemId: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The entry it goes right before; null for the end, which is that of the last of the queue's lists that holds anything.
+             */
             before: string | null;
         };
+        /** @description Everything after a queue's current item taken out, from all three lists, and what it plays from; the current item stays, as does one `paused`. Nothing follows it by itself from then on (`cleared`): no autoplay, no repeat of the queue, no more of a mix, a digest or a radio, until something is played or added there. A seek, a step and a switch add nothing. With the queue that plays, what was to play after it in the other one (`switchAfterCurrent`, `called`) waits there. */
         ClearCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1795,9 +2617,14 @@ export interface components {
             type: "clear";
             queue: components["schemas"]["QueueType"];
         };
+        /** @description The queue the controls drive from now on. It comes back as it was left, on the item it was `paused` on; what was put next there meanwhile plays right after that. */
         SwitchCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1806,21 +2633,33 @@ export interface components {
             type: "switch";
             queue: components["schemas"]["QueueType"];
         };
+        /** @description Music's shuffle, on or off, kept for the album or list music plays from (its group), or for the session with none, or with several loose songs. It moves what is left of that; in `youtube` and `spotify` style, all that is queued, each list within itself. Off puts the entries back in their own order. */
         ShuffleCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "shuffle";
+            /** @description Whether it is shuffled from now on. */
             on: boolean;
+            /** @description A player online leaves this out, and the server picks the order. One that shuffled offline sends the order it plays the entries it knows in. Those it leaves out, as the ones past what it was shown, come after them, in each list, in an order the server picks. */
             order?: string[];
         };
+        /** @description Music's repeat, set. While `queue`, each entry of what music plays from that ends, or is passed over, goes in again, `again` one more, right behind the last of its group; what was added plays once, in between, and nothing lined up or picked by autoplay is reached. In `youtube` style, and with nothing to play from, that is all music holds, and each goes to the end. `one` the player does by itself. */
         RepeatCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1829,572 +2668,1028 @@ export interface components {
             type: "repeat";
             mode: components["schemas"]["RepeatMode"];
         };
+        /** @description How fast the person plays a book, or a show's episodes, from now on and on every device. It changes no queue. The newest `at` wins, whichever device it is from. */
         SpeedCommand: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The command's own, a UUID the player makes. One sent twice applies once.
+             */
             id: string;
+            /** @description When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to come counts as now. */
             at: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "speed";
+            /** @description The book or the show, as an entry's or a plan's `speed` names it. */
             of: components["schemas"]["MediaRef"];
+            /** @description How many times normal speed: 1 until the person chooses. */
             rate: number;
         };
+        /** @description A change to a device's session. `type` says which. */
         Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"] | components["schemas"]["SpeedCommand"];
+        /** @description What a player did, in order. */
         CommandsBody: {
+            /** @description The session's `rev` as last seen: when it has changed since, `stale_revision` answers and nothing applies. A player sending what it did offline leaves it out. */
             rev?: number;
+            /** @description Whose doing they were, the session's `person`. When somebody else is signed in now, `other_person` answers and nothing applies. Send it with what was done offline. */
             person?: string;
+            /** @description The player's own clock as it sends them, in milliseconds since the epoch. Every `at` is moved by how far that is from the server's. */
             sentAt: number;
+            /** @description 1 to 200, in the order they happened. A player with more waiting sends them in parts. An `add` names what it adds: `refs`, or `of` with at most one of `refs`, `of` having `list` when its `kind` is `list` and `ref` otherwise; one with `listen` has one of `refs`, `how` `now`, and neither `of` nor `from`. One that does not is `bad_request`, and none applies. */
             commands: components["schemas"]["Command"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `system`: light or dark as the device is; `light` or `dark`: always so.
+         * @enum {string}
+         */
         Theme: "system" | "light" | "dark";
+        /** @description Whether each queue autoplays once it runs out: music, and the spoken queue. A mix, a digest and a radio go on whatever this says. */
         AutoplaySwitches: {
+            /** @description The music queue. */
             music: boolean;
+            /** @description The queue of podcasts and books. */
             spoken: boolean;
         };
+        /** @description A person's settings, every one answered, a default for each they never changed. */
         Settings: {
             theme: components["schemas"]["Theme"];
             autoplay: components["schemas"]["AutoplaySwitches"];
             queueStyle: components["schemas"]["QueueStyle"];
+            /** @description Whether they have been through the app's first-run pages. */
             firstRunDone: boolean;
+            /** @description Whether their library lists all that the household holds, and not just what is theirs. */
             showEveryonesLibrary: boolean;
         };
+        /** @description A change to some autoplay switches: only those named change. */
         AutoplaySwitchesChange: {
+            /** @description The music queue. */
             music?: boolean;
+            /** @description The queue of podcasts and books. */
             spoken?: boolean;
         };
+        /** @description A change to some settings: only those named change. A name that is no setting is refused. */
         SettingsBody: {
             theme?: components["schemas"]["Theme"];
             autoplay?: components["schemas"]["AutoplaySwitchesChange"];
             queueStyle?: components["schemas"]["QueueStyle"];
+            /** @description Whether they have been through the app's first-run pages. */
             firstRunDone?: boolean;
+            /** @description Whether their library lists all that the household holds, and not just what is theirs. */
             showEveryonesLibrary?: boolean;
         };
+        /** @description Whether a person's YouTube account is connected, so that places in their channels' videos sync with it: `off` until they connect one, `expired` once YouTube no longer takes its sign-in. */
         YoutubeAccount: {
-            /** @enum {string} */
+            /**
+             * @description `off` until they connect one; `connected`; or `expired`, once YouTube no longer takes its sign-in, when they connect it again.
+             * @enum {string}
+             */
             state: "off" | "connected" | "expired";
+            /** @description When it last synced, in milliseconds since the epoch; null if it never has. */
             lastSyncedAt: number | null;
         };
+        /** @description A sign-in to YouTube, as a browser holds it. */
         YoutubeAccountBody: {
+            /** @description The text of a Netscape `cookies.txt`, or of a `Cookie` header. */
             cookies: string;
         };
-        /** @enum {string} */
+        /**
+         * @description What a library list holds: books, podcast shows, or albums.
+         * @enum {string}
+         */
         LibraryEntryKind: "book" | "show" | "album";
-        /** @enum {string} */
+        /**
+         * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither.
+         * @enum {string}
+         */
         AvailabilityKind: "owned" | "streamable" | "requested" | "external";
+        /** @description Where you stand with an item. */
         Availability: {
             kind: components["schemas"]["AvailabilityKind"];
+            /** @description How far the request is; there exactly when `kind` is `requested`. */
             status?: components["schemas"]["RequestStatus"];
+            /** @description How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`. */
             progress?: number;
+            /** @description Whether it can be asked for; there exactly when `kind` is `external`. */
             requestable?: boolean;
         };
+        /** @description A book, a show or an album in a list. */
         LibraryEntry: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["LibraryEntryKind"];
             title: string;
+            /** @description Its authors, its host or its artists, in one line; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How far through a book you are, from 0 to 1; null when not begun, and on a show or an album. */
             progress: number | null;
             availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description A request still on its way, shown beside a list until its item arrives. It has no ref until then. */
         RequestedEntry: {
+            /** @description The request's, as `GET /api/requests/{id}` takes it. */
             id: string;
             kind: components["schemas"]["LibraryEntryKind"];
             title: string;
+            /** @description Its author, its host or its artist; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Always `requested`. */
             availability: components["schemas"]["Availability"];
         };
-        /** @enum {string} */
+        /**
+         * @description `title`; `artist`, by each entry's `sub`; or `random`, shuffled by a seed.
+         * @enum {string}
+         */
         LibrarySort: "title" | "artist" | "random";
+        /** @description The person's books, shows or albums. */
         LibraryList: {
+            /** @description In the order asked. */
             items: components["schemas"]["LibraryEntry"][];
+            /** @description What they asked for that is still on its way. */
             requested: components["schemas"]["RequestedEntry"][];
+            /** @description The order they are in. */
             sort: components["schemas"]["LibrarySort"];
+            /** @description What a random order is made of, a whole number from 0 to 2^32-1: the same one gives the same order. Null when the order is not `random`. */
             seed: number | null;
         };
-        /** @enum {string} */
+        /**
+         * @description `books`, `podcasts` (shows) or `music` (albums).
+         * @enum {string}
+         */
         LibraryMedium: "books" | "podcasts" | "music";
+        /** @description A track of an album, for a player that keeps its own copy of the library. */
         LibraryTrack: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+            /** @description Each by name. */
             artists: string[];
+            /** @description Its number on the album, or on its disc; null when it has none. */
             number: number | null;
+            /** @description Which disc it is on, from 1; null when the album does not say. */
             disc: number | null;
+            /** @description In seconds; null when it is not known. */
             duration: number | null;
         };
+        /** @description An album with every track it holds. */
         LibraryAlbum: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+            /** @description Each by name. */
             artists: string[];
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description In the order of their discs and numbers. */
             tracks: components["schemas"]["LibraryTrack"][];
         };
+        /** @description The whole of a person's music. */
         LibraryMusic: {
+            /** @description Every album, by title. */
             albums: components["schemas"]["LibraryAlbum"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the show you played second most recently, as far as Up next lacks them.
+         * @enum {string}
+         */
         FeedShelfId: "up-next" | "second-recent";
-        /** @enum {string} */
+        /**
+         * @description What the card plays.
+         * @enum {string}
+         */
         FeedCardKind: "book" | "episode";
+        /** @description A book or an episode to play next. */
         FeedCard: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["FeedCardKind"];
             title: string;
+            /** @description A book's authors, in one line, or an episode's show; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How far through it you are, from 0 to 1; null when not begun. */
             progress: number | null;
             availability: components["schemas"]["Availability"];
         };
+        /** @description A row of cards. */
         FeedShelf: {
             id: components["schemas"]["FeedShelfId"];
+            /** @description In order, 1 to 10. `second-recent` holds at most one book and one episode. */
             items: components["schemas"]["FeedCard"][];
         };
+        /** @description What to go on with. */
         Feed: {
+            /** @description `up-next`, then `second-recent`; an empty one is left out. */
             shelves: components["schemas"]["FeedShelf"][];
         };
-        /** @enum {string} */
+        /**
+         * @description What the card is of.
+         * @enum {string}
+         */
         HomeCardKind: "album" | "book" | "show";
+        /** @description An album, a book or a podcast to go back to; never a song or an episode. */
         HomeCard: {
+            /** @description Null for an album the library lacks, which cannot be opened. */
             ref: components["schemas"]["MediaRef"] | null;
             kind: components["schemas"]["HomeCardKind"];
             title: string;
+            /** @description An album's artist, or a book's authors, in one line; null on a podcast, and when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How far through a book you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
         };
+        /** @description What to go back to. Nothing is in both lists. */
         Home: {
+            /** @description Of each kind, the one played last and the one played most in the last month: at most 6. */
             quick: components["schemas"]["HomeCard"][];
+            /** @description What was once played much or begun, and since left: at most 15. */
             forgotten: components["schemas"]["HomeCard"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `quick-picks`: songs that play at once. `because`: what one thing you listened to leads to, which the shelf's own `because` names. `albums`: by the artists you play. `books` and `podcasts`: to ask for. `lucky`: a surprise of each kind but albums.
+         * @enum {string}
+         */
         BrowseShelfId: "quick-picks" | "because" | "albums" | "books" | "podcasts" | "lucky";
+        /** @description A song that plays at once, as Search lists it, and why it is here. */
         BrowseSong: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+            /** @description Each by name. */
             artists: string[];
+            /** @description Its album's title; null when it has none. */
             album: string | null;
+            /** @description In seconds. */
             duration: number;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
             availability: components["schemas"]["Availability"];
             because: components["schemas"]["BrowseReason"];
         };
+        /** @description An album to ask for, as Search lists it, and why it is here. */
         BrowseAlbum: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Null when nobody is named. */
             artist: string | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description Null when it is not known. */
             type: components["schemas"]["AlbumType"] | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
+            /** @description How many songs of it the person has kept. */
             kept: number;
             because: components["schemas"]["BrowseReason"];
         };
+        /** @description A book to ask for, as Search lists it, and why it is here. */
         BrowseBook: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Null when nobody is named. */
             author: string | null;
+            /** @description Null when nobody is named. */
             narrator: string | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
             because: components["schemas"]["BrowseReason"];
         };
+        /** @description A show to ask for, as Search lists it, and why it is here. */
         BrowseShow: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
+            /** @description How many it has, by the catalogue; null when it is not known. */
             episodes: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description The household's show; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
+            /** @description Whether the person follows it. */
             following: boolean;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
+            /** @description How many follow a channel at YouTube, where YouTube says so. */
             subscribers?: number;
             because: components["schemas"]["BrowseReason"];
         };
+        /** @description A row of cards, at most 20 of a kind. Only `lucky` has more than one kind. */
         BrowseShelf: {
             id: components["schemas"]["BrowseShelfId"];
+            /** @description What all of the shelf is like, on a `because` shelf; null on any other. */
             because: components["schemas"]["BrowseReason"] | null;
+            /** @description The shelf's songs, in order. */
             songs: components["schemas"]["BrowseSong"][];
+            /** @description The shelf's albums, in order. */
             albums: components["schemas"]["BrowseAlbum"][];
+            /** @description The shelf's books, in order. */
             books: components["schemas"]["BrowseBook"][];
+            /** @description The shelf's shows, in order. */
             shows: components["schemas"]["BrowseShow"][];
         };
+        /** @description A book to ask for, with what there is to say of it. */
         BrowseFeature: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Null when nobody is named. */
             author: string | null;
+            /** @description Null when nobody is named. */
             narrator: string | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
             because: components["schemas"]["BrowseReason"];
+            /** @description What it is about. */
             description: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The day it came out, as `2026-12-29`; null where only its `year` is known.
+             */
             released: string | null;
+            /** @description In seconds. */
             duration: number;
         };
-        /** @enum {string} */
+        /**
+         * @description A row of a home page, and what fills it:
+         *
+         *     - `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of shows in `podcasts`.
+         *     - `features1`, `features2` and `features3`: two of `features` each, in turn.
+         *     - `topSongs` and `topAlbums`: `GET /api/feed/top`.
+         *     - `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.
+         *     - `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from its library and `GET /api/feed`.
+         *     - `ownBooks` and `ownShows`: the household's books and shows, from `GET /api/library/{medium}`.
+         *     - `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.
+         *     - `pinned`: what the person pinned, which only the client knows.
+         * @enum {string}
+         */
         HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
+        /** @description What the person might like from outside the library. */
         Browse: {
+            /** @description An empty one is left out, and nothing is in two. */
             shelves: components["schemas"]["BrowseShelf"][];
+            /** @description Books to show large, at most 6. They are on no shelf. */
             features: components["schemas"]["BrowseFeature"][];
+            /** @description The order of a home page's rows, for whoever has not set their own. */
             rows: components["schemas"]["HomeRowId"][];
         };
+        /** @description A song played much. */
         TopSong: {
+            /** @description The library's own track, or a song that streams; null while it is known by name alone, and cannot play. */
             ref: components["schemas"]["MediaRef"] | null;
             title: string;
+            /** @description Each by name. */
             artists: string[];
+            /** @description The album it is on; null when it is not known. */
             album: string | null;
+            /** @description In seconds; null when it is not known. */
             duration: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How many times it was played. One left early counts as half a play. */
             plays: number;
         };
+        /** @description An album several songs of were played. */
         TopAlbum: {
+            /** @description The library's own; null for one the library lacks. */
             ref: components["schemas"]["MediaRef"] | null;
             title: string;
+            /** @description Who it is by. */
             artist: string;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How many times songs of it were played. */
             plays: number;
         };
+        /** @description What a person played most, here and in the histories imported for them. */
         Top: {
+            /** @description The most played first, at most 50. */
             songs: components["schemas"]["TopSong"][];
+            /** @description The most played first, at most 20. */
             albums: components["schemas"]["TopAlbum"][];
         };
         /**
+         * @description How far back plays count: `halfYear`, or `all` there are.
          * @default halfYear
          * @enum {string}
          */
         TopPeriod: "halfYear" | "all";
+        /** @description An artist of the music library, and their picture. */
         ArtistPicture: {
             name: string;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string;
         };
+        /** @description The artists that have a picture. */
         ArtistPictures: {
+            /** @description By name. */
             artists: components["schemas"]["ArtistPicture"][];
         };
-        /** @enum {string} */
+        /**
+         * @description What an item is.
+         * @enum {string}
+         */
         ItemKind: "book" | "show" | "episode" | "album";
+        /** @description An episode, as its show's page lists it. */
         ItemEpisode: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+            /** @description Always null here. The episode's own page has its notes, in `episode.description`. */
             description: string | null;
+            /** @description When it was published, in milliseconds since the epoch; null when its feed does not say. */
             publishedAt: number | null;
+            /** @description In seconds; null when it is not known. */
             duration: number | null;
+            /** @description How far through it you are, from 0 to 1; null when not begun. */
             progress: number | null;
+            /** @description Whether you are done with it now. */
             finished: boolean;
+            /** @description Whether you have ever finished it: true during a replay too, until it is marked unplayed. */
             played: boolean;
+            /** @description True when you do not follow its show, and players draw it greyed out. Playing it follows the show. */
             absent: boolean;
         };
+        /** @description A track, as its album's page lists it. */
         ItemTrack: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Its number on the album, or on its disc; null when it has none. */
             number: number | null;
             title: string;
+            /** @description Its artists, in one line; null when nobody is named. */
             sub: string | null;
+            /** @description In seconds; null when it is not known. */
             duration: number | null;
         };
+        /** @description An earlier listen of a book or a show: a place the person left it at. An `add` with its `id` as `listen` goes on with it. */
         ItemListen: {
             id: string;
+            /** @description The book, or the episode the listen is on. */
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of the book it is in, by its place among them, from 0; left out for an episode, and in a book with none. */
             chapter?: number;
+            /** @description Of that chapter or that episode; null in a book with no chapters. */
             title: string | null;
+            /** @description How far into `ref` it is, in seconds. */
             position: number;
+            /** @description How long `ref` is, in seconds; null when it is not known. */
             duration: number | null;
+            /** @description When it was last heard, in milliseconds since the epoch. */
             heardAt: number;
         };
+        /** @description What only an episode's page has. */
         ItemEpisodeAbout: {
+            /** @description Its show. An episode that plays from its show's own feed names itself here, as that show is in no library. */
             show: components["schemas"]["MediaRef"];
+            /** @description Its notes, as the show's feed gives them, which may be HTML; null when it has none. */
             description: string | null;
+            /** @description When it was published, in milliseconds since the epoch; null when its feed does not say. */
             publishedAt: number | null;
+            /** @description Whether you are done with it now. */
             finished: boolean;
+            /** @description Whether you have ever finished it: true during a replay too, until it is marked unplayed. */
             played: boolean;
         };
+        /** @description The page of a book, a show, an episode or an album: what every page has, then what only its kind has. A list that is not its kind's is empty. */
         ItemDetail: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ItemKind"];
             title: string;
+            /** @description Its authors, its host or its artists, in one line, or an episode's show; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description How far through it you are, from 0 to 1; null when not begun, and on a show or an album. */
             progress: number | null;
+            /** @description How long it is, in seconds; null on a show, and when it is not known. */
             duration: number | null;
             availability: components["schemas"]["Availability"];
+            /** @description Of a book, in order. */
             chapters: components["schemas"]["PlaybackChapter"][];
+            /** @description Of a show, in the order of `sort`. */
             episodes: components["schemas"]["ItemEpisode"][];
+            /** @description Of an album, in order. */
             tracks: components["schemas"]["ItemTrack"][];
+            /** @description Of a book or a show: the person's earlier listens of it, the one heard last first. The latest is not among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for less than a minute. */
             listens: components["schemas"]["ItemListen"][];
+            /** @description There on an episode's page, and on no other. */
             episode?: components["schemas"]["ItemEpisodeAbout"];
+            /** @description The order `episodes` are in; there on a show's page, and on no other. */
             sort?: components["schemas"]["ShowSort"];
+            /** @description What the order is made of, on a show in random order; else left out. An `add` from the page sends it along. */
             seed?: number;
+            /** @description Whether you follow the show; there on a show's page, and on no other. Every show counts as followed while your setting `showEveryonesLibrary` is on. */
             following?: boolean;
+            /** @description What asks for a lossless copy of an album whose every track is a song kept from YouTube Music, with `POST /api/requests`; null on any other page, and while albums cannot be asked for. */
             request: components["schemas"]["RequestRef"] | null;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description What plays by itself after an episode or a book. */
         Following: {
+            /** @description The soonest first, at most 5; empty when nothing follows. */
             items: components["schemas"]["FeedCard"][];
         };
+        /** @description The order a person wants a show's episodes in. */
         SortBody: {
+            /** @description Null puts the show's own order back. `random` is one order that holds until `random` is asked for again, which makes another. */
             sort: components["schemas"]["ShowSort"] | null;
         };
-        /** @enum {string} */
+        /**
+         * @description `small` for a row in a list, `medium` for a card or a page's header, `large` for a whole screen.
+         * @enum {string}
+         */
         ArtSize: "small" | "medium" | "large";
-        /** @enum {string} */
+        /**
+         * @description What a suggestion is: a kind of result, or `recent`, a search the person made before.
+         * @enum {string}
+         */
         SuggestionKind: "track" | "album" | "artist" | "book" | "author" | "series" | "show" | "episode" | "recent";
+        /** @description Something to search for, or to open. */
         Suggestion: {
             kind: components["schemas"]["SuggestionKind"];
+            /** @description What it says, to show and to search for. */
             text: string;
+            /** @description What it names, to open; null on a `recent` search. An artist, an author or a series has no page. */
             ref: components["schemas"]["MediaRef"] | null;
         };
+        /** @description What to offer while the person types. */
         SuggestionList: {
+            /** @description The best first. */
             suggestions: components["schemas"]["Suggestion"][];
+            /** @description Whether the person has any request under way, but for shows. */
             hasRequests: boolean;
         };
-        /** @enum {string} */
+        /**
+         * @description What a result is. A `track` is a song.
+         * @enum {string}
+         */
         SearchKind: "track" | "album" | "artist" | "book" | "author" | "series" | "show" | "episode";
+        /** @description Something of the library that a search found. */
         SearchResult: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["SearchKind"];
             title: string;
+            /** @description Who it is by, each by name. */
             creators: string[];
+            /** @description A track's album, or an episode's show; null on anything else. */
             parent: components["schemas"]["SearchParent"] | null;
+            /** @description The path of its picture on this server, or of its album's or show's; null when it has none, and on a person or a series. */
             art: string | null;
+            /** @description In seconds; null when it is not known, and on what has no length. */
             duration: number | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when it is not known. */
             publishedAt: number | null;
+            /** @description `owned` means it plays. */
             availability: components["schemas"]["Availability"];
+            /** @description Whether it is yours, and not just the household's: a track or an episode by its album or show, a person or a series by what of yours names them. */
             inYourLibrary: boolean;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
+        /** @description A book the library lacks. One the household holds is not listed, unless the person's own request brought it. */
         SearchBook: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Null when nobody is named. */
             author: string | null;
+            /** @description Null when nobody is named. */
             narrator: string | null;
+            /** @description When it came out; null when it is not known. */
             year: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description Where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
             progress: number | null;
+            /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
         };
+        /** @description A podcast or a YouTube channel, whether the household holds it or not. */
         SearchShow: {
+            /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             title: string;
+            /** @description Who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
+            /** @description How many it has, by the catalogue; null when it is not known. */
             episodes: number | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
+            /** @description The household's show; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
+            /** @description Whether the person follows it. */
             following: boolean;
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
+            /** @description How many follow a channel at YouTube, where YouTube says so. */
             subscribers?: number;
         };
+        /** @description A song outside the library that plays straight away. */
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+            /** @description Each by name. */
             artists: string[];
+            /** @description Its album's title; null when it has none. */
             album: string | null;
+            /** @description In seconds. */
             duration: number;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
             availability: components["schemas"]["Availability"];
         };
+        /** @description An artist outside the library. */
         SearchArtist: {
             name: string;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
         };
+        /** @description A public Spotify playlist, by the link that was searched for. */
         SearchPlaylist: {
+            /** @description The link, as `POST /api/lists/import` takes it. */
             from: string;
+            /** @description As Spotify has it. */
             name: string;
+            /** @description How many entries Spotify says it holds. */
             count: number;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
         };
-        /** @enum {string} */
+        /**
+         * @description Which field of the row is there, and so which of the search's lists it is from.
+         * @enum {string}
+         */
         BestKind: "result" | "book" | "album" | "podcast" | "song" | "artist";
+        /** @description A row of a search's one ranking. Only the field `kind` names is there. */
         SearchBest: {
             kind: components["schemas"]["BestKind"];
+            /** @description As in `results`. */
             result?: components["schemas"]["SearchResult"];
+            /** @description As in `books`. */
             book?: components["schemas"]["SearchBook"];
+            /** @description As in `albums`. */
             album?: components["schemas"]["SearchAlbum"];
+            /** @description As in `podcasts`. */
             podcast?: components["schemas"]["SearchShow"];
+            /** @description As in `songs`. */
             song?: components["schemas"]["SearchSong"];
+            /** @description As in `artists`. */
             artist?: components["schemas"]["SearchArtist"];
         };
-        /** @enum {string} */
+        /**
+         * @description Whether songs from outside the library can play now.
+         * @enum {string}
+         */
         StreamingState: "ok" | "unavailable";
+        /** @description What a search found. A Spotify playlist's link searches nothing else, and is answered alone in `playlists`; so is a feed's address, in `podcasts`. */
         SearchResults: {
+            /** @description What was searched for, without the spaces around it. */
             query: string;
+            /** @description Of the library. */
             results: components["schemas"]["SearchResult"][];
+            /** @description Books the library lacks. */
             books: components["schemas"]["SearchBook"][];
+            /** @description Albums the library lacks. */
             albums: components["schemas"]["SearchAlbum"][];
+            /** @description Podcasts and YouTube channels. */
             podcasts: components["schemas"]["SearchShow"][];
+            /** @description Songs outside the library that play straight away. */
             songs: components["schemas"]["SearchSong"][];
+            /** @description Artists outside the library; empty unless `from` names `artists`. */
             artists: components["schemas"]["SearchArtist"][];
+            /** @description The playlist whose link was searched for, while it can be imported. */
             playlists: components["schemas"]["SearchPlaylist"][];
+            /** @description The rows of every kind as one ranking; there only when `from` names `best`. */
             best?: components["schemas"]["SearchBest"][];
             streaming: components["schemas"]["StreamingState"];
+            /** @description True when YouTube turned the server away lately, so that no channel is found or followed for now; else left out. */
             youtubeResting?: boolean;
+            /** @description Whether the person has any request under way, but for shows. */
             hasRequests: boolean;
         };
-        /** @enum {string} */
+        /**
+         * @description Where a search looks: `library`, or one of the sources outside it. `best` looks everywhere, and answers one ranking of all; asked beside the others, it asks no source twice.
+         * @enum {string}
+         */
         SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts" | "best";
+        /** @description What an artist made that the library lacks. */
         ArtistAlbums: {
+            /** @description Albums, then EPs and singles, the newest first in each. */
             albums: components["schemas"]["SearchAlbum"][];
         };
+        /** @description An album from outside the library, opened. */
         SearchAlbumPage: {
+            /** @description Its row, to ask for it; null when the household holds it. */
             album: components["schemas"]["SearchAlbum"] | null;
+            /** @description In the album's order. One the household holds is its own track. */
             songs: components["schemas"]["SearchSong"][];
         };
-        /** @enum {string} */
+        /** @description An episode of a show the library lacks: to read about, not to play. */
+        SearchEpisode: {
+            title: string;
+            /** @description In milliseconds since the epoch; null when it is not known. */
+            publishedAt: number | null;
+            /** @description In seconds; null when it is not known. */
+            duration: number | null;
+        };
+        /** @description A show, to look at before following it. */
+        SearchShowPage: {
+            /** @description Its row, as a search lists it. */
+            show: components["schemas"]["SearchShow"];
+            /** @description What it says of itself, as plain text; null when it says nothing. */
+            description: string | null;
+            /** @description Its newest, the newest first. */
+            episodes: components["schemas"]["SearchEpisode"][];
+        };
+        /**
+         * @description `synced`, each line with its time; `plain`, lines with no times; `instrumental`, a recording with no words; or `none`, no lyrics found anywhere.
+         * @enum {string}
+         */
         LyricsStatus: "synced" | "plain" | "instrumental" | "none";
+        /** @description One line. */
         LyricLine: {
+            /** @description When it is sung, in seconds from the track's start; null in every line of `plain` lyrics, and in none of `synced` ones. */
             start: number | null;
+            /** @description Empty for a break without words. */
             text: string;
         };
+        /** @description A track's lyrics. */
         Lyrics: {
             ref: components["schemas"]["MediaRef"];
             status: components["schemas"]["LyricsStatus"];
+            /** @description Where they came from; null exactly when `status` is `none`. */
             source: components["schemas"]["LyricsSource"] | null;
+            /** @description In order; empty when `status` is `instrumental` or `none`. */
             lines: components["schemas"]["LyricLine"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `sponsor`, an advertisement; `selfpromo`, what the channel sells itself; or `reminder`, to like and subscribe.
+         * @enum {string}
+         */
         SkipKind: "sponsor" | "selfpromo" | "reminder";
+        /** @description A part to pass over. The file has it still, so every place is the video's own. */
         Skip: {
             kind: components["schemas"]["SkipKind"];
+            /** @description In seconds from the item's start. */
             start: number;
+            /** @description In seconds from the item's start. */
             end: number;
         };
+        /** @description The parts of an item to pass over. */
         Skips: {
             ref: components["schemas"]["MediaRef"];
+            /** @description In order, none touching the next. Empty for all that is no YouTube episode. */
             skips: components["schemas"]["Skip"][];
         };
-        /** @enum {string} */
+        /**
+         * @description `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: made by a rule over some shows: their unplayed episodes of the last 14 days, one of each show in turn.
+         * @enum {string}
+         */
         ListKind: "listening" | "playlist" | "digest" | "music" | "mix";
+        /** @description How many of a list's entries are of each kind. Songs are in the list's `count` alone. */
         ListCounts: {
+            /** @description Books. */
             book: number;
+            /** @description Shows. */
             show: number;
+            /** @description Episodes. */
             episode: number;
         };
+        /** @description A list, as a page of lists shows it. */
         ListSummary: {
             id: string;
             kind: components["schemas"]["ListKind"];
             name: string;
+            /** @description True on The Digest, the one every person has, of every show they follow. */
             theDigest: boolean;
+            /** @description True on a list Auralis keeps itself, The Digest and In Progress (a mix of what you are in the middle of): it cannot be renamed, deleted or filled. */
             fixed: boolean;
+            /** @description Which of a show's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
+            /** @description How many entries it shows now. */
             count: number;
             counts: components["schemas"]["ListCounts"];
+            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
             covers: string[];
-            /** @enum {string|null} */
+            /**
+             * @description The service a music list was imported from; null for one made here.
+             * @enum {string|null}
+             */
             importedFrom: "spotify" | null;
+            /** @description When its name, order or entries were last changed, in milliseconds since the epoch; left out on a list Auralis works out, which can change by itself. */
             updatedAt?: number;
         };
+        /** @description The person's lists. */
         ListSummaryList: {
+            /** @description The Digest, then In Progress, then the others, the oldest first. */
             lists: components["schemas"]["ListSummary"][];
         };
-        /** @enum {string} */
+        /**
+         * @description What an entry of a list is. A song is one that streams, or a track of the library.
+         * @enum {string}
+         */
         ListItemKind: "book" | "show" | "episode" | "song";
+        /** @description What a title of a mix plays at its turn. A book with no chapters plays whole, under its own title. */
         ListItemNext: {
+            /** @description The book, or the show's episode. */
             ref: components["schemas"]["MediaRef"];
+            /** @description Which chapter of the book, by its place among them, from 0; left out for an episode, and for a book with none. */
             chapter?: number;
+            /** @description Of that chapter or that episode. */
             title: string;
         };
+        /** @description An entry of a list. */
         ListItem: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ListItemKind"];
             title: string;
+            /** @description Its authors, its host, its artists, or an episode's show, in one line; null when nobody is named. */
             sub: string | null;
+            /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed does not say. */
             publishedAt: number | null;
+            /** @description In seconds; null on a show, and when it is not known. */
             duration: number | null;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song. */
             finished: boolean;
+            /** @description What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left; left out on any other list. */
             next?: components["schemas"]["ListItemNext"];
         };
+        /** @description A list opened. */
         ListDetail: {
             id: string;
             kind: components["schemas"]["ListKind"];
             name: string;
+            /** @description True on The Digest, the one every person has, of every show they follow. */
             theDigest: boolean;
+            /** @description True on a list Auralis keeps itself, The Digest and In Progress (a mix of what you are in the middle of): it cannot be renamed, deleted or filled. */
             fixed: boolean;
+            /** @description Which of a show's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
+            /** @description How many entries it shows now. */
             count: number;
             counts: components["schemas"]["ListCounts"];
+            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
             covers: string[];
-            /** @enum {string|null} */
+            /**
+             * @description The service a music list was imported from; null for one made here.
+             * @enum {string|null}
+             */
             importedFrom: "spotify" | null;
+            /** @description When its name, order or entries were last changed, in milliseconds since the epoch; left out on a list Auralis works out, which can change by itself. */
             updatedAt?: number;
+            /** @description A digest's shows: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list. */
             shows: components["schemas"]["LibraryEntry"][];
+            /** @description Its entries in order, a digest's as a play of it takes them. Those the library no longer holds, or that you may no longer open, are left out. */
             items: components["schemas"]["ListItem"][];
+            /** @description How far its import is; null on a list that was not imported. */
             import: components["schemas"]["ListImport"] | null;
         };
+        /** @description A new list. */
         CreateListBody: {
             kind: components["schemas"]["ListKind"];
+            /** @description 1 to 200 characters, without the spaces around them. */
             name: string;
+            /** @description A digest's shows, at most 1,000; refused on any other kind. */
             shows?: components["schemas"]["MediaRef"][];
+            /** @description Which of a show's episodes a digest plays first, the oldest unless given; refused on any other kind. */
             order?: components["schemas"]["EpisodeOrder"];
         };
+        /** @description A change to a list: only what is named changes. */
         UpdateListBody: {
+            /** @description 1 to 200 characters, without the spaces around them. */
             name?: string;
+            /** @description A digest's alone. */
             order?: components["schemas"]["EpisodeOrder"];
+            /** @description A custom digest's alone: all its shows from now on, at most 1,000. */
             shows?: components["schemas"]["MediaRef"][];
         };
+        /** @description An entry for the end of a list. */
         AddListItemBody: {
             ref: components["schemas"]["MediaRef"];
         };
+        /** @description A list's entries, whole. */
         PutListItemsBody: {
+            /** @description All of them, in order, at most 1,000. One named twice is kept once, where it was first named. */
             refs: components["schemas"]["MediaRef"][];
         };
+        /** @description A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest. */
         Queue: {
             type: components["schemas"]["QueueType"];
+            /** @description Where the person is in the `current` item; null when nowhere yet, or with none. */
             position: components["schemas"]["QueuePosition"] | null;
+            /** @description What keeps the queue going once its three lists are empty; null when nothing does but autoplay. What plays then is in the session's `upcoming`. */
             going: components["schemas"]["QueueGoing"] | null;
+            /** @description True on a queue that Clear left with its current item alone, which nothing follows by itself, until something is played or added there. */
             cleared?: boolean;
+            /** @description The whole things its entries came with, in no order. */
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
+            /** @description The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue. */
             digest: string | null;
+            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
+            /** @description What plays, or would play again once this queue is active: switching away pauses a queue and keeps its current item. Null when there is none. */
             current: components["schemas"]["QueuedItem"] | null;
+            /** @description What plays right after the current item, in order. */
             user: components["schemas"]["QueuedItem"][];
+            /** @description What the queue plays from; null when it plays from nothing. */
             context: components["schemas"]["QueueContext"] | null;
+            /** @description What is lined up after that, in order. Only `auralis` style fills it. */
             line: components["schemas"]["QueuedItem"][];
         };
+        /** @description Where to begin a list. */
         PlayListBody: {
+            /** @description The entry to begin with, from its beginning if it is finished: one on the list, a title of a mix, or an episode of a digest. Without it, a music list begins with its first song, a listening list or a playlist with its first unplayed entry, and a mix or a digest with the turn that is next. */
             start?: components["schemas"]["MediaRef"];
+            /** @description The session's `rev` as last seen, to be refused with `stale_revision` if it has changed since. */
             rev?: number;
         };
+        /** @description A Spotify playlist to import. */
         ImportListBody: {
+            /** @description The link of a public playlist, `https://open.spotify.com/playlist/…`, or its URI, `spotify:playlist:…`. */
             from: string;
         };
-        /** @enum {string} */
+        /**
+         * @description Why a playlist of the file made no list: the same name and entries were imported before (`alreadyImported`), or it holds no track (`noSongs`).
+         * @enum {string}
+         */
         SpotifyFileSkip: "alreadyImported" | "noSongs";
+        /** @description A playlist of the file that made no list. */
         SkippedPlaylist: {
             name: string;
             reason: components["schemas"]["SpotifyFileSkip"];
         };
+        /** @description What a file came to. */
         SpotifyFileImport: {
+            /** @description The lists made, in the file's order. */
             lists: components["schemas"]["ListSummary"][];
+            /** @description The playlists that made none, in the file's order. */
             skipped: components["schemas"]["SkippedPlaylist"][];
         };
+        /** @description One entry of an exported playlist: a track, or what stands there in place of one. */
         SpotifyFileItem: {
+            /** @description Null or left out when the entry is no track. */
             track?: components["schemas"]["SpotifyFileTrack"] | null;
+            /** @description Null or left out when the entry is no episode. */
             episode?: components["schemas"]["SpotifyFileOther"] | null;
+            /** @description Null or left out when the entry is no audiobook. */
             audiobook?: components["schemas"]["SpotifyFileOther"] | null;
+            /** @description Null or left out when the entry is no local file. */
             localTrack?: components["schemas"]["SpotifyFileOther"] | null;
         };
+        /** @description One exported playlist. */
         SpotifyFilePlaylist: {
             name: string;
+            /** @description Its entries in order, at most 10,000. */
             items: components["schemas"]["SpotifyFileItem"][];
         };
+        /** @description What a `Playlist1.json` of Spotify's account data export holds, sent as it is. Fields not named here are not read. */
         ImportSpotifyFileBody: {
+            /** @description At most 1,000. */
             playlists: components["schemas"]["SpotifyFilePlaylist"][];
         };
     };
@@ -2424,6 +3719,24 @@ export interface operations {
                     "application/json": components["schemas"]["HealthResponse"];
                 };
             };
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getSetup: {
@@ -2435,13 +3748,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Whether setup has run. */
+            /** @description Whether it has. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SetupStatus"];
+                };
+            };
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2453,7 +3784,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["SetupBody"];
             };
@@ -2468,7 +3799,10 @@ export interface operations {
                     "application/json": components["schemas"]["Me"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2477,7 +3811,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2486,8 +3820,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /**
+             * @description - `forbidden`: Only an admin may do this.
+             *     - `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.
+             *     - `wrong_code`: The one-time setup code is missing or wrong.
+             */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2500,10 +3865,15 @@ export interface operations {
     login: {
         parameters: {
             query?: {
+                /** @description Who signs in. Only `android` uses the parameters below but `return_to`. */
                 client?: components["schemas"]["ClientKind"];
+                /** @description For `web`: the path on this server to come back to, `/` unless given. Any other address counts as `/`. */
                 return_to?: string;
+                /** @description The PKCE challenge, S256, of a verifier the app makes and keeps: 43 to 128 characters of base64url. An app must send it. */
                 code_challenge?: string;
+                /** @description What the app is to be handed back as `state` with its code, so that it takes only the sign-in it started: 16 to 128 characters of base64url. */
                 app_state?: string;
+                /** @description The device the app was, from an earlier sign-in, so that it is the same one again, with its queues. */
                 device_id?: string;
             };
             header?: never;
@@ -2520,7 +3890,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `code_challenge_required`: An app started signing in without a `code_challenge`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2529,8 +3903,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too many attempts; see Retry-After. */
+            /** @description `sign_on_off`: The server has no household sign-on, so nobody can sign in. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2543,8 +3935,11 @@ export interface operations {
     loginCallback: {
         parameters: {
             query?: {
+                /** @description The sign-on's own one-time code. */
                 code?: string;
+                /** @description Which sign-in this is. */
                 state?: string;
+                /** @description Why the sign-on let nobody in, instead of a `code`. */
                 error?: string;
             };
             header?: never;
@@ -2553,7 +3948,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Signed in: back to the web app, or on to the Android app with a code. */
+            /** @description Signed in: back to the web app, or on to the app with a code. */
             302: {
                 headers: {
                     Location?: string;
@@ -2561,7 +3956,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.
+             *     - `sign_on_refused`: The household sign-on did not let the person in.
+             *     - `bad_token`: What the household sign-on said of the person does not verify.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2570,8 +3971,48 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too many attempts; see Retry-After. */
+            /**
+             * @description - `not_household`: The person is signed on, but is not of this household.
+             *     - `bad_username`: Auralis cannot take the person's username at the sign-on.
+             *     - `username_taken`: The username is another person's here.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `sign_on_off`: The server has no household sign-on, so nobody can sign in. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `sign_on_unavailable`: The household sign-on failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2588,7 +4029,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["TokenBody"];
             };
@@ -2603,7 +4044,11 @@ export interface operations {
                     "application/json": components["schemas"]["AppToken"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2612,8 +4057,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Too many attempts; see Retry-After. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `sign_on_off`: The server has no household sign-on, so nobody can sign in. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2641,7 +4131,16 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2650,8 +4149,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2679,7 +4178,16 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2688,8 +4196,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2717,7 +4234,16 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2726,8 +4252,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2742,6 +4268,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A device's `id`, as `GET /api/devices` lists it. */
                 id: string;
             };
             cookie?: never;
@@ -2757,7 +4284,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2766,7 +4296,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2775,8 +4305,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2791,11 +4339,12 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A device's `id`, as `GET /api/devices` lists it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["RenameDeviceBody"];
             };
@@ -2810,7 +4359,10 @@ export interface operations {
                     "application/json": components["schemas"]["Device"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2819,7 +4371,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2828,8 +4380,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2857,7 +4445,16 @@ export interface operations {
                     "application/json": components["schemas"]["UserList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2866,8 +4463,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `forbidden`: Only an admin may do this. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2886,7 +4492,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Each job, with its state. */
+            /** @description Each job, with its state; none while streaming is off here. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2895,7 +4501,16 @@ export interface operations {
                     "application/json": components["schemas"]["JobList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2904,8 +4519,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `forbidden`: Only an admin may do this. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2920,6 +4544,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Which job. */
                 name: components["schemas"]["JobName"];
             };
             cookie?: never;
@@ -2935,7 +4560,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2944,7 +4572,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2953,8 +4581,20 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /**
+             * @description - `forbidden`: Only an admin may do this.
+             *     - `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.
+             */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2971,7 +4611,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["PlayBody"];
             };
@@ -2986,7 +4626,10 @@ export interface operations {
                     "application/json": components["schemas"]["PlaybackPlan"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2995,7 +4638,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3004,8 +4647,91 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `not_found`: It is not there, or is not the person's to open; the answer does not say which.
+             *     - `youtube_gone`: YouTube no longer has the video this episode plays from.
+             *     - `song_live`: The song is a live stream, which cannot play.
+             *     - `song_premiere`: The song has not premiered yet.
+             *     - `song_no_length`: The song has no set length, so it cannot play.
+             *     - `song_region_blocked`: The song is not available in the server's country.
+             *     - `song_members_only`: The song is for its channel's members only.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.
+             *     - `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3022,13 +4748,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["ProgressBody"];
             };
         };
         responses: {
-            /** @description Whether the report was taken, reaching the item's server, and the number of the last one taken. */
+            /** @description Whether the report was taken, and the number of the last one taken. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3037,7 +4763,10 @@ export interface operations {
                     "application/json": components["schemas"]["ProgressAnswer"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3046,7 +4775,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3055,8 +4784,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3071,6 +4845,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The open play, as a plan's `progressTarget` names it. */
                 playId: string;
             };
             cookie?: never;
@@ -3081,7 +4856,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The session is closed. */
+            /** @description The play is closed. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3090,7 +4865,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3099,7 +4877,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3108,8 +4886,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3126,13 +4949,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["SongPlaysBody"];
             };
         };
         responses: {
-            /** @description The plays are kept, but for songs the server does not know. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone. */
+            /** @description The plays are kept. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3141,7 +4964,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3150,7 +4976,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3159,8 +4985,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3175,7 +5028,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
+                /** @description The track's place in the item's plan, from 0. A song, an album's track and an episode have only 0, under their own ref. */
                 n: string;
             };
             cookie?: never;
@@ -3200,7 +5055,11 @@ export interface operations {
                     "audio/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3209,7 +5068,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3218,8 +5077,16 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /**
+             * @description - `not_found`: It is not there, or is not the person's to open; the answer does not say which.
+             *     - `youtube_gone`: YouTube no longer has the video this episode plays from.
+             *     - `song_live`: The song is a live stream, which cannot play.
+             *     - `song_premiere`: The song has not premiered yet.
+             *     - `song_no_length`: The song has no set length, so it cannot play.
+             *     - `song_region_blocked`: The song is not available in the server's country.
+             *     - `song_members_only`: The song is for its channel's members only.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3227,12 +5094,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The range starts past the end of the file. */
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known. */
             416: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.
+             *     - `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3241,7 +5158,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
+                /** @description The track's place in the item's plan, from 0. A song, an album's track and an episode have only 0, under their own ref. */
                 n: string;
             };
             cookie?: never;
@@ -3262,29 +5181,79 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /**
+             * @description - `not_found`: It is not there, or is not the person's to open; the answer does not say which.
+             *     - `youtube_gone`: YouTube no longer has the video this episode plays from.
+             *     - `song_live`: The song is a live stream, which cannot play.
+             *     - `song_premiere`: The song has not premiered yet.
+             *     - `song_no_length`: The song has no set length, so it cannot play.
+             *     - `song_region_blocked`: The song is not available in the server's country.
+             *     - `song_members_only`: The song is for its channel's members only.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description The range starts past the end of the file. */
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known. */
             416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description - `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.
+             *     - `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3297,8 +5266,11 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
+                /** @description The open play, as a plan's `progressTarget` names it. */
                 playId: string;
+                /** @description The playlist, `output.m3u8`, or a segment it names. The names in it are relative, so they lead here too. */
                 file: string;
             };
             cookie?: never;
@@ -3323,7 +5295,11 @@ export interface operations {
                     "audio/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3332,7 +5308,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3341,8 +5317,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3350,12 +5326,41 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The range starts past the end of the file. */
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known. */
             416: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -3364,8 +5369,11 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
+                /** @description The open play, as a plan's `progressTarget` names it. */
                 playId: string;
+                /** @description The playlist, `output.m3u8`, or a segment it names. The names in it are relative, so they lead here too. */
                 file: string;
             };
             cookie?: never;
@@ -3386,29 +5394,54 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description The range starts past the end of the file. */
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known. */
             416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3421,13 +5454,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Its files, chapters and where the person is in it. 404 for anything else, and 422 `unsupported_format` for one the clients do not play as it is. */
+            /** @description Its files, its chapters and where the person is in it. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3436,7 +5470,10 @@ export interface operations {
                     "application/json": components["schemas"]["Download"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3445,7 +5482,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3454,8 +5491,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3468,6 +5532,7 @@ export interface operations {
     listBookmarks: {
         parameters: {
             query: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             header?: never;
@@ -3485,7 +5550,11 @@ export interface operations {
                     "application/json": components["schemas"]["BookmarkList"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3494,7 +5563,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3503,8 +5572,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3521,7 +5608,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateBookmarkBody"];
             };
@@ -3536,7 +5623,11 @@ export interface operations {
                     "application/json": components["schemas"]["Bookmark"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3545,7 +5636,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3554,8 +5645,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3570,7 +5715,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
+                /** @description The bookmark's `time` as the list gave it, such as `12` or `12.5`. */
                 time: string;
             };
             cookie?: never;
@@ -3586,7 +5733,11 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3595,7 +5746,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3604,8 +5755,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3624,7 +5811,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Requests in flight, and those waiting for a choice of release. */
+            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3633,7 +5820,16 @@ export interface operations {
                     "application/json": components["schemas"]["RequestList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3642,8 +5838,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3660,11 +5856,9 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": {
-                    ref: components["schemas"]["RequestRef"];
-                };
+                "application/json": components["schemas"]["CreateRequestBody"];
             };
         };
         responses: {
@@ -3677,7 +5871,11 @@ export interface operations {
                     "application/json": components["schemas"]["RequestView"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `use_keep`: A song is asked for with `POST /api/keep`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3686,7 +5884,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3695,8 +5893,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_many_requests`: The person has as many requests under way as one may; wait until some are done. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3713,11 +5965,9 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": {
-                    ref: components["schemas"]["MediaRef"];
-                };
+                "application/json": components["schemas"]["KeepBody"];
             };
         };
         responses: {
@@ -3730,7 +5980,10 @@ export interface operations {
                     "application/json": components["schemas"]["RequestView"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3739,7 +5992,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3748,8 +6001,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_many_requests`: The person has as many requests under way as one may; wait until some are done. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3764,6 +6071,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A request's `id`, as `GET /api/requests` gives it. */
                 id: string;
             };
             cookie?: never;
@@ -3779,7 +6087,10 @@ export interface operations {
                     "application/json": components["schemas"]["RequestView"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3788,7 +6099,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3797,8 +6108,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3813,6 +6133,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A request's `id`, as `GET /api/requests` gives it. */
                 id: string;
             };
             cookie?: never;
@@ -3828,7 +6149,10 @@ export interface operations {
                     "application/json": components["schemas"]["RequestView"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3837,7 +6161,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3846,8 +6170,38 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
+             *     - `not_failed`: Only a failed request can be retried.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3862,6 +6216,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A request's `id`, as `GET /api/requests` gives it. */
                 id: string;
             };
             cookie?: never;
@@ -3877,7 +6232,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3886,7 +6244,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3895,8 +6253,38 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `in_library`: The request is done: what it asked for is in the library.
+             *     - `past_cancel`: The song is being put in the library already, so it is too late to cancel.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3911,15 +6299,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A request's `id`, as `GET /api/requests` gives it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": {
-                    candidate: string;
-                };
+                "application/json": components["schemas"]["ChooseReleaseBody"];
             };
         };
         responses: {
@@ -3932,7 +6319,10 @@ export interface operations {
                     "application/json": components["schemas"]["RequestView"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3941,7 +6331,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3950,8 +6340,56 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
+             *     - `not_offered`: The request does not offer this candidate, or no longer.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3979,7 +6417,16 @@ export interface operations {
                     "application/json": components["schemas"]["ListeningSessionList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3988,8 +6435,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4008,7 +6455,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow. */
+            /** @description The session. Where the person is in what a queue is on is the newest place known of them, from any of their devices. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4017,7 +6464,16 @@ export interface operations {
                     "application/json": components["schemas"]["SessionView"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4026,8 +6482,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4044,13 +6500,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["CommandsBody"];
             };
         };
         responses: {
-            /** @description The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in. */
+            /** @description The session after them, as `GET /api/sessions/this` answers it, and what became of each. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4059,7 +6515,10 @@ export interface operations {
                     "application/json": components["schemas"]["CommandsAnswer"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4068,7 +6527,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4077,8 +6536,47 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.
+             *     - `other_person`: The commands are of another person than who is signed in now. Nothing was applied.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4106,7 +6604,16 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4115,8 +6622,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4133,7 +6640,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["SettingsBody"];
             };
@@ -4148,7 +6655,10 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4157,7 +6667,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4166,8 +6676,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4195,7 +6732,16 @@ export interface operations {
                     "application/json": components["schemas"]["YoutubeAccount"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4204,8 +6750,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4222,13 +6768,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["YoutubeAccountBody"];
             };
         };
         responses: {
-            /** @description The account, connected once YouTube says it is signed in. 422 `no_youtube_cookies` when the text holds no YouTube sign-in, 422 `youtube_signed_out` when YouTube does not take it, 503 `youtube_resting` while YouTube turns the server away, 503 `streaming_unavailable` while YouTube is off here. */
+            /** @description The account, connected. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4237,7 +6783,10 @@ export interface operations {
                     "application/json": components["schemas"]["YoutubeAccount"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4246,7 +6795,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4255,8 +6804,68 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `no_youtube_cookies`: The text holds no sign-in to YouTube.
+             *     - `youtube_signed_out`: YouTube no longer takes this sign-in.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.
+             *     - `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.
+             */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4284,7 +6893,16 @@ export interface operations {
                     "application/json": components["schemas"]["YoutubeAccount"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4293,8 +6911,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4307,18 +6934,21 @@ export interface operations {
     listLibrary: {
         parameters: {
             query?: {
+                /** @description `title` unless given. */
                 sort?: components["schemas"]["LibrarySort"] & unknown;
+                /** @description The seed to shuffle by, a whole number from 0 to 2^32-1. Without one, `random` draws a new one. Any other order ignores it. */
                 seed?: number;
             };
             header?: never;
             path: {
+                /** @description Which list. */
                 medium: components["schemas"]["LibraryMedium"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Every indexed book, show or album in the libraries this person may open: by title, by author, host or artist, or shuffled by a seed. */
+            /** @description Theirs are those they asked for, added, follow or have played; with their setting `showEveryonesLibrary` on, all the household holds. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4327,7 +6957,10 @@ export interface operations {
                     "application/json": components["schemas"]["LibraryList"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4336,7 +6969,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4345,8 +6978,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4374,7 +7007,16 @@ export interface operations {
                     "application/json": components["schemas"]["LibraryMusic"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4383,8 +7025,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4403,7 +7045,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up next, then your second most recent book and show: each card is what plays next of something you listened to, and only what you own. An empty shelf is left out; someone with no Audiobookshelf link and no household account to play through gets no shelves, and its failure answers 502 `upstream_failed`. */
+            /** @description Up next, then their second most recent book and show: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4412,7 +7054,16 @@ export interface operations {
                     "application/json": components["schemas"]["Feed"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4421,8 +7072,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4441,7 +7101,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`. */
+            /** @description For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4450,7 +7110,16 @@ export interface operations {
                     "application/json": components["schemas"]["Home"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4459,8 +7128,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4479,7 +7157,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run. */
+            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature; and the order of the rows of a home page. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4488,7 +7166,16 @@ export interface operations {
                     "application/json": components["schemas"]["Browse"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4497,8 +7184,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4511,6 +7198,7 @@ export interface operations {
     getFeedTop: {
         parameters: {
             query?: {
+                /** @description How far back plays count, half a year unless given. */
                 period?: components["schemas"]["TopPeriod"];
             };
             header?: never;
@@ -4528,7 +7216,10 @@ export interface operations {
                     "application/json": components["schemas"]["Top"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4537,7 +7228,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4546,8 +7237,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4575,7 +7266,16 @@ export interface operations {
                     "application/json": components["schemas"]["ArtistPictures"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4584,8 +7284,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4598,17 +7307,19 @@ export interface operations {
     getItem: {
         parameters: {
             query?: {
+                /** @description The order, for this answer alone. Without it, the one the person chose for the show (`PUT /api/items/{ref}/sort`), else the show's own: the oldest first for a serial, the newest first for any other. Any other page ignores it. */
                 sort?: components["schemas"]["EpisodeOrder"];
             };
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing. */
+            /** @description The page: a header every kind has, then what its kind has. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4617,7 +7328,10 @@ export interface operations {
                     "application/json": components["schemas"]["ItemDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4626,7 +7340,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4635,8 +7349,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4651,6 +7383,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
@@ -4666,7 +7399,10 @@ export interface operations {
                     "application/json": components["schemas"]["Following"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4675,7 +7411,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4684,8 +7420,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4700,17 +7454,18 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["SortBody"];
             };
         };
         responses: {
-            /** @description The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked. */
+            /** @description The order is kept. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4719,7 +7474,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4728,7 +7486,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4737,8 +7495,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4753,13 +7547,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description You follow the show; 404 for anything but an indexed show. No upstream is asked. */
+            /** @description You follow the show. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4768,7 +7563,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4777,7 +7575,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4786,8 +7584,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4802,13 +7618,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then. 404 for anything but an indexed show. */
+            /** @description You no longer follow the show. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4817,7 +7634,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4826,7 +7646,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4835,8 +7655,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4851,13 +7689,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
+            /** @description You have finished the episode. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4866,7 +7705,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4875,7 +7717,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4884,8 +7726,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4900,13 +7769,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
+            /** @description You have never finished the episode, and are at its start. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4915,7 +7785,10 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4924,7 +7797,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4933,8 +7806,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4947,10 +7847,12 @@ export interface operations {
     getMediaArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
@@ -4966,7 +7868,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4975,7 +7880,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4984,8 +7889,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4998,10 +7921,12 @@ export interface operations {
     getMediaArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
@@ -5015,22 +7940,39 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5041,6 +7983,7 @@ export interface operations {
     getSearchSuggest: {
         parameters: {
             query: {
+                /** @description At most 200 characters. Empty, it asks for recent searches alone. */
                 q: string;
             };
             header?: never;
@@ -5058,7 +8001,10 @@ export interface operations {
                     "application/json": components["schemas"]["SuggestionList"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5067,7 +8013,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5076,8 +8022,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5090,9 +8036,13 @@ export interface operations {
     getSearch: {
         parameters: {
             query: {
+                /** @description 1 to 200 characters. A Spotify playlist's link and a feed's address are searches too. */
                 q: string;
+                /** @description The kinds to keep, repeated for each: `kinds=album&kinds=track`. All, when left out. */
                 kinds?: components["schemas"]["SearchKind"][];
+                /** @description Where to look, repeated for each: `from=library&from=songs`. Everywhere but `artists` and `best`, when left out. Only a search of the `library` is kept as recent. */
                 from?: components["schemas"]["SearchFrom"][];
+                /** @description `no` for a search the person did not type, as when a player looks for a song: it is not kept as recent. */
                 remember?: "yes" | "no";
             };
             header?: never;
@@ -5101,7 +8051,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The best results first, of the kinds asked for, or of every kind, and the books the library lacks. */
+            /** @description What each source found, best first. A list not asked for is empty. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5110,7 +8060,10 @@ export interface operations {
                     "application/json": components["schemas"]["SearchResults"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5119,7 +8072,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5128,8 +8081,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5142,10 +8095,12 @@ export interface operations {
     getSearchBookArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A book's id at Audible: 10 letters and digits. */
                 asin: string;
             };
             cookie?: never;
@@ -5161,7 +8116,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5170,7 +8128,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5179,8 +8137,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5193,10 +8160,12 @@ export interface operations {
     getSearchBookArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A book's id at Audible: 10 letters and digits. */
                 asin: string;
             };
             cookie?: never;
@@ -5210,22 +8179,32 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5236,6 +8215,7 @@ export interface operations {
     getArtistAlbums: {
         parameters: {
             query: {
+                /** @description The artist's name. */
                 name: string;
             };
             header?: never;
@@ -5253,7 +8233,10 @@ export interface operations {
                     "application/json": components["schemas"]["ArtistAlbums"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5262,7 +8245,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5271,8 +8254,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5285,11 +8277,14 @@ export interface operations {
     getSearchAlbum: {
         parameters: {
             query?: {
+                /** @description The row's `title`. */
                 title?: string;
+                /** @description The row's `artist`. */
                 artist?: string;
             };
             header?: never;
             path: {
+                /** @description The album's `youtubeAlbumId`, or else its `mbid`, from its row's `ref`. */
                 id: string;
             };
             cookie?: never;
@@ -5305,7 +8300,10 @@ export interface operations {
                     "application/json": components["schemas"]["SearchAlbumPage"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5314,7 +8312,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5323,8 +8321,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5337,10 +8353,12 @@ export interface operations {
     getSearchAlbumArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The album's `youtubeAlbumId`, or else its `mbid`, from its row's `ref`. */
                 id: string;
             };
             cookie?: never;
@@ -5356,7 +8374,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5365,7 +8386,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5374,8 +8395,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5388,10 +8427,12 @@ export interface operations {
     getSearchAlbumArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The album's `youtubeAlbumId`, or else its `mbid`, from its row's `ref`. */
                 id: string;
             };
             cookie?: never;
@@ -5405,22 +8446,39 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5431,10 +8489,12 @@ export interface operations {
     getSearchArtistArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A channel's id, `UC…`. */
                 id: string;
             };
             cookie?: never;
@@ -5450,7 +8510,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5459,7 +8522,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5468,8 +8531,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5482,10 +8563,12 @@ export interface operations {
     getSearchArtistArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A channel's id, `UC…`. */
                 id: string;
             };
             cookie?: never;
@@ -5499,22 +8582,39 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5522,13 +8622,101 @@ export interface operations {
             };
         };
     };
+    getSearchShow: {
+        parameters: {
+            query?: {
+                /** @description A podcast, by its feed's address. */
+                feedUrl?: string;
+                /** @description The podcast's id at iTunes, beside `feedUrl`, where the row has one. */
+                itunesId?: string;
+                /** @description A YouTube channel. */
+                youtubeChannelId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its row, what it says of itself and its newest episodes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchShowPage"];
+                };
+            };
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.
+             *     - `not_an_address`: `feedUrl` is not the address of a feed.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getSearchPlaylistArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The picture's id at Spotify, 40 hex digits. */
                 image: string;
             };
             cookie?: never;
@@ -5544,7 +8732,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5553,7 +8744,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5562,8 +8753,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5576,10 +8776,12 @@ export interface operations {
     getSearchPlaylistArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description The picture's id at Spotify, 40 hex digits. */
                 image: string;
             };
             cookie?: never;
@@ -5593,22 +8795,32 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5619,10 +8831,12 @@ export interface operations {
     getSearchShowArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description Its id at iTunes. */
                 itunesId: string;
             };
             cookie?: never;
@@ -5638,7 +8852,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5647,7 +8864,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5656,8 +8873,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5670,10 +8896,12 @@ export interface operations {
     getSearchShowArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description Its id at iTunes. */
                 itunesId: string;
             };
             cookie?: never;
@@ -5687,22 +8915,32 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5713,10 +8951,12 @@ export interface operations {
     getSearchIndexShowArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description Its id at PodcastIndex. */
                 indexId: string;
             };
             cookie?: never;
@@ -5732,7 +8972,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5741,7 +8984,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5750,8 +8993,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5764,10 +9016,12 @@ export interface operations {
     getSearchIndexShowArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description Its id at PodcastIndex. */
                 indexId: string;
             };
             cookie?: never;
@@ -5781,22 +9035,32 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5807,10 +9071,12 @@ export interface operations {
     getSearchChannelArt: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A channel's id, `UC…`. */
                 channelId: string;
             };
             cookie?: never;
@@ -5826,7 +9092,10 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5835,7 +9104,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5844,8 +9113,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5858,10 +9136,12 @@ export interface operations {
     getSearchChannelArtHead: {
         parameters: {
             query?: {
+                /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
                 size?: components["schemas"]["ArtSize"];
             };
             header?: never;
             path: {
+                /** @description A channel's id, `UC…`. */
                 channelId: string;
             };
             cookie?: never;
@@ -5875,22 +9155,32 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5903,6 +9193,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
@@ -5918,7 +9209,10 @@ export interface operations {
                     "application/json": components["schemas"]["Lyrics"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5927,7 +9221,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5936,8 +9230,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5952,13 +9264,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The item's ref, written `<source>:<id>`: `abs:6d9c…`, `jellyfin:` and 32 hex digits, or `ytmusic:` and 11 characters. */
                 ref: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole. */
+            /** @description Sponsors, self-promotion and reminders, as SponsorBlock has them now. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5967,7 +9280,10 @@ export interface operations {
                     "application/json": components["schemas"]["Skips"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5976,7 +9292,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5985,8 +9301,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6014,7 +9348,16 @@ export interface operations {
                     "application/json": components["schemas"]["ListSummaryList"];
                 };
             };
-            /** @description No session. */
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6023,8 +9366,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6041,13 +9393,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateListBody"];
             };
         };
         responses: {
-            /** @description The list made; 400 `wrong_kind` for shows or an order on a list that is not a digest, or a show that is not one, 404 for a show not indexed or outside your libraries. */
+            /** @description The list made. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6056,7 +9408,12 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6065,7 +9422,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6074,8 +9431,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6090,13 +9492,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, a mix's titles; 404 for a list not yours. */
+            /** @description Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6105,7 +9508,10 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6114,7 +9520,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6123,8 +9529,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6139,13 +9563,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The list is gone; 400 `fixed_list` for The Digest and In Progress, 404 for a list not yours. */
+            /** @description The list is gone. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6154,7 +9579,11 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6163,7 +9592,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6172,8 +9601,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6188,17 +9644,18 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateListBody"];
             };
         };
         responses: {
-            /** @description The list as it now is; 400 `fixed_list` for a new name or shows on The Digest or In Progress, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed. */
+            /** @description The list as it now is. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6207,7 +9664,13 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
+             *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6216,7 +9679,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6225,8 +9688,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6241,17 +9749,18 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["PutListItemsBody"];
             };
         };
         responses: {
-            /** @description The list as it now is; refused as adding one entry is, and nothing changed. */
+            /** @description The list as it now is. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6260,7 +9769,13 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
+             *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6269,7 +9784,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6278,8 +9793,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `importing`: The list's import is running; wait until it is done. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6294,17 +9863,18 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["AddListItemBody"];
             };
         };
         responses: {
-            /** @description The list as it now is; 404 for an entry not indexed or outside your libraries, whatever its kind, 400 `wrong_kind` for one the list does not take or any digest, `list_full` past the most a list holds. */
+            /** @description The list as it now is. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6313,7 +9883,13 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
+             *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6322,7 +9898,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6331,8 +9907,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6347,17 +9968,18 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["PlayListBody"];
             };
         };
         responses: {
-            /** @description The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`, one chapter or episode from where its latest run is, and keeps the queue `going` from then on. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, and keeps that queue `going`, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
+            /** @description The queue it plays on, playing from the list. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6366,7 +9988,11 @@ export interface operations {
                     "application/json": components["schemas"]["Queue"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `nothing_to_play`: The list has nothing left to play.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6375,7 +10001,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6384,8 +10010,62 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6402,13 +10082,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["ImportListBody"];
             };
         };
         responses: {
-            /** @description The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`. */
+            /** @description The list made, or the one from before. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6417,7 +10097,11 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             *     - `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6426,7 +10110,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6435,8 +10119,74 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `playlist_not_found`: The Spotify playlist is gone, or is private. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `importing`: The list's import is running; wait until it is done.
+             *     - `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `spotify_unavailable`: Spotify keeps refusing, or did not answer. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6453,13 +10203,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["ImportSpotifyFileBody"];
             };
         };
         responses: {
-            /** @description The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB. */
+            /** @description The lists made, in the file's order, and the playlists skipped, each with why. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6468,7 +10218,10 @@ export interface operations {
                     "application/json": components["schemas"]["SpotifyFileImport"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6477,7 +10230,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6486,8 +10239,53 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported_media_type`: The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6502,13 +10300,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A list's `id`, as `GET /api/lists` gives it. */
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The list, its import `reading` again: its songs become the playlist's as it is now, in its order, then those the person added, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off. */
+            /** @description The list, its import `reading` again. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6517,7 +10316,10 @@ export interface operations {
                     "application/json": components["schemas"]["ListDetail"];
                 };
             };
-            /** @description The request does not parse, or was refused. */
+            /**
+             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
+             *     - `bad_request`: The body, the query or the path does not parse.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6526,7 +10328,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description No session. */
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6535,8 +10337,48 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Without the role this route needs, or sent from another site. */
+            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description - `importing`: The list's import is running; wait until it is done.
+             *     - `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.
+             *     - `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

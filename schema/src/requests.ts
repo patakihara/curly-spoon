@@ -6,14 +6,21 @@
 import { ArtUrl, MediaRef } from './play.js';
 import { z } from './zod.js';
 
-/** What can be requested: a book, an album, a song kept from YouTube Music, or a podcast. */
+/** What is asked for. A song is kept from YouTube Music, with `POST /api/keep`. */
 export const RequestMedium = z.enum(['book', 'album', 'song', 'podcast']).openapi('RequestMedium');
 export type RequestMedium = z.infer<typeof RequestMedium>;
 
 /**
- * Where a request stands: made and waiting its turn; searching for a release; waiting for a
- * release to be chosen; queued for download; downloading; importing into the server; in your
- * library, which means it plays; or failed, with the step it failed in and why.
+ * Where a request stands. Each kind of thing passes only the ones it needs.
+ *
+ * - `requested`: made, and waiting its turn.
+ * - `searching`: looking for a release.
+ * - `needsChoice`: the person is to choose one of the `candidates`.
+ * - `queued`: waiting to download.
+ * - `downloading`: `progress` says how far.
+ * - `importing`: being put in the library.
+ * - `inLibrary`: done; it plays.
+ * - `failed`: `reason` says why.
  */
 export const RequestStatus = z
   .enum([
@@ -30,12 +37,19 @@ export const RequestStatus = z
 export type RequestStatus = z.infer<typeof RequestStatus>;
 
 /**
- * Why a request failed, as a key the apps word themselves. `wrongRelease`: the release's files are
- * not what was asked for, as a torrent whose files fit none of an album's editions.
- * `privateAddress`: a feed address that leads off the public internet, refused unread.
- * `noPodcastLibrary`: Audiobookshelf has no Podcasts library to subscribe a show into.
- * `feedUnreachable`: a feed address that cannot be read: an unknown host, a refused connection, a
- * malformed or endless redirect, another scheme or credentials.
+ * Why a request failed.
+ *
+ * - `noRelease`: nothing to download was found.
+ * - `searchFailed`: the search itself failed.
+ * - `downloadFailed`: the download failed.
+ * - `downloadStalled`: the download got no further.
+ * - `importFailed`: the files could not be put in the library.
+ * - `notIndexed`: the files are in place, and the library does not show the item.
+ * - `cancelledUpstream`: somebody removed the download outside Auralis.
+ * - `wrongRelease`: the files are not what was asked for.
+ * - `privateAddress`: the feed's address leads off the public internet, and was not read.
+ * - `noPodcastLibrary`: Audiobookshelf has no library for podcasts.
+ * - `feedUnreachable`: the feed's address cannot be read.
  */
 export const RequestFailure = z
   .enum([
@@ -54,23 +68,24 @@ export const RequestFailure = z
   .openapi('RequestFailure');
 export type RequestFailure = z.infer<typeof RequestFailure>;
 
-/** An album's page on YouTube Music. */
+/** An album's page on YouTube Music, `MPREb_…`. */
 export const YoutubeAlbumId = z.string().regex(/^MPREb_[\w-]{5,40}$/);
 
-/** An Audible catalogue id. */
+/** A book's id at Audible: 10 letters and digits. */
 export const Asin = z.string().regex(/^[A-Z0-9]{10}$/);
 
 /**
- * The catalogue ids a request names its target by: an Audible ASIN, an ISBN-10 or ISBN-13, a
- * MusicBrainz release group id (an album, whichever its edition), an album's page on YouTube Music,
- * which the server finds the release group of before it makes the request, a podcast's feed address and its
- * iTunes id, a YouTube channel followed as a podcast, a YouTube Music video id.
+ * The ids that name what is asked for. A book needs `asin` or `isbn`; an album `mbid` or `youtubeAlbumId`; a
+ * song `youtubeMusicId`; a podcast `feedUrl` or `youtubeChannelId`. Send what a search row's `ref` has.
  */
 export const RequestIds = z
   .object({
     asin: Asin,
+    /** An ISBN-10 or ISBN-13, without dashes. */
     isbn: z.string().regex(/^(?:\d{9}[\dX]|\d{13})$/),
+    /** A MusicBrainz release group: an album, whichever its edition. */
     mbid: z.string().uuid(),
+    /** The address of a podcast's feed, with no user name or password in it. */
     feedUrl: z
       .string()
       .url()
@@ -80,9 +95,12 @@ export const RequestIds = z
         const { username, password } = new URL(value);
         return username === '' && password === '';
       }, 'a feed address carries no credentials'),
+    /** A YouTube channel, followed as a podcast. */
     youtubeChannelId: z.string().regex(/^UC[\w-]{22}$/),
     youtubeAlbumId: YoutubeAlbumId,
+    /** A song at YouTube Music. */
     youtubeMusicId: z.string().regex(/^[\w-]{1,64}$/),
+    /** A podcast's id at iTunes, beside its `feedUrl`. */
     itunesId: z.string().regex(/^\d{1,20}$/),
   })
   .partial()
@@ -90,11 +108,14 @@ export const RequestIds = z
   .openapi('RequestIds');
 export type RequestIds = z.infer<typeof RequestIds>;
 
-/** What is requested: its title, its author, artist or host, and its catalogue ids. */
+/** What is asked for. */
 export const RequestTarget = z
   .object({
+    /** 1 to 300 characters. */
     title: z.string().trim().min(1).max(300),
+    /** Its author, artist or host, at most 300 characters; null when nobody is named. */
     creator: z.string().trim().min(1).max(300).nullable(),
+    /** At least one that names this medium. */
     ids: RequestIds,
   })
   .strict()
@@ -109,7 +130,7 @@ export const REQUEST_ID_KEYS = {
   podcast: ['feedUrl', 'youtubeChannelId'],
 } as const satisfies Record<RequestMedium, readonly (keyof RequestIds)[]>;
 
-/** A request to make: the medium and its target, which names it by its medium's catalogue id. */
+/** What can be asked for. Every row of a search from outside the library has one, to send as it is. */
 export const RequestRef = z
   .object({ medium: RequestMedium, target: RequestTarget })
   .strict()
@@ -126,88 +147,111 @@ export const RequestRef = z
   .openapi('RequestRef');
 export type RequestRef = z.infer<typeof RequestRef>;
 
-/** The body of a new request. */
-export const CreateRequestBody = z.object({ ref: RequestRef }).strict();
+/** What to ask for. */
+export const CreateRequestBody = z
+  .object({
+    /** A search row's `ref`, as it is. Of a song, `POST /api/keep` takes its place. */
+    ref: RequestRef,
+  })
+  .strict()
+  .openapi('CreateRequestBody');
 export type CreateRequestBody = z.infer<typeof CreateRequestBody>;
 
-/**
- * A song to keep, by the ref search or radio named it by: the server builds its target from what it
- * already knows of that song, so a client can keep nothing else.
- */
-export const KeepBody = z.object({ ref: MediaRef }).strict();
+/** A song to keep. */
+export const KeepBody = z.object({ ref: MediaRef }).strict().openapi('KeepBody');
 export type KeepBody = z.infer<typeof KeepBody>;
 
-/** One request by its id in the path. */
-export const RequestParams = z.object({ id: z.string().min(1) });
+/** One request. */
+export const RequestParams = z.object({
+  /** A request's `id`, as `GET /api/requests` gives it. */
+  id: z.string().min(1),
+});
 export type RequestParams = z.infer<typeof RequestParams>;
 
-/** A choice of one candidate, by the id the server gave it. */
-export const ChooseReleaseBody = z.object({ candidate: z.string().min(1) }).strict();
+/** A choice of release. */
+export const ChooseReleaseBody = z
+  .object({
+    /** The `id` of one of the request's `candidates`. */
+    candidate: z.string().min(1),
+  })
+  .strict()
+  .openapi('ChooseReleaseBody');
 export type ChooseReleaseBody = z.infer<typeof ChooseReleaseBody>;
 
 /**
- * What a person can do to a request now. `choose` takes one of its candidates while a choice is
- * waited for. `pickAnother` is one tap on a failed request, also through the choose route: it drops
- * the release that failed and takes one of the candidates left.
+ * What the person can do to a request now: `retry` and `cancel` are routes of those names. `choose` takes one
+ * of the candidates while a choice is waited for, and `pickAnother` drops the release that failed and takes
+ * another; `POST /api/requests/{id}/choose` does both.
  */
 export const RequestVerb = z
   .enum(['retry', 'cancel', 'choose', 'pickAnother'])
   .openapi('RequestVerb');
 export type RequestVerb = z.infer<typeof RequestVerb>;
 
-/** A release to choose from: what a person sees of it, and the id they pick it by. */
+/** A release to choose from. */
 export const RequestCandidate = z
   .object({
     id: z.string(),
     title: z.string(),
+    /** Where it was found. */
     source: z.string(),
-    /** In bytes, when known. */
+    /** In bytes; null when it is not known. */
     size: z.number().int().nonnegative().nullable(),
   })
   .openapi('RequestCandidate');
 export type RequestCandidate = z.infer<typeof RequestCandidate>;
 
-/** What a request waits for, when it is held up: YouTube, which turned the server away for a while. */
+/** `youtube`: YouTube turned the server away for a while. */
 export const RequestWait = z.enum(['youtube']).openapi('RequestWait');
 export type RequestWait = z.infer<typeof RequestWait>;
 
-/**
- * One request as a person sees it, in raw values the apps word themselves. `ref` is what was asked for, as
- * Search's rows name it, and `item` what it became, once it is on the household's servers. `source` and `size` are
- * its release's, once it has one. `art` is the item's, once the index holds it. `progress` runs from
- * 0 to 1 while downloading; `reason` is set only when failed. `candidates` lists what `choose` or
- * `pickAnother` can take. `waiting` says what holds it up; it goes on by itself.
- */
+/** A request, as the person sees it. */
 export const RequestView = z
   .object({
     id: z.string(),
     medium: RequestMedium,
+    /** What was asked for, as Search's rows name it. */
     ref: RequestRef,
+    /** What it became; null until it is on the household's servers. */
     item: MediaRef.nullable(),
     title: z.string(),
+    /** Its author, artist or host; null when nobody is named. */
     creator: z.string().nullable(),
+    /**
+     * The path of the item's picture on this server; null until the library shows the item, and when it has
+     * none.
+     */
     art: ArtUrl.nullable(),
+    /** Where its release was found; null while it has none. */
     source: z.string().nullable(),
+    /** Its release's, in bytes; null while it has none, or when it is not known. */
     size: z.number().int().nonnegative().nullable(),
     status: RequestStatus,
+    /** How much is downloaded, from 0 to 1; null unless `status` is `downloading`. */
     progress: z.number().nullable(),
+    /** Why it failed; null unless `status` is `failed`. */
     reason: RequestFailure.nullable(),
+    /** What can be done to it now. */
     verbs: z.array(RequestVerb),
+    /** What `choose` or `pickAnother` can take; empty when neither can be done. */
     candidates: z.array(RequestCandidate),
+    /** What holds it up, when something does. It goes on by itself. */
     waiting: RequestWait.optional(),
   })
   .openapi('RequestView');
 export type RequestView = z.infer<typeof RequestView>;
 
-/**
- * A person's requests under way, and those waiting for them to choose a release. The shows they are
- * `subscribing` to are listed apart: a Requests page leaves them out, and a row that asked for one says
- * how it stands.
- */
+/** A person's requests under way. */
 export const RequestList = z
   .object({
+    /** Those that go on by themselves, and those that failed. */
     inFlight: z.array(RequestView),
+    /** Those that wait for the person to choose a release. */
     needsChoice: z.array(RequestView),
+    /**
+     * The shows they have asked to follow and are not following yet, which are in neither of the others. Left
+     * out by an older server.
+     */
     subscribing: z.array(RequestView).optional(),
   })
   .openapi('RequestList');

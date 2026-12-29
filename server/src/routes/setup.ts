@@ -26,13 +26,13 @@ export function setupRoutes(
   serve(app, postSetup, (request, reply, body) => {
     const outcome = db.transaction(() => {
       if (hasAdmin(db)) {
-        if (request.user === null) throw new Refusal(401, 'unauthenticated');
-        if (request.user.role !== 'admin') throw new Refusal(403, 'forbidden');
+        if (request.user === null) throw new Refusal('unauthenticated');
+        if (request.user.role !== 'admin') throw new Refusal('forbidden');
         const user = upsertUser(db, { username: body.username, role: 'admin' });
         return { user, device: null, session: null };
       }
       if (body.code === undefined || !verifySetupCode(db, body.code)) {
-        throw new Refusal(403, 'wrong_code');
+        throw new Refusal('wrong_code');
       }
       const user = upsertUser(db, { username: body.username, role: 'admin' });
       consumeSetupCode(db, setupCodeFile);

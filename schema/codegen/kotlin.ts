@@ -5,6 +5,7 @@
 
 interface SchemaObject {
   $ref?: string;
+  description?: string;
   type?: string | string[];
   format?: string;
   enum?: unknown[];
@@ -64,7 +65,7 @@ function isNullCompanion(schema: SchemaObject): boolean {
 
 /** The `$ref` of a composition that is exactly one reference plus a null type, else undefined. */
 function nullableRef(schema: SchemaObject): SchemaObject | undefined {
-  const keys = Object.keys(schema);
+  const keys = Object.keys(schema).filter((key) => key !== 'description');
   if (keys.length !== 1) return undefined;
   const parts = schema.allOf ?? schema.anyOf ?? schema.oneOf;
   if (parts === undefined || parts.length !== 2) return undefined;

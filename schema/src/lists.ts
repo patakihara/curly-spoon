@@ -6,15 +6,17 @@
  * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
  * played; In Progress is the mix Auralis keeps of what you are in the middle of; a listening list crosses off what you finished but keeps it.
  */
-import { EpisodeOrder, LibraryEntry } from './library.js';
+import { EpisodeOrder, Fraction, LibraryEntry } from './library.js';
 import { ArtUrl, MediaRef } from './play.js';
 import { Revision } from './sessions.js';
 import { z } from './zod.js';
 
-/** A share of a whole, from 0 to 1: how far through an item. */
-const Fraction = z.number().min(0).max(1);
-
-/** A listening list, a podcast playlist, a digest, a music list, or a mix. */
+/**
+ * `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast
+ * episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an
+ * episode each. `digest`: made by a rule over some shows: their unplayed episodes of the last 14 days, one of
+ * each show in turn.
+ */
 export const ListKind = z
   .enum(['listening', 'playlist', 'digest', 'music', 'mix'])
   .openapi('ListKind');
@@ -23,16 +25,13 @@ export type ListKind = z.infer<typeof ListKind>;
 /** The most entries, or shows, a list holds. */
 export const LIST_ENTRIES_MAX = 1000;
 
-/** A list's name: 1 to 200 characters, trimmed. */
+/** 1 to 200 characters, without the spaces around them. */
 const ListName = z.string().trim().min(1).max(200);
 
-/** Entries or shows, at most `LIST_ENTRIES_MAX`; one named twice is kept once, where first named. */
+/** At most 1,000. One named twice is kept once, where it was first named. */
 const Refs = z.array(MediaRef).max(LIST_ENTRIES_MAX);
 
-/**
- * What a list's entry is: a book or show on a listening list or a mix, an episode, or a song on a music
- * list: a streamed song search or an import named, or a Jellyfin track.
- */
+/** What an entry of a list is. A song is one that streams, or a track of the library. */
 export const ListItemKind = z.enum(['book', 'show', 'episode', 'song']).openapi('ListItemKind');
 export type ListItemKind = z.infer<typeof ListItemKind>;
 
@@ -41,89 +40,119 @@ export const LIST_COVERS_MAX = 4;
 
 const Count = z.number().int().nonnegative();
 
-/** How many of a list's entries it shows now are books, shows and episodes; songs `count` alone. */
+/** How many of a list's entries are of each kind. Songs are in the list's `count` alone. */
 export const ListCounts = z
-  .object({ book: Count, show: Count, episode: Count })
+  .object({
+    /** Books. */
+    book: Count,
+    /** Shows. */
+    show: Count,
+    /** Episodes. */
+    episode: Count,
+  })
   .openapi('ListCounts');
 export type ListCounts = z.infer<typeof ListCounts>;
 
-/**
- * One list as your lists show it: its kind, its name, whether it is The Digest, whether Auralis keeps it
- * (`fixed`: The Digest, and In Progress), so that you cannot rename, delete or fill it, a digest's order
- * (null on any other list), how many entries it shows now and how many of each kind, and the
- * covers its card draws: its entries' art, a digest's its shows', each once, at most
- * `LIST_COVERS_MAX`; and, for a music list imported, the service it came from.
- */
+/** A list, as a page of lists shows it. */
 export const ListSummary = z
   .object({
     id: z.string(),
     kind: ListKind,
     name: z.string(),
+    /** True on The Digest, the one every person has, of every show they follow. */
     theDigest: z.boolean(),
+    /**
+     * True on a list Auralis keeps itself, The Digest and In Progress (a mix of what you are in the middle of):
+     * it cannot be renamed, deleted or filled.
+     */
     fixed: z.boolean(),
+    /** Which of a show's episodes a digest plays first; null on any other list. */
     order: EpisodeOrder.nullable(),
+    /** How many entries it shows now. */
     count: Count,
     counts: ListCounts,
+    /** Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
     covers: z.array(ArtUrl).max(LIST_COVERS_MAX),
     /** The service a music list was imported from; null for one made here. */
     importedFrom: z.literal('spotify').nullable(),
-    /** When its name, order or entries were last changed; left out on one Auralis works out, which can change by itself. */
+    /**
+     * When its name, order or entries were last changed, in milliseconds since the epoch; left out on a list
+     * Auralis works out, which can change by itself.
+     */
     updatedAt: Count.optional(),
   })
   .openapi('ListSummary');
 export type ListSummary = z.infer<typeof ListSummary>;
 
-/** Your lists: The Digest first, then In Progress, then the others, oldest first. */
-export const ListSummaryList = z.object({ lists: z.array(ListSummary) }).openapi('ListSummaryList');
+/** The person's lists. */
+export const ListSummaryList = z
+  .object({
+    /** The Digest, then In Progress, then the others, the oldest first. */
+    lists: z.array(ListSummary),
+  })
+  .openapi('ListSummaryList');
 export type ListSummaryList = z.infer<typeof ListSummaryList>;
 
-/**
- * What a title of a mix plays at its turn: an episode of a show, or a book's chapter by its number from
- * 0, with the title of that. A book with no chapters plays whole, under its own title.
- */
+/** What a title of a mix plays at its turn. A book with no chapters plays whole, under its own title. */
 export const ListItemNext = z
   .object({
+    /** The book, or the show's episode. */
     ref: MediaRef,
+    /**
+     * Which chapter of the book, by its place among them, from 0; left out for an episode, and for a book with
+     * none.
+     */
     chapter: z.number().int().nonnegative().optional(),
+    /** Of that chapter or that episode. */
     title: z.string(),
   })
   .openapi('ListItemNext');
 export type ListItemNext = z.infer<typeof ListItemNext>;
 
-/**
- * One entry of a list: its title, its author or host, an episode's show, or a song's artists
- * (`sub`), its art (an episode's is its show's), when an episode was published (milliseconds since
- * the epoch; null on anything else), its length in seconds (null on a show), how far through it
- * you are, and whether you finished it: a book, an episode, or a show whose every episode you
- * finished. A song is never in progress or finished. A mix opened says what each of its titles plays
- * next (`next`), as Play on that title plays it; absent on one with nothing left, and on any other list.
- */
+/** An entry of a list. */
 export const ListItem = z
   .object({
     ref: MediaRef,
     kind: ListItemKind,
     title: z.string(),
+    /** Its authors, its host, its artists, or an episode's show, in one line; null when nobody is named. */
     sub: z.string().nullable(),
     art: ArtUrl.nullable(),
+    /**
+     * When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed
+     * does not say.
+     */
     publishedAt: z.number().int().nullable(),
+    /** In seconds; null on a show, and when it is not known. */
     duration: z.number().nonnegative().nullable(),
+    /** How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
     progress: Fraction.nullable(),
+    /**
+     * Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song.
+     */
     finished: z.boolean(),
+    /**
+     * What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left;
+     * left out on any other list.
+     */
     next: ListItemNext.optional(),
   })
   .openapi('ListItem');
 export type ListItem = z.infer<typeof ListItem>;
 
-/** Where an import is: queued or reading the order, matching songs, done, or stopped. */
+/**
+ * `reading` the playlist, or waiting its turn to; `matching` its songs to ones that play here; `done`; or
+ * `stopped`.
+ */
 export const ListImportState = z
   .enum(['reading', 'matching', 'done', 'stopped'])
   .openapi('ListImportState');
 export type ListImportState = z.infer<typeof ListImportState>;
 
 /**
- * Why an import stopped: the playlist is gone or private (`playlist_not_found`), Spotify kept
- * refusing (`spotify_unavailable`), or YouTube Music streaming went off (`medium_unavailable`).
- * Running it again goes on from where it stopped.
+ * Why an import stopped: the playlist is gone or private (`playlist_not_found`), Spotify kept refusing
+ * (`spotify_unavailable`), or YouTube Music streaming went off (`medium_unavailable`). `POST
+ * /api/lists/{id}/import` goes on from where it stopped.
  */
 export const ListImportStop = z
   .enum(['playlist_not_found', 'spotify_unavailable', 'medium_unavailable'])
@@ -131,121 +160,144 @@ export const ListImportStop = z
 export type ListImportStop = z.infer<typeof ListImportStop>;
 
 /**
- * Why a playlist's entry is not on the list: searched and nothing passed (`noMatch`), an episode
- * or a local file (`notASong`), Spotify has no metadata for it (`unavailable`), or past the most a
- * list holds (`listFull`).
+ * Why a playlist's entry is not on the list: nothing found was close enough (`noMatch`), it is an episode or a
+ * local file (`notASong`), Spotify says nothing of it (`unavailable`), or the list is full (`listFull`).
  */
 export const UnmatchedReason = z
   .enum(['noMatch', 'notASong', 'unavailable', 'listFull'])
   .openapi('UnmatchedReason');
 export type UnmatchedReason = z.infer<typeof UnmatchedReason>;
 
-/** One entry of the playlist left off the list: its place (from 0), why, and what Spotify names. */
+/** An entry of the playlist that is not on the list. */
 export const ListUnmatched = z
   .object({
+    /** Its place in the playlist, from 0. */
     position: Count,
     reason: UnmatchedReason,
+    /** As Spotify names it; null when Spotify does not. */
     title: z.string().nullable(),
+    /** Each by name, as Spotify names them. */
     artists: z.array(z.string()),
+    /** As Spotify names it; null when Spotify does not. */
     album: z.string().nullable(),
-    /** Seconds, where Spotify said. */
+    /** In seconds; null when Spotify does not say. */
     duration: z.number().nonnegative().nullable(),
   })
   .openapi('ListUnmatched');
 export type ListUnmatched = z.infer<typeof ListUnmatched>;
 
-/**
- * Where a list imported from a Spotify playlist stands: `done` of the playlist's `total` entries
- * read, the entries left off in Spotify's order, how many named a song already on the list
- * (`duplicates`, kept in its first place), why it stopped, and when it was last started
- * (milliseconds since the epoch).
- */
+/** How far the import of a Spotify playlist into a list is. */
 export const ListImport = z
   .object({
+    /** Always `spotify`. */
     source: z.literal('spotify'),
     /** Whether it came from Spotify's data export, which has nothing newer to import once done. */
     fromFile: z.boolean(),
     state: ListImportState,
+    /** How many of the playlist's entries have been looked at. */
     done: Count,
+    /** How many entries the playlist has. */
     total: Count,
+    /** The entries that are not on the list, in the playlist's order. */
     unmatched: z.array(ListUnmatched),
+    /** How many entries were a song already on the list, which stays in its first place. */
     duplicates: Count,
+    /** Why it stopped; null unless `state` is `stopped`. */
     stopped: ListImportStop.nullable(),
+    /** When it was last started, in milliseconds since the epoch. */
     importedAt: z.number().int(),
   })
   .openapi('ListImport');
 export type ListImport = z.infer<typeof ListImport>;
 
-/**
- * One list opened: its summary, then a digest's shows (every subscribed show for The Digest, by
- * title; a custom digest's in the order named; none on any other list), and its entries in
- * order, a digest's as a play of it from here takes them. Entries the index no longer holds, or in a library you may no longer open, are left
- * out. A list imported from Spotify says where its import stands (`import`; null on any other).
- */
+/** A list opened. */
 export const ListDetail = z
   .object({
     ...ListSummary.shape,
+    /**
+     * A digest's shows: every one followed for The Digest, by title; a custom one's in the order named. Empty
+     * on any other list.
+     */
     shows: z.array(LibraryEntry),
+    /**
+     * Its entries in order, a digest's as a play of it takes them. Those the library no longer holds, or that
+     * you may no longer open, are left out.
+     */
     items: z.array(ListItem),
+    /** How far its import is; null on a list that was not imported. */
     import: ListImport.nullable(),
   })
   .openapi('ListDetail');
 export type ListDetail = z.infer<typeof ListDetail>;
 
-/** One of your lists, by its id. */
-export const ListParams = z.object({ id: z.string().min(1).max(64) });
+/** One list. */
+export const ListParams = z.object({
+  /** A list's `id`, as `GET /api/lists` gives it. */
+  id: z.string().min(1).max(64),
+});
 export type ListParams = z.infer<typeof ListParams>;
 
-/**
- * A new list: its kind and name, and for a digest alone its shows and its order (oldest first
- * unless given). Any other list starts empty.
- */
+/** A new list. */
 export const CreateListBody = z
   .object({
     kind: ListKind,
     name: ListName,
+    /** A digest's shows, at most 1,000; refused on any other kind. */
     shows: Refs.optional(),
+    /** Which of a show's episodes a digest plays first, the oldest unless given; refused on any other kind. */
     order: EpisodeOrder.optional(),
   })
   .openapi('CreateListBody');
 export type CreateListBody = z.infer<typeof CreateListBody>;
 
-/**
- * A change to a list: a new name, a digest's order, or a custom digest's shows, whole. Each is
- * checked before any is made, so a refused change changes nothing.
- */
+/** A change to a list: only what is named changes. */
 export const UpdateListBody = z
   .object({
     name: ListName.optional(),
+    /** A digest's alone. */
     order: EpisodeOrder.optional(),
+    /** A custom digest's alone: all its shows from now on, at most 1,000. */
     shows: Refs.optional(),
   })
   .openapi('UpdateListBody');
 export type UpdateListBody = z.infer<typeof UpdateListBody>;
 
-/** An entry to add to the end of any list but a digest; one already on it stays put. */
+/** An entry for the end of a list. */
 export const AddListItemBody = z.object({ ref: MediaRef }).openapi('AddListItemBody');
 export type AddListItemBody = z.infer<typeof AddListItemBody>;
 
-/** The entries of any list but a digest, whole and in order: reorders and removes. */
-export const PutListItemsBody = z.object({ refs: Refs }).openapi('PutListItemsBody');
+/** A list's entries, whole. */
+export const PutListItemsBody = z
+  .object({
+    /** All of them, in order, at most 1,000. One named twice is kept once, where it was first named. */
+    refs: Refs,
+  })
+  .openapi('PutListItemsBody');
 export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
 
-/**
- * Play a list now, in its order. Of a listening list or playlist, its unplayed entries from `start` (one of
- * its entries, played from its beginning if finished; else the first unplayed) onwards. A music
- * list plays on the music queue, every song from `start` (else the first) onwards. A mix or a digest plays
- * the turn that is next, or that of `start`, a title of the mix or an episode of the digest. `rev`, when
- * given, must be the session's revision, else 409.
- */
+/** Where to begin a list. */
 export const PlayListBody = z
-  .object({ start: MediaRef.optional(), rev: Revision.optional() })
+  .object({
+    /**
+     * The entry to begin with, from its beginning if it is finished: one on the list, a title of a mix, or an
+     * episode of a digest. Without it, a music list begins with its first song, a listening list or a playlist
+     * with its first unplayed entry, and a mix or a digest with the turn that is next.
+     */
+    start: MediaRef.optional(),
+    /** The session's `rev` as last seen, to be refused with `stale_revision` if it has changed since. */
+    rev: Revision.optional(),
+  })
   .openapi('PlayListBody');
 export type PlayListBody = z.infer<typeof PlayListBody>;
 
-/** A public Spotify playlist to import, as a pasted link (`open.spotify.com/playlist/…`) or URI. */
+/** A Spotify playlist to import. */
 export const ImportListBody = z
-  .object({ from: z.string().trim().min(1).max(2000) })
+  .object({
+    /**
+     * The link of a public playlist, `https://open.spotify.com/playlist/…`, or its URI, `spotify:playlist:…`.
+     */
+    from: z.string().trim().min(1).max(2000),
+  })
   .openapi('ImportListBody');
 export type ImportListBody = z.infer<typeof ImportListBody>;
 
@@ -253,20 +305,27 @@ export type ImportListBody = z.infer<typeof ImportListBody>;
 export const SPOTIFY_FILE_PLAYLISTS_MAX = 1_000;
 export const SPOTIFY_FILE_ITEMS_MAX = 10_000;
 
-/** A track as Spotify's account data export names it: its first artist only, and no length. */
+/** A track, as the export names it. */
 export const SpotifyFileTrack = z
   .object({
+    /** Null or left out when the export does not say. */
     trackName: z.string().nullish(),
+    /** The first artist only. Null or left out when the export does not say. */
     artistName: z.string().nullish(),
+    /** Null or left out when the export does not say. */
     albumName: z.string().nullish(),
+    /** Its Spotify URI. Null or left out when the export does not say. */
     trackUri: z.string().nullish(),
   })
   .openapi('SpotifyFileTrack');
 export type SpotifyFileTrack = z.infer<typeof SpotifyFileTrack>;
 
-/** An export's episode, audiobook or local file: no song, so only its Spotify URI is looked for. */
+/** An episode, an audiobook or a local file in the export: no song, and passed over. */
 export const SpotifyFileOther = z
-  .object({ uri: z.string().nullish() })
+  .object({
+    /** Its Spotify URI. Null or left out when the export does not say. */
+    uri: z.string().nullish(),
+  })
   .passthrough()
   .openapi('SpotifyFileOther');
 export type SpotifyFileOther = z.infer<typeof SpotifyFileOther>;
@@ -274,26 +333,37 @@ export type SpotifyFileOther = z.infer<typeof SpotifyFileOther>;
 /** One entry of an exported playlist: a track, or what stands there in place of one. */
 export const SpotifyFileItem = z
   .object({
+    /** Null or left out when the entry is no track. */
     track: SpotifyFileTrack.nullish(),
+    /** Null or left out when the entry is no episode. */
     episode: SpotifyFileOther.nullish(),
+    /** Null or left out when the entry is no audiobook. */
     audiobook: SpotifyFileOther.nullish(),
+    /** Null or left out when the entry is no local file. */
     localTrack: SpotifyFileOther.nullish(),
   })
   .openapi('SpotifyFileItem');
 export type SpotifyFileItem = z.infer<typeof SpotifyFileItem>;
 
-/** One exported playlist, its entries in its order. */
+/** One exported playlist. */
 export const SpotifyFilePlaylist = z
-  .object({ name: z.string(), items: z.array(SpotifyFileItem).max(SPOTIFY_FILE_ITEMS_MAX) })
+  .object({
+    name: z.string(),
+    /** Its entries in order, at most 10,000. */
+    items: z.array(SpotifyFileItem).max(SPOTIFY_FILE_ITEMS_MAX),
+  })
   .openapi('SpotifyFilePlaylist');
 export type SpotifyFilePlaylist = z.infer<typeof SpotifyFilePlaylist>;
 
 /**
- * What a `Playlist1.json` of Spotify's account data export holds, as it is; the fields not named
- * here are not read.
+ * What a `Playlist1.json` of Spotify's account data export holds, sent as it is. Fields not named here are not
+ * read.
  */
 export const ImportSpotifyFileBody = z
-  .object({ playlists: z.array(SpotifyFilePlaylist).max(SPOTIFY_FILE_PLAYLISTS_MAX) })
+  .object({
+    /** At most 1,000. */
+    playlists: z.array(SpotifyFilePlaylist).max(SPOTIFY_FILE_PLAYLISTS_MAX),
+  })
   .openapi('ImportSpotifyFileBody');
 export type ImportSpotifyFileBody = z.infer<typeof ImportSpotifyFileBody>;
 
@@ -304,13 +374,19 @@ export type ImportSpotifyFileBody = z.infer<typeof ImportSpotifyFileBody>;
 export const SpotifyFileSkip = z.enum(['alreadyImported', 'noSongs']).openapi('SpotifyFileSkip');
 export type SpotifyFileSkip = z.infer<typeof SpotifyFileSkip>;
 
+/** A playlist of the file that made no list. */
 export const SkippedPlaylist = z
   .object({ name: z.string(), reason: SpotifyFileSkip })
   .openapi('SkippedPlaylist');
 export type SkippedPlaylist = z.infer<typeof SkippedPlaylist>;
 
-/** The lists a file made and the playlists it skipped, each in the file's order. */
+/** What a file came to. */
 export const SpotifyFileImport = z
-  .object({ lists: z.array(ListSummary), skipped: z.array(SkippedPlaylist) })
+  .object({
+    /** The lists made, in the file's order. */
+    lists: z.array(ListSummary),
+    /** The playlists that made none, in the file's order. */
+    skipped: z.array(SkippedPlaylist),
+  })
   .openapi('SpotifyFileImport');
 export type SpotifyFileImport = z.infer<typeof SpotifyFileImport>;

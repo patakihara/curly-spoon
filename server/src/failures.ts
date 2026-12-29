@@ -7,6 +7,7 @@
 import { STATUS_CODES } from 'node:http';
 import type { Socket } from 'node:net';
 import type { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
+import { Refusal, refuse } from './route.js';
 
 /**
  * The `{ error }` code for a refused request's status: the status's reason in snake case, as the
@@ -33,7 +34,7 @@ export function answerFailure(error: Failure, request: FastifyRequest, reply: Fa
       .send({ error: refusalCode(status) });
   }
   request.log.error({ err: error }, 'request failed');
-  return reply.code(500).send({ error: 'internal' });
+  return refuse(reply, new Refusal('internal'));
 }
 
 /**

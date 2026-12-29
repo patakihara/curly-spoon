@@ -13,118 +13,137 @@ import { z } from './zod.js';
 /** The most entries an answer shows of each of a queue's lists; `more` counts those after them. */
 export const QUEUE_SHOWN = 100;
 
-/** Which queue: music, or the spoken queue podcasts and audiobooks share. */
+/** `music`; or `spoken`, which podcasts and books share. */
 export const QueueType = z.enum(['music', 'spoken']).openapi('QueueType');
 export type QueueType = z.infer<typeof QueueType>;
 
 /**
- * Where what is added lands, as `placement` has it for each style. YouTube Music style: one list after
- * the current item. Spotify style: what you add first, then the rest of what is playing from. Auralis
- * style: what plays right after, what the queue plays from, what is lined up, then what keeps going. In
- * all but Spotify style, Play on a whole thing takes the place of what the queue played from.
+ * How the person's queues behave: where what is added lands, and what a play takes the place of. It is one of
+ * their settings. "The queues", at the top, has the table.
+ *
+ * - `youtube`: one list after the current item, as in YouTube Music.
+ * - `spotify`: what was added first, then the rest of what the queue plays from, as in Spotify.
+ * - `auralis`: what plays right after, then what the queue plays from, then what is lined up.
  */
 export const QueueStyle = z.enum(['youtube', 'spotify', 'auralis']).openapi('QueueStyle');
 export type QueueStyle = z.infer<typeof QueueStyle>;
 
-/** A session's revision: it goes up by one on every change to what it queues. */
+/**
+ * The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a
+ * new pick of autoplay's, leaves it alone.
+ */
 export const Revision = z.number().int().nonnegative();
 export type Revision = z.infer<typeof Revision>;
 
-/**
- * One entry in a queue. `itemId` tells two entries of the same item apart, so a reorder or a
- * removal names exactly one. `chapter` says which entry of a book this is, by the index of the
- * chapter in its plan: a book enters the spoken queue as one entry per chapter. It is never a
- * position; where playback is within the current entry is the queue's `position`. `again` is set on an
- * entry that is there only because music's whole queue repeats, and counts how many times it has come
- * round: turning repeat off takes those still queued out.
- */
+/** An entry of a queue. A book is queued as one entry for each chapter. */
 export const QueueItem = z
   .object({
+    /** The entry's own id, which commands name it by. It tells two entries of one item apart. */
     itemId: z.string().uuid(),
     ref: MediaRef,
+    /**
+     * Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is
+     * no position: that is the queue's `position`.
+     */
     chapter: z.number().int().nonnegative().optional(),
+    /**
+     * There on an entry that is queued only because music's whole queue repeats: how many times it has come
+     * round. Turning repeat off takes those still queued out.
+     */
     again: z.number().int().positive().optional(),
   })
   .openapi('QueueItem');
 export type QueueItem = z.infer<typeof QueueItem>;
 
-/** What a queue can be playing from: an album or a playlist, a podcast show or a book. */
+/** What kind of whole thing it is. `playlist` is any of the person's own lists. */
 export const PlayingFromKind = z
   .enum(['album', 'playlist', 'show', 'book'])
   .openapi('PlayingFromKind');
 export type PlayingFromKind = z.infer<typeof PlayingFromKind>;
 
-/** An album, a playlist, a show or a book an upstream holds, by its ref. */
+/** An album, a playlist, a show or a book, by its ref. */
 export const PlayingFrom = z
   .object({ kind: PlayingFromKind, ref: MediaRef })
   .openapi('PlayingFrom');
 export type PlayingFrom = z.infer<typeof PlayingFrom>;
 
-/**
- * A whole thing as a queue names it, with its title, null when the server knows none. It has a `ref`,
- * or, for one of the person's own lists, whichever kind of list it is, `kind` is `playlist` and `list`
- * is its id, as `/lists/{id}` takes it.
- */
+/** A whole thing, as a queue names it: by its `ref`, or a list of the person's by `list`. */
 export const QueueFrom = z
   .object({
     kind: PlayingFromKind,
+    /** The album, the show or the book; left out on a list. */
     ref: MediaRef.optional(),
+    /** The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
     list: z.string().optional(),
+    /** What it is called; null when the server does not know. */
     title: z.string().nullable(),
   })
   .openapi('QueueFrom');
 export type QueueFrom = z.infer<typeof QueueFrom>;
 
-/** What keeps a queue going once nothing is left in it: a show, a mix or a digest, or a radio. */
+/** `show`; `playlist`, a mix or a digest; or `radio`. */
 export const QueueGoingKind = z.enum(['show', 'playlist', 'radio']).openapi('QueueGoingKind');
 export type QueueGoingKind = z.infer<typeof QueueGoingKind>;
 
-/**
- * What keeps a queue going, named as `QueueFrom` names a whole thing: a show by its `ref`, or a mix or a
- * digest, `kind` `playlist`, by its `list`. Of a `radio`, `ref` is the song it was started from in the music
- * queue, and the episode or the show in the spoken one, and `title` that one's. It plays what is like it without
- * end (`AddedOf`).
- */
+/** What keeps a queue going once nothing is left in it. */
 export const QueueGoing = z
-  .object({ ...QueueFrom.shape, kind: QueueGoingKind })
+  .object({
+    ...QueueFrom.shape,
+    kind: QueueGoingKind,
+    /** The show, or what a radio was started from: a song, or an episode or a show. Left out on a mix or a digest. */
+    ref: MediaRef.optional(),
+  })
   .openapi('QueueGoing');
 export type QueueGoing = z.infer<typeof QueueGoing>;
 
 /**
- * What a queue's entries came with, which each names by `group`: one play, or one add, of a whole thing.
- * The same album added twice makes two. Several loose songs or episodes one command adds, as an artist's
- * songs are, came with a whole thing too, whose `from` is null: a thing with no name. `shuffled` is whether it went in shuffled: once it is what music
- * plays from, that is what the session's `shuffle` says. Its id is the command's that added it
- * (`groupId`); of several things one command added, the others' are worked out from that.
+ * What some of a queue's entries came with: one play, or one add, of a whole thing. The same album added twice
+ * makes two.
  */
 export const QueueGroup = z
-  .object({ id: z.string(), from: QueueFrom.nullable(), shuffled: z.boolean() })
+  .object({
+    /**
+     * What the entries name it by, in `group`. Of the first thing a command adds it is the command's own id.
+     */
+    id: z.string(),
+    /**
+     * What it is; null for several loose songs or episodes one command added, as an artist's songs are, which
+     * are a whole thing with no name.
+     */
+    from: QueueFrom.nullable(),
+    /**
+     * Whether it went in shuffled. Once it is what music plays from, that is what the session's `shuffle` says.
+     */
+    shuffled: z.boolean(),
+  })
   .openapi('QueueGroup');
 export type QueueGroup = z.infer<typeof QueueGroup>;
 
-/** How a person put an entry in its queue: with Play next, or with Play last. */
+/** How the person put an entry in its queue: with Play next (`next`), or with Play last (`last`). */
 export const Asked = z.enum(['next', 'last']).openapi('Asked');
 export type Asked = z.infer<typeof Asked>;
 
-/** What a queued entry has besides, each there only when it says something. */
+// What a queued entry has besides, each there only when it says something.
 const EntryMarks = {
-  /** The whole thing it came with, by its id in the queue's `groups`. A single thing has none. */
+  /** The whole thing it came with, one of the queue's `groups`; left out on a single thing. */
   group: z.string().optional(),
-  /** What put it there; nothing when it came with Play. Once a thing is reached, none of it has this. */
+  /** What put it there; left out when it came with Play. Once a thing is reached, none of it has this. */
   asked: Asked.optional(),
   /**
-   * Put last from the other queue. Once that one has nothing left but autoplay, all the entries `called`
-   * play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`).
+   * True when it was put last from the other queue. Once that one has nothing left but autoplay, all the
+   * entries `called` play, in order, before the rest of this queue, and the controls move here
+   * (`switchAtEnd`).
    */
   called: z.boolean().optional(),
   /**
-   * This queue's current item as it was paused, waiting behind what was put ahead of it. The queue may
-   * have no `current` meanwhile; with nothing left ahead of it, it is that again.
+   * True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue
+   * may have no `current` meanwhile; with nothing left ahead of it, it is that again.
    */
   paused: z.boolean().optional(),
   /**
-   * Back went past it, so Next comes to it again. It is no part of what a person queued: an `add` that
-   * plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes.
+   * True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an
+   * `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of
+   * episodes.
    */
   back: z.boolean().optional(),
 };
@@ -134,174 +153,224 @@ export const QueuedItem = z.object({ ...QueueItem.shape, ...EntryMarks }).openap
 export type QueuedItem = z.infer<typeof QueuedItem>;
 
 /**
- * What a queue plays from: which of its `groups`, what that is (null as in the group), and what is left of
- * it, in order. It is kept once `items` runs out. In YouTube Music style `items` is always empty: the one
- * list, `user`, holds the rest too.
+ * What a queue plays from, and what is left of it. It is kept once `items` runs out.
  *
- * Play on a whole thing makes it what the queue plays from. In Auralis and in YouTube Music style that is
- * in the place of what it played from before; in Spotify style the rest of that plays after it. In YouTube
- * Music style the queue played from any thing in `groups` it has reached too: the one its current item came
- * with, and each with entries queued and none of them `asked`.
+ * Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the
+ * place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style
+ * the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and
+ * each with entries queued and none of them `asked`.
  *
- * What was put next or last becomes the `context` only once it is reached: in Auralis style as its first
- * entry plays, the rest of it then being `items` and whatever waited behind it from the other lists being
- * `line`; in Spotify style once nothing is left of what the queue played from before; and in YouTube Music
- * style never.
+ * What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first
+ * entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being
+ * `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style
+ * never.
  */
 export const QueueContext = z
-  .object({ group: z.string(), from: QueueFrom.nullable(), items: z.array(QueuedItem) })
+  .object({
+    /** Which of the queue's `groups` it is. */
+    group: z.string(),
+    /** What that is; null as in the group. */
+    from: QueueFrom.nullable(),
+    /**
+     * What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list,
+     * `user`, holds the rest too.
+     */
+    items: z.array(QueuedItem),
+  })
   .openapi('QueueContext');
 export type QueueContext = z.infer<typeof QueueContext>;
 
-/** How many entries each of a queue's lists holds after those shown. */
+/** How many entries each of a queue's lists holds after the 100 that are shown. */
 export const QueueMore = z
   .object({
+    /** After those of `user`. */
     user: z.number().int().nonnegative(),
+    /** After those of `context.items`. */
     context: z.number().int().nonnegative(),
+    /** After those of `line`. */
     line: z.number().int().nonnegative(),
   })
   .openapi('QueueMore');
 export type QueueMore = z.infer<typeof QueueMore>;
 
 /**
- * Where this device last was in a queue's current item, in milliseconds from its start, and when
- * it was there (milliseconds since the epoch). On resume, the newer of this and the item's
- * upstream progress wins: upstream progress is shared across a user's devices.
+ * A place in an item, and when somebody was there. Of two, the later one counts, whichever device it is from.
  */
 export const QueuePosition = z
-  .object({ ms: z.number().int().nonnegative(), takenAt: z.number().int() })
+  .object({
+    /** In milliseconds from the start of the whole item: of the book, not of the chapter. */
+    ms: z.number().int().nonnegative(),
+    /** When it was, in milliseconds since the epoch. */
+    takenAt: z.number().int(),
+  })
   .openapi('QueuePosition');
 export type QueuePosition = z.infer<typeof QueuePosition>;
 
-/**
- * One queue of this device's session. `current` is what plays, or would play again once this queue is
- * active: switching away pauses a queue and keeps its current item, and `position`, the device's last
- * position in it.
- *
- * After it the queue plays three lists, one after the other: `user`, what plays right after; `context`,
- * what it plays from; and `line`, what is lined up. Every style plays them in that order, and only where
- * an added item lands differs (`placement`). YouTube Music style fills `user` alone, Spotify style `user`
- * and `context`. Each shows its first `QUEUE_SHOWN` entries, and `more` counts the rest.
- *
- * With all three empty, `going` is the show, the list or the radio that keeps going; what it plays, like
- * whatever else autoplay plays then, are in the session's `upcoming`. `cleared` marks a queue Clear left with
- * its current item, which nothing follows by itself, `going` null, until something is played or added there.
- *
- * `digest` names the digest whose own queue the spoken queue is while one plays; null otherwise, and
- * always on the music queue.
- */
 const QueueParts = {
   type: QueueType,
+  /** Where the person is in the `current` item; null when nowhere yet, or with none. */
   position: QueuePosition.nullable(),
+  /**
+   * What keeps the queue going once its three lists are empty; null when nothing does but autoplay. What
+   * plays then is in the session's `upcoming`.
+   */
   going: QueueGoing.nullable(),
+  /**
+   * True on a queue that Clear left with its current item alone, which nothing follows by itself, until
+   * something is played or added there.
+   */
   cleared: z.boolean().optional(),
+  /** The whole things its entries came with, in no order. */
   groups: z.array(QueueGroup),
   more: QueueMore,
+  /**
+   * The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music
+   * queue.
+   */
   digest: z.string().nullable(),
   rev: Revision,
 };
 
-/** One of this device's queues, its entries without their titles, as described above. */
+/**
+ * A queue of this device. After its current item it plays three lists, one after the other: `user`, then
+ * `context`, then `line`. Every style plays them in that order; only where an added item lands differs.
+ * `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100
+ * entries, and `more` counts the rest.
+ */
 export const Queue = z
   .object({
     ...QueueParts,
+    /**
+     * What plays, or would play again once this queue is active: switching away pauses a queue and keeps its
+     * current item. Null when there is none.
+     */
     current: QueuedItem.nullable(),
+    /** What plays right after the current item, in order. */
     user: z.array(QueuedItem),
+    /** What the queue plays from; null when it plays from nothing. */
     context: QueueContext.nullable(),
+    /** What is lined up after that, in order. Only `auralis` style fills it. */
     line: z.array(QueuedItem),
   })
   .openapi('Queue');
 export type Queue = z.infer<typeof Queue>;
 
-/**
- * One item played, newest last by `seq`, which numbers a session's plays from 0. Back makes the
- * newest one current again, in its own queue. `playedAt` is milliseconds since the epoch. `skipped`
- * marks an entry a jump passed over: listed, but never played, so Back does not return to it.
- */
+/** An item played. */
 export const HistoryEntry = z
   .object({
+    /** The place of the play in the session's history, from 0. A later play has a greater one. */
     seq: z.number().int().nonnegative(),
     queue: QueueType,
     ref: MediaRef,
+    /** Which chapter of a book it was, by its place among them, from 0; left out on anything else. */
     chapter: z.number().int().nonnegative().optional(),
+    /** When, in milliseconds since the epoch. */
     playedAt: z.number().int(),
+    /** True on an entry a jump passed over: listed, and never played, so Back does not return to it. */
     skipped: z.boolean().optional(),
   })
   .openapi('HistoryEntry');
 export type HistoryEntry = z.infer<typeof HistoryEntry>;
 
-/** Each queue's current item: what plays, or would play again once that queue is active. */
+/** What each queue is on. */
 export const QueueCurrents = z
-  .object({ music: QueueItem.nullable(), spoken: QueueItem.nullable() })
+  .object({
+    /** What plays, or would play again once the music queue is active; null when there is nothing. */
+    music: QueueItem.nullable(),
+    /** The same of the spoken queue; null when there is nothing. */
+    spoken: QueueItem.nullable(),
+  })
   .openapi('QueueCurrents');
 export type QueueCurrents = z.infer<typeof QueueCurrents>;
 
-/**
- * One device's listening session, as the session list shows it: the device, whether it is the
- * one asking, the queue the controls drive, the queue to land on after the current item when one
- * is pending, and each queue's current item.
- */
+/** What plays on a device, in short. */
 export const ListeningSession = z
   .object({
+    /** The device, as `GET /api/devices` lists it. */
     deviceId: z.string(),
+    /** What the device is called. */
     deviceName: z.string(),
+    /** Whether it is the one asking. */
     thisDevice: z.boolean(),
+    /** The queue its controls drive. */
     active: QueueType,
+    /** The queue playback moves to after the current item; null when it stays. */
     switchAfterCurrent: QueueType.nullable(),
     currents: QueueCurrents,
     rev: Revision,
+    /** When it last changed, in milliseconds since the epoch. */
     updatedAt: z.number().int(),
   })
   .openapi('ListeningSession');
 export type ListeningSession = z.infer<typeof ListeningSession>;
 
-/** A user's listening sessions, one per device that has one. */
+/** What plays on the person's devices. */
 export const ListeningSessionList = z
-  .object({ sessions: z.array(ListeningSession) })
+  .object({
+    /** One for each device that has one. */
+    sessions: z.array(ListeningSession),
+  })
   .openapi('ListeningSessionList');
 export type ListeningSessionList = z.infer<typeof ListeningSessionList>;
 
 /**
- * Where an item goes: play it now, put it next, add it to the end of its queue, or what its button
- * does (`default`).
+ * `now`, Play; `next`, Play next; `end`, Play last; or `default`, whatever the item's plain button does
+ * (`AddCommand`).
  */
 export const QueueHow = z.enum(['now', 'next', 'end', 'default']).openapi('QueueHow');
 export type QueueHow = z.infer<typeof QueueHow>;
 
-/**
- * What a queue row shows of its entry: its title, its artist, author or show (`sub`), and its
- * length in seconds; a book's chapter entry shows the chapter.
- */
+// What a row of a queue shows of its entry.
 export const EntryLabel = {
+  /**
+   * Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be
+   * read now.
+   */
   title: z.string(),
+  /**
+   * Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null
+   * when nobody is named, or it cannot be read now.
+   */
   sub: z.string().nullable(),
+  /** How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
   duration: z.number().nonnegative().nullable(),
   youtube: YoutubeFlag,
 };
 
-/** A queue entry as the queue page shows it: the entry and its label. */
+/** An entry of a queue, with what a row shows of it. */
 export const QueueViewItem = z
   .object({ ...QueuedItem.shape, ...EntryLabel })
   .openapi('QueueViewItem');
 export type QueueViewItem = z.infer<typeof QueueViewItem>;
 
-/** What a queue plays from, as `QueueContext`, its entries labelled. */
+/** What a queue plays from, as `QueueContext` has it, each entry with what a row shows of it. */
 export const QueueViewContext = z
-  .object({ group: z.string(), from: QueueFrom.nullable(), items: z.array(QueueViewItem) })
+  .object({
+    /** Which of the queue's `groups` it is. */
+    group: z.string(),
+    /** What that is; null as in the group. */
+    from: QueueFrom.nullable(),
+    /**
+     * What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list,
+     * `user`, holds the rest too.
+     */
+    items: z.array(QueueViewItem),
+  })
   .openapi('QueueViewContext');
 export type QueueViewContext = z.infer<typeof QueueViewContext>;
 
-/** Autoplay's kept pick for a queue, labelled: what plays once the queue runs out. */
+/** What autoplay has picked to play once the queue runs out, with what a row shows of it. */
 export const QueueViewAutoplay = z
   .object({
     ref: MediaRef,
+    /** Which chapter of a book it is, by its place among them, from 0; left out on anything else. */
     chapter: z.number().int().nonnegative().optional(),
     ...EntryLabel,
   })
   .openapi('QueueViewAutoplay');
 export type QueueViewAutoplay = z.infer<typeof QueueViewAutoplay>;
 
-/** One play from the session's history, labelled. */
+/** A play from the session's history, with what a row shows of it. */
 export const QueueViewPlayed = z
   .object({ ...HistoryEntry.shape, ...EntryLabel })
   .openapi('QueueViewPlayed');
@@ -310,19 +379,24 @@ export type QueueViewPlayed = z.infer<typeof QueueViewPlayed>;
 /** How many of the newest plays the queue page lists. */
 export const PLAYED_SHOWN = 20;
 
-/**
- * One of this device's queues as the queue page shows it: the queue, as `Queue`, every entry labelled, then
- * autoplay's kept pick (null when it keeps none; never worked out afresh for this answer), and the
- * session's newest plays, at most `PLAYED_SHOWN`, newest last.
- */
+/** A queue of this device, as `Queue` has it, with what each row shows. */
 export const QueueView = z
   .object({
     ...QueueParts,
+    /**
+     * What plays, or would play again once this queue is active: switching away pauses a queue and keeps its
+     * current item. Null when there is none.
+     */
     current: QueueViewItem.nullable(),
+    /** What plays right after the current item, in order. */
     user: z.array(QueueViewItem),
+    /** What the queue plays from; null when it plays from nothing. */
     context: QueueViewContext.nullable(),
+    /** What is lined up after that, in order. Only `auralis` style fills it. */
     line: z.array(QueueViewItem),
+    /** What autoplay has picked to play once the queue runs out; null when it has picked nothing yet. */
     autoplay: QueueViewAutoplay.nullable(),
+    /** The session's newest plays, of both queues, at most 20, the newest last. */
     played: z.array(QueueViewPlayed).max(PLAYED_SHOWN),
   })
   .openapi('QueueView');

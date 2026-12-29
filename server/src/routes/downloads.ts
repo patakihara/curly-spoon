@@ -38,13 +38,13 @@ function tracksOf(
   let end = 0;
   const tracks = files.map(({ mime, duration, startOffset }, n) => {
     if (!mime || !duration || !(SUPPORTED_MIME_TYPES as readonly string[]).includes(mime)) {
-      throw new Refusal(422, 'unsupported_format');
+      throw new Refusal('unsupported_format');
     }
     const offset = startOffset ?? end;
     end = offset + duration;
     return { url: `/api/media/${key}/tracks/${n}`, mime, duration, offset };
   });
-  if (tracks.length === 0) throw new Refusal(404, 'not_found');
+  if (tracks.length === 0) throw new Refusal('not_found');
   return tracks;
 }
 
@@ -91,7 +91,7 @@ export function downloadRoutes(
     const summary = await abs.getItemSummary(show.id);
     const episodes = summary.mediaType === 'podcast' ? summary.media.episodes : [];
     const episode = episodes.find(({ id }) => id === row.id);
-    if (!episode?.audioFile) throw new Refusal(404, 'not_found');
+    if (!episode?.audioFile) throw new Refusal('not_found');
     const { mimeType, duration } = episode.audioFile;
     const tracks = tracksOf(key, [{ mime: mimeType, duration: duration ?? row.duration }]);
     return { ...names, tracks, chapters: cutTo(episode.chapters ?? [], tracks[0]!.duration) };
@@ -120,10 +120,10 @@ export function downloadRoutes(
     const show =
       row?.kind === 'episode' && row.parentId ? indexedRow(db, 'abs', row.parentId) : null;
     if (!ref || row === undefined || (row.kind !== 'book' && !show)) {
-      throw new Refusal(404, 'not_found');
+      throw new Refusal('not_found');
     }
     const { acting, own } = await reach.pickAbs(user, show ?? row).catch(refusalFor);
-    if (acting === null) throw new Refusal(404, 'not_found');
+    if (acting === null) throw new Refusal('not_found');
     const key = mediaRefKey(ref);
     const { title, sub, tracks, chapters } = await (
       show ? episodeOf(acting.client, row, show, key) : bookOf(acting.client, row, key)

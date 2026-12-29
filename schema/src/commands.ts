@@ -34,51 +34,56 @@ export const UPCOMING_QUEUED = 20;
 /** The most picks autoplay keeps for a queue, all of which `upcoming` lists. */
 export const UPCOMING_PICKS = 10;
 
-/** Music's repeat: off, the whole queue over and over, or one song, which the player loops itself. */
+/**
+ * Music's repeat: `off`; `queue`, the whole queue over and over; or `one`, one song, which the player loops
+ * itself.
+ */
 export const RepeatMode = z.enum(['off', 'queue', 'one']).openapi('RepeatMode');
 export type RepeatMode = z.infer<typeof RepeatMode>;
 
-/**
- * What every command has: its id, made by the player, and when it happened (milliseconds since the
- * epoch, by the player's own clock), which history keeps; a time still to come counts as now.
- */
-const Made = { id: z.string().uuid(), at: z.number().int().nonnegative() };
+// What every command has.
+const Made = {
+  /** The command's own, a UUID the player makes. One sent twice applies once. */
+  id: z.string().uuid(),
+  /**
+   * When it happened, in milliseconds since the epoch by the player's own clock (`sentAt`). A time still to
+   * come counts as now.
+   */
+  at: z.number().int().nonnegative(),
+};
 
-/** An entry's id, as the session's answers give it or as the player made it in `add`. */
+/** An entry's id, as the session's answers give it or as the player made it in an `add`. */
 const EntryId = z.string().uuid();
 
-/**
- * One item to add. `itemId`, for an item that enters as one entry (a song, an episode), is the id
- * its entry gets, so later commands can name it before the server has answered. The entries of any other
- * item, a whole one, go under the ids `entryIds` works out from the command's own, as does one entry with
- * no `itemId`. An id another entry has already is not taken: the command's result names the entries as
- * they are.
- */
-export const AddedRef = z.object({ ref: MediaRef, itemId: EntryId.optional() }).openapi('AddedRef');
+/** An item to add. */
+export const AddedRef = z
+  .object({
+    ref: MediaRef,
+    /**
+     * The id its entry is to get, a UUID the player makes, for an item that goes in as one entry: a song or an
+     * episode. Later commands can then name it before the server has answered. Without it, and for an item that
+     * goes in as several, the ids are worked out from the command's ("Playing with no connection", at the top).
+     * An id another entry has already is not taken: the command's result names the entries as they are.
+     */
+    itemId: EntryId.optional(),
+  })
+  .openapi('AddedRef');
 export type AddedRef = z.infer<typeof AddedRef>;
 
-/** What an `add` is of: an album, a book, a show, one of the person's own lists, or the radio of a song, an episode or a show. */
+/**
+ * What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode
+ * or a show, without end.
+ */
 export const AddedOfKind = z
   .enum(['album', 'book', 'show', 'list', 'radio'])
   .openapi('AddedOfKind');
 export type AddedOfKind = z.infer<typeof AddedOfKind>;
 
 /**
- * The whole thing an `add` is of: the page an item was tapped on, or what is added whole. An album, a
- * book or a show is named by `ref`, a list (a playlist, a music list or a listening list) by `list`, its
- * id. The server reads what it holds as the command applies, so a list edited while a player was offline
- * goes in as it is now.
+ * The whole thing an `add` is of: the page an item was tapped on, or what is added whole. The server reads what
+ * it holds as the command applies, so a list edited while a player was offline goes in as it is now.
  *
- * `at` is the tapped item's index in the thing as the player showed it. It tells apart one the thing
- * holds twice, counting only when that item is there. And once the thing no longer holds the item, that
- * item still plays, then what is there now from that place on; without `at`, it plays on its own.
- *
- * For a show, `sort` is how its page is sorted, which is where Play on the show begins while no listen
- * of it is under way. A listen under way that a command with `sort` goes on with turns to the page's order
- * if one of the two is random. `seed` is the page's own, of its random order, which counts even if the
- * show was shuffled again since; without it, the order now does.
- *
- * A radio is named by `ref`, what it starts from. A song's plays in the music queue: that song, then songs like
+ * A radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like
  * it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while
  * nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the
  * person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not,
@@ -92,51 +97,66 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  *
  * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with
  * the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The
- * queue's `going` is the radio from then on. It takes the place of what the queue played from, but in Spotify
+ * queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify`
  * style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by
- * a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays
- * first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health`
- * says that the server has an episode's; one without it answers `not_found`.
+ * a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last
+ * plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET
+ * /api/health` says that the server has an episode's; one without it answers `not_found`.
  *
  * Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its
- * queue ends it in the two older styles; in Auralis style that plays first, and the radio goes on after it, but
+ * queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but
  * Play on a show's own page takes a spoken one's place.
  */
 export const AddedOf = z
   .object({
     kind: AddedOfKind,
+    /** The album, the book or the show, or what a radio starts from. Needed for any `kind` but `list`. */
     ref: MediaRef.optional(),
+    /** The list's id. Needed when `kind` is `list`. */
     list: z.string().optional(),
+    /**
+     * The tapped item's index in the thing as the player showed it. It tells apart one the thing holds twice,
+     * counting only when that item is there. And once the thing no longer holds the item, that item still
+     * plays, then what is there now from that place on; without `at`, it plays on its own.
+     */
     at: z.number().int().nonnegative().optional(),
+    /**
+     * How the page of a show is sorted, which is where Play on the show begins while no listen of it is under
+     * way. A listen under way that goes on turns to this order if one of the two is `random`.
+     */
     sort: ShowSort.optional(),
+    /**
+     * The page's own `seed`, of its random order, which counts even if the show was shuffled again since.
+     * Without it, the order it has now does.
+     */
     seed: EpisodeSeed.optional(),
   })
   .openapi('AddedOf');
 export type AddedOf = z.infer<typeof AddedOf>;
 
 /**
- * Items put into their queue as one block, in the order given; all of one queue, else the command is
- * dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain
- * button does (`default`): with nothing playing it plays; while music plays, a song goes next and an
- * album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a
- * book or a list of them goes next. With nothing playing, all four play. Where each lands is
- * `placement`'s to say, by the queue's style.
+ * Items put into their queue as one block, in the order given; all of one queue, else the command is dropped.
+ * `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does
+ * (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of
+ * songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes
+ * next. With nothing playing, all four play. Where each lands is by the queue's style ("The queues", at the
+ * top).
  *
- * Several songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's
- * songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them,
- * each item is its own.
+ * Several songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs,
+ * or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is
+ * its own.
  *
- * Play on a whole thing takes the place of what the queue played from, in all but Spotify style: what is
- * left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page;
- * an episode from elsewhere takes the place of nothing.
+ * Play on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left
+ * of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an
+ * episode from elsewhere takes the place of nothing.
  *
- * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the
- * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list.
- * After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
- * the last `position` told, does not, and neither does a song.
+ * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id
+ * it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After
+ * a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position`
+ * told, does not, and neither does a song.
  *
- * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the
- * thing itself says too:
+ * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing
+ * itself says too:
  *
  * | To play | `refs` | `of` |
  * |---|---|---|
@@ -149,55 +169,64 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | a song or an episode on a list's page | it | the list |
  * | a song, an episode or a show, then its radio | the same, or nothing | the radio |
  *
- * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of
- * the thing after it is what the queue plays from; those before it neither play nor count as passed over.
- * Put next or last, the item is a single one and `of` says nothing. So a page can send it with any
- * button. A list of episodes or books goes in without what is played already, but for the one tapped,
- * which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title
- * tapped, and keeps the queue going from then on; its coming turns are autoplay's. In the two older styles
- * Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not
- * found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the
- * spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back.
- * A radio has no end either, so put next or last while something plays it is not found, and nor is one of
- * an album or a book.
+ * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
+ * thing after it is what the queue plays from; those before it neither play nor count as passed over. Put next
+ * or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of
+ * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix
+ * plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue
+ * going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken
+ * ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix
+ * does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play
+ * on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or
+ * last while something plays it is not found, and nor is one of an album or a book.
  *
- * `start` is for several refs played now: the index of the one that becomes current; those before it
- * count as passed over, as `jump` passes them.
- *
- * While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the
- * item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by
- * the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list:
- * while it is on, those played now go in shuffled, and those added last but in Auralis style. An offline
- * player sends its own choice: this, then `shuffle` with its `order`.
- *
- * `shuffle` says how the albums and lists of songs added go in, shuffled or in their order, whatever they
- * were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`.
- * It says nothing of loose songs, a book or a show.
- *
- * A lone book or episode played now starts where the person is in it, or at `from`, in milliseconds from
- * its start (past its end, a book's last chapter starts); finished before, it starts over. A book then
- * enters from the chapter that falls in: those before it neither played nor were skipped, and are
- * reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the
- * spoken queue is on already plays on there, as the same play; in another of its chapters that is a seek,
- * as `started` has it, and what was put next stays right after it. Any other `add` ignores `from`.
- *
- * `listen` plays the one book or show in `refs` in another listen of it than the latest, with `how` `now`.
- * The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place
- * another listen or Audiobookshelf has, and in a show what follows is what follows in it. `new`, for a
- * book, starts it again from its beginning. Either is the title's latest listen from then on, unless
- * another was heard after `at`, and the listens before it keep their places. It is a new play, even
- * of the book or episode playing. One the server does not know, or a book it cannot start, is not found.
+ * While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item
+ * tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the
+ * session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it
+ * is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends
+ * its own choice: this, then `shuffle` with its `order`.
  */
 export const AddCommand = z
   .object({
     ...Made,
     type: z.literal('add'),
+    /**
+     * The items, at most 500; none, or the one tapped, with `of`. Those of a list Auralis does not hold go in
+     * one command, as only the items of one are one thing.
+     */
     refs: z.array(AddedRef).max(ADD_MAX),
     how: QueueHow,
+    /**
+     * For several `refs` played now: the index of the one that becomes current. Those before it count as passed
+     * over, as `jump` passes them.
+     */
     start: z.number().int().nonnegative().optional(),
+    /**
+     * Where to start a lone book or episode played now, in milliseconds from its start (past its end, a book's
+     * last chapter starts). Without it, it starts where the person is in it, or over when it is finished. A
+     * book enters from the chapter that falls in: those before it neither played nor were skipped, and are
+     * reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the spoken
+     * queue is on already plays on there, as the same play; in another of its chapters that is a seek, as
+     * `started` has it, and what was put next stays right after it. Any other `add` ignores this.
+     */
     from: z.number().int().nonnegative().optional(),
+    /**
+     * Plays the one book or show in `refs` in another listen of it than the latest; with `how` `now`, and
+     * without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place,
+     * whatever newer place another listen or Audiobookshelf has, and in a show what follows is what follows in
+     * it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then
+     * on, unless another was heard after `at`, and the listens before it keep their places. It is a new play,
+     * even of the book or episode playing. One the server does not know, or a book it cannot start, is not
+     * found.
+     */
     listen: z.string().min(1).optional(),
+    /** What the items are of. */
     of: AddedOf.optional(),
+    /**
+     * How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as,
+     * and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says
+     * nothing of loose songs, a book or a show.
+     */
     shuffle: z.boolean().optional(),
   })
   .openapi('AddCommand');
@@ -214,71 +243,80 @@ export type NextCommand = z.infer<typeof NextCommand>;
 export const BackCommand = z.object({ ...Made, type: z.literal('back') }).openapi('BackCommand');
 export type BackCommand = z.infer<typeof BackCommand>;
 
-/**
- * An entry of a queue, or one of autoplay's picks, plays now; those before it are passed over. The
- * current entry's own coming round, last in `upcoming` while music's whole queue repeats, is named by
- * its `again`, as in `started`; without it, a jump to the current entry changes nothing.
- */
+/** An entry of a queue, or one of autoplay's picks, plays now. Those before it are passed over. */
 export const JumpCommand = z
   .object({
     ...Made,
     type: z.literal('jump'),
     itemId: EntryId,
+    /**
+     * The current entry's own coming round, last in `upcoming` while music's whole queue repeats, is named by
+     * its `again`, as in `started`. Without it, a jump to the current entry changes nothing.
+     */
     again: z.number().int().positive().optional(),
   })
   .openapi('JumpCommand');
 export type JumpCommand = z.infer<typeof JumpCommand>;
 
 /**
- * The player moved on by itself to this entry. An id the session does not know is looked for by
- * `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
+ * The player moved on by itself to this entry. An id the session does not know is looked for by `ref` and
+ * `chapter`, and plays now when it is not in line: what really played always counts.
  *
- * Right after a `back`, it is what the player went back to. When `back` led to something else, that was
- * passed over before it was ever heard, and the queue goes back further, to the newest play of `ref`.
+ * Right after a `back`, it is what the player went back to. When `back` led to something else, that was passed
+ * over before it was ever heard, and the queue goes back further, to the newest play of `ref`.
  *
- * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter
- * left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what
- * was put next is right after the chapter come to. That has the id it is queued under. With nothing of the
- * book queued any more, what follows in it is queued again, but in a mix's turn, which is the one chapter:
- * the next title plays after it. Back, it does as `backTo` of `position` says.
- *
- * While music's whole queue repeats, an entry comes round under the same id. `again` is the entry's
- * own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart:
- * the current entry started with a greater `again` than it has is a new play of it, and with the same, or
- * none, is what plays already.
+ * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter left
+ * is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what was put
+ * next is right after the chapter come to. That has the id it is queued under. With nothing of the book queued
+ * any more, what follows in it is queued again, but in a mix's turn, which is the one chapter: the next title
+ * plays after it. Back, it does as `backTo` of `position` says.
  */
 export const StartedCommand = z
   .object({
     ...Made,
     type: z.literal('started'),
+    /** The entry's id, as `upcoming` has it. */
     itemId: EntryId,
+    /** What the entry is of. */
     ref: MediaRef,
+    /** Which chapter of the book, as the entry has it; left out on anything else. */
     chapter: z.number().int().nonnegative().optional(),
+    /**
+     * While music's whole queue repeats, an entry comes round under the same id. This is the entry's own, as
+     * `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart: the current
+     * entry started with a greater one than it has is a new play of it, and with the same, or none, is what
+     * plays already.
+     */
     again: z.number().int().positive().optional(),
   })
   .openapi('StartedCommand');
 export type StartedCommand = z.infer<typeof StartedCommand>;
 
 /**
- * Where the device was in an entry, in milliseconds from its item's start, the seconds spent
- * listening since the last one told, and whether it was paused. The newest wins.
- *
- * `backTo` says the device went back to before the chapter its queue is on (`itemId`, a chapter of a
- * book), and is the id, made by the player, that the chapter `ms` falls in goes under from now on; the
- * next `position` names it so. A seek is no play: the queue moves back there, history is left alone, and
- * the chapters gone back over are queued after it again, in order, the one left under the id it had, in
- * front of the rest of the book and behind what was put next.
- * With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position
- * older than one told already. Without it a position moves no queue; going forward is `started`.
+ * Where the device was in an entry. Send one every 10 seconds or so while it plays, and at each pause and seek.
+ * The newest wins.
  */
 export const PositionCommand = z
   .object({
     ...Made,
     type: z.literal('position'),
     itemId: EntryId,
+    /** In milliseconds from the start of the whole item: of the book, not of the chapter. */
     ms: z.number().int().nonnegative(),
+    /** The seconds spent listening since the last one told. */
     listened: z.number().nonnegative(),
+    /** Whether it was paused then. */
     paused: z.boolean(),
+    /**
+     * Says that the device went back to before the chapter its queue is on (`itemId`, a chapter of a book), and
+     * is the id, a UUID the player makes, that the chapter `ms` falls in goes under from now on; the next
+     * `position` names it so. A seek is no play: the queue moves back there, history is left alone, and the
+     * chapters gone back over are queued after it again, in order, the one left under the id it had, in front
+     * of the rest of the book and behind what was put next.
+     *
+     * With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position
+     * older than one told already. Without it a position moves no queue; going forward is `started`.
+     */
     backTo: EntryId.optional(),
   })
   .openapi('PositionCommand');
@@ -289,19 +327,28 @@ export const RemoveCommand = z
   .object({
     ...Made,
     type: z.literal('remove'),
+    /** At least one. */
     itemIds: z.array(EntryId).min(1),
   })
   .openapi('RemoveCommand');
 export type RemoveCommand = z.infer<typeof RemoveCommand>;
 
 /**
- * An entry moved within its queue to right before another, or to the end when `before` is null: that is
- * the end of the last of its lists that holds anything. It joins the list it is dropped in and
- * leaves its group when it is dropped outside it. It takes on the `asked` of the entry it is put before
- * (or, at the end, behind); beside one with none it loses its own, unless it is still in its group.
+ * An entry moved within its queue. It joins the list it is dropped in, and leaves its group when it is dropped
+ * outside it. It takes on the `asked` of the entry it is put before (or, at the end, behind); beside one with
+ * none it loses its own, unless it is still in its group.
  */
 export const MoveCommand = z
-  .object({ ...Made, type: z.literal('move'), itemId: EntryId, before: EntryId.nullable() })
+  .object({
+    ...Made,
+    type: z.literal('move'),
+    itemId: EntryId,
+    /**
+     * The entry it goes right before; null for the end, which is that of the last of the queue's lists that
+     * holds anything.
+     */
+    before: EntryId.nullable(),
+  })
   .openapi('MoveCommand');
 export type MoveCommand = z.infer<typeof MoveCommand>;
 
@@ -318,7 +365,7 @@ export const ClearCommand = z
 export type ClearCommand = z.infer<typeof ClearCommand>;
 
 /**
- * The meta-queue switch: the queue the controls drive from now on. It comes back as it was left, on the item
+ * The queue the controls drive from now on. It comes back as it was left, on the item
  * it was `paused` on; what was put next there meanwhile plays right after that.
  */
 export const SwitchCommand = z
@@ -327,20 +374,21 @@ export const SwitchCommand = z
 export type SwitchCommand = z.infer<typeof SwitchCommand>;
 
 /**
- * Music's shuffle, on or off, kept for the album or list music plays from (its group), or for the session
- * with none, or with several loose songs. It moves what is left of that; in the two styles without a
- * lined-up list, all that is queued, each list within itself. Off puts the entries back in their own
- * order.
- *
- * A player online leaves `order` out: the server picks the order. One that shuffled offline sends the
- * order it plays the entries it knows in. Those it leaves out, as the ones past what it was shown, come
- * after them, in each list, in an order the server picks.
+ * Music's shuffle, on or off, kept for the album or list music plays from (its group), or for the session with
+ * none, or with several loose songs. It moves what is left of that; in `youtube` and `spotify` style,
+ * all that is queued, each list within itself. Off puts the entries back in their own order.
  */
 export const ShuffleCommand = z
   .object({
     ...Made,
     type: z.literal('shuffle'),
+    /** Whether it is shuffled from now on. */
     on: z.boolean(),
+    /**
+     * A player online leaves this out, and the server picks the order. One that shuffled offline sends the
+     * order it plays the entries it knows in. Those it leaves out, as the ones past what it was shown, come
+     * after them, in each list, in an order the server picks.
+     */
     order: z.array(EntryId).optional(),
   })
   .openapi('ShuffleCommand');
@@ -349,7 +397,7 @@ export type ShuffleCommand = z.infer<typeof ShuffleCommand>;
 /**
  * Music's repeat, set. While `queue`, each entry of what music plays from that ends, or is passed over,
  * goes in again, `again` one more, right behind the last of its group; what was added plays once, in
- * between, and nothing lined up or picked by autoplay is reached. In YouTube Music style, and with nothing
+ * between, and nothing lined up or picked by autoplay is reached. In `youtube` style, and with nothing
  * to play from, that is all music holds, and each goes to the end. `one` the player does by itself.
  */
 export const RepeatCommand = z
@@ -358,15 +406,21 @@ export const RepeatCommand = z
 export type RepeatCommand = z.infer<typeof RepeatCommand>;
 
 /**
- * How fast the person plays a book, or a show's episodes, from now on and on every device, as an entry's
- * or a plan's `speed` names them. It changes no queue. The newest `at` wins, whichever device it is from.
+ * How fast the person plays a book, or a show's episodes, from now on and on every device. It changes no queue.
+ * The newest `at` wins, whichever device it is from.
  */
 export const SpeedCommand = z
-  .object({ ...Made, type: z.literal('speed'), of: MediaRef, rate: SpeedRate })
+  .object({
+    ...Made,
+    type: z.literal('speed'),
+    /** The book or the show, as an entry's or a plan's `speed` names it. */
+    of: MediaRef,
+    rate: SpeedRate,
+  })
   .openapi('SpeedCommand');
 export type SpeedCommand = z.infer<typeof SpeedCommand>;
 
-/** One change to a device's session, by its `type`. */
+/** A change to a device's session. `type` says which. */
 export const Command = z
   .discriminatedUnion('type', [
     AddCommand,
@@ -398,17 +452,30 @@ function misnamed({ refs, of, how, from, listen }: AddCommand): string | null {
   return named === undefined ? 'a list by its id, any other thing by its ref' : null;
 }
 
-/**
- * Commands, applied in order. `rev`, when given, must be the session's revision, else 409 and none
- * applies; a player sending what it did offline leaves it out. `person` is whose doing they were, as
- * the session's answers name them, and must be who is signed in, else 409 and none applies. `sentAt` is
- * the player's own clock as it sends them: every `at` is moved by how far that is from the server's.
- */
+/** What a player did, in order. */
 export const CommandsBody = z
   .object({
+    /**
+     * The session's `rev` as last seen: when it has changed since, `stale_revision` answers and nothing
+     * applies. A player sending what it did offline leaves it out.
+     */
     rev: Revision.optional(),
+    /**
+     * Whose doing they were, the session's `person`. When somebody else is signed in now, `other_person`
+     * answers and nothing applies. Send it with what was done offline.
+     */
     person: z.string().optional(),
+    /**
+     * The player's own clock as it sends them, in milliseconds since the epoch. Every `at` is moved by how far
+     * that is from the server's.
+     */
     sentAt: z.number().int().nonnegative(),
+    /**
+     * 1 to 200, in the order they happened. A player with more waiting sends them in parts. An `add` names what
+     * it adds: `refs`, or `of` with at most one of `refs`, `of` having `list` when its `kind` is `list` and
+     * `ref` otherwise; one with `listen` has one of `refs`, `how` `now`, and neither `of` nor `from`. One that
+     * does not is `bad_request`, and none applies.
+     */
     commands: z
       .array(Command)
       .min(1)
@@ -424,82 +491,95 @@ export const CommandsBody = z
 export type CommandsBody = z.infer<typeof CommandsBody>;
 
 /**
- * What became of a command: applied, applied already by an earlier send, or dropped, which it stays
- * however often it is sent.
+ * `applied`; `repeated`, applied already by an earlier send; or `dropped`, which it stays however often it is
+ * sent.
  */
 export const CommandOutcome = z.enum(['applied', 'repeated', 'dropped']).openapi('CommandOutcome');
 export type CommandOutcome = z.infer<typeof CommandOutcome>;
 
 /**
- * Why a command was dropped, or applied in part: an entry it names is no longer there (`gone`; for an
- * `add`, the item is off the thing it is `of`), the library does not hold what it adds (`not_found`), or
- * it adds items of both queues (`mixed_kinds`). A position applied is `superseded` when a newer one is
- * known, told by this device or from elsewhere, which stands. What was listened to counts all the same.
+ * Why a command was dropped, or applied in part.
+ *
+ * - `gone`: an entry it names is no longer there, or, for an `add`, the item is off the thing it is `of`.
+ * - `not_found`: the library does not hold what it adds.
+ * - `mixed_kinds`: it adds items of both queues.
+ * - `superseded`: of a position that was applied, a newer one is known, told by this device or from elsewhere,
+ *   and stands. What was listened to counts all the same.
  */
 export const CommandReason = z
   .enum(['gone', 'not_found', 'mixed_kinds', 'superseded'])
   .openapi('CommandReason');
 export type CommandReason = z.infer<typeof CommandReason>;
 
-/**
- * What became of one command. An applied one has a `reason` when only a part of it could apply. An `add`
- * names its `entries`, in the order added, with the ids they have, whatever ids it asked for; when it
- * brought back a queue left part played, those of the item there. An `add` with `of`, which may put in
- * thousands, names only what plays now by it, and any entry under another id than `entryIds` gives it. One
- * sent again names them again.
- *
- * A `superseded` position names the one that `stands`, from the start of the whole item as it is itself.
- * Of several told of one item, the last one's answer is the one that counts.
- */
+/** What became of a command. */
 export const CommandResult = z
   .object({
+    /** The command's. */
     id: z.string().uuid(),
     outcome: CommandOutcome,
+    /** Why it was dropped, or which part of it could not apply; left out when all of it did. */
     reason: CommandReason.optional(),
+    /**
+     * Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for;
+     * when it brought back a queue left part played, those of the item there. An `add` with `of`, which may put
+     * in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the
+     * command's. One sent again names them again.
+     */
     entries: z.array(QueueItem).optional(),
+    /**
+     * Of a `superseded` position: the one that counts. Of several told of one item, the last one's answer is
+     * the one to go by.
+     */
     stands: QueuePosition.optional(),
   })
   .openapi('CommandResult');
 export type CommandResult = z.infer<typeof CommandResult>;
 
-/**
- * An entry that plays later, as a Next would reach it: what it is, whether autoplay picked it, and
- * how to play it with nothing more asked.
- *
- * `startAt`, `endAt` and each track's `offset` are seconds from the start of the whole item, as in a
- * plan, so a `position` told of the entry is too. A book's chapter shares the book's files: its
- * `tracks` are those it plays from, and it ends at `endAt`, mostly inside the last of them, where the
- * player stops or runs on into the next chapter. Without `endAt` an entry ends with its last track.
- *
- * `speed` is how fast the person plays it, on a book or an episode.
- *
- * `tracks` is null when the server cannot say without opening the item upstream (one that plays as a
- * transcode), or the entry cannot play now. A streamed song not yet resolved is given the type most
- * have; the track's own answer says what it is.
- */
+/** An entry with all it takes to play it, so that a player plays on without asking. */
 export const UpcomingEntry = z
   .object({
     ...QueuedItem.shape,
     ...EntryLabel,
+    /** The queue it is in. */
     queue: QueueType,
     art: ArtUrl.nullable(),
+    /** Whether autoplay picked it. False on what a queue is on now. */
     autoplay: z.boolean(),
+    /**
+     * Where to start, in seconds from the start of the whole item: of the book, not of the chapter. `ms` of a
+     * `position` counts from there too.
+     */
     startAt: z.number().nonnegative(),
+    /** How fast the person plays it, on a book or an episode. */
     speed: Speed.optional(),
+    /**
+     * Where a book's chapter ends, in seconds from the start of the whole book, mostly inside the last of
+     * `tracks`: the player stops there, or runs on into the next chapter. Left out where an entry ends with its
+     * last track.
+     */
     endAt: z.number().nonnegative().optional(),
+    /**
+     * The files to play it from; of a chapter, those of the book's it is in. Null when the server cannot say
+     * without opening the item where it is from (it plays as a transcode), or when it cannot play now: `POST
+     * /api/play` then plans it, or says why not. A streamed song that has not been opened yet is given the type
+     * most have; the file's own answer says what it is.
+     */
     tracks: z.array(PlaybackTrack).min(1).nullable(),
   })
   .openapi('UpcomingEntry');
 export type UpcomingEntry = z.infer<typeof UpcomingEntry>;
 
 /**
- * What each queue is on, as `upcoming` lists what follows: with the tracks to play it, and in `startAt`
- * where the person is in it. That is its current item, else the one `paused` behind what was put ahead
- * of it, else null. For the queue that is not active, it is what a resume button names. `autoplay` is
- * false, as what plays is no pick.
+ * What each queue is on: its current item, or else the one `paused` behind what was put ahead of it. For the
+ * queue that is not active, it is what a button to go on with it names.
  */
 export const CurrentEntries = z
-  .object({ music: UpcomingEntry.nullable(), spoken: UpcomingEntry.nullable() })
+  .object({
+    /** Null when the music queue is on nothing. */
+    music: UpcomingEntry.nullable(),
+    /** Null when the spoken queue is on nothing. */
+    spoken: UpcomingEntry.nullable(),
+  })
   .openapi('CurrentEntries');
 export type CurrentEntries = z.infer<typeof CurrentEntries>;
 
@@ -507,42 +587,46 @@ export type CurrentEntries = z.infer<typeof CurrentEntries>;
 export const QueueViews = z.object({ music: QueueView, spoken: QueueView }).openapi('QueueViews');
 export type QueueViews = z.infer<typeof QueueViews>;
 
-/**
- * This device's session: whose it is (`person`, their id), their queue `style`, its queues, and which of
- * them is `active`: the one the controls drive. The other one is paused as it was.
- *
- * `switchAfterCurrent` names the queue playback moves to after the current item, for what was put next
- * there. `switchAtEnd` names the other queue when it holds entries `called`: playback moves to those once
- * the active one has nothing left but autoplay, which a queue that repeats never comes to.
- *
- * `shuffle` is whether what music plays from is shuffled, else the session itself, and `repeat` music's
- * repeat. `currents` is what each queue is on, ready to play.
- *
- * `upcoming` is what plays next, in order, across both queues, ready to play: queued entries, at most
- * `UPCOMING_QUEUED`, then autoplay's picks. The picks follow the last entry queued, so they are listed
- * only when every entry ahead of them is. While music's whole queue repeats it lists the coming round,
- * the current item last, and no picks. After a `clear` it is empty. A change's answer never waits for
- * picks being worked out: they are in the session's next answer.
- */
+/** What plays on this device and what comes next, with all it takes to play on. */
 export const SessionView = z
   .object({
+    /** Whose it is, by an id of theirs, to send back as `person` with commands. */
     person: z.string(),
     rev: Revision,
     style: QueueStyle,
+    /** The queue the controls drive. The other one is paused as it was. */
     active: QueueType,
+    /** The queue playback moves to after the current item, for what was put next there; null when it stays. */
     switchAfterCurrent: QueueType.nullable(),
+    /**
+     * The other queue, when it holds entries `called`: playback moves to those once the active one has nothing
+     * left but autoplay, which a queue that repeats never comes to. Null when it holds none.
+     */
     switchAtEnd: QueueType.nullable(),
+    /** Whether what music plays from is shuffled, or, with nothing it plays from, the session itself. */
     shuffle: z.boolean(),
     repeat: RepeatMode,
     queues: QueueViews,
     currents: CurrentEntries,
+    /**
+     * What plays next, in order, across both queues: at most 20 queued entries, then at most 10 of autoplay's
+     * picks. The picks follow the last entry queued, so they are listed only when every entry ahead of them is.
+     * While music's whole queue repeats it is the coming round, the current item last, and no picks. After a
+     * `clear` it is empty. An answer never waits for picks being worked out: they are in the session's next
+     * answer.
+     */
     upcoming: z.array(UpcomingEntry).max(UPCOMING_QUEUED + UPCOMING_PICKS),
   })
   .openapi('SessionView');
 export type SessionView = z.infer<typeof SessionView>;
 
-/** The session after a batch of commands, and what became of each, in the order sent. */
+/** What a batch of commands came to. */
 export const CommandsAnswer = z
-  .object({ session: SessionView, results: z.array(CommandResult) })
+  .object({
+    /** The session after them. */
+    session: SessionView,
+    /** One for each command, in the order sent. */
+    results: z.array(CommandResult),
+  })
   .openapi('CommandsAnswer');
 export type CommandsAnswer = z.infer<typeof CommandsAnswer>;

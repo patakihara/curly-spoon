@@ -33,13 +33,13 @@ export function deviceRoutes(
   serve(app, renameDevice, (request, _reply, body, { params }) => {
     const user = signedIn(request);
     const renamed = devices.renameDevice(db, user.id, params.id, body.name);
-    if (renamed === null) throw new Refusal(404, 'not_found');
+    if (renamed === null) throw new Refusal('not_found');
     return view(renamed, user.deviceId);
   });
 
   serve(app, deleteDevice, (request, reply, _body, { params }) => {
     const user = signedIn(request);
-    if (!devices.deleteDevice(db, user.id, params.id)) throw new Refusal(404, 'not_found');
+    if (!devices.deleteDevice(db, user.id, params.id)) throw new Refusal('not_found');
     if (params.id === user.deviceId) clearSessionCookie(request, reply, cookieSecure);
     return { ok: true };
   });

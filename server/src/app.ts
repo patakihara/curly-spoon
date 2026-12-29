@@ -55,7 +55,7 @@ import { renameRefs } from './libraryIndex/awaited.js';
 import { requestRoutes } from './routes/requests.js';
 import { retiredWorkerRoute } from './retiredWorker.js';
 import { searchRoutes } from './routes/search.js';
-import { serve } from './route.js';
+import { Refusal, refuse, serve } from './route.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
@@ -344,11 +344,11 @@ async function serveWeb(app: FastifyInstance, distDir: string, signOn: boolean):
         sendPage(request, reply);
         return;
       }
-      void reply.code(404).send({ error: api ? 'no_such_route' : 'not_found' });
+      void refuse(reply, new Refusal(api ? 'no_such_route' : 'not_found'));
     });
   } else {
     app.setNotFoundHandler((_request, reply) => {
-      void reply.code(404).send({ error: 'no_such_route' });
+      void refuse(reply, new Refusal('no_such_route'));
     });
     app.log.warn(`No web build at ${distDir}; serving the API only.`);
   }

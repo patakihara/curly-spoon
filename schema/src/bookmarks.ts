@@ -7,45 +7,51 @@
 import { MediaRef, MediaRefKey } from './play.js';
 import { z } from './zod.js';
 
-/**
- * One bookmark: the item it is in, where in it in seconds from the item's start, its title, and
- * when it was made, in milliseconds since the epoch. Bookmarks made here are at whole seconds;
- * one made by another Audiobookshelf client may not be.
- */
+/** A named place in an item. A podcast episode's is kept on its show. */
 export const Bookmark = z
   .object({
     ref: MediaRef,
+    /**
+     * Where in the item, in seconds from its start. It tells an item's bookmarks apart. Those made here are at
+     * whole seconds; one made by another client of Audiobookshelf may not be.
+     */
     time: z.number().nonnegative(),
     title: z.string(),
+    /** When it was made, in milliseconds since the epoch. */
     createdAt: z.number().int(),
   })
   .openapi('Bookmark');
 export type Bookmark = z.infer<typeof Bookmark>;
 
 /** An item's bookmarks, in the order they sit in it. */
-export const BookmarkList = z.object({ bookmarks: z.array(Bookmark) }).openapi('BookmarkList');
+export const BookmarkList = z
+  .object({
+    /** In the order of their `time`. */
+    bookmarks: z.array(Bookmark),
+  })
+  .openapi('BookmarkList');
 export type BookmarkList = z.infer<typeof BookmarkList>;
 
-/** Whose bookmarks to list: the item's ref as it sits in a path, `abs:<id>`. */
+/** Whose bookmarks to list. */
 export const BookmarksQuery = z.object({ ref: MediaRefKey });
 export type BookmarksQuery = z.infer<typeof BookmarksQuery>;
 
-/**
- * A bookmark to make: at whole seconds, since Audiobookshelf deletes one by the number it is
- * at, and a title of 1 to 200 characters.
- */
+/** A bookmark to make. */
 export const CreateBookmarkBody = z
   .object({
     ref: MediaRef,
+    /** Where in the item, in whole seconds from its start. */
     time: z.number().int().nonnegative(),
+    /** 1 to 200 characters, without the spaces around them. */
     title: z.string().trim().min(1).max(200),
   })
   .openapi('CreateBookmarkBody');
 export type CreateBookmarkBody = z.infer<typeof CreateBookmarkBody>;
 
-/** One bookmark, by its item's ref and its time as a listing gave it: `12`, or `12.5`. */
+/** One bookmark, by its item and its time. */
 export const BookmarkParams = z.object({
   ref: MediaRefKey,
+  /** The bookmark's `time` as the list gave it, such as `12` or `12.5`. */
   time: z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,9})?$/),
 });
 export type BookmarkParams = z.infer<typeof BookmarkParams>;

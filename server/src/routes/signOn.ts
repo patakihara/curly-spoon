@@ -99,12 +99,12 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
     const result = limiter.consume(request.ip, at);
     if (!result.allowed) {
       reply.header('Retry-After', String(Math.ceil(result.retryAfterMs / 1000)));
-      throw new Refusal(429, 'too_many_attempts');
+      throw new Refusal('too_many_attempts');
     }
   }
 
   function configured(): SignOn {
-    if (signOn === null) throw new Refusal(404, 'sign_on_off');
+    if (signOn === null) throw new Refusal('sign_on_off');
     return signOn;
   }
 
@@ -112,7 +112,7 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
     limit(request, reply);
     const provider = configured();
     if (query.client === 'android' && query.code_challenge === undefined) {
-      throw new Refusal(400, 'code_challenge_required');
+      throw new Refusal('code_challenge_required');
     }
     const started = startLogin(
       db,
@@ -136,9 +136,9 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
     limit(request, reply);
     const provider = configured();
     clearLoginCookie(request, reply, cookieSecure);
-    if (query.state === undefined) throw new Refusal(400, 'bad_state');
+    if (query.state === undefined) throw new Refusal('bad_state');
     const started = takeLogin(db, query.state, request.cookies[LOGIN_COOKIE], now());
-    if (started === null) throw new Refusal(400, 'bad_state');
+    if (started === null) throw new Refusal('bad_state');
     try {
       return await finishSignIn(request, reply, provider, started, query);
     } catch (error) {
@@ -158,7 +158,7 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
     query: { code?: string | undefined; error?: string | undefined },
   ): Promise<{ location: string }> {
     if (query.error !== undefined || query.code === undefined) {
-      throw new Refusal(400, 'sign_on_refused');
+      throw new Refusal('sign_on_refused');
     }
 
     let identity;
@@ -166,15 +166,15 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
       identity = await provider.complete(query.code, started);
     } catch (error) {
       if (error instanceof SignOnError && error.kind === 'bad_token') {
-        throw new Refusal(400, 'bad_token');
+        throw new Refusal('bad_token');
       }
-      throw new Refusal(502, 'sign_on_unavailable');
+      throw new Refusal('sign_on_unavailable');
     }
     if (!MEMBER_GROUPS.some((g) => identity.groups.includes(g))) {
-      throw new Refusal(403, 'not_household');
+      throw new Refusal('not_household');
     }
     const username = Username.safeParse(identity.username);
-    if (!username.success) throw new Refusal(403, 'bad_username');
+    if (!username.success) throw new Refusal('bad_username');
 
     let user;
     try {
@@ -189,7 +189,7 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
         now(),
       );
     } catch (error) {
-      if (error instanceof UsernameTaken) throw new Refusal(403, 'username_taken');
+      if (error instanceof UsernameTaken) throw new Refusal('username_taken');
       throw error;
     }
     await linker?.linkAll(user, {
@@ -229,7 +229,7 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
     limit(request, reply);
     configured();
     const signedIn = takeAppCode(db, body.code, body.codeVerifier, now());
-    if (signedIn === null) throw new Refusal(400, 'bad_code');
+    if (signedIn === null) throw new Refusal('bad_code');
     const session = createSession(db, {
       ...signedIn,
       kind: 'bearer',

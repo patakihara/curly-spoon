@@ -66,10 +66,10 @@ export function playedRoutes(
     const ref = parseMediaRefKey(key);
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
     if (ref?.source !== 'abs' || row?.kind !== 'episode' || row.parentId === null) {
-      throw new Refusal(404, 'not_found');
+      throw new Refusal('not_found');
     }
     const acting = await reach.pick(user, 'abs', row, 'now').catch(refusalFor);
-    if (acting === null) throw new Refusal(404, 'not_found');
+    if (acting === null) throw new Refusal('not_found');
     await closed(user, ref);
     return { user, ref: ref as MediaRef, row: { ...row, parentId: row.parentId }, acting };
   };

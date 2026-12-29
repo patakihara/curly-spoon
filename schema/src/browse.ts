@@ -10,43 +10,48 @@ import { z } from './zod.js';
 export const BROWSE_SHELF_MAX = 20;
 
 /**
- * Which shelf: songs to play at once, albums by the artists you play, books and podcasts to request,
- * one surprise of each kind but albums, and
- * `because`, what one thing you listened to leads to, which `because` on the shelf names.
+ * `quick-picks`: songs that play at once. `because`: what one thing you listened to leads to, which the shelf's
+ * own `because` names. `albums`: by the artists you play. `books` and `podcasts`: to ask for. `lucky`: a
+ * surprise of each kind but albums.
  */
 export const BrowseShelfId = z
   .enum(['quick-picks', 'because', 'albums', 'books', 'podcasts', 'lucky'])
   .openapi('BrowseShelfId');
 export type BrowseShelfId = z.infer<typeof BrowseShelfId>;
 
-/**
- * Why a card is here: what it is like, and whether you `heard` that. When you have played no music,
- * it is an album of the library's instead.
- */
+/** Why a card is here: what it is like. */
 export const BrowseReason = z
-  .object({ title: z.string(), heard: z.boolean() })
+  .object({
+    /** Of what it is like. */
+    title: z.string(),
+    /**
+     * Whether you listened to that. Someone who has played no music gets an album of the library's here
+     * instead.
+     */
+    heard: z.boolean(),
+  })
   .openapi('BrowseReason');
 export type BrowseReason = z.infer<typeof BrowseReason>;
 
-/** A song that plays at once, as Search lists it. */
+/** A song that plays at once, as Search lists it, and why it is here. */
 export const BrowseSong = z
   .object({ ...SearchSong.shape, because: BrowseReason })
   .openapi('BrowseSong');
 export type BrowseSong = z.infer<typeof BrowseSong>;
 
-/** A book to request, as Search lists it. */
+/** A book to ask for, as Search lists it, and why it is here. */
 export const BrowseBook = z
   .object({ ...SearchBook.shape, because: BrowseReason })
   .openapi('BrowseBook');
 export type BrowseBook = z.infer<typeof BrowseBook>;
 
-/** An album to request, as Search lists it. */
+/** An album to ask for, as Search lists it, and why it is here. */
 export const BrowseAlbum = z
   .object({ ...SearchAlbum.shape, because: BrowseReason })
   .openapi('BrowseAlbum');
 export type BrowseAlbum = z.infer<typeof BrowseAlbum>;
 
-/** A show to request, as Search lists it. */
+/** A show to ask for, as Search lists it, and why it is here. */
 export const BrowseShow = z
   .object({ ...SearchShow.shape, because: BrowseReason })
   .openapi('BrowseShow');
@@ -55,12 +60,13 @@ export type BrowseShow = z.infer<typeof BrowseShow>;
 /** The most books Home features, two in each of its rows. */
 export const FEATURES_MAX = 6;
 
-/** A book to request with what there is to say of it: what it is about, when it came out, and its length. */
+/** A book to ask for, with what there is to say of it. */
 export const BrowseFeature = z
   .object({
     ...BrowseBook.shape,
+    /** What it is about. */
     description: z.string(),
-    /** The day it came out; null where only its `year` is known. */
+    /** The day it came out, as `2026-12-29`; null where only its `year` is known. */
     released: z.string().date().nullable(),
     /** In seconds. */
     duration: z.number().positive(),
@@ -68,26 +74,39 @@ export const BrowseFeature = z
   .openapi('BrowseFeature');
 export type BrowseFeature = z.infer<typeof BrowseFeature>;
 
-/** One shelf. Only `lucky` holds more than one kind of card. */
+/** A row of cards, at most 20 of a kind. Only `lucky` has more than one kind. */
 export const BrowseShelf = z
   .object({
     id: BrowseShelfId,
+    /** What all of the shelf is like, on a `because` shelf; null on any other. */
     because: BrowseReason.nullable(),
+    /** The shelf's songs, in order. */
     songs: z.array(BrowseSong).max(BROWSE_SHELF_MAX),
+    /** The shelf's albums, in order. */
     albums: z.array(BrowseAlbum).max(BROWSE_SHELF_MAX),
+    /** The shelf's books, in order. */
     books: z.array(BrowseBook).max(BROWSE_SHELF_MAX),
+    /** The shelf's shows, in order. */
     shows: z.array(BrowseShow).max(BROWSE_SHELF_MAX),
   })
   .openapi('BrowseShelf');
 export type BrowseShelf = z.infer<typeof BrowseShelf>;
 
 /**
- * What Home shows, by row. `BrowseShelfId`'s are the shelves here, a `because` one with the row of its kind:
- * songs' in `because`, a book's in `books`, a show's in `podcasts`. `topSongs` and `topAlbums` are `GET
- * /api/feed/top`, and `quickPlay` and `forgotten` are `GET /api/feed/home`'s. `features1` to `features3`
- * hold two of `features` each, in turn. The others a player fills from its own library: what the person
- * `pinned`, what is not finished (`continue`), the next episodes and books (`upNext`), albums `added`
- * last, and the household's `ownBooks` and `ownShows`.
+ * A row of a home page, and what fills it:
+ *
+ * - `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A
+ *   `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of shows in
+ *   `podcasts`.
+ * - `features1`, `features2` and `features3`: two of `features` each, in turn.
+ * - `topSongs` and `topAlbums`: `GET /api/feed/top`.
+ * - `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.
+ * - `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from
+ *   its library and `GET /api/feed`.
+ * - `ownBooks` and `ownShows`: the household's books and shows, from `GET
+ *   /api/library/{medium}`.
+ * - `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.
+ * - `pinned`: what the person pinned, which only the client knows.
  */
 export const HomeRowId = z
   .enum([
@@ -114,63 +133,76 @@ export const HomeRowId = z
   .openapi('HomeRowId');
 export type HomeRowId = z.infer<typeof HomeRowId>;
 
-/**
- * The shelves, an empty one left out and nothing in two; the books to feature, which are on no shelf; and
- * the order of Home's rows, for whoever has not set their own.
- */
+/** What the person might like from outside the library. */
 export const Browse = z
   .object({
+    /** An empty one is left out, and nothing is in two. */
     shelves: z.array(BrowseShelf),
+    /** Books to show large, at most 6. They are on no shelf. */
     features: z.array(BrowseFeature).max(FEATURES_MAX),
+    /** The order of a home page's rows, for whoever has not set their own. */
     rows: z.array(HomeRowId),
   })
   .openapi('Browse');
 export type Browse = z.infer<typeof Browse>;
 
-/** How far back plays count: half a year, or all there are. */
+/** How far back plays count: `halfYear`, or `all` there are. */
 export const TopPeriod = z.enum(['halfYear', 'all']).openapi('TopPeriod');
 export type TopPeriod = z.infer<typeof TopPeriod>;
 
-export const TopQuery = z.object({ period: TopPeriod.default('halfYear') });
+/** Which plays count. */
+export const TopQuery = z.object({
+  /** How far back plays count, half a year unless given. */
+  period: TopPeriod.default('halfYear'),
+});
 export type TopQuery = z.infer<typeof TopQuery>;
 
 /** The most songs, and the most albums, `GET /api/feed/top` names. */
 export const TOP_SONGS_MAX = 50;
 export const TOP_ALBUMS_MAX = 20;
 
-/**
- * A song played much: `ref` is the library's own track, or one that streams, or null while it is known by
- * name alone. One left early counts as half a play.
- */
+/** A song played much. */
 export const TopSong = z
   .object({
+    /**
+     * The library's own track, or a song that streams; null while it is known by name alone, and cannot play.
+     */
     ref: MediaRef.nullable(),
     title: z.string(),
+    /** Each by name. */
     artists: z.array(z.string()),
+    /** The album it is on; null when it is not known. */
     album: z.string().nullable(),
+    /** In seconds; null when it is not known. */
     duration: z.number().nonnegative().nullable(),
     art: ArtUrl.nullable(),
+    /** How many times it was played. One left early counts as half a play. */
     plays: z.number().int().positive(),
   })
   .openapi('TopSong');
 export type TopSong = z.infer<typeof TopSong>;
 
-/** An album several songs of were played: `ref` is the library's own, or null. */
+/** An album several songs of were played. */
 export const TopAlbum = z
   .object({
+    /** The library's own; null for one the library lacks. */
     ref: MediaRef.nullable(),
     title: z.string(),
+    /** Who it is by. */
     artist: z.string(),
     art: ArtUrl.nullable(),
+    /** How many times songs of it were played. */
     plays: z.number().int().positive(),
   })
   .openapi('TopAlbum');
 export type TopAlbum = z.infer<typeof TopAlbum>;
 
-/** What a person played most, here and in the histories imported for them; the most played first. */
+/** What a person played most, here and in the histories imported for them. */
 export const Top = z
   .object({
+    /** The most played first, at most 50. */
     songs: z.array(TopSong).max(TOP_SONGS_MAX),
+    /** The most played first, at most 20. */
     albums: z.array(TopAlbum).max(TOP_ALBUMS_MAX),
   })
   .openapi('Top');

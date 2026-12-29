@@ -3,12 +3,14 @@
  *
  *   tsx codegen/gen.ts [--src <dir with index.ts>] [--out <output root>]
  */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { z } from 'zod';
 import type { Route } from '../src/routes.js';
+import { readComments } from './comments.js';
+import { assertDescribed } from './described.js';
 import { generateKotlin } from './kotlin.js';
 import { buildOpenApiDocument } from './openapi.js';
 import { KOTLIN_PACKAGE, OUTPUTS } from './outputs.js';
@@ -23,15 +25,25 @@ const { values } = parseArgs({
 const src = resolve(values.src);
 const out = resolve(values.out);
 
-const { routes, ErrorResponse, constants } = (await import(
+const { routes, ErrorResponse, ErrorCode, constants } = (await import(
   pathToFileURL(join(src, 'index.ts')).href
 )) as {
   routes: readonly Route[];
   ErrorResponse: z.ZodTypeAny;
+  ErrorCode: z.ZodTypeAny;
   constants: Record<string, z.ZodTypeAny>;
 };
 
-const json = `${JSON.stringify(buildOpenApiDocument(routes, ErrorResponse, constants), null, 2)}\n`;
+const document = buildOpenApiDocument(routes, {
+  guide: readFileSync(join(src, 'guide.md'), 'utf8').trim(),
+  comments: readComments(src),
+  error: ErrorResponse,
+  named: { ErrorCode },
+  constants,
+});
+assertDescribed(document);
+const json = `${JSON.stringify(document, null, 2)}
+`;
 // Both clients come from exactly the bytes that are committed.
 const doc = JSON.parse(json) as object;
 

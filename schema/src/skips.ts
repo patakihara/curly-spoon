@@ -6,15 +6,31 @@
 import { MediaRef } from './play.js';
 import { z } from './zod.js';
 
+/**
+ * `sponsor`, an advertisement; `selfpromo`, what the channel sells itself; or `reminder`, to like and
+ * subscribe.
+ */
 export const SkipKind = z.enum(['sponsor', 'selfpromo', 'reminder']).openapi('SkipKind');
 export type SkipKind = z.infer<typeof SkipKind>;
 
-/** A part to pass over, in seconds from the item's start. */
+/** A part to pass over. The file has it still, so every place is the video's own. */
 export const Skip = z
-  .object({ kind: SkipKind, start: z.number().nonnegative(), end: z.number().nonnegative() })
+  .object({
+    kind: SkipKind,
+    /** In seconds from the item's start. */
+    start: z.number().nonnegative(),
+    /** In seconds from the item's start. */
+    end: z.number().nonnegative(),
+  })
   .openapi('Skip');
 export type Skip = z.infer<typeof Skip>;
 
-/** In order, none touching the next. Empty for all that is no YouTube episode. */
-export const Skips = z.object({ ref: MediaRef, skips: z.array(Skip) }).openapi('Skips');
+/** The parts of an item to pass over. */
+export const Skips = z
+  .object({
+    ref: MediaRef,
+    /** In order, none touching the next. Empty for all that is no YouTube episode. */
+    skips: z.array(Skip),
+  })
+  .openapi('Skips');
 export type Skips = z.infer<typeof Skips>;

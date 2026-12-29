@@ -7,7 +7,7 @@ export const DEVICE_COOKIE = 'auralis_device';
 /** Binds a web sign-in in flight to the browser that started it. HttpOnly, ten minutes. */
 export const LOGIN_COOKIE = 'auralis_login';
 
-/** An admin manages providers, paths and approvals; a member only listens and asks. */
+/** An admin sets the server up and sees its jobs and users; a member listens and asks for things. */
 export const Role = z.enum(['admin', 'member']).openapi('Role');
 export type Role = z.infer<typeof Role>;
 
@@ -18,94 +18,168 @@ export const Username = z
   .max(64)
   .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
 
-/** What GET /api/setup answers: whether an admin has been claimed yet. */
-export const SetupStatus = z.object({ configured: z.boolean() }).openapi('SetupStatus');
+/** Whether the server has been set up. */
+export const SetupStatus = z
+  .object({
+    /** Whether somebody is admin yet. Until then, the first to give the setup code becomes it. */
+    configured: z.boolean(),
+  })
+  .openapi('SetupStatus');
 export type SetupStatus = z.infer<typeof SetupStatus>;
 
-/** The first claim carries the one-time code; an admin granting admin later sends none. */
+/** Who becomes an admin. */
 export const SetupBody = z
-  .object({ code: z.string().min(1).max(256).optional(), username: Username })
+  .object({
+    /** The one-time setup code, needed while nobody is admin, and left out once somebody is. */
+    code: z.string().min(1).max(256).optional(),
+    /** Their username at the household sign-on. */
+    username: Username,
+  })
   .openapi('SetupBody');
 export type SetupBody = z.infer<typeof SetupBody>;
 
-/** Who is signed in, or the user setup just made an admin. */
-export const Me = z.object({ username: z.string(), role: Role }).openapi('Me');
+/** A person, by the username they sign in with. */
+export const Me = z
+  .object({
+    /** Their username at the household sign-on. */
+    username: z.string(),
+    role: Role,
+  })
+  .openapi('Me');
 export type Me = z.infer<typeof Me>;
 
-export const UserList = z.object({ users: z.array(Me) }).openapi('UserList');
+/** Everyone who has signed in, or was made an admin. */
+export const UserList = z
+  .object({
+    /** By username. */
+    users: z.array(Me),
+  })
+  .openapi('UserList');
 export type UserList = z.infer<typeof UserList>;
 
-/** Done: a sign-out, or a device removed. */
+/** It is done. Whether it was is said by the status, so `ok` is always true. */
 export const Ok = z.object({ ok: z.boolean() }).openapi('Ok');
 export type Ok = z.infer<typeof Ok>;
 
+/**
+ * A service that holds media and has an account for each person: `abs`, Audiobookshelf (books and podcasts), or
+ * `jellyfin` (music).
+ */
 export const Service = z.enum(['abs', 'jellyfin']).openapi('Service');
 export type Service = z.infer<typeof Service>;
 
-/** Whether this person's own account on an upstream is linked, and why not when it is not. */
+/**
+ * How a link stands: `linked`; `unlinked`, with no account of theirs found; `stale`, when the service no longer
+ * takes what Auralis signs in there with; or `error`, when the service failed. Auralis links them again as they
+ * sign in.
+ */
+export const LinkState = z.enum(['linked', 'unlinked', 'stale', 'error']).openapi('LinkState');
+export type LinkState = z.infer<typeof LinkState>;
+
+/**
+ * Whether the person's own account on a service is linked. Without one they still play all the household holds,
+ * where the server has an account of its own there.
+ */
 export const LinkStatus = z
   .object({
     service: Service,
-    state: z.enum(['linked', 'unlinked', 'stale', 'error']).openapi('LinkState'),
+    state: LinkState,
+    /**
+     * Why it is not linked, a word or a few for whoever keeps the server; null when it is, or nothing is known.
+     */
     detail: z.string().nullable(),
   })
   .openapi('LinkStatus');
 export type LinkStatus = z.infer<typeof LinkStatus>;
 
-/** What GET /api/auth/me answers: who is signed in, on which device, and their upstream links. */
+/** Who is signed in, on which device, and their accounts on the services behind the server. */
 export const Account = z
   .object({
+    /** Their username at the household sign-on. */
     username: z.string(),
     role: Role,
+    /** This device, as `GET /api/devices` lists it. */
     deviceId: z.string(),
+    /** One for each `Service`. */
     links: z.array(LinkStatus),
   })
   .openapi('Account');
 export type Account = z.infer<typeof Account>;
 
+/**
+ * `web`, a browser, signed in with a cookie; or `android`, any app of a device, signed in with a bearer token.
+ */
 export const ClientKind = z.enum(['web', 'android']).openapi('ClientKind');
 export type ClientKind = z.infer<typeof ClientKind>;
 
-/** A base64url string of 43 to 128 characters: a PKCE verifier or its S256 challenge. */
+/** 43 to 128 characters of base64url. */
 const Pkce = z
   .string()
   .min(43)
   .max(128)
   .regex(/^[A-Za-z0-9_-]+$/);
 
-/**
- * Where sign-in starts. The app sends its own PKCE challenge, its own state (handed back with the
- * code, so it only accepts the sign-in it started) and, signing in again, its device.
- */
+/** Where a sign-in starts. */
 export const LoginQuery = z.object({
+  /** Who signs in. Only `android` uses the parameters below but `return_to`. */
   client: ClientKind.default('web'),
+  /**
+   * For `web`: the path on this server to come back to, `/` unless given. Any other address counts as `/`.
+   */
   return_to: z.string().max(2048).optional(),
+  /**
+   * The PKCE challenge, S256, of a verifier the app makes and keeps: 43 to 128 characters of base64url. An
+   * app must send it.
+   */
   code_challenge: Pkce.optional(),
+  /**
+   * What the app is to be handed back as `state` with its code, so that it takes only the sign-in it started:
+   * 16 to 128 characters of base64url.
+   */
   app_state: z
     .string()
     .min(16)
     .max(128)
     .regex(/^[A-Za-z0-9_-]+$/)
     .optional(),
+  /** The device the app was, from an earlier sign-in, so that it is the same one again, with its queues. */
   device_id: z.string().max(64).optional(),
 });
 
-/** Where the sign-on sends the browser back. */
+/** What the household sign-on sends the browser back with. */
 export const CallbackQuery = z.object({
+  /** The sign-on's own one-time code. */
   code: z.string().max(4096).optional(),
+  /** Which sign-in this is. */
   state: z.string().max(256).optional(),
+  /** Why the sign-on let nobody in, instead of a `code`. */
   error: z.string().max(256).optional(),
 });
 
-/** The app swaps its one-time code, with the verifier behind its challenge, for a token. */
+/** What an app swaps for its token. */
 export const TokenBody = z
-  .object({ code: z.string().min(1).max(256), codeVerifier: Pkce })
+  .object({
+    /** The `code` it was sent back with. It works once, for a minute. */
+    code: z.string().min(1).max(256),
+    /** The PKCE verifier behind the `code_challenge` it started with. */
+    codeVerifier: Pkce,
+  })
   .openapi('TokenBody');
 export type TokenBody = z.infer<typeof TokenBody>;
 
-/** The app's bearer token; its expiry slides forward on every use. */
+/** An app's sign-in. */
 export const AppToken = z
-  .object({ token: z.string(), deviceId: z.string(), expiresAt: z.number().int() })
+  .object({
+    /** Sent as `Authorization: Bearer <token>`. It is not shown again. */
+    token: z.string(),
+    /** The device the app is from now on; send it as `device_id` when signing in again. */
+    deviceId: z.string(),
+    /**
+     * When the token stops working if it is not used until then, in milliseconds since the epoch: 90 days on.
+     * Each use puts it off.
+     */
+    expiresAt: z.number().int(),
+  })
   .openapi('AppToken');
 export type AppToken = z.infer<typeof AppToken>;
 
@@ -113,29 +187,43 @@ export type AppToken = z.infer<typeof AppToken>;
 export const Redirect = z.object({ location: z.string() });
 export type Redirect = z.infer<typeof Redirect>;
 
+/** A browser or an app somebody signed in with. Each has a session of its own. */
 export const Device = z
   .object({
     id: z.string(),
     kind: ClientKind,
+    /** What it is called: a default name, until the person gives another. */
     name: z.string(),
+    /** When it first signed in, in milliseconds since the epoch. */
     createdAt: z.number().int(),
+    /** When it was last used, in milliseconds since the epoch. */
     lastSeenAt: z.number().int(),
-    /** The device this request came from. */
+    /** Whether it is the one asking. */
     current: z.boolean(),
   })
   .openapi('Device');
 export type Device = z.infer<typeof Device>;
 
-export const DeviceList = z.object({ devices: z.array(Device) }).openapi('DeviceList');
+/** The person's devices. */
+export const DeviceList = z
+  .object({
+    /** Every device they have signed in from and not removed. */
+    devices: z.array(Device),
+  })
+  .openapi('DeviceList');
 export type DeviceList = z.infer<typeof DeviceList>;
 
-export const DeviceParams = z.object({ id: z.string().min(1).max(64) });
+/** One device. */
+export const DeviceParams = z.object({
+  /** A device's `id`, as `GET /api/devices` lists it. */
+  id: z.string().min(1).max(64),
+});
 
+/** A device's new name. */
 export const RenameDeviceBody = z
-  .object({ name: z.string().trim().min(1).max(64) })
+  .object({
+    /** 1 to 64 characters, without the spaces around them. */
+    name: z.string().trim().min(1).max(64),
+  })
   .openapi('RenameDeviceBody');
 export type RenameDeviceBody = z.infer<typeof RenameDeviceBody>;
-
-/** Every refusal: 400, 401, 403, 404 or 429. */
-export const ErrorResponse = z.object({ error: z.string() }).openapi('ErrorResponse');
-export type ErrorResponse = z.infer<typeof ErrorResponse>;

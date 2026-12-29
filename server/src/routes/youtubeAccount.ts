@@ -19,11 +19,11 @@ import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
 
 function refusalOf(error: unknown): never {
-  if (error instanceof NoYoutubeCookies) throw new Refusal(422, 'no_youtube_cookies');
-  if (error instanceof YoutubeSignedOut) throw new Refusal(422, 'youtube_signed_out');
+  if (error instanceof NoYoutubeCookies) throw new Refusal('no_youtube_cookies');
+  if (error instanceof YoutubeSignedOut) throw new Refusal('youtube_signed_out');
   if (error instanceof YoutubeResting) {
     const seconds = Math.max(1, Math.ceil((error.until - Date.now()) / 1000));
-    throw new Refusal(503, 'youtube_resting', { 'retry-after': String(seconds) });
+    throw new Refusal('youtube_resting', { 'retry-after': String(seconds) });
   }
   return refusalFor(error);
 }
@@ -43,7 +43,7 @@ export function youtubeAccountRoutes(
 
   serve(app, putYoutubeAccount, async (request, _reply, { cookies }) => {
     const { id } = signedIn(request);
-    if (sync === null) throw new Refusal(503, 'streaming_unavailable');
+    if (sync === null) throw new Refusal('streaming_unavailable');
     await sync.connect(id, cookies).catch(refusalOf);
     return stateOf(id);
   });

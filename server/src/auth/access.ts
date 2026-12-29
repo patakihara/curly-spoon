@@ -7,7 +7,8 @@
  */
 
 import { type Access, SESSION_COOKIE } from '@auralis/schema';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { Refusal, refuse } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { rotateSession, validateSession } from '../store/signInSessions.js';
 import { getUserById, hasAdmin, type User } from '../store/users.js';
@@ -57,10 +58,6 @@ function fromOwnSite(request: FastifyRequest, publicOrigin: string | undefined):
   return claimed !== undefined && claimed === expected;
 }
 
-function refuse(reply: FastifyReply, status: 400 | 401 | 403, error: string) {
-  return reply.code(status).send({ error });
-}
-
 /** The token of an `Authorization: Bearer` header, else undefined. */
 function bearerToken(header: string | undefined): string | undefined {
   const match = /^Bearer\s+(\S+)\s*$/i.exec(header ?? '');
@@ -88,7 +85,8 @@ export function registerAccess(app: FastifyInstance, options: AccessOptions): vo
     const token = request.cookies[SESSION_COOKIE];
     const hasCookie = token !== undefined && token !== '';
     const bearer = bearerToken(request.headers.authorization);
-    if (hasCookie && bearer !== undefined) return refuse(reply, 400, 'ambiguous_credentials');
+    if (hasCookie && bearer !== undefined)
+      return refuse(reply, new Refusal('ambiguous_credentials'));
 
     if (bearer !== undefined) {
       const session = validateSession(db, bearer, 'bearer', now());
@@ -100,7 +98,7 @@ export function registerAccess(app: FastifyInstance, options: AccessOptions): vo
       }
     } else if (hasCookie) {
       if (UNSAFE_METHODS.has(request.method) && !fromOwnSite(request, publicOrigin)) {
-        return refuse(reply, 403, 'cross_origin');
+        return refuse(reply, new Refusal('cross_origin'));
       }
       const session = validateSession(db, token, 'cookie', now());
       const user = session ? getUserById(db, session.userId) : null;
@@ -126,9 +124,9 @@ export function registerAccess(app: FastifyInstance, options: AccessOptions): vo
     if (access === 'public') return;
     // Only a first look: the setup handler decides claim or grant again, atomically.
     if (access === 'setup' && !hasAdmin(db)) return;
-    if (request.user === null) return refuse(reply, 401, 'unauthenticated');
+    if (request.user === null) return refuse(reply, new Refusal('unauthenticated'));
     if (access !== 'member' && request.user.role !== 'admin') {
-      return refuse(reply, 403, 'forbidden');
+      return refuse(reply, new Refusal('forbidden'));
     }
   });
 }

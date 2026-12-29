@@ -59,10 +59,7 @@ export type SpotifyErrorCode = 'playlist_not_found' | 'spotify_unavailable';
 /** A reading that cannot go on: the playlist is not there, or Spotify keeps refusing. */
 export class SpotifyError extends Error {
   override readonly name = 'SpotifyError';
-  constructor(
-    readonly code: SpotifyErrorCode,
-    readonly status: 404 | 503,
-  ) {
+  constructor(readonly code: SpotifyErrorCode) {
     super(code);
   }
 }
@@ -246,7 +243,7 @@ export class SpotifyClient {
     if (page === null) {
       // The next call takes its session from its own page, not from one that is gone.
       this.#session = null;
-      throw new SpotifyError('playlist_not_found', 404);
+      throw new SpotifyError('playlist_not_found');
     }
     const playlistId = kind === 'playlist' ? id : null;
     this.#session = { token: page.token, expiresAt: page.expiresAt, playlistId };
@@ -328,12 +325,12 @@ export class SpotifyClient {
             continue;
           }
           if (error.kind !== 'status') throw error;
-          if (error.status === 404) throw new SpotifyError('playlist_not_found', 404);
+          if (error.status === 404) throw new SpotifyError('playlist_not_found');
           if (error.status !== 429) throw error;
           this.#busyInARow += 1;
           if (this.#busyInARow >= SPOTIFY_BUSY_LIMIT) {
             this.#busyInARow = 0;
-            throw new SpotifyError('spotify_unavailable', 503);
+            throw new SpotifyError('spotify_unavailable');
           }
           const seconds = Number(this.#retryAfter);
           const pause =
@@ -343,7 +340,7 @@ export class SpotifyClient {
           if (pause > SPOTIFY_RETRY_AFTER_MOST_MS) {
             this.#busyInARow = 0;
             this.opts.log?.(`Spotify is busy (429) for ${Math.ceil(pause / 1000)} s; stopping`);
-            throw new SpotifyError('spotify_unavailable', 503);
+            throw new SpotifyError('spotify_unavailable');
           }
           this.opts.log?.(`Spotify is busy (429); asking again in ${Math.ceil(pause / 1000)} s`);
           await this.clock.sleep(pause);

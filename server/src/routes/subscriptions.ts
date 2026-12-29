@@ -24,7 +24,7 @@ export function subscriptionRoutes(app: FastifyInstance, options: { db: Db; now:
     const ref = parseMediaRefKey(key);
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
     if (ref === null || row?.kind !== 'show' || row.parentId !== null) {
-      throw new Refusal(404, 'not_found');
+      throw new Refusal('not_found');
     }
     return ref;
   };

@@ -88,7 +88,6 @@ import {
   type SessionItem,
   type SessionPlay,
   type SessionValue,
-  StaleRevision,
   type StoredSession,
 } from '../store/listeningSessions.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
@@ -552,16 +551,10 @@ export class Sessions {
   }
 
   /**
-   * Changes this device's session with `change` and saves it, then works autoplay out again. A
-   * `rev` that is not the session's answers 409 `stale_revision`.
+   * Changes this device's session with `change` and saves it, then works autoplay out again.
    */
-  change(
-    caller: Caller,
-    rev: number | undefined,
-    change: (s: SessionValue) => SessionValue,
-  ): StoredSession {
+  change(caller: Caller, change: (s: SessionValue) => SessionValue): StoredSession {
     const s = this.open(caller);
-    if (rev !== undefined && rev !== s.rev) throw new Refusal(409, 'stale_revision');
     const saved = this.save(caller, s, change(valueOf(s)));
     this.changed(caller, s, saved);
     return saved;
@@ -598,7 +591,7 @@ export class Sessions {
     caller: Caller,
     { rev, person, sentAt, ...body }: CommandsBody,
   ): Promise<CommandResult[]> {
-    if (person !== undefined && person !== caller.id) throw new Refusal(409, 'other_person');
+    if (person !== undefined && person !== caller.id) throw new Refusal('other_person');
     const { db, positions, playCounts } = this.options;
     const arrived = this.options.now();
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
@@ -642,7 +635,7 @@ export class Sessions {
     let reworks = false;
     const { before, after, results, stepped, followed } = db.transaction(() => {
       if (rev !== undefined && rev !== this.open(caller).rev) {
-        throw new Refusal(409, 'stale_revision');
+        throw new Refusal('stale_revision');
       }
       // The queues that play a list have all of it that is given before more of it is queued.
       const followed = [...lists.values()].map(({ list }) => this.give(caller, list.id));
@@ -1101,9 +1094,7 @@ export class Sessions {
    */
   followSettings(user: User, was: QueueStyle, style: QueueStyle): void {
     for (const { deviceId } of listSessions(this.options.db, user.id)) {
-      this.change({ ...user, deviceId }, undefined, (s) =>
-        setQueueStyle({ ...s, queueStyle: was }, style),
-      );
+      this.change({ ...user, deviceId }, (s) => setQueueStyle({ ...s, queueStyle: was }, style));
     }
   }
 
@@ -1255,22 +1246,12 @@ export class Sessions {
     this.marking.set(sending, sent);
   }
 
+  /** Keeps `value`, made from `from` as it was read in this same turn, so nothing has changed it since. */
   private save(caller: Caller, from: StoredSession, value: SessionValue): StoredSession {
-    try {
-      const saved = saveSession(
-        this.options.db,
-        caller.id,
-        caller.deviceId,
-        from.rev,
-        value,
-        this.options.now(),
-      );
-      if (saved === null) throw new Error('invariant: a signed-in device has no listening session');
-      return saved;
-    } catch (err) {
-      if (err instanceof StaleRevision) throw new Refusal(409, 'stale_revision');
-      throw err;
-    }
+    const { db, now } = this.options;
+    const saved = saveSession(db, caller.id, caller.deviceId, from.rev, value, now());
+    if (saved === null) throw new Error('invariant: a signed-in device has no listening session');
+    return saved;
   }
 
   /**

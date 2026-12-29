@@ -1,26 +1,28 @@
 import { Readable } from 'node:stream';
 import { type ReadableStream as NodeReadableStream } from 'node:stream/web';
-import { type Route } from '@auralis/schema';
+import { type ErrorCode, ERRORS, type Route } from '@auralis/schema';
 import { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { type z } from 'zod';
 
 /**
- * Thrown from a handler to answer `{ error }` with a status, and any `headers` the status calls
- * for, instead of the route's response.
+ * Thrown from a handler to answer `{ error }` with the status the code comes with, and any `headers` it
+ * calls for, instead of the route's response.
  */
 export class Refusal extends Error {
+  readonly status: number;
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 409 | 416 | 422 | 429 | 502 | 503,
-    readonly error: string,
+    readonly error: ErrorCode,
     readonly headers: Record<string, string> = {},
   ) {
+    const { status } = ERRORS[error];
     super(`${status} ${error}`);
+    this.status = status;
   }
 }
 
 /** A refusal as its answer: the status, its headers and `{ error }`. */
-function refuse(reply: FastifyReply, refusal: Refusal) {
-  return reply.code(refusal.status).headers(refusal.headers).send({ error: refusal.error });
+export function refuse(reply: FastifyReply, { status, headers, error }: Refusal) {
+  return reply.code(status).headers(headers).send({ error });
 }
 
 /**
@@ -85,7 +87,7 @@ export function serve<R extends Route>(
       for (const [name, schema, value] of parts) {
         if (schema === undefined) continue;
         const result = schema.safeParse(value);
-        if (!result.success) return reply.code(400).send({ error: 'bad_request' });
+        if (!result.success) return refuse(reply, new Refusal('bad_request'));
         parsed[name] = result.data;
       }
       try {
@@ -149,12 +151,12 @@ export function serveStream<R extends Route & { stream: 'audio' | 'image'; metho
       ] as const) {
         if (schema === undefined) continue;
         const result = schema.safeParse(value);
-        if (!result.success) return reply.code(400).send({ error: 'bad_request' });
+        if (!result.success) return refuse(reply, new Refusal('bad_request'));
         parsed[name] = result.data;
       }
       const range = route.stream === 'audio' ? request.headers.range : undefined;
       if (range !== undefined && !BYTES_RANGE.test(range)) {
-        return reply.code(400).send({ error: 'bad_range' });
+        return refuse(reply, new Refusal('bad_range'));
       }
       let answer: StreamAnswer;
       try {
