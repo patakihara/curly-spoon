@@ -188,6 +188,8 @@ export function songImport(deps: SongImportDeps): MediumSteps['import'] {
         // Its album may have come in while it was built.
         const { folders, there: meanwhile } = await look();
         if (meanwhile !== null) return meanwhile;
+        // Cancelled while it waited its turn, nobody wants it.
+        if (getRequest(deps.db, request.id) === null) throw new SongRefused('notStaged');
         return placeSong({
           musicDir,
           folders,

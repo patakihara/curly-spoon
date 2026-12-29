@@ -11,7 +11,7 @@ import { playedMark } from '../store/played.js';
 import { type AbsAccess, type Heard, type Stand, withStanding } from '../upstream/reach.js';
 import { chapterIn, placeInRun, type Reads } from './bookmarks.js';
 
-/** The newer of two positions in the same item, the second of two as old; either may be missing. */
+/** The newer of two positions in the same item, the second of two of one date; either may be missing. */
 export function newer<T extends QueuePosition>(a: T | null, b: T | null): T | null {
   if (a === null) return b;
   if (b === null) return a;
@@ -35,7 +35,7 @@ function markStand({ db, userId }: Reads, ref: MediaRef): Stand | null {
 
 /** Where a person was last said to be in an item, `own` being by their own account; their runs say more. */
 export const toldPlace = (reads: Reads, ref: MediaRef, own: Stand | null): Stand | null =>
-  newer(own, heldStand(reads, ref));
+  newer(heldStand(reads, ref), own);
 
 /** What the asker knows of a person's place in an item beyond the store. */
 export interface Known {
@@ -52,7 +52,9 @@ export function placeOf(
   ref: MediaRef,
   { own, here = null, chapters = null }: Known,
 ): Stand | null {
-  const told = newer(newer(toldPlace(reads, ref, own), markStand(reads, ref)), here);
+  // Audiobookshelf's own word stands over what it was told at that date: it may call that finished.
+  const known = newer(newer(heldStand(reads, ref), here), own);
+  const told = newer(known, markStand(reads, ref));
   const run = ref.source === 'abs' ? placeInRun(reads, ref.id, chapters) : null;
   if (told === null || run === null) return told ?? run;
   // In a chapter it was only just moved on to, where they were in it before stands.
