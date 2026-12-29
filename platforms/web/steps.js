@@ -16,6 +16,8 @@
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
 // when: a step runs only if it holds once the change is drawn, before anything moves: { shown: piece }, { not }, { all }.
 // travel, straight, with props size: the piece's drawing moves and resizes onto the other (firstOf a list), never scaled.
+// travel, straight, from what is visible of the piece: a copy flies, lifted before the change is drawn, from the first of a list
+// of pieces that is seen onto the first of the others that is; none seen: nothing flies.
 // travel, straight, from the whole piece: the piece itself moves and scales onto the other's box (props color: taking its
 // colour), and the other is hidden until the play is over. Not there: nothing moves.
 // A play with a done: the app is told first and removes what left; the play lets go once that is drawn.
@@ -722,11 +724,13 @@ export function createSteps({ slow, components, condition }) {
       run(play, x, frames, { duration: time.ms, delay: time.start, easing: t.easing || step.clock.easing, fill: 'both' });
     });
   }
+  // the first of these pieces that is drawn and not faded away
+  const seenOf = (refs, ctx) => { for (const r of [].concat(refs)) { const el = one(r, ctx); if (el && el.getBoundingClientRect().width && el.checkVisibility({ opacityProperty: true })) return el; } return null; };
   function lift(play, step, ctx) {
     if (step.props && step.props.size) return liftSized(play, step, ctx);
     if (step.path.first) wrong('a travel round a corner without props size');
     if (step.from !== 'visible' && !joinOf(step) && !(typeof step.to === 'object' && !Array.isArray(step.to))) return { step, whole: true };
-    const src = one(step.piece, ctx);
+    const src = step.from === 'visible' ? seenOf(step.piece, ctx) : one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
     const S = boxWithCorners(src, ctx), cs = step.from === 'visible' ? hiddenOf(src, step.cutBy || [], ctx) : { top: 0, bottom: 0 }, bg = src.style.background || getComputedStyle(src).background;
     const flight = { step, src, S, cs, bg, copy: cutCopy(ctx.base, bg, S, S, cs.top, cs.top, cs.bottom, cs.bottom, lyingOn(src, S, null, ctx)), show: hide(play, src) };
@@ -754,7 +758,7 @@ export function createSteps({ slow, components, condition }) {
     if (flight.sized) return flySized(play, flight, ctx);
     if (flight.whole) return carry(play, flight.step, ctx);
     const { step, src, S, cs, bg } = flight, by = typeof step.to === 'object' && !Array.isArray(step.to) ? step.to : null;   // by: to a place beside or on a piece, which stays as it is
-    const host = hostOf(step, ctx), place = by && placeOf(by, by.rect && boxOf(by.rect, ctx) || S, ctx), to = by ? null : firstOf(step.to, ctx);
+    const host = hostOf(step, ctx), place = by && placeOf(by, by.rect && boxOf(by.rect, ctx) || S, ctx), to = by ? null : Array.isArray(step.to) ? seenOf(step.to, ctx) : firstOf(step.to, ctx);
     const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     const land = () => {
       const T = flight.T, art = flight.copy.root;
@@ -1260,7 +1264,7 @@ export function createSteps({ slow, components, condition }) {
     }
     const swaps = steps.filter(s => s.do === 'swap'), keeps = steps.filter(s => s.do === 'keep'), moves = steps.filter(s => s.do !== 'swap' && s.do !== 'keep'), field = event && event.changed;
     // a change made at once, under the motion; else a swap makes it midway
-    const midway = swaps.some(s => s.commit), under = !midway && (swaps.length > 0 || keeps.length > 0);
+    const midway = swaps.some(s => s.commit), under = !midway && (swaps.length > 0 || keeps.length > 0 || steps.some(s => s.do === 'travel' && s.path === 'straight' && s.from === 'visible'));
     // (one that commits makes the change for them all: the others then wait for it too)
     if (!steps.length) { if (change) change(); return; }
     const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), landed: new Map(), later: [], event, stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };

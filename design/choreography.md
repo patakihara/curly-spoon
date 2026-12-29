@@ -107,9 +107,11 @@ covers the page, long, standard; closing is the same circle shrinking back to wh
 started. The bar along the bottom slides away with it. With reduced motion it changes at once.
 
 Now playing grows from its peek into the player, emphasized and very slow: a bottom sheet rises and its corners straighten, a
-side sheet slides in and its scrim fades. On opening the peek row stays while the sheet grows, then
-fades out as the page fades in; on closing the page fades out and the row in at once, so both ways the row is the sheet that grows or
-shrinks (sequence playerMoves). What is beside a side sheet narrows and widens with it, on its clock. With reduced motion only those fades play,
+side sheet slides in and its scrim fades. The cover flies between the peek row and the page, on
+the sheet's own clock, so it stays inside it. On opening the row's words and buttons fade out at once and the page fades in after them,
+and the pill's colour gives way to the page's last of all;
+on closing the page fades out and the row in at once (sequence playerMoves). While the page's own sheet is up, the cover flies from or to
+the small row above it. What is beside a side sheet narrows and widens with it, on its clock. With reduced motion only those fades play,
 quickly.
 
 The floating peek card moves to its new place with the same slow, emphasized move, whatever moved it: a layer, or a change to

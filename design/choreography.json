@@ -1680,17 +1680,60 @@
       },
       "steps": [
         {
+          "do": "travel",
+          "piece": "sheetLayer.peek.nowPlaying.art",
+          "to": [
+            "playerPage.nowPlaying.art",
+            "playerPage.detailHeader.image"
+          ],
+          "path": "straight",
+          "from": "visible",
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
           "do": "use",
           "sequence": "playerMoves",
           "with": {
+            "row": {
+              "token": "motion.duration.short"
+            },
             "after": {
               "token": "motion.duration.stagger"
             },
-            "fade": {
+            "page": {
               "token": "motion.duration.long"
             },
             "easing": {
               "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "background": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "page",
+              "point": "end"
             }
           }
         }
@@ -1752,11 +1795,48 @@
       },
       "steps": [
         {
+          "do": "travel",
+          "piece": [
+            "playerPage.nowPlaying.art",
+            "playerPage.detailHeader.image"
+          ],
+          "to": "sheetLayer.peek.nowPlaying.art",
+          "path": "straight",
+          "from": "visible",
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
           "do": "use",
           "sequence": "playerMoves",
           "with": {
+            "row": 175,
             "after": 0,
-            "fade": 175,
+            "page": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "background": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
             "easing": {
               "token": "motion.easing.emphasized"
             }
@@ -4124,8 +4204,7 @@
             "left": {},
             "width": {},
             "height": {},
-            "radius": {},
-            "background": {}
+            "radius": {}
           },
           "clock": {
             "clock": "time",
@@ -4161,20 +4240,20 @@
           },
           "clock": {
             "clock": "time",
-            "ms": "$fade",
-            "easing": "$easing",
-            "delay": "$after"
+            "ms": "$row",
+            "easing": "$easing"
           }
         },
         {
           "do": "tween",
+          "id": "page",
           "piece": "sheetLayer.page",
           "props": {
             "opacity": {}
           },
           "clock": {
             "clock": "time",
-            "ms": "$fade",
+            "ms": "$page",
             "easing": "$easing",
             "delay": "$after"
           }
