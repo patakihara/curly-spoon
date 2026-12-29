@@ -107,8 +107,9 @@ export async function readerFor(
   kind?: ListKind,
 ): Promise<Reader> {
   const { db, reach } = context;
-  const isAsked = kind !== 'music' && reach.own(user).abs !== null;
-  const own = isAsked ? await reach.ownAbs(user, 'now').catch(refusalFor) : null;
+  const isLinked = reach.own(user).abs !== null;
+  const own =
+    kind !== 'music' && isLinked ? await reach.ownAbs(user, 'now').catch(refusalFor) : null;
   const now = context.now();
   store.ensureTheDigest(db, user.id, now);
   const asksJellyfin =
@@ -117,7 +118,7 @@ export async function readerFor(
   const views = asksJellyfin ? await viewsOf(context, user) : null;
   const reads = new Reads(db, user.id);
   const access = accessOf(reads, own, reach.household('abs') !== null);
-  const isRefused = isAsked && own === null;
+  const isRefused = kind !== 'music' && own === null && (isLinked || reach.isCutOff(user, 'abs'));
   return { db, userId: user.id, access, views, reads, now, ...(isRefused && { refused: true }) };
 }
 

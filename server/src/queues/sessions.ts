@@ -102,7 +102,15 @@ import {
   type Went,
 } from '../lists/mixes.js';
 import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
-import { confirmMark, markPlayed, markRefused, playedMarks, sendingMark } from '../store/played.js';
+import { heldOf } from '../store/heldProgress.js';
+import {
+  confirmMark,
+  markPlayed,
+  markRefused,
+  playedMark,
+  playedMarks,
+  sendingMark,
+} from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import { keepSpeed, speedOf } from '../store/speeds.js';
@@ -1243,32 +1251,36 @@ export class Sessions {
   }
 
   /**
-   * Sends a mark made at `markedAt` to Audiobookshelf in the background, as the person, dated now:
-   * after every play of the episode they started before the mark is closed there, on any device,
+   * Sends the mark on `ref` to Audiobookshelf in the background, as the person, dated now once taken:
+   * after every play of the episode they started before `endedBy` is closed there, on any device,
    * so a play's last sync lands before the mark and never undoes it. Notes whether Audiobookshelf
    * took it; a refusal is logged. One their own account does not reach yet stays unsent, asked again
    * at the same pace.
    */
-  private send(caller: Caller, ref: MediaRef, markedAt: number): void {
+  private send(caller: Caller, ref: MediaRef, endedBy: number): void {
     const { db, log } = this.options;
     const show = this.showOf(ref);
-    if (show === null) return;
-    const at = this.options.now();
-    sendingMark(db, caller.id, ref, at);
+    const mark = playedMark(db, caller.id, ref);
+    if (show === null || mark === undefined) return;
+    const sentAt = this.options.now();
+    sendingMark(db, caller.id, ref, sentAt);
     const sending = `${caller.id} ${key(ref)}`;
     const abs = this.options.reach.own(caller).abs;
     const sent = (async () => {
       try {
         if (await this.markWaits(caller, ref)) return;
+        // Part way through it again since: finishing it there now would lose their place.
+        const held = heldOf(db, caller.id, ref);
+        if (held !== undefined && !held.finished && held.updatedAt > mark.at) return;
         if (abs === null) throw new Error('no Audiobookshelf account is linked');
-        await this.options.closePlay?.(caller, ref, markedAt);
+        await this.options.closePlay?.(caller, ref, endedBy);
         await abs.markEpisodeFinished(show, ref.id);
       } catch (err) {
-        markRefused(db, caller.id, ref, at);
+        markRefused(db, caller.id, ref, mark.at);
         log.warn({ err, ref }, MARK_FAILED);
         return;
       }
-      confirmMark(db, caller.id, ref, at);
+      confirmMark(db, caller.id, ref, mark.at, sentAt);
     })()
       .catch((err: unknown) => log.warn({ err, ref }, MARK_FAILED))
       .finally(() => {
@@ -1447,8 +1459,8 @@ export class Sessions {
   /**
    * `s`, on a chapter of the book `ref`, gone on to the one the person is in, so that no report of the play
    * goes through those between. One they have no place in yet stays, but for a book just stepped on to
-   * with `stepped`, and so does a mix's turn. So does one a player told of by commands: it plays on from its
-   * own place, naming that entry.
+   * with `stepped`, and so does a mix's turn. So does one a player told of by commands within
+   * `CARRIES_ON_MS`: it plays on from its own place, naming that entry.
    */
   private onTo(
     deps: PlayDeps,
@@ -1459,7 +1471,8 @@ export class Sessions {
     const { current, position } = s.queues.spoken;
     if (ref.source !== 'abs' || current?.chapter === undefined) return s;
     if (isAlone(s) || (position === null && !stepped)) return s;
-    if (current.heard != null && current.heard.toldAt !== null) return s;
+    const toldAt = current.heard?.toldAt ?? null;
+    if (toldAt !== null && deps.now() - toldAt <= CARRIES_ON_MS) return s;
     const place = deps.place(s, ref);
     if (place === null) return s;
     const { index, ms } = deps.at(ref, place === 'finished' ? 0 : place.ms);

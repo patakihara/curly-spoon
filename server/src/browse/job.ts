@@ -115,17 +115,21 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
       return none;
     }
   };
+  const cutOff = (source: 'abs' | 'jellyfin') => {
+    if (deps.reach.isCutOff(user, source)) throw new Error(`the link to ${source} does not work`);
+    return [];
+  };
   const songs = importedPlays(db, user.id, now() - IMPORTED_SINCE_MS);
   const listened: Listened = {
-    heard:
-      abs === null
-        ? []
-        : await read(['books', 'podcasts'], [], async () => {
-            const own = await deps.reach.ownAbs(user, 'now');
-            if (own === null) throw new Error('Audiobookshelf turned them away');
-            return own.heard;
-          }),
-    tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
+    heard: await read(['books', 'podcasts'], [], async () => {
+      if (abs === null) return cutOff('abs');
+      const own = await deps.reach.ownAbs(user, 'now');
+      if (own === null) throw new Error('Audiobookshelf turned them away');
+      return own.heard;
+    }),
+    tracks: await read(['music'], [], async () =>
+      jellyfin === null ? cutOff('jellyfin') : playedTracks(jellyfin),
+    ),
     plays: userPlays(db, user.id),
     here: songs.filter(({ source }) => isHere(source)),
     imported: await playedElsewhere(
