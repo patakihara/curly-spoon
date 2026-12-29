@@ -96,7 +96,9 @@
       }
     },
     "layerShadow": {
-      "default": null
+      "default": {
+        "token": "shadow.page"
+      }
     }
   },
   "props": {

@@ -15,11 +15,11 @@
   <div data-covers="rail" inert="{{ railInert }}" style="display:contents">
   <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
-  <div data-covers="sheet" inert="{{ sheetInert }}" style="display:contents">
-  <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="0"><dc-import name="SheetLayer" dc-props="{{ s.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
-  </div>
   <div data-covers="page" inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ bar }}" as="n" hint-placeholder-count="0"><dc-import name="NavBar" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div>
+  <div data-covers="sheet" inert="{{ sheetInert }}" style="display:contents">
+  <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="0"><dc-import name="SheetLayer" dc-props="{{ s.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
   <div data-covers="layers" inert="{{ layerInert }}" style="display:contents">
   <sc-for list="{{ layers }}" as="ly" hint-placeholder-count="0">

@@ -190,6 +190,7 @@ object DesignTokens {
     val IconSeekForward = "forward_media"
     val IconSleep = "bedtime"
     val ShadowBottomSheet = "0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5)"
+    val ShadowPage = "0 0 20px 8px #212121"
     val ShadowSideBeside = "-1px 0 0 rgba(255,255,255,.1)"
     val ShadowRaised = "0 3px 8px rgba(0,0,0,.25)"
     val ShadowCard = "0 2px 6px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.10)"
@@ -444,6 +445,7 @@ object NavBarTokens {
     val Height = DesignTokens.SizeNavBarHeight
     val ShortHeight = DesignTokens.SizeNavBarShort
     val Fill = DesignTokens.ColorSurface
+    val Shadow = DesignTokens.ShadowPage
 }
 
 object NavRailTokens {
@@ -497,6 +499,7 @@ object BottomSheetTokens {
     val PeekHeight = DesignTokens.SizePageSheetPeek
     val FollowAt = 0.33f
     val FollowGap = DesignTokens.SpaceXl
+    val LayerShadow = DesignTokens.ShadowPage
 }
 
 object SideSheetTokens {
@@ -542,7 +545,7 @@ object PeekCardTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorMiniPlayer
-    val Shadow = DesignTokens.ShadowCard
+    val Shadow = DesignTokens.ShadowPage
 }
 
 object ListRowTokens {
