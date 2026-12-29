@@ -12,8 +12,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { JobLog } from '../jobs/schedule.js';
-import { StreamingUnavailable, TrackRefused } from '../music/index.js';
-import { RangeRefused, type StreamAnswer, StreamFailure } from '../music/streamCache.js';
+import { StreamingUnavailable, TrackRefused } from '../streaming/index.js';
+import { RangeRefused, type StreamAnswer, StreamFailure } from '../streaming/streamCache.js';
 import { type PollOutcome, StepUnavailable } from './steps.js';
 
 /** The stream as the music side serves a client, every byte through the cache. */

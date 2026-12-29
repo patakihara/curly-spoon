@@ -1,7 +1,7 @@
 # One container, one port: the server serves the API and web's built assets on the same origin.
 ARG NODE_VERSION=22-alpine
 # The extractor the image brings, and the platform it is built for, which BuildKit sets. The daily
-# update keeps anything newer in the data folder (server/src/music/update.ts).
+# update keeps anything newer in the data folder (server/src/streaming/update.ts).
 ARG YTDLP_VERSION=2026.10.26
 ARG TARGETARCH
 
@@ -46,7 +46,7 @@ RUN mkdir -p /opt/yt-dlp/${YTDLP_VERSION} && cd /opt/yt-dlp/${YTDLP_VERSION} \
 FROM node:${NODE_VERSION} AS final
 RUN addgroup -S auralis && adduser -S auralis -G auralis
 # python3 for one call Node cannot make: the FICLONERANGE ioctl that keeps a tagged album's audio
-# sharing the torrent's disk blocks (server/src/music/audio/cloneRange.ts).
+# sharing the torrent's disk blocks (server/src/audioFiles/cloneRange.ts).
 RUN apk add --no-cache python3
 WORKDIR /app
 

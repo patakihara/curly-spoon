@@ -7,7 +7,7 @@
  */
 import { inspect } from 'node:util';
 import { z } from 'zod';
-import type { PlayerAnswer } from '../adapters/ytmusic/schemas.js';
+import type { PlayerAnswer } from '../ytmusic/schemas.js';
 
 /** A YouTube video id, and all a client may name to the extractor. */
 export const YT_ID = /^[\w-]{11}$/;
@@ -272,3 +272,6 @@ export function pickFormat(formats: readonly AudioFormat[]): AudioFormat | undef
   }
   return [...formats].sort((a, b) => (b.abr ?? 0) - (a.abr ?? 0))[0];
 }
+
+/** A track's audio-only formats, or a throw: how YouTube's player is asked ahead of the extractor. */
+export type DirectResolve = (id: string) => Promise<AudioInfo>;

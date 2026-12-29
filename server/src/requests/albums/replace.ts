@@ -43,7 +43,7 @@ import {
   removeItem,
   type StoredRow,
 } from '../../libraryIndex/store.js';
-import { changingMusic, everyAlbumFolder } from '../../music/folders.js';
+import { changingMusic, everyAlbumFolder } from '../../audioFiles/folders.js';
 import { searchFold, titleKey } from '../../text/fold.js';
 import { addClaim } from '../../store/claims.js';
 import type { Db } from '../../store/connection.js';

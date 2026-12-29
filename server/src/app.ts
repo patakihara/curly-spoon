@@ -37,7 +37,7 @@ import { lyricsRoutes } from './routes/lyrics.js';
 import { downloadRoutes } from './routes/downloads.js';
 import { skipRoutes } from './routes/skips.js';
 import { OpenPlays } from './listening/openPlays.js';
-import type { Music } from './music/index.js';
+import type { Music } from './streaming/index.js';
 import type { OutsideMusic } from './catalogues/outsideMusic.js';
 import type { FeedEpisodes } from './recommend/podcastRadio/index.js';
 import { type PlaybackOptions, playRoutes } from './routes/play.js';

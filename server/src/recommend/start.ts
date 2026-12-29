@@ -7,7 +7,7 @@ import type { ItunesClient } from '../adapters/itunes/client.js';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
 import type { BrowseConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
-import type { Music } from '../music/index.js';
+import type { Music } from '../streaming/index.js';
 import type { Db } from '../store/connection.js';
 import type { Reach } from '../upstream/reach.js';
 import { runBrowse } from './job.js';

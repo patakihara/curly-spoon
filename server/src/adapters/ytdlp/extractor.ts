@@ -19,7 +19,6 @@
  */
 import { type ChildProcess, spawn as nodeSpawn, type SpawnOptions } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import type { DirectResolve } from './direct.js';
 import {
   type AudioFormat,
   type AudioInfo,
@@ -28,6 +27,7 @@ import {
   pickFormat,
   type StreamUrl,
   YT_ID,
+  type DirectResolve,
 } from './schemas.js';
 
 export type ExtractorReason =

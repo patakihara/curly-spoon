@@ -7,10 +7,7 @@
  */
 import type { Visitor } from '../adapters/ytmusic/client.js';
 import type { PlayerAnswer } from '../adapters/ytmusic/schemas.js';
-import { type AudioInfo, parsePlayer, PlayerRefused } from './schemas.js';
-
-/** A track's audio-only formats, or a throw. */
-export type DirectResolve = (id: string) => Promise<AudioInfo>;
+import { parsePlayer, PlayerRefused, type DirectResolve } from '../adapters/ytdlp/schemas.js';
 
 /** No InnerTube answer named a visitor id. */
 export class NoVisitor extends Error {

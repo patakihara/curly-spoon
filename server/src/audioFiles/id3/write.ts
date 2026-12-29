@@ -4,13 +4,13 @@
  * MusicBrainz frame, give way. When the new tag fits where the old one stood, it is written there,
  * padded to the old one's length, and the file keeps its size; else (or with no tag) the file is
  * rewritten with 8 KiB of padding or a little more, so its audio starts at the same offset modulo
- * 4 KiB and keeps sharing the source's disk blocks (audio/rewrite.ts). The audio frames and an
+ * 4 KiB and keeps sharing the source's disk blocks (audioFiles/rewrite.ts). The audio frames and an
  * ID3v1 tag at the end are never touched.
  */
 import { type FileHandle, open } from 'node:fs/promises';
-import { firstMpegFrame } from '../audio/duration.js';
-import type { RangeClone } from '../audio/cloneRange.js';
-import { rewrite, rewritePadding, type TagWrite, writeInPlace } from '../audio/rewrite.js';
+import { firstMpegFrame } from '../duration.js';
+import type { RangeClone } from '../cloneRange.js';
+import { rewrite, rewritePadding, type TagWrite, writeInPlace } from '../rewrite.js';
 import { type TrackTags, TagsRefused } from '../tags.js';
 import { id3Frames, id3v24Tag, id3v2Length, readId3Tag, replacedFrame } from './frames.js';
 

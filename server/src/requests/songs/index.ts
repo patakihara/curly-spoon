@@ -23,7 +23,7 @@ import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';
 import type { ImageHeaders, UpstreamFile } from '../../adapters/stream.js';
 import type { AppConfig } from '../../config.js';
 import type { JobLog } from '../../jobs/schedule.js';
-import { TrackRefused } from '../../music/index.js';
+import { TrackRefused } from '../../streaming/index.js';
 import { readSecretFile } from '../../secretFile.js';
 import type { Db } from '../../store/connection.js';
 import { liveRequestsOf } from '../../store/requests.js';

@@ -1,5 +1,5 @@
 /**
- * Puts an album's tagged files in Music, by the shared folder rules (`music/folders.ts`):
+ * Puts an album's tagged files in Music, by the shared folder rules (`audioFiles/folders.ts`):
  * `<album artist>/<year> - <album>/<NN> - <title>.<ext>`, into the album's folder already there in
  * any of the household's forms.
  *
@@ -18,7 +18,7 @@
  */
 import { chmod, link, lstat, readdir, readFile, rename } from 'node:fs/promises';
 import { join, posix } from 'node:path';
-import { trackFields } from '../../music/audio/fields.js';
+import { trackFields } from '../../audioFiles/fields.js';
 import {
   type AlbumFolders,
   COVER_FILE,
@@ -27,7 +27,7 @@ import {
   type MadeFolders,
   makeFolders,
   unmakeFolders,
-} from '../../music/folders.js';
+} from '../../audioFiles/folders.js';
 import { keptIdOf, keptTagsOf } from '../songs/place.js';
 import { AlbumRefused } from './refused.js';
 

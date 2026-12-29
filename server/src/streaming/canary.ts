@@ -10,9 +10,19 @@
  */
 import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import { fileHeadersSchema, openStream, type FileHeaders } from '../adapters/stream.js';
-import type { DirectResolve } from './direct.js';
-import { Extractor, ExtractorFailure, type SpawnLike, type Tier } from './extractor.js';
-import { InfoRefused, pickFormat, PlayerRefused, type StreamUrl } from './schemas.js';
+import {
+  Extractor,
+  ExtractorFailure,
+  type SpawnLike,
+  type Tier,
+} from '../adapters/ytdlp/extractor.js';
+import {
+  InfoRefused,
+  pickFormat,
+  PlayerRefused,
+  type StreamUrl,
+  type DirectResolve,
+} from '../adapters/ytdlp/schemas.js';
 
 export type CanaryReason =
   /** A bot wall. No update can help. */

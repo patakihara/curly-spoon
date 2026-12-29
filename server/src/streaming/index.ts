@@ -24,15 +24,15 @@ import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
 import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from '../catalogues/songs.js';
-import { type DirectResolve, directResolver } from './direct.js';
+import { directResolver } from './direct.js';
 import {
   DIRECT_LIMIT_MS,
   Extractor,
   ExtractorFailure,
   type ResolvedTier,
   type SpawnLike,
-} from './extractor.js';
-import type { StreamUrl } from './schemas.js';
+} from '../adapters/ytdlp/extractor.js';
+import type { StreamUrl, DirectResolve } from '../adapters/ytdlp/schemas.js';
 import { quickLookup, StreamHosts } from './streamHosts.js';
 import { StreamingState } from './state.js';
 import {
@@ -47,7 +47,7 @@ import { ExtractorVersions, type VersionRow } from './versions.js';
 
 export { MOST_SONG_SECONDS };
 
-/** The type of the format a play prefers (schemas.ts), which nearly every song has. */
+/** The type of the format a play prefers (adapters/ytdlp/schemas.ts), which nearly every song has. */
 const USUAL_MIME = 'audio/webm';
 const PRELOADED_CHUNKS = 2;
 const RESOLVED_AHEAD_MS = 5 * 60_000;

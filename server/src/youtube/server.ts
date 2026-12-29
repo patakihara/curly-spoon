@@ -10,7 +10,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { RangeRefused } from '../music/streamCache.js';
+import { RangeRefused } from '../streaming/streamCache.js';
 import { channelOfFeed, videoOfAudio } from '../libraryIndex/channelFeed.js';
 import { type Channels, NoSuchVideo, YoutubeResting } from './channels.js';
 

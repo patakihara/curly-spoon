@@ -10,7 +10,7 @@
  */
 import { promises as dns } from 'node:dns';
 import { addressesOf } from '../adapters/http/publicFetch.js';
-import type { StreamUrl } from './schemas.js';
+import type { StreamUrl } from '../adapters/ytdlp/schemas.js';
 
 /** How old a held answer may be before a refresh is asked behind it. */
 const REFRESH_AFTER_MS = 60_000;

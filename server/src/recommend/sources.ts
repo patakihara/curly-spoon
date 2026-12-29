@@ -13,7 +13,7 @@ import type { ItunesClient } from '../adapters/itunes/client.js';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
 import type { ReleaseGroupHit as ReleaseGroup } from '../adapters/musicbrainz/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import type { Music } from '../music/index.js';
+import type { Music } from '../streaming/index.js';
 import { isOwned, ownedBook } from '../catalogues/books.js';
 import { feedKey } from '../library/heldShows.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
