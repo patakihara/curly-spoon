@@ -153,7 +153,9 @@ export class SongStaging {
       })
       .finally(() => {
         run.ended = true;
-        if (!run.stop.signal.aborted) ended?.();
+        // One that failed is seen at the job's next turn: woken at once, two songs would try again without pause
+        // for as long as streaming is off.
+        if (!run.stop.signal.aborted && run.failure === null) ended?.();
       });
   }
 
