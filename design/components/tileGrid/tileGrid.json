@@ -18,7 +18,14 @@
       }
     },
     "tileMin": {
-      "default": 160
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "compact"
+        },
+        "then": 140,
+        "else": 160
+      }
     },
     "gap": {
       "default": {

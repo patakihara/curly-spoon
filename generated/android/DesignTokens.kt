@@ -1850,7 +1850,7 @@ object TileGridTokens {
     val Color = {"role":"content"}
     val Inset = DesignTokens.SpaceXl
     val HeadingGap = DesignTokens.SpaceMd
-    val TileMin = 160f
+    val TileMin = {"if":{"env":"layout","equals":"compact"},"then":140,"else":160}
     val Gap = DesignTokens.SpaceMd
 }
 

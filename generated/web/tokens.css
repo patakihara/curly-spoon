@@ -1635,7 +1635,7 @@
   --tileGrid-color: [object Object];
   --tileGrid-inset: var(--space-xl);
   --tileGrid-headingGap: var(--space-md);
-  --tileGrid-tileMin: 160;
+  --tileGrid-tileMin: [object Object];
   --tileGrid-gap: var(--space-md);
   --tile-stateLayer-hover: var(--state-hover-opacity-default);
   --tile-stateLayer-pressed: var(--state-pressed-opacity-default);

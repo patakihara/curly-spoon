@@ -1364,3 +1364,4 @@ Nothing remains. What was moved:
 182. On scroll the bottom bar's icons stand 90 px apart on a 360 px phone, not 80 (Sofia, 2026-12-29).
 183. A fully collapsed front layer fades out what is under its header, the alphabetical index too, so nothing shows around the floating player (Sofia, 2026-12-29).
 184. A collapsed front layer, partly or fully, only answers a tap, anywhere on it, which expands it: its content can't be pressed or scrolled (Sofia, 2026-12-29).
+185. Jump back in has two columns on every phone from 320 px wide: a tile may be 140 px there, not 160, which left one column just under 360 (Sofia's phone, 2026-12-29).
