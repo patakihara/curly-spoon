@@ -23,7 +23,7 @@ import { foundRows } from './albums.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks } from '../store/streamedTracks.js';
 import { latinLookalikes, plainTitle, searchFold, titleKey } from '../text/fold.js';
-import { within } from './within.js';
+import { type Failed, noneOf, within } from './within.js';
 
 const SEARCH_LIMIT_MS = 4_000;
 const KEPT_MS = 5 * 60_000;
@@ -158,10 +158,15 @@ export class OutsideMusic {
   }
 
   /** The album rows this search finds for this person; null when YouTube Music names no album. */
-  async albums(q: string, userId: string, gone: AbortSignal): Promise<SearchAlbum[] | null> {
+  async albums(
+    q: string,
+    userId: string,
+    gone: AbortSignal,
+    failed: Failed,
+  ): Promise<SearchAlbum[] | null> {
     const mine = {};
     this.latest.set(userId, mine);
-    const found = await this.waited(this.searched(q), gone);
+    const found = await this.waited(this.searched(q), gone, failed);
     if (found.length === 0) return null;
     const timer = setTimeout(
       () => void this.matchAhead(found, () => this.latest.get(userId) === mine),
@@ -171,8 +176,8 @@ export class OutsideMusic {
     return this.rows(userId, found);
   }
 
-  async artists(q: string, gone: AbortSignal): Promise<SearchArtist[]> {
-    const found = await this.waited(this.artistsNamed(q), gone);
+  async artists(q: string, gone: AbortSignal, failed: Failed): Promise<SearchArtist[]> {
+    const found = await this.waited(this.artistsNamed(q), gone, failed);
     return found.map(({ id, name, artUrl }) => ({
       name,
       art: artUrl === null ? null : `/api/search/artists/${id}/art`,
@@ -328,12 +333,13 @@ export class OutsideMusic {
     });
   }
 
-  private async waited<T>(found: Promise<T[]>, gone: AbortSignal): Promise<T[]> {
+  private async waited<T>(found: Promise<T[]>, gone: AbortSignal, failed: Failed): Promise<T[]> {
+    const none = noneOf(failed);
     try {
-      return await within(found, this.deps.limitMs ?? SEARCH_LIMIT_MS, gone, []);
+      return await within(found, this.deps.limitMs ?? SEARCH_LIMIT_MS, gone, none);
     } catch (err) {
       this.deps.log.warn({ err: reasonOf(err) }, 'YouTube Music did not answer a search');
-      return [];
+      return none();
     }
   }
 

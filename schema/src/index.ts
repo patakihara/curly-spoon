@@ -310,6 +310,8 @@ export {
   SearchArtist,
   SearchArtistParams,
   SearchFrom,
+  SearchMissing,
+  SearchMissingWhy,
   ArtistAlbums,
   ArtistAlbumsQuery,
   SearchBook,

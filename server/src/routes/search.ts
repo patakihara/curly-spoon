@@ -48,6 +48,7 @@ import {
   type SearchSong,
   type SearchBook,
   type SearchKind,
+  type SearchMissingWhy,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spotifyPlaylistId } from '../adapters/spotify/link.js';
@@ -82,14 +83,31 @@ const BEST_LIMIT_MS = 2_000;
 /** How a book or album row's cover is cached: a day, by the person's own client only. */
 const ART_CACHE = 'private, max-age=86400';
 
-/** The rows once they come, or none past the limit or when they fail. */
-async function soon<T>(rows: Promise<T[]>, limitMs: number): Promise<T[]> {
+/** What a source found, and why rows of it may be missing, if they may. */
+interface Found<T> {
+  rows: T[];
+  why?: SearchMissingWhy;
+}
+
+/** Says why rows may be missing. */
+type Says = (why: SearchMissingWhy) => void;
+
+/** No rows, for this reason. */
+const none = (says: Says, why: SearchMissingWhy): never[] => {
+  says(why);
+  return [];
+};
+
+const NOT_YET: Found<never> = { rows: [], why: 'failed' };
+
+/** What is found once it comes, or nothing past the limit or when it fails. */
+async function soon<T>(found: Promise<Found<T>>, limitMs: number): Promise<Found<T>> {
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<T[]>((resolve) => {
-    timer = setTimeout(() => resolve([]), limitMs);
+  const late = new Promise<Found<T>>((resolve) => {
+    timer = setTimeout(() => resolve(NOT_YET), limitMs);
   });
   try {
-    return await Promise.race([rows.catch(() => []), late]);
+    return await Promise.race([found.catch(() => NOT_YET), late]);
   } finally {
     clearTimeout(timer);
   }
@@ -163,6 +181,18 @@ export function searchRoutes(
     return mine.rows as Promise<T>;
   };
 
+  /** Artists outside the library, for this search. */
+  const artistsFound = async (
+    q: string,
+    kinds: readonly SearchKind[] | undefined,
+    gone: AbortSignal,
+    says: Says,
+  ): Promise<SearchArtist[]> => {
+    if (kinds !== undefined && !kinds.includes('artist')) return [];
+    if (outside === null) return none(says, 'off');
+    return outside.artists(q, gone, () => says('failed'));
+  };
+
   /** Read after the channels are, as finding them may be what YouTube refused. */
   const resting = () => (shows?.youtubeResting() === true ? { youtubeResting: true } : {});
 
@@ -173,11 +203,14 @@ export function searchRoutes(
     kinds: readonly SearchKind[] | undefined,
     userId: string,
     gone: AbortSignal,
+    says: Says,
   ): Promise<SearchBook[]> => {
-    if (catalogue === undefined || (kinds !== undefined && !kinds.includes('book'))) return [];
+    if (kinds !== undefined && !kinds.includes('book')) return [];
+    if (catalogue === undefined) return none(says, 'off');
     try {
-      return bookRows(db, userId, await catalogue.search(q, gone));
+      return bookRows(db, userId, await catalogue.search(q, gone, () => says('failed')));
     } catch (err) {
+      says('failed');
       request.log.warn({ err }, 'no book rows');
       return [];
     }
@@ -190,16 +223,18 @@ export function searchRoutes(
     kinds: readonly SearchKind[] | undefined,
     userId: string,
     gone: AbortSignal,
+    says: Says,
   ): Promise<SearchAlbum[]> => {
-    if (albumCatalogue === undefined || (kinds !== undefined && !kinds.includes('album'))) {
-      return [];
-    }
+    if (kinds !== undefined && !kinds.includes('album')) return [];
+    if (albumCatalogue === undefined) return none(says, 'off');
+    const failed = () => says('failed');
     try {
-      const rows = await outside?.albums(q, userId, gone);
+      const rows = await outside?.albums(q, userId, gone, failed);
       if (rows != null) return rows;
       const art = albumCatalogue.hasArt;
-      return albumRows(db, userId, await albumCatalogue.search(q, gone), { art });
+      return albumRows(db, userId, await albumCatalogue.search(q, gone, failed), { art });
     } catch (err) {
+      failed();
       request.log.warn({ err }, 'no album rows');
       return [];
     }
@@ -212,13 +247,18 @@ export function searchRoutes(
     kinds: readonly SearchKind[] | undefined,
     user: { id: string; deviceId: string },
     gone: AbortSignal,
+    says: Says,
   ): Promise<SearchSong[]> => {
-    if (music === null || (kinds !== undefined && !kinds.includes('track'))) return [];
+    if (kinds !== undefined && !kinds.includes('track')) return [];
+    if (music === null) return none(says, 'off');
+    if (!music.state.available) return none(says, 'failed');
     try {
-      const rows = songRows(db, user.id, await music.searchSongs(q, gone));
+      const found = await music.searchSongs(q, gone, () => says('failed'));
+      const rows = songRows(db, user.id, found);
       music.resolveAhead(user.deviceId, rows);
       return rows;
     } catch (err) {
+      says('failed');
       request.log.warn({ err }, 'no song rows');
       return [];
     }
@@ -231,14 +271,20 @@ export function searchRoutes(
     kinds: readonly SearchKind[] | undefined,
     user: User,
     gone: AbortSignal,
+    says: Says,
   ): Promise<SearchShow[]> => {
-    if (shows === undefined || (kinds !== undefined && !kinds.includes('show'))) return [];
+    if (kinds !== undefined && !kinds.includes('show')) return [];
+    if (shows === undefined) return none(says, 'off');
+    const failed = () => says('failed');
     try {
-      const found = isFeedAddress(q) ? await shows.pasted(q, gone) : await shows.search(q, gone);
+      const found = isFeedAddress(q)
+        ? await shows.pasted(q, gone, failed)
+        : await shows.search(q, gone, failed);
       // A held show they have begun on their own Audiobookshelf is theirs once that is read.
       if (holdsAny(db, found)) await reach.ownAbs(user).catch(() => null);
       return showRows(db, user.id, found);
     } catch (err) {
+      failed();
       request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
       return [];
     }
@@ -259,6 +305,13 @@ export function searchRoutes(
     /** Whether this call looks there: everywhere but for artists, unless it says where. */
     const looks = (where: SearchFrom) =>
       from === undefined ? where !== 'artists' : from.includes(where);
+    const missing = new Map<SearchFrom, SearchMissingWhy>();
+    const noting =
+      (where: SearchFrom): Says =>
+      (why) =>
+        void missing.set(where, why);
+    /** Read last, once every source has answered or not. */
+    const missed = () => ({ missing: [...missing].map(([from, why]) => ({ from, why })) });
     const playlist = spotifyPlaylistId(query.q);
     if (playlist !== null && looks('library')) {
       const importable = playlists !== null && spotify?.importable() === true;
@@ -271,6 +324,7 @@ export function searchRoutes(
         podcasts: [],
         songs: [],
         artists: [],
+        ...missed(),
         playlists: importable ? await playlists.row(playlist, gone) : [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
@@ -283,10 +337,11 @@ export function searchRoutes(
         results: [],
         books: [],
         albums: [],
-        podcasts: await podcasts(request, query.q, query.kinds, user, gone),
+        podcasts: await podcasts(request, query.q, query.kinds, user, gone, noting('podcasts')),
         ...resting(),
         songs: [],
         artists: [],
+        ...missed(),
         playlists: [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
@@ -296,15 +351,24 @@ export function searchRoutes(
     const best = from?.includes('best') === true;
     const { q, kinds } = query;
     /** A source's rows where the search looks there, or only for the best matches, or none. */
-    const rows = async <T>(where: SearchFrom, ask: (stop: AbortSignal) => Promise<T[]>) => {
+    const rows = async <T>(
+      where: SearchFrom,
+      ask: (stop: AbortSignal, says: Says) => Promise<T[]>,
+    ) => {
       if (!looks(where) && !best) return { shown: [], ranked: [] };
       const key = JSON.stringify([where, user.id, user.deviceId, q, kinds]);
-      const coming = shared(key, gone, ask);
+      const coming = shared(key, gone, async (stop): Promise<Found<T>> => {
+        let why: SearchMissingWhy | undefined;
+        const rows = await ask(stop, (said) => void (why = said));
+        return { rows, ...(why === undefined ? {} : { why }) };
+      });
       const [shown, ranked] = await Promise.all([
-        looks(where) ? coming : [],
-        best ? soon(coming, BEST_LIMIT_MS) : [],
+        looks(where) ? coming : null,
+        best ? soon(coming, BEST_LIMIT_MS) : null,
       ]);
-      return { shown, ranked };
+      const why = shown?.why ?? ranked?.why;
+      if (why !== undefined) noting(where)(why);
+      return { shown: shown?.rows ?? [], ranked: ranked?.rows ?? [] };
     };
     const held = async (stop: AbortSignal) => {
       const results = rank(await Promise.all(sources.map((source) => source.search(asked, stop))));
@@ -321,15 +385,11 @@ export function searchRoutes(
     };
     const [results, found, foundAlbums, foundShows, streamed, artists] = await Promise.all([
       rows('library', held),
-      rows('books', (stop) => books(request, q, kinds, user.id, stop)),
-      rows('albums', (stop) => albums(request, q, kinds, user.id, stop)),
-      rows('podcasts', (stop) => podcasts(request, q, kinds, user, stop)),
-      rows('songs', (stop) => songs(request, q, kinds, user, stop)),
-      rows('artists', async (stop): Promise<SearchArtist[]> =>
-        kinds === undefined || kinds.includes('artist')
-          ? ((await outside?.artists(q, stop)) ?? [])
-          : [],
-      ),
+      rows('books', (stop, says) => books(request, q, kinds, user.id, stop, says)),
+      rows('albums', (stop, says) => albums(request, q, kinds, user.id, stop, says)),
+      rows('podcasts', (stop, says) => podcasts(request, q, kinds, user, stop, says)),
+      rows('songs', (stop, says) => songs(request, q, kinds, user, stop, says)),
+      rows('artists', (stop, says) => artistsFound(q, kinds, stop, says)),
     ]);
     // A recent search is a convenience: failing to keep one never costs the results.
     if (request.method === 'GET' && query.remember !== 'no' && looks('library')) {
@@ -348,6 +408,7 @@ export function searchRoutes(
       ...resting(),
       songs: streamed.shown,
       artists: artists.shown,
+      ...missed(),
       ...(best
         ? {
             best: bestOf(q, {

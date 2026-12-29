@@ -351,6 +351,28 @@ export const SearchPlaylistParams = z.object({
 export type SearchPlaylistParams = z.infer<typeof SearchPlaylistParams>;
 
 /**
+ * Where a search looks: `library`, or one of the sources outside it. `best` looks everywhere, and answers one
+ * ranking of all; asked beside the others, it asks no source twice.
+ */
+export const SearchFrom = z
+  .enum(['library', 'songs', 'albums', 'artists', 'books', 'podcasts', 'best'])
+  .openapi('SearchFrom');
+export type SearchFrom = z.infer<typeof SearchFrom>;
+
+/**
+ * `off`: this server has no such source, and asking again finds nothing more. `failed`: it did not answer, or
+ * not in time, and may later.
+ */
+export const SearchMissingWhy = z.enum(['off', 'failed']).openapi('SearchMissingWhy');
+export type SearchMissingWhy = z.infer<typeof SearchMissingWhy>;
+
+/** Somewhere the search looked that did not say all it has. */
+export const SearchMissing = z
+  .object({ from: SearchFrom, why: SearchMissingWhy })
+  .openapi('SearchMissing');
+export type SearchMissing = z.infer<typeof SearchMissing>;
+
+/**
  * What a search found. A Spotify playlist's link searches nothing else, and is answered alone in `playlists`;
  * so is a feed's address, in `podcasts`.
  */
@@ -374,6 +396,11 @@ export const SearchResults = z
     playlists: z.array(SearchPlaylist),
     /** The rows of every kind as one ranking; there only when `from` names `best`. */
     best: z.array(SearchBest).optional(),
+    /**
+     * Where rows may be missing from, and why; empty when every source answered, so that an empty list means
+     * that nothing was found. Of `best`, it names the sources it goes by.
+     */
+    missing: z.array(SearchMissing),
     streaming: StreamingState,
     /**
      * True when YouTube turned the server away lately, so that no channel is found or followed for now; else
@@ -403,15 +430,6 @@ export const SuggestQuery = z.object({
   q: queryText(),
 });
 export type SuggestQuery = z.infer<typeof SuggestQuery>;
-
-/**
- * Where a search looks: `library`, or one of the sources outside it. `best` looks everywhere, and answers one
- * ranking of all; asked beside the others, it asks no source twice.
- */
-export const SearchFrom = z
-  .enum(['library', 'songs', 'albums', 'artists', 'books', 'podcasts', 'best'])
-  .openapi('SearchFrom');
-export type SearchFrom = z.infer<typeof SearchFrom>;
 
 /** What to search for, and where. */
 export const SearchQuery = z.object({

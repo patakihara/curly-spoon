@@ -24,6 +24,7 @@ import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
 import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from '../catalogues/songs.js';
+import type { Failed } from '../catalogues/within.js';
 import { directResolver } from './direct.js';
 import {
   DIRECT_LIMIT_MS,
@@ -351,9 +352,9 @@ export class Music {
   }
 
   /** The songs a search finds. While streaming is unavailable none is listed, and nothing is asked. */
-  async searchSongs(q: string, gone: AbortSignal): Promise<YtSong[]> {
+  async searchSongs(q: string, gone: AbortSignal, failed: Failed): Promise<YtSong[]> {
     if (this.catalogue === null || !this.state.available) return [];
-    return this.catalogue.search(q, gone);
+    return this.catalogue.search(q, gone, failed);
   }
 
   /**
