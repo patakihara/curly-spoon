@@ -2,7 +2,7 @@
  * A channel's videos as episodes before Audiobookshelf has them, so a channel just followed shows
  * whole, and plays, at once. Each is an indexed episode of the channel's show under an id of its own
  * (`youtube-<video>`), and plays straight from YouTube. A video read only from the channel's list has
- * its title and length; its date and notes come as it is made ready (`channels.ts`), and until then it
+ * its title and length; its date and notes come as it is made ready (`youtube/channels.ts`), and until then it
  * is ordered as YouTube lists it, after the dated ones. One newer than every dated one is left out
  * until it has its date, so a new upload never shows as the oldest.
  *

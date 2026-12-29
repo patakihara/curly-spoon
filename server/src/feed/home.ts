@@ -23,7 +23,7 @@ import { albumNames } from '../browse/albumNames.js';
 import { albumShower, albumsLeft, albumsPlayed, type PlayedAlbum } from '../browse/top.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { played, type Reader } from '../lists/reader.js';
-import { ownedTracks } from '../music/catalogue.js';
+import { ownedTracks } from '../catalogues/songs.js';
 import type { UserPlay } from '../store/listeningSessions.js';
 import { type Heard, heardItems, nextOf, ranked } from './upNext.js';
 import { entry } from '../library/cards.js';

@@ -29,8 +29,8 @@ import {
 } from '../../music/folders.js';
 import { oggPackets } from '../../music/opus/ogg.js';
 import { type OpusTags, readOpusTagsPacket } from '../../music/opus/remux.js';
-import type { SongMatch } from './match.js';
 import { YOUTUBE_MUSIC_ID } from './tags.js';
+import type { SongMatch } from '../../library/keptSongs.js';
 
 export type SongRefusal =
   /** The staged stream is missing or wrong, and its song could not be staged again. */

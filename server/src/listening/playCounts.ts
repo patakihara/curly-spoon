@@ -1,7 +1,7 @@
 /**
  * What a play counts for beyond its session, once: the item becomes the person's own, Jellyfin counts
  * a song of theirs, a song counts among those they play most, and a streamed one played far enough through is
- * kept (`music/autoKeep.ts`). A play
+ * kept (`requests/songs/autoKeep.ts`). A play
  * planned here counts as it starts and by its reports (`routes/play.ts`); one a device tells of by
  * commands alone, as after a while offline, counts the same way from what it tells.
  */
@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { type MediaRef, mediaRefKey, type SongPlay } from '@auralis/schema';
 import type { FastifyBaseLogger } from 'fastify';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
-import type { AutoKeep } from '../music/autoKeep.js';
+import type { AutoKeep } from '../requests/songs/autoKeep.js';
 import { keptTrack } from '../library/keptSongs.js';
 import type { UpstreamReport } from './openPlays.js';
 import { addClaim, followShow, unfollowedSince } from '../store/claims.js';

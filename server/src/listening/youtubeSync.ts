@@ -11,7 +11,7 @@
  * pauses or closes, or it is marked played (`send`), in the background: what fails there the next look
  * finds.
  *
- * YouTube is asked for one thing at a time per person. A refusal rests that person's sync as `channels.ts`
+ * YouTube is asked for one thing at a time per person. A refusal rests that person's sync as `youtube/channels.ts`
  * rests, and nothing is asked while YouTube rests for the channels. A sign-in YouTube no longer takes
  * expires, and is left alone until connected again. Logs name no video, person or cookie.
  */

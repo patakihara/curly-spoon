@@ -11,7 +11,7 @@ import { type Recording } from '../record/http/recording.js';
 import { replayFetch } from '../record/http/replay.js';
 import { ITUNES_URL, ItunesClient } from '../src/adapters/itunes/client.js';
 import type { MediumSteps } from '../src/requests/steps.js';
-import { type ShowCatalogue, showCatalogue } from '../src/search/podcasts.js';
+import { type ShowCatalogue, showCatalogue } from '../src/catalogues/shows.js';
 
 export function standInShows(
   recordings: Recording[],

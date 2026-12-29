@@ -11,19 +11,15 @@
  */
 import type { SearchBook } from '@auralis/schema';
 import { RequestRef as RequestRefSchema } from '@auralis/schema';
-import {
-  type AudibleClient,
-  type AudibleProduct,
-  cleanTitle,
-} from '../../adapters/audible/client.js';
-import type { FetchLike } from '../../adapters/http/fetch.js';
-import { readCapped } from '../../adapters/http/publicFetch.js';
-import type { JobLog } from '../../jobs/schedule.js';
-import type { IndexRow } from '../../libraryIndex/rows.js';
-import { topLevelOfKind } from '../../libraryIndex/store.js';
-import type { Db } from '../../store/connection.js';
-import { searchFold, searchTokens } from '../../text/fold.js';
-import { requestStanding } from '../../library/standing.js';
+import { type AudibleClient, type AudibleProduct, cleanTitle } from '../adapters/audible/client.js';
+import type { FetchLike } from '../adapters/http/fetch.js';
+import { readCapped } from '../adapters/http/publicFetch.js';
+import type { JobLog } from '../jobs/schedule.js';
+import type { IndexRow } from '../libraryIndex/rows.js';
+import { topLevelOfKind } from '../libraryIndex/store.js';
+import type { Db } from '../store/connection.js';
+import { searchFold, searchTokens } from '../text/fold.js';
+import { requestStanding } from '../library/standing.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;

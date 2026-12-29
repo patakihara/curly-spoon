@@ -35,8 +35,6 @@ import type { Db } from '../../store/connection.js';
 import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { DownloadSteps, ImportOutcome, MediumSteps } from '../steps.js';
 import { stagedPath } from '../staging.js';
-import { SongHandle } from './download.js';
-import type { SongMatch } from './match.js';
 import {
   findPlaced,
   householdTrack,
@@ -45,8 +43,13 @@ import {
   songPlace,
   SongRefused,
 } from './place.js';
-import { SongDetails } from './search.js';
-import { songComments, SongMatchSchema } from './tags.js';
+import { songComments } from './tags.js';
+import {
+  type SongMatch,
+  SongMatchSchema,
+  SongDetails,
+  SongHandle,
+} from '../../library/keptSongs.js';
 
 export interface SongImportDeps {
   db: Db;

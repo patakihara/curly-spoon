@@ -17,11 +17,11 @@ import type { Recording } from '../record/http/recording.js';
 import { replayFetch } from '../record/http/replay.js';
 import { MusicBrainzClient, MUSICBRAINZ_USER_AGENT } from '../src/adapters/musicbrainz/client.js';
 import { albumTracks, indexedRow } from '../src/libraryIndex/store.js';
-import { type AlbumCatalogue, albumCatalogue } from '../src/requests/albums/catalogue.js';
-import type { SongMatch } from '../src/requests/songs/match.js';
+import { type AlbumCatalogue, albumCatalogue } from '../src/catalogues/albums.js';
 import { openDatabase } from '../src/store/connection.js';
 import { createRequest, saveRequest } from '../src/store/requests.js';
 import { upsertUser } from '../src/store/users.js';
+import type { SongMatch } from '../src/library/keptSongs.js';
 
 /** The release group the kept album's songs were matched to: a stand-in, no real album's. */
 export const KEPT_GROUP = '00000000-0000-4000-8000-00000000a1b0';

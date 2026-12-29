@@ -18,7 +18,7 @@
  * - A book's and a show's page: the person's earlier listens of it (`runs/follow.ts`).
  * - An album's page: its tracks as the index holds them, in disc and track order, and while albums
  *   can be requested, the request for its lossless copy when every track is a kept song
- *   (`albums/catalogue.ts`).
+ *   (`requests/albums/lossless.ts`).
  * - An episode's page: its show's title and art, its length and published date as the index
  *   holds them, how far through the person is and whether they finished it, from their
  *   `GET /api/me`, whether they ever did, and its notes from its show's own answer.
@@ -60,7 +60,6 @@ import type { Upstreams } from '../upstream/links.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
-import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { artOf, PAGE_KINDS, ART_WIDTH } from '../library/art.js';
 import { signedIn } from './auth.js';
 import { coverFor } from '../covers/kept.js';
@@ -69,6 +68,7 @@ import { personalView } from '../library/personal.js';
 import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
 import { refusalFor } from '../upstream/access.js';
 import { albumEntry, entry } from '../library/cards.js';
+import { albumRequestOf } from '../requests/albums/lossless.js';
 
 /** How art is cached: a day, by the person's own client only, since who may see it is checked. */
 const ART_CACHE = 'private, max-age=86400';

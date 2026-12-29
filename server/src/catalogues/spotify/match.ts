@@ -25,9 +25,10 @@
  */
 import type { YtSong } from '../../adapters/ytmusic/client.js';
 import type { SpotifyTrack } from '../../adapters/spotify/schemas.js';
-import { MATCH_LENGTH_MS } from '../../requests/songs/match.js';
 import { foldName, plainTitle, searchFold, titleKey } from '../../text/fold.js';
 
+/** How far a track's length may be from the song's and still be it. */
+export const MATCH_LENGTH_MS = 4_000;
 /** How far a row on the track's album, with no artist in common, may be from its length. */
 export const SAME_ALBUM_LENGTH_MS = 2_000;
 /** How far a remaster by the same first artist may be from the track's length, at least. */

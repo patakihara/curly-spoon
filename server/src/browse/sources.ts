@@ -14,7 +14,7 @@ import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
 import type { ReleaseGroupHit as ReleaseGroup } from '../adapters/musicbrainz/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Music } from '../music/index.js';
-import { isOwned, ownedBook } from '../requests/books/catalogue.js';
+import { isOwned, ownedBook } from '../catalogues/books.js';
 import { feedKey } from '../library/heldShows.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
 import type { Db } from '../store/connection.js';

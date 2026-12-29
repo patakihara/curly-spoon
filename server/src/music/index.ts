@@ -23,7 +23,7 @@ import type { Db } from '../store/connection.js';
 import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
-import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from './catalogue.js';
+import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from '../catalogues/songs.js';
 import { type DirectResolve, directResolver } from './direct.js';
 import {
   DIRECT_LIMIT_MS,

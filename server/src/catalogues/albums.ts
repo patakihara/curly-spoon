@@ -9,20 +9,21 @@
  * the folded words of its title and its album artist, as household files carry no ids. One whose
  * every track is a song kept from YouTube Music stays, as asking for it brings the lossless album
  * in their place; its row says how many of them the person kept. The same album's page offers the
- * request too (`albumRequestOf`), when its kept songs all name one release group.
+ * request too (`requests/albums/lossless.ts`), when its kept songs all name one release group.
  */
-import type { RequestRef, SearchAlbum, AlbumType } from '@auralis/schema';
+import type { SearchAlbum, AlbumType } from '@auralis/schema';
 import { RequestRef as RequestRefSchema } from '@auralis/schema';
-import type { CoverArtClient } from '../../adapters/coverart/client.js';
-import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';
-import type { ReleaseGroupHit } from '../../adapters/musicbrainz/schemas.js';
-import type { JobLog } from '../../jobs/schedule.js';
-import { albumTracks, type StoredRow, topLevelOfKind } from '../../libraryIndex/store.js';
-import type { Db } from '../../store/connection.js';
-import { peopleOn, requestsInLibrary, type StoredRequest } from '../../store/requests.js';
-import { searchFold, titleKey } from '../../text/fold.js';
-import { requestStanding } from '../../library/standing.js';
-import { keptSong } from './replace.js';
+import type { CoverArtClient } from '../adapters/coverart/client.js';
+import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
+import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
+import type { JobLog } from '../jobs/schedule.js';
+import { type StoredRow, topLevelOfKind } from '../libraryIndex/store.js';
+import type { Db } from '../store/connection.js';
+import { peopleOn } from '../store/requests.js';
+import { searchFold, titleKey } from '../text/fold.js';
+import { requestStanding } from '../library/standing.js';
+import { keptByTrack, keptOnly } from '../library/keptSongs.js';
+import { within } from './within.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -63,29 +64,6 @@ function remember<V>(kept: Map<string, V>, key: string, value: V): void {
   kept.set(key, value);
   const oldest = kept.keys().next().value;
   if (kept.size > MOST_KEPT && oldest !== undefined) kept.delete(oldest);
-}
-
-/** Resolves to `fallback` once `ms` pass or `gone` aborts, whichever is first. */
-export async function within<T>(
-  work: Promise<T>,
-  ms: number,
-  gone: AbortSignal,
-  fallback: T,
-): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  let stop: () => void = () => undefined;
-  // The injected fetch may ignore every signal, so the limit is held here as well.
-  const stopped = new Promise<T>((resolve) => {
-    stop = () => resolve(fallback);
-    timer = setTimeout(stop, ms);
-    gone.addEventListener('abort', stop, { once: true });
-  });
-  try {
-    return await Promise.race([work, stopped]);
-  } finally {
-    clearTimeout(timer);
-    gone.removeEventListener('abort', stop);
-  }
 }
 
 export function albumCatalogue(deps: AlbumCatalogueDeps): AlbumCatalogue {
@@ -158,54 +136,9 @@ const creditOf = (hit: ReleaseGroupHit): string | null => {
   return credit === '' ? null : credit;
 };
 
-const albumArtist = (row: StoredRow) =>
+/** Who an indexed album is by. */
+export const albumArtist = (row: StoredRow) =>
   row.creators.find(({ role }) => role === 'album-artist')?.name ?? row.creators[0]?.name ?? null;
-
-/** A kept song by the Jellyfin track it arrived as. */
-interface Kept {
-  request: StoredRequest;
-  releaseGroupId: string | null;
-}
-
-/** Every kept song the library holds, by its Jellyfin track. */
-function keptByTrack(db: Db): Map<string, Kept> {
-  const byTrack = new Map<string, Kept>();
-  for (const request of requestsInLibrary(db, 'song')) {
-    const { result } = request;
-    if (result?.source !== 'jellyfin') continue;
-    const song = keptSong(request);
-    const releaseGroupId = song?.match.source === 'MusicBrainz' ? song.match.releaseGroupId : null;
-    byTrack.set(result.id, { request, releaseGroupId });
-  }
-  return byTrack;
-}
-
-/** The kept songs an album holds, one a track, or null when any track is the household's own. */
-function keptOnly(db: Db, album: StoredRow, kept: Map<string, Kept>): Kept[] | null {
-  const tracks = albumTracks(db, album.id);
-  if (tracks.length === 0) return null;
-  const songs = tracks.map(({ id }) => kept.get(id));
-  return songs.every((song) => song !== undefined) ? (songs as Kept[]) : null;
-}
-
-/**
- * The request for this album's lossless copy: on an album whose every track is a kept song, all those
- * matched on MusicBrainz naming one release group; else null, as for songs kept on YouTube Music's
- * names alone.
- */
-export function albumRequestOf(db: Db, album: StoredRow): RequestRef | null {
-  if (album.kind !== 'album') return null;
-  const songs = keptOnly(db, album, keptByTrack(db));
-  if (songs === null) return null;
-  const groups = new Set(songs.flatMap(({ releaseGroupId }) => releaseGroupId ?? []));
-  const [mbid] = groups;
-  if (groups.size !== 1 || mbid === undefined) return null;
-  const ref = RequestRefSchema.safeParse({
-    medium: 'album',
-    target: { title: album.title, creator: albumArtist(album), ids: { mbid } },
-  });
-  return ref.success ? ref.data : null;
-}
 
 /** An album found outside the library, and its release group where that is known. */
 export interface OutsideAlbum extends Pick<

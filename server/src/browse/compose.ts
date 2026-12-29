@@ -22,10 +22,10 @@ import type {
 import { BROWSE_SHELF_MAX, FEATURES_MAX } from '@auralis/schema';
 import type { AudibleProduct } from '../adapters/audible/client.js';
 import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
-import { songRows } from '../music/catalogue.js';
-import { albumRows } from '../requests/albums/catalogue.js';
-import { bookRows } from '../requests/books/catalogue.js';
-import { type FoundShow, showRows } from '../search/podcasts.js';
+import { songRows } from '../catalogues/songs.js';
+import { albumRows } from '../catalogues/albums.js';
+import { bookRows } from '../catalogues/books.js';
+import { type FoundShow, showRows } from '../catalogues/shows.js';
 import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { albumsHeard, heardBefore } from '../store/importedPlays.js';

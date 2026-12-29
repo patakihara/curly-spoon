@@ -25,11 +25,16 @@ import type {
   ReleaseHit,
 } from '../../adapters/musicbrainz/schemas.js';
 import { plainTitle, titleKey } from '../../text/fold.js';
+import { MATCH_LENGTH_MS } from '../../catalogues/spotify/match.js';
+import type {
+  MatchedArtist,
+  MusicBrainzMatch,
+  SongMatch,
+  YouTubeMusicMatch,
+} from '../../library/keptSongs.js';
 
 /** The most MusicBrainz calls one song's match makes. */
 export const MATCH_MOST_CALLS = 4;
-/** How far a track's length may be from the song's and still be it. */
-export const MATCH_LENGTH_MS = 4_000;
 /** How many of rule 1's releases are looked up. */
 const RELEASES_LOOKED_UP = 2;
 
@@ -47,48 +52,6 @@ export interface MatchDeps {
   /** The release groups kept songs already used. */
   keptReleaseGroups?: ReadonlySet<string>;
 }
-
-export interface MatchedArtist {
-  name: string;
-  id: string;
-}
-
-/** A song found on MusicBrainz: what its tags are written from. */
-export interface MusicBrainzMatch {
-  source: 'MusicBrainz';
-  by: 'release' | 'recording';
-  title: string;
-  /** The track's credit as written, joins and all. */
-  artist: string;
-  artists: MatchedArtist[];
-  album: string;
-  albumArtist: string;
-  albumArtists: MatchedArtist[];
-  trackNumber: number;
-  trackTotal: number;
-  discNumber: number;
-  discTotal: number;
-  /** The release's date, and its group's first. */
-  date: string | null;
-  originalDate: string | null;
-  recordingId: string;
-  releaseTrackId: string;
-  releaseId: string;
-  releaseGroupId: string;
-  hasFrontCover: boolean;
-}
-
-/** A song MusicBrainz does not know, kept on what YouTube Music says. */
-export interface YouTubeMusicMatch {
-  source: 'YouTube Music';
-  title: string;
-  artist: string;
-  artists: { name: string }[];
-  /** The album, or the song's own title for a single. */
-  album: string;
-}
-
-export type SongMatch = MusicBrainzMatch | YouTubeMusicMatch;
 
 const credited = (credit: ArtistCredit) => credit.map((a) => `${a.name}${a.joinPhrase}`).join('');
 const artistsOf = (credit: ArtistCredit): MatchedArtist[] =>

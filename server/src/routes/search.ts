@@ -19,11 +19,11 @@
  * are known and without waiting on it.
  *
  * A search for a Spotify playlist link searches nothing else and keeps no recent search: it answers
- * that playlist's row alone, while playlists can be imported (search/playlists.ts), and its cover
+ * that playlist's row alone, while playlists can be imported (catalogues/playlists.ts), and its cover
  * by Spotify image id.
  *
  * While shows can be requested, a search also lists the podcasts iTunes finds, each naming the
- * household's show when it holds it (search/podcasts.ts), and their covers by iTunes id. A search
+ * household's show when it holds it (catalogues/shows.ts), and their covers by iTunes id. A search
  * for a feed address then searches nothing else either and keeps no recent search: it answers that
  * show alone once the feed guard has read its feed, so the address reaches no other upstream.
  */
@@ -52,16 +52,16 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { personalView } from '../library/personal.js';
-import { pageSongs, songRows } from '../music/catalogue.js';
+import { pageSongs, songRows } from '../catalogues/songs.js';
 import type { Music } from '../music/index.js';
-import type { OutsideMusic } from '../music/outside.js';
-import { albumRows, type AlbumCatalogue } from '../requests/albums/catalogue.js';
-import { bookRows, type BookCatalogue } from '../requests/books/catalogue.js';
+import type { OutsideMusic } from '../catalogues/outsideMusic.js';
+import { albumRows, type AlbumCatalogue } from '../catalogues/albums.js';
+import { bookRows, type BookCatalogue } from '../catalogues/books.js';
 import { clientGone, Refusal, serve, serveStream } from '../route.js';
 import { librarySource } from '../search/library.js';
 import { bestOf } from '../search/best.js';
-import { playlistRows, type SpotifyPlaylistSource } from '../search/playlists.js';
-import { holdsAny, isFeedAddress, showRows, type ShowCatalogue } from '../search/podcasts.js';
+import { playlistRows, type SpotifyPlaylistSource } from '../catalogues/playlists.js';
+import { holdsAny, isFeedAddress, showRows, type ShowCatalogue } from '../catalogues/shows.js';
 import { rank, type SearchSource } from '../search/sources.js';
 import { suggest } from '../search/suggest.js';
 import type { Db } from '../store/connection.js';

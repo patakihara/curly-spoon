@@ -18,7 +18,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MATCH_ROWS } from '../src/music/import/match.js';
+import { MATCH_ROWS } from '../src/catalogues/spotify/match.js';
 import {
   IMPORT_SEARCH_GAP_MS,
   pacedSearch,
@@ -26,7 +26,7 @@ import {
   resolveEntries,
   resolveTrack,
   type Unmatched,
-} from '../src/music/import/resolve.js';
+} from '../src/catalogues/spotify/resolve.js';
 import { openDatabase } from '../src/store/connection.js';
 import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
