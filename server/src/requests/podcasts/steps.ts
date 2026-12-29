@@ -18,7 +18,8 @@
  * index for a show with this feed address or iTunes id, and answers with it when there is one. When
  * Audiobookshelf says an item sits at the path already, that item may be this request's own lost
  * show, not yet indexed: the import waits for a whole index pass begun since the request was last
- * saved, which finds it by its feed if it is, and only then tries the next path.
+ * saved, and since a try at it last failed, as Audiobookshelf may have made the show all the same. That pass
+ * finds it by its feed if it is, and only then is the next path tried.
  */
 import { z } from 'zod';
 import type { AbsClient } from '../../adapters/audiobookshelf/client.js';
@@ -33,7 +34,7 @@ import { type FeedFetch, FeedRefused } from '../../adapters/http/publicFetch.js'
 import { indexOneAbsItem } from '../../libraryIndex/job.js';
 import { absIndexedSince } from '../../libraryIndex/store.js';
 import type { Db } from '../../store/connection.js';
-import type { StoredRequest } from '../../store/requests.js';
+import { noteHandle, type StoredRequest } from '../../store/requests.js';
 import { type ImportOutcome, type SearchOutcome, StepUnavailable } from '../steps.js';
 import type { Channels } from '../../youtube/channels.js';
 import { heldShow } from './held.js';
@@ -44,6 +45,9 @@ const PodcastDetails = z.object({
   feedUrl: z.string().url(),
   show: absPodcastFeedSchema.shape.podcast.shape.metadata,
 });
+
+/** When a try at making the show last failed, kept on the request. */
+const Tried = z.object({ failedAt: z.number() });
 
 export interface PodcastSearchDeps {
   feed: FeedFetch;
@@ -150,19 +154,25 @@ export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImport
     if (folder?.id === undefined) return { kind: 'failed', reason: 'importFailed' };
     const folderId = folder.id;
     const itunesId = ids.itunesId ?? null;
+    const failedAt = Tried.safeParse(request.handle).data?.failedAt ?? 0;
     for (const path of podcastPaths(folder.fullPath, show.title)) {
-      const made = await provisioner.createPodcast({
-        libraryId: libraries[0]!.id,
-        folderId,
-        path,
-        media: {
-          metadata: newPodcastMetadata(show, { feedUrl, itunesId }),
-          autoDownloadEpisodes: false,
-          autoDownloadSchedule: PODCAST_SCHEDULE,
-        },
-      });
+      const made = await provisioner
+        .createPodcast({
+          libraryId: libraries[0]!.id,
+          folderId,
+          path,
+          media: {
+            metadata: newPodcastMetadata(show, { feedUrl, itunesId }),
+            autoDownloadEpisodes: false,
+            autoDownloadSchedule: PODCAST_SCHEDULE,
+          },
+        })
+        .catch((error: unknown) => {
+          noteHandle(db, request.id, { failedAt: now() });
+          throw error;
+        });
       if (made === 'exists') {
-        if (absIndexedSince(db, request.updatedAt)) continue;
+        if (absIndexedSince(db, Math.max(request.updatedAt, failedAt))) continue;
         return { kind: 'waiting' };
       }
       await stub?.(made.id).catch(() => undefined);

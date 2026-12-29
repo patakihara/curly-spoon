@@ -361,6 +361,8 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
       const cover = await ready.cover(staging);
       const notes = { ...handle };
       return await changingMusic(musicDir, async () => {
+        // Cancelled while it waited its turn, nobody wants it.
+        if (getRequest(deps.db, request.id) === null) throw new AlbumRefused('notStaged');
         const folders = await albumFolders(musicDir, wanted);
         const placed = await placeAlbum({
           musicDir,
