@@ -20,7 +20,7 @@ import { speedOf } from '../library/speeds.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
 import { awaitedVideo, renamedRef } from '../libraryIndex/awaited.js';
 import { youtubeFlag } from '../libraryIndex/youtube.js';
-import { artOf } from './art.js';
+import { artOf } from '../library/art.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
 

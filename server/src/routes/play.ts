@@ -83,7 +83,7 @@ import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import type { Upstreams } from '../upstream/links.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
-import { artOf } from './art.js';
+import { artOf } from '../library/art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, planJellyfin, planRun } from '../playback/jellyfin.js';
 import { type OpenPlays, type UpstreamReport } from '../listening/openPlays.js';

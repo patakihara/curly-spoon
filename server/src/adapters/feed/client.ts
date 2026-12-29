@@ -22,7 +22,8 @@ export const FEED_MAX_BYTES = 32 * 1024 * 1024;
 /** A feed that takes longer than this, every hop and the body together, fails. */
 export const FEED_TIMEOUT_MS = 15_000;
 
-export type EpisodeOrder = 'serial' | 'episodic';
+/** How a show says its episodes are heard: in order from the first, or each by itself. */
+export type FeedOrder = 'serial' | 'episodic';
 
 export interface FeedEpisode {
   /** The item's own title, which names its file (stubs/filename.ts). Empty when it has none. */
@@ -43,7 +44,7 @@ export interface FeedEpisode {
 export interface Feed {
   /** The channel's title; null when it has none. */
   title: string | null;
-  order: EpisodeOrder | null;
+  order: FeedOrder | null;
   episodes: FeedEpisode[];
 }
 

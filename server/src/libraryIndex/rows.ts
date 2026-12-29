@@ -5,7 +5,7 @@
  */
 import { basename, extname } from 'node:path';
 import type { BookSummary, ItemSummary, ShowSummary } from '../adapters/audiobookshelf/schemas.js';
-import type { EpisodeOrder, Feed, FeedEpisode } from '../adapters/feed/client.js';
+import type { FeedOrder, Feed, FeedEpisode } from '../adapters/feed/client.js';
 import { mimeOfContainer } from '../adapters/jellyfin/formats.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { searchTokens } from '../text/fold.js';
@@ -17,7 +17,7 @@ export type IndexKind = 'book' | 'show' | 'episode' | 'album' | 'track';
  * A show's episode order as the index holds it: its feed's, or `unknown` while no read of its
  * feed has succeeded. Autoplay plays an unknown show newest first, as for episodic.
  */
-export type ShowEpisodeOrder = EpisodeOrder | 'unknown';
+export type ShowEpisodeOrder = FeedOrder | 'unknown';
 
 export interface Creator {
   /** The upstream's own id for the person, where it has one. */
@@ -81,7 +81,7 @@ export interface IndexRow {
 }
 
 /** Apple's default for a feed that names no order, and for a show with no feed: newest first. */
-export const DEFAULT_EPISODE_ORDER: EpisodeOrder = 'episodic';
+export const DEFAULT_EPISODE_ORDER: FeedOrder = 'episodic';
 
 /**
  * How a show's episodes are ordered: its order, and each episode's date by Audiobookshelf

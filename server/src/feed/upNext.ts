@@ -40,10 +40,10 @@ import { knownTo, opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
 import { episodesAhead } from '../runs/follow.js';
 import { laterInSeries } from '../library/series.js';
-import { artOf, artUrl } from '../routes/art.js';
-import { entry } from '../routes/library.js';
+import { artOf, artUrl } from '../library/art.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import type { SessionValue, UserPlay } from '../store/listeningSessions.js';
+import { entry } from '../library/cards.js';
 
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
 export const DIGEST_SYNC_MS = 10 * 60 * 1000;

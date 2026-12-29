@@ -1,20 +1,29 @@
 /**
  * Where this server serves an item's art, `GET /api/media/{ref}/art`, and which items it serves
- * art for: a book, show or album the library index holds at the top level (`items.ts`), which
- * serves their pages, an episode's under its show, or one's own where it plays from its show's feed, and a streamed song's where its row names any. A
+ * art for: a book, show or album the library index holds at the top level (`routes/items.ts`
+ * serves their pages), an episode's under its show, or one's own where it plays from its show's feed, and a streamed song's where its row names any. A
  * kept song's art is its Jellyfin track's: its album's. A Spotify playlist Search names has its
  * cover served by Spotify image id, from `i.scdn.co` only, and a show iTunes found its cover by
  * iTunes collection id, from Apple's image hosts only; one PodcastIndex found, by its id there, from the address it gave.
  */
-import { type ArtUrl, type LibraryEntryKind, type MediaRef, mediaRefKey } from '@auralis/schema';
+import {
+  type ArtSize,
+  type ArtUrl,
+  type LibraryEntryKind,
+  type MediaRef,
+  mediaRefKey,
+} from '@auralis/schema';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
-import { keptTrack } from '../library/keptSongs.js';
+import { keptTrack } from './keptSongs.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 
 /** The kinds art is served for, and a page at the top level. */
 export const PAGE_KINDS: readonly string[] = ['book', 'show', 'album'] satisfies LibraryEntryKind[];
+
+/** Pixel widths the art route asks the upstream for, by size. */
+export const ART_WIDTH: Record<ArtSize, number> = { small: 192, medium: 512, large: 1024 };
 
 /** The art route's URL for `ref`. */
 export const artUrl = (ref: MediaRef): ArtUrl => `/api/media/${mediaRefKey(ref)}/art`;

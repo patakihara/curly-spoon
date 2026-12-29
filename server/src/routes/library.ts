@@ -20,7 +20,6 @@ import { randomInt } from 'node:crypto';
 import {
   type ArtistPicture,
   getArtists,
-  type LibraryEntry,
   type LibraryEntryKind,
   type LibraryMedium,
   LIBRARY_SEED_MAX,
@@ -36,55 +35,21 @@ import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { sortEntries } from '../library/sort.js';
 import type { Creator } from '../libraryIndex/rows.js';
 import { personalRows } from '../library/personal.js';
-import { type WholeAlbum, wholeAlbums } from '../library/discSets.js';
+import { wholeAlbums } from '../library/discSets.js';
 import { type StoredRow } from '../libraryIndex/store.js';
 import { Reads } from '../runs/follow.js';
 import { Kept } from '../upstream/kept.js';
 import { accessOf } from '../listening/place.js';
 import { serve } from '../route.js';
-import { artOf, artUrl } from './art.js';
+import { artOf, artUrl } from '../library/art.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { requestsOf, type StoredRequest } from '../store/requests.js';
 import { readSettings } from '../store/settings.js';
-import { channelOfFeed } from '../libraryIndex/channelFeed.js';
 import type { AbsAccess, Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
-
-/** Who a list names under each title: a book's authors, a show's host, an album's artists. */
-const SUB_ROLE: Record<LibraryEntryKind, Creator['role']> = {
-  book: 'author',
-  show: 'host',
-  album: 'album-artist',
-};
-
-/** A list's entry for an indexed book, show or album: also the head of its page. */
-export function entry(
-  row: StoredRow,
-  kind: LibraryEntryKind,
-  progress: number | null,
-): LibraryEntry {
-  const ref: MediaRef = { source: row.source, id: row.id };
-  const names = row.creators.filter((c) => c.role === SUB_ROLE[kind]).map((c) => c.name);
-  return {
-    ref,
-    kind,
-    title: row.title,
-    sub: names.length > 0 ? names.join(', ') : null,
-    art: row.hasArt ? artUrl(ref) : null,
-    progress,
-    availability: { kind: 'owned' },
-    ...(channelOfFeed(row.ids['feed_url'] ?? '') === null ? {} : { youtube: true as const }),
-  };
-}
-
-/** An album's entry, a set of discs as one. */
-export const albumEntry = ({ row, title, cover }: WholeAlbum): LibraryEntry => ({
-  ...entry(row, 'album', null),
-  title,
-  art: cover === null ? null : artUrl({ source: cover.source, id: cover.id }),
-});
+import { albumEntry, entry } from '../library/cards.js';
 
 /** How long a list of the artists with a picture is kept. */
 const PICTURED_MS = 10 * 60_000;

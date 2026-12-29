@@ -56,7 +56,7 @@ import {
   type StoredRequest,
 } from '../store/requests.js';
 import type { Channels } from '../youtube/channels.js';
-import { artOf } from './art.js';
+import { artOf } from '../library/art.js';
 import { signedIn } from './auth.js';
 
 const candidateOf = ({ id, title, source, size }: StoredRequest['candidates'][number]) =>

@@ -13,9 +13,9 @@ import { type BrowseMedium, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { type importedPlays, songKey } from '../store/importedPlays.js';
 import type { UserPlay } from '../store/listeningSessions.js';
-import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold } from '../text/fold.js';
 import type { Heard } from '../upstream/reach.js';
+import { songOf } from '../library/cards.js';
 
 /** The most seeds of one medium. */
 export const MOST_SEEDS = 12;
@@ -66,22 +66,6 @@ class Tally {
       .slice(0, MOST_SEEDS)
       .map(([, { seed, title }]) => ({ seed, title, heard }));
   }
-}
-
-/** A song's title, first artist and length in seconds, wherever it is from. */
-export function songOf(
-  db: Db,
-  ref: MediaRef,
-): { title: string; artist: string; duration: number | null } | null {
-  if (ref.source === 'ytmusic') {
-    const song = streamedTrack(db, ref.id);
-    return song === undefined
-      ? null
-      : { title: song.title, artist: song.artists[0] ?? '', duration: song.duration };
-  }
-  const row = indexedRow(db, ref.source, ref.id);
-  if (row === undefined || row.kind !== 'track') return null;
-  return { title: row.title, artist: row.creators[0]?.name ?? '', duration: row.duration };
 }
 
 /** A song played elsewhere, and how much. */
