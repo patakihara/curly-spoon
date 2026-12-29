@@ -10,11 +10,11 @@
  * never more than about two minutes stale while something plays. A pick keeps its id from run to run,
  * and none is a song or episode the queue already holds.
  *
- * The newest play your own queue follows is of your own: one played in
- * a digest's queue never moves your place, nor does an entry a jump passed over (`isOwnPlay`).
+ * The newest play your own queue follows is of your own: a digest's turn never moves your place, nor does an
+ * entry a jump passed over (`isOwnPlay`).
  *
  * Spoken: the coming turns of the mix that keeps the queue going (`lists/mixes.ts`), whatever autoplay's
- * switch says, and in a digest's queue those of the digest and nothing else. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
+ * switch says. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
  * episode, those the person's runs of its show go on to (`runs/follow.ts`), and for a book its next
  * chapters, then the first unfinished thing on their listening list (`lists/listeningList.ts`), then the first
  * unfinished book after it in its series, either book from where Play would start it. What they have finished
@@ -55,6 +55,7 @@ import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
 import type { Db } from '../store/connection.js';
 import type {
   AutoplayPicks,
+  ComingEntry,
   Going,
   QueueEntry,
   SessionPlay,
@@ -67,7 +68,7 @@ import { itemsOf, listeningList, type StoredList } from '../store/lists.js';
 import type { Finished } from '../store/played.js';
 import { openRuns } from '../store/runs.js';
 import type { AbsAccess } from '../upstream/reach.js';
-import { type Expansion, queued, sameEntry, entryOf } from '../store/queueEntries.js';
+import { type Expansion, queued, sameEntry, entryOf, ofDigest } from '../store/queueEntries.js';
 
 export interface AutoplayDeps {
   /** The library index. */
@@ -140,7 +141,7 @@ export const goesByItself = (going: Going | null): boolean =>
   going?.kind === 'list' || going?.kind === 'radio';
 
 /**
- * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix, a digest or a
+ * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix or a
  * radio, which a person started, keeps it going; and music while it all repeats.
  */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
@@ -156,12 +157,11 @@ export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
 export const isOwnPlay = (play: SessionPlay): boolean =>
   play.list === undefined && play.radio !== true && play.skipped !== true;
 
-/** The newest play on `queue`: of your own, or while a digest's stands in for it or a radio plays, any. */
+/** The newest play on `queue`: of your own, or while a mix or a radio keeps the spoken one going, any. */
 function newestPlay(s: SessionValue, queue: QueueType): SessionPlay | undefined {
-  const isDigest =
-    queue === 'spoken' && (s.spokenDigest !== null || s.queues.spoken.going?.kind === 'radio');
+  const isAny = queue === 'spoken' && goesByItself(s.queues.spoken.going);
   return s.history.findLast(
-    (play) => play.queue === queue && (isDigest ? play.skipped !== true : isOwnPlay(play)),
+    (play) => play.queue === queue && (isAny ? play.skipped !== true : isOwnPlay(play)),
   );
 }
 
@@ -248,15 +248,15 @@ export async function prepareAutoplay(
 
 /** `entries` as picks: one kept before keeps its id, so a player's list still names it. */
 export function asPicks(
-  entries: readonly QueueEntry[],
+  entries: readonly ComingEntry[],
   before: AutoplayPicks | null,
   deps: Pick<AutoplayDeps, 'newId'>,
-): QueueItem[] {
+): AutoplayPicks['picks'] {
   const ids = [...(before?.picks ?? [])];
   return entries.slice(0, UPCOMING_PICKS).map((entry) => {
     const at = ids.findIndex((pick) => sameEntry(pick, entry));
     const [kept] = at === -1 ? [] : ids.splice(at, 1);
-    return { itemId: kept?.itemId ?? deps.newId(), ...entryOf(entry) };
+    return { itemId: kept?.itemId ?? deps.newId(), ...entryOf(entry), ...ofDigest(entry.list) };
   });
 }
 
@@ -268,7 +268,7 @@ export function storedAutoplay(
   queue: QueueType,
   session: SessionValue,
   ended: QueueEntry | null = null,
-): QueueItem | null {
+): AutoplayPicks['picks'][number] | null {
   if (autoplaysNothing(queue, session) || !autoplayKept(queue, session, ended)) return null;
   return session.autoplay[queue]?.picks[0] ?? null;
 }
@@ -294,7 +294,7 @@ export function autoplayKept(
  * entry the queue follows now; none when it keeps none for that entry, or nothing follows it. Never
  * reads an upstream.
  */
-export function pendingPicks(queue: QueueType, session: SessionValue): readonly QueueItem[] {
+export function pendingPicks(queue: QueueType, session: SessionValue): AutoplayPicks['picks'] {
   if (autoplaysNothing(queue, session)) return [];
   const kept = session.autoplay[queue];
   const after = followed(session, queue);
@@ -315,7 +315,7 @@ async function spokenPicks(
   s: SessionValue,
   after: QueueEntry,
   deps: AutoplayDeps,
-): Promise<QueueEntry[]> {
+): Promise<ComingEntry[]> {
   const { db, userId } = deps;
   const { going: by } = s.queues.spoken;
   if (by?.kind === 'radio') return spokenRadioPicks(s, by.ref, after, deps);
@@ -328,8 +328,8 @@ async function spokenPicks(
     mix === null || titles === null
       ? []
       : mixAhead(reads, s, mix, UPCOMING_PICKS, deps.now(), titles);
-  // With nothing left in a mix, only what the switch allows follows, and after a digest nothing.
-  if (turns.length > 0 || s.spokenDigest !== null || !s.autoplayOn.spoken) return turns;
+  // With nothing left in a mix, only what the switch allows follows.
+  if (turns.length > 0 || !s.autoplayOn.spoken) return turns;
   const row = indexedRow(db, after.ref.source, after.ref.id);
   const goes = s.queueStyle === 'auralis' && s.queues.spoken.going?.kind === 'show';
   // An episode its server no longer has may still be where a run of its show is.

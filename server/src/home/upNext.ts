@@ -2,12 +2,11 @@
  * Browse's Up next and second-most-recent shelves, worked out from what the person listened to.
  *
  * What you listened to is the union of two histories: your own spoken plays in Auralis on every
- * one of your devices (never music, and never a play made in a digest's queue), and the books and
+ * one of your devices (never music, and never a digest's turn), and the books and
  * episodes begun or finished on Audiobookshelf or held by Auralis for a household play, so listening
  * in its own app counts too. Progress
- * on an episode is left out when the digest made it, not you: while the episode is the current or
- * a queued entry of the digest's queue one of your devices plays now (not one put aside), or when
- * its newest Auralis play was a digest's, no more than `DIGEST_SYNC_MS` before Audiobookshelf last
+ * on an episode is left out when the digest made it, not you: while the episode is a digest's turn, playing or
+ * waiting on one of your devices, or when its newest Auralis play was a digest's, no more than `DIGEST_SYNC_MS` before Audiobookshelf last
  * changed it (a play is written once it stops being current, so the digest's sync can land after
  * it). Each book or episode was heard at the newer of its own play and Audiobookshelf's last
  * change to it. Whatever you removed from Audiobookshelf's Continue Listening is never a card,
@@ -69,7 +68,7 @@ const newestFirst = (a: UserPlay, b: UserPlay) =>
 
 /**
  * Each book and episode heard, with when it was last heard, newest first. `inDigests` holds the
- * entries of the digest's queue each of the person's devices plays now.
+ * digests' turns the queues of the person's devices hold.
  */
 export function heardItems(
   r: Reader,
@@ -224,7 +223,7 @@ function cardOf(r: Reader, row: StoredRow): FeedCard {
 
 /**
  * Browse's shelves for the person, from their plays across devices (`userPlays`) and the entries
- * of the digest's queue each of their devices plays now (`digestQueued`). Each book or show heard
+ * their devices' queues hold as digests' turns (`digestQueued`). Each book or show heard
  * has its card worked out once, newest first, until both shelves are full.
  */
 export async function composeFeed(

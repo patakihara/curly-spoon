@@ -1124,7 +1124,7 @@ export const getList = {
   operationId: 'getList',
   summary: "One of the signed-in person's lists, with its entries as they stand now",
   responseDescription:
-    "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles.",
+    "Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
   response: ListDetail,
   access: 'member',
   params: ListParams,

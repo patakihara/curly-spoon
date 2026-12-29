@@ -44,8 +44,6 @@ export const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): Sessi
   radio: null,
   autoplayAt: null,
   spokenRadio: null,
-  spokenDigest: null,
-  saved: [],
 });
 
 /** Whole things by their capital: albums A to D, playlist P of six, books K and M; anything else is single. */
@@ -159,7 +157,7 @@ export function player(
       return followed !== null;
     },
     /** Playlist P is deleted. */
-    forget: () => (s = forgetList(s, 'P', d) ?? s),
+    forget: () => (s = forgetList(s, 'P') ?? s),
     change: (make: (s: SessionValue, d: EngineDeps) => SessionValue) => (s = make(s, d)),
     id,
     deps: d,

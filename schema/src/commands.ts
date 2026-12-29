@@ -168,6 +168,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
  * | a list, whole | nothing | the list |
  * | a song or an episode on a list's page | it | the list |
+ * | a title of a mix or a digest | the title | the list |
  * | a song, an episode or a show, then its radio | the same, or nothing | the radio |
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
@@ -179,9 +180,9 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix
  * plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue
  * going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken
- * ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix
- * does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play
- * on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or
+ * ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of
+ * this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with
+ * what was jumped past in it back. A radio has no end either, so put next or
  * last while something plays it is not found, and nor is one of an album or a book.
  *
  * While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item
@@ -530,7 +531,7 @@ export const CommandResult = z
     reason: CommandReason.optional(),
     /**
      * Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for;
-     * when it brought back a queue left part played, those of the item there. An `add` with `of`, which may put
+     * of an item that played already, that entry. An `add` with `of`, which may put
      * in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the
      * command's. One sent again names them again.
      */

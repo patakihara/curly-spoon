@@ -13,10 +13,10 @@ import {
   type ListeningSession,
   MediaRef,
   MediaSource,
-  PlayingFrom,
+  type PlayingFrom,
   PlayingFromKind,
   QueueItem,
-  QueuePosition,
+  type QueuePosition,
   QueueStyle,
   QueueType,
   RepeatMode,
@@ -36,8 +36,7 @@ export const HISTORY_KEPT = 500;
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in a queued entry when it was
- * last current. `list` is the digest the entry plays as an episode of; anything
- * else in that queue plays as your own. `radio` marks an episode the radio of an episode or a show picked. `again` counts how often music's repeat put the entry at the
+ * last current. `list` is the digest whose turn the entry is; anything else plays as your own. `radio` marks an episode the radio of an episode or a show picked. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
@@ -76,6 +75,9 @@ export interface Heard {
 /** A queue entry before it has an id: an item, and which chapter when it is a book's. */
 export type QueueEntry = Omit<QueueItem, 'itemId'>;
 
+/** An entry that plays by itself, and the digest whose turn it is, absent for no digest's. */
+export type ComingEntry = QueueEntry & Pick<SessionItem, 'list'>;
+
 /**
  * Autoplay's picks for one queue, worked out ahead from the item they follow (`after`): what plays,
  * in order, once that item ends with nothing queued after it. Each has the id its entry gets when it
@@ -83,7 +85,7 @@ export type QueueEntry = Omit<QueueItem, 'itemId'>;
  */
 export interface AutoplayPicks {
   after: QueueEntry;
-  picks: QueueItem[];
+  picks: (QueueItem & ComingEntry)[];
 }
 
 /**
@@ -130,8 +132,8 @@ export type SpokenRun = z.infer<typeof SpokenRun>;
 
 /**
  * A play as the session keeps it: `after` is the play it followed, absent for one that followed
- * none. Back walks plays in the order this gives, not in `seq` order. `list` is the digest it was
- * played in, absent for a play of your own queue; `radio` marks one a radio picked; `group`, the whole thing it came with. `position` is where a chapter
+ * none. Back walks plays in the order this gives, not in `seq` order. `list` is the digest whose
+ * turn it was, absent for a play of your own; `radio` marks one a radio picked; `group`, the whole thing it came with. `position` is where a chapter
  * or an episode was left last, which a replay moves. `skipped` marks an entry a jump passed over: it is
  * listed, but it never played, so it follows nothing and nothing follows it.
  */
@@ -203,18 +205,6 @@ export const emptyQueue = (): SessionQueue => ({
 });
 
 /**
- * A spoken queue put aside on entering a digest's queue, with its autoplay picks: `owner` is null
- * for your own queue, or the digest's id for a digest's. Playing its current item, or its next
- * once that ended, brings it back.
- */
-export interface SavedQueue {
-  owner: string | null;
-  queue: SessionQueue;
-  autoplay: AutoplayPicks | null;
-  savedAt: number;
-}
-
-/**
  * Everything a session holds that the engine changes. History is oldest first, by `seq`, and
  * append-only: Back walks it in the order things played and never takes a play out.
  */
@@ -235,14 +225,10 @@ export interface SessionValue {
   /** Each queue's autoplay picks, or null when none have been worked out for it. */
   autoplay: Record<QueueType, AutoplayPicks | null>;
   radio: RadioRun | null;
-  /** That of the spoken queue; kept for as long as a radio keeps that going, or one put aside. */
+  /** That of the spoken queue; kept for as long as a radio keeps that going. */
   spokenRadio: SpokenRun | null;
   /** When autoplay was last worked out for the session (ms), or null when it never was. */
   autoplayAt: number | null;
-  /** The digest whose queue the spoken queue is now, or null when it is your own. */
-  spokenDigest: string | null;
-  /** The spoken queues put aside, at most one per owner, oldest first. */
-  saved: SavedQueue[];
 }
 
 export interface StoredSession extends SessionValue {
@@ -291,28 +277,6 @@ export class PositionWithoutItem extends Error {
   }
 }
 
-/** A spoken digest or saved queue owner that is not one of this person's digests. */
-export class NotYourDigest extends Error {
-  constructor(
-    readonly deviceId: string,
-    readonly listId: string,
-  ) {
-    super(`listening session ${deviceId}: ${listId} is not one of its person's digests`);
-    this.name = 'NotYourDigest';
-  }
-}
-
-/** Two saved queues of one owner (null: your own queue). */
-export class DuplicateSavedQueue extends Error {
-  constructor(
-    readonly deviceId: string,
-    readonly owner: string | null,
-  ) {
-    super(`listening session ${deviceId}: two saved queues of ${owner ?? 'its own'}`);
-    this.name = 'DuplicateSavedQueue';
-  }
-}
-
 const flag = z.union([z.literal(0), z.literal(1)]).transform((n) => n === 1);
 
 const SessionRow = z.object({
@@ -336,7 +300,6 @@ const SessionRow = z.object({
     .pipe(SpokenRun)
     .nullable(),
   autoplay_at: z.number().nullable(),
-  spoken_digest: z.string().nullable(),
   shuffle: flag,
   repeat: RepeatMode,
   music_from: z.number().int().nonnegative(),
@@ -457,6 +420,7 @@ const PickRow = z
     source: MediaSource.nullable(),
     upstream_id: z.string().nullable(),
     chapter: z.number().int().nonnegative().nullable(),
+    list_id: z.string().nullable(),
   })
   .transform((row) => ({
     queue: row.queue,
@@ -464,80 +428,15 @@ const PickRow = z
     pick:
       row.item_id === null || row.source === null || row.upstream_id === null
         ? null
-        : { itemId: row.item_id, ...entryOf(row.source, row.upstream_id, row.chapter) },
+        : {
+            itemId: row.item_id,
+            ...entryOf(row.source, row.upstream_id, row.chapter),
+            ...(row.list_id === null ? {} : { list: row.list_id }),
+          },
   }));
 
-/** A saved queue's JSON, as `writeSaved` writes it; the store's own, so a misread throws. */
-const SavedItem = QueueItem.extend({
-  walk: z.number().int().optional(),
-  replayOf: z.number().int().nonnegative().optional(),
-  after: z.number().int().nonnegative().optional(),
-  position: QueuePosition.optional(),
-  list: z.string().optional(),
-  radio: z.literal(true).optional(),
-  place: z.number().int().nonnegative().optional(),
-  heard: z
-    .object({
-      seconds: z.number().nonnegative(),
-      toldAt: z.number().int().nullable(),
-      playId: z.string().nullable(),
-    })
-    .optional(),
-  group: z.string().optional(),
-  asked: Asked.optional(),
-  called: z.literal(true).optional(),
-  paused: z.literal(true).optional(),
-  addedAt: z.number().int().optional(),
-  moved: z.literal(true).optional(),
-});
-const SavedEntry = QueueItem.omit({ itemId: true });
-const SavedList = z.object({ kind: z.literal('list'), list: z.string() });
-const SavedFrom = z.union([PlayingFrom, SavedList]);
-const SavedGroup = z.object({
-  id: z.string(),
-  from: SavedFrom.nullable(),
-  shuffled: z.boolean(),
-  out: z.array(SavedEntry).optional(),
-});
-/**
- * One saved before queues had `line`, `going` and `groups` has none, and what it plays from no id: it
- * is the queue's only group, so any id is its own.
- */
-const SavedQueueJson = z.object({
-  current: SavedItem.nullable(),
-  position: QueuePosition.nullable(),
-  user: z.array(SavedItem),
-  context: z
-    .object({
-      group: z.string().default('playing-from'),
-      from: SavedFrom.nullable(),
-      items: z.array(SavedItem),
-    })
-    .nullable(),
-  line: z.array(SavedItem).default([]),
-  going: z
-    .union([z.object({ kind: z.enum(['show', 'radio']), ref: MediaRef }), SavedList])
-    .nullable()
-    .default(null),
-  groups: z.array(SavedGroup).default([]),
-  cleared: z.literal(true).optional(),
-});
-const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
+const Entry = QueueItem.omit({ itemId: true });
 const json = (text: string): unknown => JSON.parse(text);
-
-const SavedRow = z
-  .object({
-    owner: z.string(),
-    queue: z.string().transform(json).pipe(SavedQueueJson),
-    autoplay: z.string().transform(json).pipe(SavedPicksJson).nullable(),
-    saved_at: z.number().int(),
-  })
-  .transform((row): SavedQueue => ({
-    owner: row.owner === '' ? null : row.owner,
-    queue: row.queue,
-    autoplay: row.autoplay,
-    savedAt: row.saved_at,
-  }));
 
 const RadioTrackRow = z
   .object({ source: MediaSource, upstream_id: z.string() })
@@ -556,7 +455,7 @@ const GroupRow = z
     group_id: z.string(),
     shuffled: flag,
     playing: flag,
-    taken_out: z.string().transform(json).pipe(z.array(SavedEntry)).nullable(),
+    taken_out: z.string().transform(json).pipe(z.array(Entry)).nullable(),
   })
   .and(
     z.union([
@@ -673,16 +572,6 @@ function readAutoplay(db: Db, deviceId: string): Record<QueueType, AutoplayPicks
   return autoplay;
 }
 
-function readSaved(db: Db, deviceId: string): SavedQueue[] {
-  return z
-    .array(SavedRow)
-    .parse(
-      db
-        .prepare('SELECT * FROM saved_queues WHERE device_id = ? ORDER BY saved_at, owner')
-        .all(deviceId),
-    );
-}
-
 function readRadio(db: Db, row: SessionRow): RadioRun | null {
   if (row.radio_seed_source === null || row.radio_seed_id === null) return null;
   const tracks = z
@@ -713,8 +602,6 @@ function stored(db: Db, row: SessionRow): StoredSession {
     radio: readRadio(db, row),
     spokenRadio: row.spoken_radio,
     autoplayAt: row.autoplay_at,
-    spokenDigest: row.spoken_digest,
-    saved: readSaved(db, row.device_id),
     rev: row.rev,
     updatedAt: row.updated_at,
   };
@@ -786,11 +673,7 @@ export function userPlays(db: Db, userId: string): UserPlay[] {
   return rows.map(({ device_id, ...play }) => ({ deviceId: device_id, ...play }));
 }
 
-/**
- * The current and queued entries of the digest's queue each of this user's devices plays now, as
- * its spoken queue, and what a radio picked in it. A digest's queue put aside does not count, and only entries
- * that play as the digest's do: anything else in that queue plays as your own.
- */
+/** What the spoken queues of this user's devices hold that is a digest's turn, or a radio's pick. */
 export function digestQueued(db: Db, userId: string): MediaRef[] {
   return z
     .array(ItemRow)
@@ -800,8 +683,7 @@ export function digestQueued(db: Db, userId: string): MediaRef[] {
           `SELECT queue_items.* FROM queue_items
            JOIN listening_sessions ON listening_sessions.device_id = queue_items.device_id
            WHERE listening_sessions.user_id = ? AND queue_items.queue = 'spoken'
-             AND (queue_items.radio = 1 OR
-               listening_sessions.spoken_digest IS NOT NULL AND queue_items.list_id IS NOT NULL)
+             AND (queue_items.radio = 1 OR queue_items.list_id IS NOT NULL)
            ORDER BY queue_items.device_id, queue_items.segment, queue_items.ord`,
         )
         .all(userId),
@@ -824,19 +706,16 @@ export function playingFrom(db: Db, list: string, since: number): MediaRef[] {
   );
 }
 
-/** The spoken queue's radio run as it is stored: nothing once no spoken queue goes by a radio. */
-const spokenRunOf = ({ queues, saved, spokenRadio }: SessionValue): string | null =>
-  spokenRadio !== null &&
-  [queues.spoken, ...saved.map(({ queue }) => queue)].some(({ going }) => going?.kind === 'radio')
+/** The spoken queue's radio run as it is stored: nothing once that goes by no radio. */
+const spokenRunOf = ({ queues, spokenRadio }: SessionValue): string | null =>
+  spokenRadio !== null && queues.spoken.going?.kind === 'radio'
     ? JSON.stringify(spokenRadio)
     : null;
 
 /**
  * Writes this device's session whole, made from revision `rev`, and answers it at the next
  * revision. Throws `StaleRevision` when the session has moved past `rev`; null when the device
- * is not this user's or has no session yet. History keeps its newest `HISTORY_KEPT` plays. A
- * spoken digest or saved queue owner that is not this user's digest is refused with
- * `NotYourDigest`, two saved queues of one owner with `DuplicateSavedQueue`.
+ * is not this user's or has no session yet. History keeps its newest `HISTORY_KEPT` plays.
  */
 export function saveSession(
   db: Db,
@@ -847,14 +726,12 @@ export function saveSession(
   now: number = Date.now(),
 ): StoredSession | null {
   return db.transaction(() => {
-    checkDigests(db, userId, deviceId, value);
     const changed = db
       .prepare(
         `UPDATE listening_sessions
          SET active = ?, switch_after_current = ?, rev = rev + 1,
            updated_at = ?, radio_seed_source = ?, radio_seed_id = ?, spoken_radio = ?, autoplay_at = ?,
-           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?, cleared_music = ?,
-           cleared_spoken = ?
+           shuffle = ?, repeat = ?, music_from = ?, cleared_music = ?, cleared_spoken = ?
          WHERE device_id = ? AND user_id = ? AND rev = ?`,
       )
       .run(
@@ -865,7 +742,6 @@ export function saveSession(
         value.radio?.seed.id ?? null,
         spokenRunOf(value),
         value.autoplayAt,
-        value.spokenDigest,
         Number(value.shuffle),
         value.repeat,
         value.musicFrom,
@@ -882,7 +758,6 @@ export function saveSession(
     writeQueues(db, deviceId, value.queues);
     writeHistory(db, deviceId, value.history);
     writeAutoplay(db, deviceId, value.autoplay, value.radio);
-    writeSaved(db, deviceId, value.saved);
     const row = readRow(db, userId, deviceId);
     if (row === null) throw new Error('invariant: the session just written is missing');
     return stored(db, row);
@@ -1069,8 +944,8 @@ function writeAutoplay(
   db.prepare('DELETE FROM radio_tracks WHERE device_id = ?').run(deviceId);
   const insertPick = db.prepare(
     `INSERT INTO autoplay_picks (device_id, queue, ord, after_source, after_upstream_id,
-       after_chapter, item_id, source, upstream_id, chapter)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       after_chapter, item_id, source, upstream_id, chapter, list_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const queue of QueueType.options) {
     const kept = autoplay[queue];
@@ -1088,6 +963,7 @@ function writeAutoplay(
         pick?.ref.source ?? null,
         pick?.ref.id ?? null,
         pick?.chapter ?? null,
+        pick?.list ?? null,
       ),
     );
   }
@@ -1095,20 +971,6 @@ function writeAutoplay(
     'INSERT INTO radio_tracks (device_id, ord, source, upstream_id) VALUES (?, ?, ?, ?)',
   );
   radio?.tracks.forEach((track, ord) => insertTrack.run(deviceId, ord, track.source, track.id));
-}
-
-/** Every digest a session names, as its spoken queue's or a saved queue's, is its person's own. */
-function checkDigests(db: Db, userId: string, deviceId: string, value: SessionValue): void {
-  const digests = new Set(
-    z
-      .array(z.object({ id: z.string() }))
-      .parse(db.prepare("SELECT id FROM lists WHERE user_id = ? AND kind = 'digest'").all(userId))
-      .map((r) => r.id),
-  );
-  const named = [value.spokenDigest, ...value.saved.map((q) => q.owner)];
-  for (const id of named) {
-    if (id !== null && !digests.has(id)) throw new NotYourDigest(deviceId, id);
-  }
 }
 
 /**
@@ -1133,7 +995,7 @@ function kept(item: SessionItem, current: boolean): SessionItem {
 }
 
 /**
- * A queue as the store keeps it, live or saved: its entries, and only the groups they name and the one
+ * A queue as the store keeps it: its entries, and only the groups they name and the one
  * it plays from. Refuses a position with no current item.
  */
 export function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): SessionQueue {
@@ -1153,25 +1015,6 @@ export function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): S
     groups: q.groups.filter(({ id }) => named.has(id)),
     ...(q.cleared ? { cleared: true } : {}),
   };
-}
-
-function writeSaved(db: Db, deviceId: string, saved: readonly SavedQueue[]): void {
-  db.prepare('DELETE FROM saved_queues WHERE device_id = ?').run(deviceId);
-  const insert = db.prepare(
-    'INSERT INTO saved_queues (device_id, owner, queue, autoplay, saved_at) VALUES (?, ?, ?, ?, ?)',
-  );
-  const owners = new Set<string | null>();
-  for (const { owner, queue, autoplay, savedAt } of saved) {
-    if (owners.has(owner)) throw new DuplicateSavedQueue(deviceId, owner);
-    owners.add(owner);
-    insert.run(
-      deviceId,
-      owner ?? '',
-      JSON.stringify(keptQueue(deviceId, 'spoken', queue)),
-      autoplay === null ? null : JSON.stringify(autoplay),
-      savedAt,
-    );
-  }
 }
 
 /** A play as stored: an absent chapter and an undefined one are the same play, wherever it was left since. */

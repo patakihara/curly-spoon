@@ -927,8 +927,6 @@ function run(
     radio: null,
     autoplayAt: null,
     spokenRadio: null,
-    spokenDigest: null,
-    saved: [],
   };
   const deps = depsOf();
   const idOf = (what: string) => {
@@ -1008,7 +1006,6 @@ function depsOf(): CommandDeps {
     random: () => (chance = (chance * 997) % 1),
     now: () => NOW + CHAPTER_MS,
     shuffled: (from) => from.kind === 'album' && from.ref.id === 'albumK',
-    resume: () => null,
     place: () => null,
     episodeOf: () => null,
     hasSpokenRadio: false,

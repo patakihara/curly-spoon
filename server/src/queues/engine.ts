@@ -37,7 +37,9 @@
  * that repeats never runs out, so it calls nothing over.
  *
  * A radio keeps its queue going as a mix does the spoken one, in every style: that of a song music, that of an
- * episode or a show the spoken queue. What it plays are autoplay's picks.
+ * episode or a show the spoken queue. What it plays are autoplay's picks. A digest is a mix, and an entry that
+ * is its turn names it (`list`) while it keeps the queue going. Once something else does (`goBy`), what plays
+ * or waits is the person's own.
  *
  * Clear leaves a queue its current item alone (`cleared`): nothing follows that by itself, be it autoplay's, a
  * mix's, a radio's, repeat's or what was to play in the other queue, until something is played or added
@@ -55,7 +57,7 @@
  * one whose next walk entry Back stepped over last goes first. Ending a replay records nothing. A new
  * play ends the walk in the queue it plays in: its plays go back to history, never into the queue, so
  * nothing plays after it that only a Back put there: the item Back first left is recorded after the
- * last play so far, and the new play follows it. The switch, and a queue paused or put aside, end it leaving them queued.
+ * last play so far, and the new play follows it. The switch, and a queue paused, end it leaving them queued.
  *
  * A jump is Next pressed until the entry named plays, with what it passes over recorded as `skipped`
  * instead of played. A skipped entry never played: it follows nothing, nothing follows it, and Back
@@ -82,13 +84,6 @@
  * repeat also puts back what played of it (by the play's `group`, else since `musicFrom`). Turning it off
  * takes the `again` entries out. Repeating one song is the player's to do and changes nothing here. A
  * song its list no longer holds (`listed` in the deps) plays on, and does not come round.
- *
- * A digest plays in a queue of its own, which stands in for the spoken queue (`spokenDigest`
- * names its digest): playing it puts the spoken queue aside, saved whole with its position and
- * autoplay picks. The digest keeps its queue going as a mix does, its coming episodes being autoplay's
- * picks, and nothing else plays once those run out. What plays as the digest's names it (`list`). A saved
- * queue comes back whole when it is played again, and Play now of anything that is neither in a digest's
- * queue nor one of its picks goes back to your own first.
  */
 import {
   indexAt,
@@ -101,11 +96,11 @@ import {
   type RepeatMode,
 } from '@auralis/schema';
 import {
-  emptyQueue,
+  type AutoplayPicks,
+  type ComingEntry,
   type GroupFrom,
   type QueueEntry,
   type QueueGroup,
-  type SavedQueue,
   type SessionItem,
   type SessionQueue,
   type SessionValue,
@@ -118,6 +113,7 @@ import {
   queued,
   sameEntry,
   entryOf,
+  ofDigest,
 } from '../store/queueEntries.js';
 
 /** Play it now, put it next, or add it to the end of its queue. */
@@ -145,7 +141,7 @@ export interface EngineDeps {
     queue: QueueType,
     session: SessionValue,
     ended: QueueEntry | null,
-  ): (QueueEntry & { itemId?: string }) | null;
+  ): (ComingEntry & { itemId?: string }) | null;
   /** Whether `ms` into its item an entry is as good as over; not given, it never is. */
   isOver?(entry: QueueEntry, ms: number): boolean;
   /** Whether a person's list holds a song still; not given, it does. */
@@ -237,8 +233,8 @@ export interface Block {
    * played from stays behind it.
    */
   keeps?: boolean;
-  /** They play as the digest's whose queue plays, which goes on. */
-  ofDigest?: boolean;
+  /** The digest whose turn they are, one it was not known to come to here. */
+  list?: string | undefined;
 }
 
 /**
@@ -268,23 +264,13 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: AddDeps,
-  {
-    start: startAt,
-    within = false,
-    ids = [],
-    groupIds,
-    goesOn,
-    keeps,
-    ofDigest = false,
-  }: Block = {},
+  { start: startAt, within = false, ids = [], groupIds, goesOn, keeps, list }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
   const type = queueFor(expansion.kind);
   const queue = s.queues[type];
   const action = actionOf(session, how, expansion.kind);
-  // An entry for an episode the digest playing holds, or is to play, added in its queue, is the digest's too.
-  const digest = type === 'spoken' ? s.spokenDigest : null;
   const { picks = [] } = s.autoplay[type] ?? {};
   const own = idsFor(
     s,
@@ -319,11 +305,11 @@ export function addEntries(
           };
   const added = expansion.kind === 'episode' ? { addedAt: deps.now() } : {};
   const items = expansion.entries.map((e, n): SessionItem => ({
-    ...e,
+    ...entryOf(e),
     itemId: own[n]!,
     ...asked,
     ...added,
-    ...(digest !== null && (ofDigest || digestHolds(queue, picks, e)) ? { list: digest } : {}),
+    ...ofDigest(list ?? digestOf(queue, picks, e)),
   }));
   let from = 0;
   const things = parts.map(({ entries }, n): Thing => {
@@ -345,10 +331,6 @@ export function addEntries(
     return s;
   }
 
-  // Decision (M2.lists): Play now of anything outside a digest's queue leaves the digest first,
-  // keeping its queue, and plays in your own queue.
-  const wanted = within ? expansion.entries.slice(startAt) : expansion.entries;
-  if (digest !== null && !ofDigest && !holds(queue, picks, wanted)) leaveDigestOn(s, deps);
   const plays = queue.current?.group;
   const cutShort = type === 'spoken' && !goesOn ? cutShortIn(s.queues.spoken, deps) : [];
   // What played immediately before it: the item the controls leave, ended or paused.
@@ -496,8 +478,8 @@ const goingWith = (s: SessionValue, from: Going): Going | null =>
  * An entry of `from`, a show or a mix, or what a radio starts from, was played now. From its `page`, that keeps
  * the queue going from then on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
  * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a show takes no
- * mix's or radio's place, as when it was only put next, or its queue put aside came back. A digest's queue
- * holds only its own. A radio of a song does so in the music queue, and each begins its run anew.
+ * mix's or radio's place, as when it was only put next. A radio of a song does so in the music queue, and each
+ * begins its run anew.
  */
 export function goOnWith(
   session: SessionValue,
@@ -505,7 +487,6 @@ export function goOnWith(
   { page, keeps = false, mixStays = false }: { page: boolean; keeps?: boolean; mixStays?: boolean },
 ): SessionValue {
   const type = from.kind === 'radio' && from.ref.source !== 'abs' ? 'music' : 'spoken';
-  if (type === 'spoken' && session.spokenDigest !== null) return session;
   const s = structuredClone(session);
   const queue = s.queues[type];
   goesOnAgain(queue);
@@ -516,7 +497,7 @@ export function goOnWith(
     // A mix's turns are its own, whatever its entry was followed by before or is after.
     if (isMix || from.kind !== 'show') s.autoplay[type] = null;
     if (from.kind === 'radio') s[type === 'music' ? 'radio' : 'spokenRadio'] = null;
-    queue.going = goingWith(s, from);
+    goBy(queue, goingWith(s, from));
   }
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
     giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
@@ -527,24 +508,32 @@ export function goOnWith(
 
 /**
  * `session` once something was played in place of what played: in the two older styles, with no layer for
- * what keeps going, a mix or a radio of its queue ends. In Auralis style it goes on behind that, and a digest
- * does in its queue.
+ * what keeps going, a mix or a radio of its queue ends. In Auralis style it goes on behind that.
  */
 export function endGoing(session: SessionValue): SessionValue {
   const { active, queues } = session;
   const { going } = queues[active];
   if (session.queueStyle === 'auralis' || going === null || going.kind === 'show') return session;
-  if (active === 'spoken' && session.spokenDigest !== null) return session;
+  const queue = structuredClone(queues[active]);
+  goBy(queue, null);
   return {
     ...session,
-    queues: { ...queues, [active]: { ...queues[active], going: null } },
+    queues: { ...queues, [active]: queue },
     autoplay: { ...session.autoplay, [active]: null },
   };
 }
 
-/** Whether a mix keeps the spoken queue going; a digest plays no book. */
-const isMixed = ({ queues: { spoken }, spokenDigest }: SessionValue): boolean =>
-  spokenDigest === null && spoken.going?.kind === 'list';
+/** Has `going` keep `queue` going. What was the turn of a digest that does not is the person's own from then on. */
+export function goBy(queue: SessionQueue, going: Going | null): void {
+  queue.going = going;
+  const list = going?.kind === 'list' ? going.list : undefined;
+  for (const item of [queue.current, ...queued(queue)]) {
+    if (item?.list !== list) delete item?.list;
+  }
+}
+
+/** Whether a mix keeps the spoken queue going. */
+const isMixed = ({ queues: { spoken } }: SessionValue): boolean => spoken.going?.kind === 'list';
 
 /** Whether what the spoken queue plays came by itself, as a mix's turn does: nothing of its book is behind it. */
 export const isTurn = (s: SessionValue): boolean => {
@@ -656,103 +645,6 @@ function putNext(s: SessionValue, type: QueueType, items: readonly SessionItem[]
     const { at } = placement(s.queueStyle, 'next', false);
     putIn(queue.user, indexAt(queue.user, at), items);
   }
-}
-
-/**
- * `session` with the queue of `digest`, which keeps it going, as its spoken queue: the one it plays already,
- * or was put aside, with what a person added there, else an empty one. The queue it takes the place of is
- * put aside, saved under its owner. What it plays next is worked out anew.
- */
-export function enterDigest(session: SessionValue, digest: string, deps: EngineDeps): SessionValue {
-  const s = structuredClone(
-    session.spokenDigest === digest ? session : resumeSaved(session, digest, deps),
-  );
-  if (s.spokenDigest !== digest) {
-    endWalk(s, deps, null);
-    putAside(s, deps);
-    s.queues.spoken = emptyQueue();
-    s.spokenDigest = digest;
-    if (s.switchAfterCurrent === 'spoken') s.switchAfterCurrent = null;
-  }
-  delete s.queues.spoken.cleared;
-  s.queues.spoken.going = { kind: 'list', list: digest };
-  s.autoplay.spoken = null;
-  return s;
-}
-
-/**
- * `session` once `digest` is deleted: its queue, where that was put aside, is gone. Where it plays, what plays
- * and what a person added are your own from then on, and your own queue, put aside for it, comes back
- * behind them. The session itself when it holds nothing of the digest.
- */
-export function endDigest(session: SessionValue, digest: string, deps: EngineDeps): SessionValue {
-  const isSaved = session.saved.some(({ owner }) => owner === digest);
-  if (session.spokenDigest !== digest && !isSaved) return session;
-  const s = structuredClone(session);
-  s.saved = s.saved.filter(({ owner }) => owner !== digest);
-  if (s.spokenDigest === digest) {
-    const { current, position, groups, ...its } = s.queues.spoken;
-    const back = s.saved.find(({ owner }) => owner === null);
-    s.saved = s.saved.filter(({ owner }) => owner !== null);
-    s.spokenDigest = null;
-    s.queues.spoken = distinct(s, back?.queue ?? emptyQueue(), deps);
-    s.autoplay.spoken = back?.autoplay ?? null;
-    const own = s.queues.spoken;
-    if (current !== null) {
-      if (own.current !== null) own.user.unshift({ ...parked(own), paused: true });
-      own.current = current;
-      own.position = position;
-      if (!its.cleared) goesOnAgain(own);
-    }
-    own.groups.unshift(...groups);
-    const added = [...its.user, ...(its.context?.items ?? []), ...its.line];
-    putIn(own.user, 0, added);
-  }
-  for (const queue of [s.queues.spoken, ...s.saved.map((q) => q.queue)]) {
-    for (const item of [queue.current, ...queued(queue)]) {
-      if (item?.list === digest) delete item.list;
-    }
-  }
-  settle(s);
-  return s;
-}
-
-/**
- * Brings back the spoken queue saved for `owner` (null: your own), whole, with its position and
- * autoplay pick, and makes it active; the spoken queue it replaces is put aside in its turn. A
- * walk Back started ends first. Unchanged when no queue is saved for `owner`.
- */
-export function resumeSaved(
-  session: SessionValue,
-  owner: string | null,
-  deps: EngineDeps,
-): SessionValue {
-  if (!session.saved.some((q) => q.owner === owner)) return session;
-  const s = structuredClone(session);
-  const after = followed(s, s.queues[s.active].current);
-  endWalk(s, deps, null);
-  swapSpoken(s, owner, after, deps);
-  s.active = 'spoken';
-  if (s.switchAfterCurrent === 'spoken') s.switchAfterCurrent = null;
-  uncall(s.queues.spoken);
-  return s;
-}
-
-/**
- * `session` with your own spoken queue in place of the digest's it plays, which is put aside; unchanged when
- * that is your own.
- */
-export function leaveDigest(session: SessionValue, deps: EngineDeps): SessionValue {
-  if (session.spokenDigest === null) return session;
-  const s = structuredClone(session);
-  leaveDigestOn(s, deps);
-  return s;
-}
-
-function leaveDigestOn(s: SessionValue, deps: EngineDeps): void {
-  const after = followed(s, s.queues[s.active].current);
-  endWalk(s, deps, null);
-  swapSpoken(s, null, after, deps);
 }
 
 /**
@@ -1158,8 +1050,11 @@ export function started(
   const isAlone =
     expansion.kind === 'book' && (isTurnOfBook || session.queues.spoken.cleared === true);
   // A player further on in the digest it plays than was worked out here plays that still.
-  const ofDigest =
-    session.active === 'spoken' && session.spokenDigest !== null && expansion.kind === 'episode';
+  const { going } = session.queues.spoken;
+  const digest =
+    session.active === 'spoken' && expansion.kind === 'episode' && going?.kind === 'list'
+      ? [current, ...(session.autoplay.spoken?.picks ?? [])].find((one) => one?.list === going.list)
+      : undefined;
   const entries =
     at === -1 || isAlone
       ? [entryOf(entry)]
@@ -1169,7 +1064,7 @@ export function started(
   const played = addEntries(session, { ...expansion, entries, from }, 'now', deps, {
     ids: [entry.itemId],
     goesOn: true,
-    ofDigest,
+    list: digest?.list,
   });
   // A song taken off the list since the player last heard of it plays as one of that list's.
   const group = expansion.kind === 'track' ? musicGroup(session) : undefined;
@@ -1669,7 +1564,7 @@ function resumePaused(queue: SessionQueue, after: number | undefined): void {
 }
 
 /**
- * The queue style, in both queues and those put aside. What was queued keeps its order, and only the
+ * The queue style, in both queues. What was queued keeps its order, and only the
  * lists' borders move: a list the new style has none of joins the one before it, and Auralis style cuts
  * the whole in its three. What a queue plays from is kept. The style it has already
  * changes nothing.
@@ -1678,7 +1573,7 @@ export function setQueueStyle(session: SessionValue, style: QueueStyle): Session
   if (style === session.queueStyle) return session;
   const s = structuredClone(session);
   s.queueStyle = style;
-  for (const queue of [...QUEUES.map((q) => s.queues[q]), ...s.saved.map((q) => q.queue)]) {
+  for (const queue of Object.values(s.queues)) {
     if (style === 'auralis') {
       cut(queue);
       continue;
@@ -1727,7 +1622,7 @@ export function joinOn(list: SessionItem[], items: readonly SessionItem[]): void
 /**
  * Ends `type`'s current item and answers its play: it goes to history, unless it is a replay
  * Back brought back, which is there already. (Replays are never recorded twice, however their
- * walk ends.) A play of an entry that is a digest's names that digest. With no current item, what it
+ * walk ends.) A play of a digest's turn names that digest. With no current item, what it
  * answers is the newest play.
  */
 function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | undefined {
@@ -1973,10 +1868,9 @@ function play(
   const picked = deps.autoplay(type, s, ended);
   if (picked === null) return false;
   const itemId = freeId(heldIds(s), picked.itemId, deps);
-  const ofDigest = type === 'spoken' && s.spokenDigest !== null ? { list: s.spokenDigest } : {};
   const isRadios = type === 'spoken' && queue.going?.kind === 'radio' && !queue.cleared;
   const ofRadio = isRadios ? { radio: true as const } : {};
-  start(queue, { ...entryOf(picked), itemId, ...ofDigest, ...ofRadio }, after);
+  start(queue, { ...entryOf(picked), itemId, ...ofDigest(picked.list), ...ofRadio }, after);
   // An episode starts its show going, or takes over from one that had nothing left; a mix or a radio goes on past it.
   const from = type === 'spoken' ? deps.expand(picked.ref)?.from : undefined;
   if (from?.kind === 'show' && (queue.going === null || queue.going.kind === 'show')) {
@@ -2079,8 +1973,8 @@ function takeWalked(s: SessionValue): { queue: QueueType; item: SessionItem } | 
  * the queue: a replay Back stepped over is already there and leaves the queue, and the item Back
  * first left (walk place 0, never a replay) is recorded as played, after the last play so far, as
  * Play now records the item it leaves. What was put next during the walk stays queued. Every other
- * queue (all of them on the switch, or when a queue is put aside) keeps what its walk held, queued
- * as ordinary entries: starting one queue pauses the other, and a queue put aside is kept whole.
+ * queue (all of them on the switch) keeps what its walk held, queued as ordinary entries: starting one
+ * queue pauses the other.
  * There, what was put next during the walk plays once the new play's item ends, as put next from here,
  * and what of the walk the queue plays from goes back to that list. A replay that is current stays one.
  * Answers the play it recorded, which the new play follows.
@@ -2133,10 +2027,10 @@ function endWalk(s: SessionValue, deps: EngineDeps, into: QueueType | null): num
 
 const isSame = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
 
-/** Every entry id the session holds, in its queues and those put aside. */
+/** Every entry id the session holds. */
 const heldIds = (s: SessionValue): Set<string> =>
   new Set(
-    [s.queues.music, s.queues.spoken, ...s.saved.map((q) => q.queue)].flatMap((queue) =>
+    [s.queues.music, s.queues.spoken].flatMap((queue) =>
       [queue.current, ...queued(queue)].flatMap((item) => (item === null ? [] : [item.itemId])),
     ),
   );
@@ -2145,70 +2039,19 @@ const heldIds = (s: SessionValue): Set<string> =>
 const freeId = (held: ReadonlySet<string>, wanted: string | undefined, deps: EngineDeps): string =>
   wanted === undefined || held.has(wanted) ? deps.newId() : wanted;
 
-type Picks = readonly QueueItem[];
-
-/** Whether `entry` is one of a digest's in its `queue`, or of its `picks`, which play there next. */
-export const digestHolds = (queue: SessionQueue, picks: Picks, entry: QueueEntry): boolean =>
-  picks.some((pick) => sameEntry(pick, entry)) ||
-  [queue.current, ...queued(queue)].some(
-    (item) => item !== null && item.list !== undefined && sameEntry(item, entry),
-  );
-
-/** Whether any of `entries` is in `queue`, as its current item or after it, or one of its `picks`. */
-const holds = (queue: SessionQueue, picks: Picks, entries: readonly QueueEntry[]): boolean =>
-  [queue.current, ...queued(queue), ...picks].some(
-    (item) => item !== null && entries.some((e) => sameEntry(e, item)),
-  );
-
-/** Saves the spoken queue under its owner, whole, replacing what that owner had saved. */
-function putAside(s: SessionValue, deps: EngineDeps): void {
-  const owner = s.spokenDigest;
-  const queue = structuredClone(s.queues.spoken);
-  if (queue.current !== null) delete queue.current.after;
-  const saved: SavedQueue = { owner, queue, autoplay: s.autoplay.spoken, savedAt: deps.now() };
-  s.saved = [...s.saved.filter((q) => q.owner !== owner), saved];
-}
-
 /**
- * Puts the spoken queue aside and brings back `owner`'s saved queue in its place, or an empty one
- * when it has none; its current item follows play `after`.
+ * The digest that keeps `queue` going, when `entry` is a turn of it there, or one of its `picks`, which play
+ * there next.
  */
-function swapSpoken(
-  s: SessionValue,
-  owner: string | null,
-  after: number | undefined,
-  deps: EngineDeps,
-): void {
-  const back = s.saved.find((q) => q.owner === owner);
-  putAside(s, deps);
-  s.saved = s.saved.filter((q) => q.owner !== owner);
-  const queue = back?.queue ?? emptyQueue();
-  if (queue.current !== null) follow(queue.current, after);
-  s.queues.spoken = distinct(s, queue, deps);
-  s.spokenDigest = owner;
-  s.autoplay.spoken = back?.autoplay ?? null;
-}
-
-/**
- * `queue` with every entry id its own: an entry whose id the music queue, or an entry before it,
- * already holds is given a new one, so a queue brought back never clashes.
- */
-function distinct(s: SessionValue, queue: SessionQueue, deps: EngineDeps): SessionQueue {
-  const music = s.queues.music;
-  const seen = new Set(
-    [music.current, ...queued(music)].flatMap((i) => (i === null ? [] : [i.itemId])),
+export function digestOf(
+  queue: SessionQueue,
+  picks: AutoplayPicks['picks'],
+  entry: QueueEntry,
+): string | undefined {
+  if (queue.going?.kind !== 'list') return undefined;
+  const { list } = queue.going;
+  const isIts = [...picks, queue.current, ...queued(queue)].some(
+    (item) => item?.list === list && sameEntry(item, entry),
   );
-  const own = <T extends QueueItem>(item: T): T => {
-    const id = seen.has(item.itemId) ? deps.newId() : item.itemId;
-    seen.add(id);
-    return { ...item, itemId: id };
-  };
-  return {
-    ...queue,
-    current: queue.current === null ? null : own(queue.current),
-    user: queue.user.map(own),
-    context:
-      queue.context === null ? null : { ...queue.context, items: queue.context.items.map(own) },
-    line: queue.line.map(own),
-  };
+  return isIts ? list : undefined;
 }

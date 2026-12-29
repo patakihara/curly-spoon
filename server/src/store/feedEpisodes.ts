@@ -129,7 +129,7 @@ export function forgetFeedEpisodes(db: Db, before: number): number {
     .all({ before });
   const forget = db.prepare('DELETE FROM feed_episodes WHERE id = ?');
   const unused = unseen.filter(
-    (id) => !isInUse(db, [id], ['queued', 'going', 'picked', 'putAside', 'onRadio']),
+    (id) => !isInUse(db, [id], ['queued', 'going', 'picked', 'onRadio']),
   );
   for (const id of unused) forget.run(id);
   return unused.length;

@@ -5,7 +5,7 @@
  */
 import type { Db } from './connection.js';
 
-/** Each says whether any of the `item`s is used so. A queue put aside is JSON, where an id is found as text. */
+/** Each says whether any of the `item`s is used so. */
 const USES = {
   /** In a queue. */
   queued: `SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id IN item`,
@@ -20,9 +20,6 @@ const USES = {
   pickedByChapter: `SELECT 1 FROM autoplay_picks
     WHERE (source = 'abs' AND upstream_id IN item AND chapter IS NOT NULL)
       OR (after_source = 'abs' AND after_upstream_id IN item AND after_chapter IS NOT NULL)`,
-  /** In a queue a digest or a mix put aside, or its picks. */
-  putAside: `SELECT 1 FROM saved_queues s, item
-    WHERE instr(s.queue, item.id) > 0 OR instr(s.autoplay, item.id) > 0`,
   /** In what a radio of an episode is to play, or has played. */
   onRadio: `SELECT 1 FROM listening_sessions s, item WHERE instr(s.spoken_radio, item.id) > 0`,
   /** On a list. A person's own digest leaves out a show they unfollowed. */

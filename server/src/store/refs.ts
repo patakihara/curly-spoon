@@ -1,8 +1,8 @@
 /**
  * Moving everything Auralis holds of one item onto another, as when an album's lossless track
  * replaces a kept song, or Audiobookshelf's episode a channel's awaited one: queues, history, autoplay, radio, lists, played marks and items, held
- * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles, the runs
- * of shows and the spoken queues a digest put aside. One call is one transaction.
+ * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles, and the runs
+ * of shows. One call is one transaction.
  *
  * Each place a reference lives is named below, and every other column that could hold one is named
  * with why it is left alone: the library index's own tables, which the index job rewrites from
@@ -57,7 +57,6 @@ export const REF_COLUMNS: readonly RefColumns[] = [
 
 /** Columns holding references inside JSON: a `{source, id}` anywhere in the value. */
 export const REF_JSON: readonly { table: string; columns: readonly string[] }[] = [
-  { table: 'saved_queues', columns: ['queue', 'autoplay'] },
   { table: 'queue_groups', columns: ['taken_out'] },
   { table: 'listening_sessions', columns: ['spoken_radio'] },
 ];

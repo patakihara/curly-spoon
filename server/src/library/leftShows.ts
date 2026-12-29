@@ -71,13 +71,13 @@ const isFollowed = (db: Db, id: string): boolean =>
   undefined;
 
 /**
- * Whether the show or an episode of it is on a list or in a queue, one put aside too, or what a queue goes on
+ * Whether the show or an episode of it is on a list or in a queue, or what a queue goes on
  * with, or is a person's who sees everyone's library.
  */
 function isShowInUse(db: Db, id: string): boolean {
   const episodes = indexedChildren(db, { source: 'abs', id }).map((episode) => episode.id);
   return (
-    isInUse(db, [id, ...episodes], ['listed', 'queued', 'going', 'picked', 'putAside']) ||
+    isInUse(db, [id, ...episodes], ['listed', 'queued', 'going', 'picked']) ||
     db
       .prepare(
         `SELECT 1 FROM user_settings WHERE show_everyone = 1 AND user_id NOT IN

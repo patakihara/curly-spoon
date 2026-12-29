@@ -2778,7 +2778,7 @@
               "string",
               "null"
             ],
-            "description": "The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue."
+            "description": "Always null: a digest plays in the spoken queue as any mix does, and `going` names it."
           },
           "rev": {
             "type": "integer",
@@ -3023,7 +3023,7 @@
             "items": {
               "$ref": "#/components/schemas/QueueItem"
             },
-            "description": "Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for; when it brought back a queue left part played, those of the item there. An `add` with `of`, which may put in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the command's. One sent again names them again."
+            "description": "Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for; of an item that played already, that entry. An `add` with `of`, which may put in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the command's. One sent again names them again."
           },
           "stands": {
             "$ref": "#/components/schemas/QueuePosition",
@@ -3191,7 +3191,7 @@
           "refs",
           "how"
         ],
-        "description": "Items put into their queue as one block, in the order given; all of one queue, else the command is dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes next. With nothing playing, all four play. Where each lands is by the queue's style (\"The queues\", at the top).\n\nSeveral songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.\n\nPlay on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an episode from elsewhere takes the place of nothing.\n\nWhat of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.\n\nWith `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing itself says too:\n\n| To play | `refs` | `of` |\n|---|---|---|\n| a song or an episode from anywhere | it | |\n| an album or a book, whole | the album or book | |\n| a song on its album's page | the song | the album |\n| an episode on its show's page | the episode | the show |\n| a show: its latest listen goes on, or one begins at the top of its page | the show | the show |\n| a list, whole | nothing | the list |\n| a song or an episode on a list's page | it | the list |\n| a song, an episode or a show, then its radio | the same, or nothing | the radio |\n\n`of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.\n\nWhile what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`."
+        "description": "Items put into their queue as one block, in the order given; all of one queue, else the command is dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes next. With nothing playing, all four play. Where each lands is by the queue's style (\"The queues\", at the top).\n\nSeveral songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.\n\nPlay on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an episode from elsewhere takes the place of nothing.\n\nWhat of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.\n\nWith `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing itself says too:\n\n| To play | `refs` | `of` |\n|---|---|---|\n| a song or an episode from anywhere | it | |\n| an album or a book, whole | the album or book | |\n| a song on its album's page | the song | the album |\n| an episode on its show's page | the episode | the show |\n| a show: its latest listen goes on, or one begins at the top of its page | the show | the show |\n| a list, whole | nothing | the list |\n| a song or an episode on a list's page | it | the list |\n| a title of a mix or a digest | the title | the list |\n| a song, an episode or a show, then its radio | the same, or nothing | the radio |\n\n`of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.\n\nWhile what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`."
       },
       "NextCommand": {
         "type": "object",
@@ -6762,7 +6762,7 @@
           "music",
           "mix"
         ],
-        "description": "`listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: made by a rule over some shows: their unplayed episodes of the last 14 days, one of each show in turn."
+        "description": "`listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14 days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too."
       },
       "ListCounts": {
         "type": "object",
@@ -6824,7 +6824,7 @@
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "How many entries it shows now."
+            "description": "How many entries it shows now; of a digest, the shows with something new."
           },
           "counts": {
             "$ref": "#/components/schemas/ListCounts"
@@ -6914,7 +6914,7 @@
           "ref",
           "title"
         ],
-        "description": "What a title of a mix plays at its turn. A book with no chapters plays whole, under its own title."
+        "description": "What a title of a mix or a digest plays at its turn. A book with no chapters plays whole, under its own title."
       },
       "ListItem": {
         "type": "object",
@@ -6997,7 +6997,7 @@
           },
           "next": {
             "$ref": "#/components/schemas/ListItemNext",
-            "description": "What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left; left out on any other list."
+            "description": "What Play on it plays. There on the titles of a mix or a digest that has been opened, but for one of a mix with nothing left; left out on any other list."
           }
         },
         "required": [
@@ -7050,7 +7050,7 @@
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "How many entries it shows now."
+            "description": "How many entries it shows now; of a digest, the shows with something new."
           },
           "counts": {
             "$ref": "#/components/schemas/ListCounts"
@@ -7090,7 +7090,7 @@
             "items": {
               "$ref": "#/components/schemas/ListItem"
             },
-            "description": "Its entries in order, a digest's as a play of it takes them. Those the library no longer holds, or that you may no longer open, are left out."
+            "description": "Its entries in order. A digest's are those of its shows with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out."
           },
           "import": {
             "anyOf": [
@@ -14318,7 +14318,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles.",
+            "description": "Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
             "content": {
               "application/json": {
                 "schema": {

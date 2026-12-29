@@ -49,8 +49,6 @@ function empty(change: Partial<SessionValue> = {}): SessionValue {
     radio: null,
     autoplayAt: null,
     spokenRadio: null,
-    spokenDigest: null,
-    saved: [],
     ...change,
   };
 }
@@ -68,7 +66,6 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     random: () => 0,
     shuffled: () => false,
     now: () => NOW,
-    resume: () => null,
     episodeOf: () => null,
     hasSpokenRadio: false,
     listen: () => null,

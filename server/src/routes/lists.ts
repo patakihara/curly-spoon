@@ -28,9 +28,8 @@
  * entries stay queued on their own. A queue a mix or a digest keeps going has its coming turns worked out
  * anew from what it is now, and once it is deleted, none. A queue never changes a list.
  *
- * A list is played by the command `add` of it (queues/commands.ts); a mix opened says what each of its titles
- * plays then, by the same rule. Deleting a digest leaves what plays as your own, with your own queue back
- * behind it.
+ * A list is played by the command `add` of it (queues/commands.ts); a mix opened, or a digest, says what each
+ * of its titles plays then, by the same rule. Deleting a digest leaves its turn that plays as your own.
  */
 import {
   addListItem,

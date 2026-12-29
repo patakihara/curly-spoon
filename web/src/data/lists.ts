@@ -19,8 +19,8 @@ import { listMenu } from './menus';
 /**
  * Lists that aren't queues, as the pages draw them: one list's page from `GET /api/lists/{id}`,
  * and the Podcasts page's cards from your lists, `GET /api/lists`. A list is named by its kind; a
- * digest by its shows, its episodes and the order it plays them in; a mix by its books and shows, each
- * with what it plays next. Its covers are the ones the
+ * digest by its shows, those with something new, each with what it plays next, and the order it plays their
+ * episodes in; a mix by its books and shows likewise. Its covers are the ones the
  * server gives: its entries' art, a digest's its shows'. Each entry opens its own kind's page, and
  * its menu holds what can be done to it (`./menus`). A music list is Music's: its page draws its
  * songs in order, each playing from its art, and, for one imported from Spotify, how far the import
@@ -47,12 +47,13 @@ const NOUNS: Record<ListItem['kind'], [string, string]> = {
 const counted = (n: number, [one, many]: [string, string]) => `${n} ${n === 1 ? one : many}`;
 
 /** Whether a list holds books and shows, whole titles, rather than episodes or songs. */
-const holdsTitles = ({ kind }: ListSummary) => kind === 'listening' || kind === 'mix';
+const holdsTitles = ({ kind }: ListSummary) => kind !== 'playlist' && kind !== 'music';
 
-/** A list's size: a listening list's and a mix's by its books and shows, a music list's in songs, any other's in episodes. */
+/** A list's size: a playlist's in episodes, a music list's in songs, a digest's in shows with something new, any other's by its books and shows. */
 function sizeOf(list: ListSummary): string {
   if (list.kind === 'music') return counted(list.count, NOUNS.song);
   if (!holdsTitles(list)) return counted(list.count, NOUNS.episode);
+  if (list.kind === 'digest') return `${list.count} with new episodes`;
   const kinds = (['book', 'show', 'episode'] as const).filter((kind) => list.counts[kind] > 0);
   if (kinds.length === 0) return counted(0, ['item', 'items']);
   return kinds.map((kind) => counted(list.counts[kind], NOUNS[kind])).join(' · ');

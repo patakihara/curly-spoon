@@ -162,11 +162,14 @@ export function dropDigestRuns(db: Db, list: string, kept: readonly string[] = [
 }
 
 /**
- * The digest `list` is played anew: what it was in the middle of is where each show begins, and a show whose
- * run ended goes from its first again.
+ * The digest `list` is played anew, from `episode`: what it was in the middle of is where each show begins, and
+ * a show whose run ended goes from its first again. That of `episode` begins there, wherever it was.
  */
-export function restartDigestRuns(db: Db, list: string): void {
-  db.prepare('DELETE FROM runs WHERE list_id = ? AND ended_at IS NOT NULL').run(list);
+export function restartDigestRuns(db: Db, list: string, episode: string): void {
+  db.prepare(
+    `DELETE FROM runs WHERE list_id = @list AND (ended_at IS NOT NULL OR (episode_id <> @episode AND
+       title_id = (SELECT parent_id FROM index_items WHERE source = 'abs' AND upstream_id = @episode)))`,
+  ).run({ list, episode });
   db.prepare('UPDATE runs SET began_on = episode_id WHERE list_id = ?').run(list);
 }
 

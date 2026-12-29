@@ -2266,6 +2266,13 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE runs ADD COLUMN chapter_end REAL;
       `),
   },
+  {
+    // A digest plays in the one spoken queue, as any mix does, so none is put aside for it. Of autoplay's picks,
+    // list_id names the digest whose turn one is.
+    id: 87,
+    name: 'one_spoken_queue',
+    up: oneSpokenQueue,
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
@@ -2493,6 +2500,288 @@ function setAsideAsMixes(
       queuedIn(now).length + queuedIn(was).filter(waits).length === queuedIn(was).length;
     if (!isSame) throw new Error(`${where}: it is not what it was`);
   }
+}
+
+type Row = Record<string, string | number | null>;
+
+/** A spoken queue as the rows of queue_items, queue_groups and queue_going have it, each short of its place. */
+interface SpokenRows {
+  current: Row | null;
+  user: Row[];
+  context: Row[];
+  line: Row[];
+  groups: Row[];
+  going: Row | null;
+  /** Autoplay's, where they still follow. */
+  picks: Row[];
+  cleared: boolean;
+}
+
+/** A queue put aside, as its JSON has it by the time there are none. */
+interface AsideJson {
+  current: AsideEntry | null;
+  position: { ms: number; takenAt: number } | null;
+  user: AsideEntry[];
+  context: { group?: string; from: AsideFrom | null; items: AsideEntry[] } | null;
+  line?: AsideEntry[];
+  going?: AsideFrom | null;
+  groups?: { id: string; from: AsideFrom | null; shuffled: boolean; out?: unknown[] }[];
+  cleared?: true;
+}
+interface AsideEntry extends SavedEntry {
+  position?: { ms: number; takenAt: number };
+  radio?: true;
+  heard?: { seconds: number; toldAt: number | null; playId: string | null };
+  addedAt?: number;
+  moved?: true;
+}
+/** What autoplay picked for one, and what that follows. */
+interface AsidePicks {
+  after: SavedPick;
+  picks: (SavedPick & { itemId: string })[];
+}
+type SavedPick = Pick<SavedEntry, 'ref' | 'chapter'>;
+interface AsideFrom {
+  kind: string;
+  ref?: { source: string; id: string };
+  list?: string;
+}
+
+const waitingIn = ({ user, context, line }: SpokenRows) => [...user, ...context, ...line];
+const heldIn = (queue: SpokenRows) => [
+  ...(queue.current === null ? [] : [queue.current]),
+  ...waitingIn(queue),
+];
+
+/**
+ * A digest plays in the spoken queue as any mix does: the queue a person had put aside for one is in their
+ * spoken queue again, and so is what they had added to a digest's put aside. Its own turns come again by its
+ * rule. Only a device with a queue put aside changes. Throws, which rolls it all back, when anything that
+ * played, waited or was theirs is not there after, where it was left.
+ */
+function oneSpokenQueue(db: Database.Database): void {
+  db.exec(`
+    ALTER TABLE autoplay_picks ADD COLUMN list_id TEXT;
+    UPDATE autoplay_picks SET list_id = (SELECT spoken_digest FROM listening_sessions AS s
+        WHERE s.device_id = autoplay_picks.device_id)
+      WHERE queue = 'spoken' AND source IS NOT NULL;
+  `);
+  const devices = db
+    .prepare<[], { device: string; active: string; cleared: number; style: string }>(
+      `SELECT s.device_id AS device, s.active, s.cleared_spoken AS cleared,
+         COALESCE(u.queue_style, 'youtube') AS style
+       FROM listening_sessions AS s LEFT JOIN user_settings AS u ON u.user_id = s.user_id
+       WHERE s.device_id IN (SELECT device_id FROM saved_queues)`,
+    )
+    .all();
+  const saved = db.prepare<[string], { owner: string; queue: string; autoplay: string | null }>(
+    'SELECT owner, queue, autoplay FROM saved_queues WHERE device_id = ? ORDER BY saved_at, owner',
+  );
+  const inMusic = db.prepare<[string], { id: string }>(
+    "SELECT item_id AS id FROM queue_items WHERE device_id = ? AND queue = 'music'",
+  );
+  for (const { device, active, cleared, style } of devices) {
+    const live = spokenRows(db, device, cleared === 1);
+    const taken = new Set([
+      ...inMusic.all(device).map(({ id }) => id),
+      ...heldIn(live).map(({ item_id: id }) => id as string),
+      ...live.groups.map(({ group_id: id }) => id as string),
+    ]);
+    const aside = saved.all(device).map(({ owner, queue, autoplay }) => ({
+      owner,
+      queue: asideRows(
+        JSON.parse(queue) as AsideJson,
+        JSON.parse(autoplay ?? 'null') as AsidePicks | null,
+        taken,
+      ),
+    }));
+    const own = aside.find(({ owner }) => owner === '')?.queue ?? null;
+    if (active === 'spoken') for (const item of own === null ? [] : heldIn(own)) item.called = 0;
+    const added = aside.flatMap(({ owner, queue }) =>
+      owner === '' ? [] : heldIn(queue).filter(({ list_id: list }) => list === null),
+    );
+    const brought = aside.flatMap(({ owner, queue }) => (owner === '' ? [] : queue.groups));
+
+    const back = own !== null && heldIn(own).length > 0 ? joined(live, own) : live;
+    const all = added.length === 0 ? back : withLast(back, added, brought, style);
+    if (all === live) continue;
+    const place = ({ source, upstream_id: id, chapter, position_ms: ms }: Row) =>
+      [source, id, chapter, ms].join(' ');
+    const [had, has] = [
+      [...heldIn(live), ...(own === null ? [] : heldIn(own)), ...added],
+      heldIn(all),
+    ].map((items) => items.map(place).sort());
+    if (had!.join('\n') !== has!.join('\n')) {
+      throw new Error(`spoken queue of device ${device}: it is not all that it was`);
+    }
+    writeSpoken(db, device, all);
+  }
+  db.exec(`
+    DROP TABLE saved_queues;
+    ALTER TABLE listening_sessions DROP COLUMN spoken_digest;
+  `);
+}
+
+/** The spoken queue of `device`. */
+function spokenRows(db: Database.Database, device: string, cleared: boolean): SpokenRows {
+  const rows = (table: string, order: string) =>
+    db
+      .prepare<[string], Row>(
+        `SELECT * FROM ${table} WHERE device_id = ? AND queue = 'spoken' ORDER BY ${order}`,
+      )
+      .all(device);
+  const items = rows('queue_items', 'ord');
+  const of = (segment: string) => items.filter((item) => item.segment === segment);
+  return {
+    current: of('current')[0] ?? null,
+    user: of('user'),
+    context: of('context'),
+    line: of('line'),
+    groups: rows('queue_groups', 'rowid'),
+    going: rows('queue_going', 'rowid')[0] ?? null,
+    picks: [],
+    cleared,
+  };
+}
+
+/** A queue put aside as such rows. No id in it is one of those `taken`, which its own then are too. */
+function asideRows(aside: AsideJson, autoplay: AsidePicks | null, taken: Set<string>): SpokenRows {
+  const { context, position, groups = [] } = aside;
+  const renamed = new Map<string, string>();
+  const own = (id: string) => {
+    const mine = taken.has(id) ? randomUUID() : id;
+    taken.add(mine);
+    return mine;
+  };
+  const from = (of: AsideFrom | null) => ({
+    kind: of?.kind ?? null,
+    source: of?.ref?.source ?? null,
+    upstream_id: of?.ref?.id ?? null,
+    list_id: of?.list ?? null,
+  });
+  const group = (id: string, of: AsideFrom | null, shuffled: boolean, out?: unknown[]): Row => {
+    renamed.set(id, own(id));
+    return {
+      group_id: renamed.get(id)!,
+      ...from(of),
+      shuffled: Number(shuffled),
+      playing: Number(id === playing),
+      taken_out: out === undefined ? null : JSON.stringify(out),
+    };
+  };
+  // One from before queues had groups plays from a thing with no id.
+  const playing = context === null ? null : (context.group ?? 'playing-from');
+  const its = groups.map(({ id, from: of, shuffled, out }) => group(id, of, shuffled, out));
+  if (playing !== null && !renamed.has(playing)) its.push(group(playing, context!.from, false));
+  // A walk Back began had ended before the queue was put aside.
+  const row = (item: AsideEntry): Row => ({
+    item_id: own(item.itemId),
+    source: item.ref.source,
+    upstream_id: item.ref.id,
+    chapter: item.chapter ?? null,
+    position_ms: item.position?.ms ?? null,
+    position_at: item.position?.takenAt ?? null,
+    list_id: item.list ?? null,
+    radio: Number(item.radio ?? false),
+    heard: item.heard?.seconds ?? null,
+    heard_told_at: item.heard?.toldAt ?? null,
+    heard_play: item.heard?.playId ?? null,
+    group_id: item.group === undefined ? null : (renamed.get(item.group) ?? null),
+    asked: item.asked ?? null,
+    called: Number(item.called ?? false),
+    paused: Number(item.paused ?? false),
+    added_at: item.addedAt ?? null,
+    moved: Number(item.moved ?? false),
+  });
+  return {
+    current: aside.current && row({ ...aside.current, ...(position && { position }) }),
+    user: aside.user.map(row),
+    context: (context?.items ?? []).map(row),
+    line: (aside.line ?? []).map(row),
+    groups: its,
+    going: aside.going ? from(aside.going) : null,
+    picks: (autoplay?.picks ?? []).map(({ itemId, ref, chapter }) => ({
+      after_source: autoplay!.after.ref.source,
+      after_upstream_id: autoplay!.after.ref.id,
+      after_chapter: autoplay!.after.chapter ?? null,
+      item_id: itemId,
+      source: ref.source,
+      upstream_id: ref.id,
+      chapter: chapter ?? null,
+    })),
+    cleared: aside.cleared === true,
+  };
+}
+
+/**
+ * The person's `own` queue as their spoken queue again. What `live`, that of a digest, plays goes on, then what
+ * they put there, then what their own was on, paused. Their own keeps going what it did, else the digest does.
+ */
+function joined(live: SpokenRows, own: SpokenRows): SpokenRows {
+  if (heldIn(live).length === 0) return own;
+  const isCleared = live.cleared && own.cleared;
+  const going = (own.cleared ? null : own.going) ?? (live.cleared ? null : live.going);
+  return {
+    current: live.current,
+    user: [
+      ...waitingIn(live),
+      ...(own.current === null ? [] : [{ ...own.current, paused: 1 }]),
+      ...own.user,
+    ],
+    context: own.context,
+    line: own.line,
+    groups: [...live.groups.map((group) => ({ ...group, playing: 0 })), ...own.groups],
+    going: isCleared ? live.going : going,
+    picks: [],
+    cleared: isCleared,
+  };
+}
+
+/** `queue` with `added` put last in it, and the `groups` they came with. */
+function withLast(queue: SpokenRows, added: Row[], groups: Row[], style: string): SpokenRows {
+  const list = style === 'auralis' ? 'line' : 'user';
+  const last = added.map((item) => ({ ...item, asked: 'last', called: 0, paused: 0, moved: 0 }));
+  return {
+    ...queue,
+    [list]: [...queue[list], ...last],
+    groups: [...queue.groups, ...groups.map((group) => ({ ...group, playing: 0 }))],
+    picks: [],
+    ...(queue.cleared && { cleared: false, going: null }),
+  };
+}
+
+/** Writes `queue` as the spoken queue of `device`, a revision on, for what follows it to be worked out anew. */
+function writeSpoken(db: Database.Database, device: string, queue: SpokenRows): void {
+  for (const table of ['queue_items', 'queue_groups', 'queue_going', 'autoplay_picks']) {
+    db.prepare(`DELETE FROM ${table} WHERE device_id = ? AND queue = 'spoken'`).run(device);
+  }
+  const insert = (table: string, row: Row) => {
+    const whole: Row = { ...row, device_id: device, queue: 'spoken' };
+    const columns = Object.keys(whole);
+    db.prepare(
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`,
+    ).run(whole);
+  };
+  const { current } = queue;
+  if (current !== null) {
+    // Back from what the person's own queue was on leads to what played last.
+    const last = db
+      .prepare<[string], { seq: number }>(
+        'SELECT seq FROM play_history WHERE device_id = ? AND skipped = 0 ORDER BY seq DESC LIMIT 1',
+      )
+      .get(device);
+    const after = 'device_id' in current ? current.after! : (last?.seq ?? null);
+    insert('queue_items', { ...current, after, segment: 'current', ord: 0 });
+  }
+  for (const segment of ['user', 'context', 'line'] as const) {
+    queue[segment].forEach((item, ord) => insert('queue_items', { ...item, segment, ord }));
+  }
+  for (const group of queue.groups) insert('queue_groups', group);
+  if (queue.going !== null) insert('queue_going', queue.going);
+  queue.picks.forEach((pick, ord) => insert('autoplay_picks', { ...pick, ord }));
+  db.prepare(
+    'UPDATE listening_sessions SET cleared_spoken = ?, autoplay_at = NULL, rev = rev + 1 WHERE device_id = ?',
+  ).run(Number(queue.cleared), device);
 }
 
 /**

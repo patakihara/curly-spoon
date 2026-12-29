@@ -17,7 +17,7 @@ import {
   type QueuePosition,
 } from '@auralis/schema';
 import { type Tapped, tappedIn } from '../lists/play.js';
-import type { QueueEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
+import type { ComingEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
 import { bookPicked } from './autoplay.js';
 import type { Came, Picked, ShowPage } from '../runs/follow.js';
 import {
@@ -26,12 +26,10 @@ import {
   type AddDeps,
   clear,
   endGoing,
-  enterDigest,
   goOnWith,
   idsFor,
   isTurn,
   jump,
-  leaveDigest,
   move,
   playedOn,
   queueFor,
@@ -44,15 +42,13 @@ import {
   step,
   switchTo,
 } from './engine.js';
-import { type Expansion, queued, sameEntry } from '../store/queueEntries.js';
+import { type Expansion, ofDigest, queued, sameEntry } from '../store/queueEntries.js';
 
 /** A command that changes what is queued or what plays. */
 export type QueueCommand = Exclude<Command, { type: 'position' | 'speed' }>;
 
 /** What a Play of one book or episode asks. */
 export interface PlayDeps extends AddDeps {
-  /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
-  resume(session: SessionValue, ref: MediaRef): SessionValue | null;
   /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */
   place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
@@ -66,7 +62,7 @@ export interface CommandDeps extends PlayDeps {
   listen(session: SessionValue, ref: MediaRef, listen: string): Picked | null;
   /**
    * What a list of the person's puts in a queue, from the one `tapped` when there is one, or the turn a mix
-   * or a digest begins with; null for a list not theirs, one with nothing left to play, or one that no
+   * begins with; null for a list not theirs, one with nothing left to play, or one that no
    * longer holds what was tapped and nothing says where it was.
    */
   list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
@@ -84,9 +80,8 @@ export interface Whole {
 /** The entry a `mix` plays now, all that goes in of it: what follows is worked out as it plays. */
 export interface Turn {
   mix: string;
-  /** It is a digest's, which plays in a queue of its own. */
-  isDigest: boolean;
-  entry: QueueEntry;
+  /** Of a digest, it says so. */
+  entry: ComingEntry;
 }
 
 /**
@@ -102,8 +97,8 @@ export interface Applied {
   came?: Came;
   /** The page of the show it was played on. */
   page?: ShowPage;
-  /** The digest an `add` plays anew. */
-  digest?: string;
+  /** The turn of a digest an `add` plays that anew from. */
+  digest?: ComingEntry;
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -144,7 +139,7 @@ export function applyCommand(
         ...(again === undefined ? {} : { again }),
       };
       return applied(
-        started(session, entry, then, (s) => bookPicked(s, entry, then) ?? then.resume(s, ref)),
+        started(session, entry, then, (s) => bookPicked(s, entry, then)),
         'not_found',
       );
     }
@@ -178,13 +173,12 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
 
 /**
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
- * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
- * on, under the id it came with, and another chapter of that book is a seek (`seekTo`), unless it starts
- * over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
+ * The entry its queue is on already plays on, under the id it came with, and another chapter of that book is a
+ * seek (`seekTo`), unless it starts over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
  * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
- * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next
- * or last, and playing now only as nothing else did, it takes the place of nothing. Played `anew`, it is
- * another play even of what its queue is on. `keeps` is as `addEntries` has it.
+ * `page` or elsewhere does, and a mix it takes the place of ends. Put next or last, and playing now only as
+ * nothing else did, it takes the place of nothing. Played `anew`, it is another play even of what its
+ * queue is on. `keeps` is as `addEntries` has it.
  */
 function playFrom(
   session: SessionValue,
@@ -200,13 +194,11 @@ function playFrom(
   }: { page: boolean; came: Came; anew?: boolean; keeps?: boolean },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
-  const back = deps.resume(session, ref);
-  const resumed = back ?? session;
-  const mixStays = how !== 'now' || back !== null;
-  const place = from === undefined ? deps.place(resumed, ref) : { ms: from, takenAt: deps.now() };
-  const { current } = resumed.queues.spoken;
+  const mixStays = how !== 'now';
+  const place = from === undefined ? deps.place(session, ref) : { ms: from, takenAt: deps.now() };
+  const { current } = session.queues.spoken;
   const plays = current !== null && mine(current) ? indexIn(expansion, current) : -1;
-  const isTurnOfMix = isTurn(resumed) && !resumed.queues.spoken.cleared;
+  const isTurnOfMix = isTurn(session) && !session.queues.spoken.cleared;
   const on = anew || (expansion.kind === 'book' && !mixStays && isTurnOfMix) ? -1 : plays;
   const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
   const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
@@ -216,15 +208,15 @@ function playFrom(
 
   let played: SessionValue;
   if (on !== -1 && place !== 'finished') {
-    played = playedOn(switchTo(resumed, 'spoken', deps), expansion.entries, deps, ids);
+    played = playedOn(switchTo(session, 'spoken', deps), expansion.entries, deps, ids);
     if (index !== on) played = seekTo(played, expansion.entries, index, deps, ids)!;
     else if (wanted !== undefined) played = renamed(played, { itemId: wanted });
   } else {
-    const chapters = queued(resumed.queues.spoken).filter(
+    const chapters = queued(session.queues.spoken).filter(
       (item) => mine(item) && item.chapter !== undefined,
     );
     const gone = chapters.map((item) => item.itemId);
-    const line = remove(resumed, gone, deps) ?? resumed;
+    const line = remove(session, gone, deps) ?? session;
     const added = addEntries(line, expansion, 'now', deps, {
       start: index,
       within: true,
@@ -271,7 +263,7 @@ export function playAlone(
 ): SessionValue | null {
   const expansion = deps.expand(ref);
   if (expansion === null || expansion.entries.length === 0) return null;
-  const how = { page: deps.resume(session, ref) === null, came: 'play', keeps: true } as const;
+  const how = { page: true, came: 'play', keeps: true } as const;
   return playFrom(session, { id, how: 'now' }, { ref }, expansion, deps, how).session;
 }
 
@@ -373,13 +365,12 @@ function wholeOf(
 /**
  * Plays a mix, which keeps the spoken queue going from then on, as Play on a show's page has the show do. It
  * begins with `entry`, which plays on when it plays already, where the person is in it. A mix has no end, so
- * it goes in nowhere behind what plays: put next or last, it is not found. A digest does so in a queue of its
- * own (`enterDigest`).
+ * it goes in nowhere behind what plays: put next or last, it is not found.
  */
 function playMix(
   session: SessionValue,
   command: Add,
-  { mix, isDigest, entry }: Turn,
+  { mix, entry }: Turn,
   tapped: AddedRef | undefined,
   deps: CommandDeps,
 ): Applied {
@@ -389,33 +380,31 @@ function playMix(
   if (actionOf(session, command.how, kind) !== 'now') {
     return { session, outcome: 'dropped', reason: 'not_found' };
   }
-  const own = isDigest ? enterDigest(session, mix, deps) : leaveDigest(session, deps);
   const keeps = command.how !== 'now';
-  const { current } = own.queues.spoken;
+  const { current } = session.queues.spoken;
   const isOn = current !== null && sameEntry(current, entry);
   const expansion: Expansion = { kind, entries: [entry], from: null };
   const ids = idsOf(command.id, [{ itemId: tapped?.itemId, expansion }]);
   const played = isOn
-    ? switchTo(own, 'spoken', deps)
-    : addEntries(own, expansion, 'now', deps, { ids, keeps, ofDigest: isDigest })!;
+    ? switchTo(session, 'spoken', deps)
+    : addEntries(session, expansion, 'now', deps, { ids, keeps })!;
   const { spoken } = played.queues;
   if (spoken.position === null) {
-    const place = deps.place(own, entry.ref);
+    const place = deps.place(session, entry.ref);
     const spot = place === null || place === 'finished' ? null : deps.at(entry.ref, place.ms);
     // Before its chapter, or past it, that starts at its own start.
     if (spot !== null && spot.index === (entry.chapter ?? 0)) {
       spoken.position = { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
     }
   }
-  const entries = [named(spoken.current!)];
-  if (isDigest) {
-    spoken.current!.list = mix;
-    return { session: played, outcome: 'applied', entries, digest: mix };
-  }
+  const going = goOnWith(played, { kind: 'list', list: mix }, { page: true, keeps });
+  const on = going.queues.spoken.current!;
+  Object.assign(on, ofDigest(entry.list));
   return {
-    session: goOnWith(played, { kind: 'list', list: mix }, { page: true, keeps }),
+    session: going,
     outcome: 'applied',
-    entries,
+    entries: [named(on)],
+    ...(entry.list === undefined ? {} : { digest: entry }),
   };
 }
 
@@ -423,8 +412,8 @@ function playMix(
  * Plays the radio of `seed`, a song, an episode or a show: that song or episode, which plays on when its queue
  * is on it already, or what Play on the show plays, then the radio, which keeps that queue going from then
  * on, as `playMix` has a mix do. While music's whole queue repeated, nothing but that would follow, so repeat
- * goes off. An episode begins where the person is in it, in their own queue, never a digest's. Not
- * found for anything else, nor for an episode while the server has no such radio.
+ * goes off. An episode begins where the person is in it. Not found for anything else, nor for an episode while
+ * the server has no such radio.
  */
 function playRadio(
   session: SessionValue,
@@ -466,18 +455,17 @@ function playSpokenRadio(
   if (!deps.hasSpokenRadio || actionOf(session, how, 'episode') !== 'now') {
     return { session, outcome: 'dropped', reason: 'not_found' };
   }
-  const own = leaveDigest(session, deps);
   const keeps = how !== 'now';
   const { ref } = item.entries[0]!;
-  const { current: on } = own.queues.spoken;
+  const { current: on } = session.queues.spoken;
   const isOn = on !== null && isSame(on.ref, ref);
   const ids = idsOf(id, [{ itemId: refs[0]?.itemId, expansion: item }]);
   const played = isOn
-    ? switchTo(own, 'spoken', deps)
-    : addEntries(own, item, 'now', deps, { ids, keeps })!;
+    ? switchTo(session, 'spoken', deps)
+    : addEntries(session, item, 'now', deps, { ids, keeps })!;
   const { spoken } = played.queues;
   const { radio: _radio, ...current } = spoken.current!;
-  const place = spoken.position === null ? deps.place(own, ref) : null;
+  const place = spoken.position === null ? deps.place(session, ref) : null;
   const position = place === null || place === 'finished' ? spoken.position : place;
   const queues = { ...played.queues, spoken: { ...spoken, current, position } };
   return {

@@ -315,9 +315,25 @@ export function digestShows(r: Reader, list: store.StoredList): StoredRow[] {
   );
 }
 
-/** A digest's episodes now, its shows' new ones the person has not played, in the order a play of it has them. */
-export const digestRows = (r: Reader, list: store.StoredList): StoredRow[] =>
-  digestAhead(r.reads, list, [], Infinity, knownTo(r), { anew: true });
+/**
+ * A digest's titles now: those of its `shows` with an episode in it to play, each with the one its turn plays,
+ * in the order a play of it has their turns.
+ */
+const digestTitles = (r: Reader, list: store.StoredList, shows: readonly StoredRow[]): ListItem[] =>
+  // The first round has each of them once.
+  digestAhead(r.reads, list, [], shows.length, knownTo(r), { anew: true })
+    .filter(({ parentId }, n, all) => all.findIndex((one) => one.parentId === parentId) === n)
+    .map(({ source, id, title, parentId }) => ({
+      ...entry(
+        shows.find((show) => show.id === parentId)!,
+        'show',
+      ),
+      kind: 'show',
+      publishedAt: null,
+      duration: null,
+      finished: false,
+      next: { ref: { source, id }, title },
+    }));
 
 /** A list as it stands now, by its rules. */
 export function shown(r: Reader, list: store.StoredList): ListDetail {
@@ -325,7 +341,7 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
   let items: ListItem[];
   if (list.kind === 'digest') {
     shows = digestShows(r, list);
-    items = digestRows(r, list).map((row) => episodeItem(r, row));
+    items = digestTitles(r, list, shows);
   } else if (list.kind === 'music') {
     const keeps = liveKeeps(r.db, r.userId);
     items = songs(r, list.items).map((song) => songItem(r, song, keeps));

@@ -196,8 +196,7 @@ const QueueParts = {
   groups: z.array(QueueGroup),
   more: QueueMore,
   /**
-   * The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music
-   * queue.
+   * Always null: a digest plays in the spoken queue as any mix does, and `going` names it.
    */
   digest: z.string().nullable(),
   rev: Revision,

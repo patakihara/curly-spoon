@@ -91,9 +91,9 @@ export function askedAbout(
   return kept === undefined ? null : { at: kept.asked_at, found: kept.chapters !== null };
 }
 
-/** Whether a queue, autoplay's picks or a queue put aside name a chapter of the book by its place. */
+/** Whether a queue or autoplay's picks name a chapter of the book by its place. */
 const isQueued = (db: Db, bookId: string): boolean =>
-  isInUse(db, [bookId], ['queuedByChapter', 'pickedByChapter', 'putAside']);
+  isInUse(db, [bookId], ['queuedByChapter', 'pickedByChapter']);
 
 const placeAt = (chapters: readonly BookChapter[], ms: number) =>
   Math.max(

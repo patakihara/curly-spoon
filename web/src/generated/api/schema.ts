@@ -2286,7 +2286,7 @@ export interface components {
             /** @description The whole things its entries came with, in no order. */
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
-            /** @description The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue. */
+            /** @description Always null: a digest plays in the spoken queue as any mix does, and `going` names it. */
             digest: string | null;
             /** @description The session's revision. It goes up by one with each answer that changed what is queued, however many commands did; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
             rev: number;
@@ -2361,7 +2361,7 @@ export interface components {
             outcome: components["schemas"]["CommandOutcome"];
             /** @description Why it was dropped, or which part of it could not apply; left out when all of it did. */
             reason?: components["schemas"]["CommandReason"];
-            /** @description Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for; when it brought back a queue left part played, those of the item there. An `add` with `of`, which may put in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the command's. One sent again names them again. */
+            /** @description Of an `add`: the entries it made, in the order added, with the ids they have, whatever ids it asked for; of an item that played already, that entry. An `add` with `of`, which may put in thousands, names only what plays now by it, and any entry whose id is not the one worked out from the command's. One sent again names them again. */
             entries?: components["schemas"]["QueueItem"][];
             /** @description Of a `superseded` position: the one that counts. Of several told of one item, the last one's answer is the one to go by. */
             stands?: components["schemas"]["QueuePosition"];
@@ -2436,9 +2436,10 @@ export interface components {
          *     | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
          *     | a list, whole | nothing | the list |
          *     | a song or an episode on a list's page | it | the list |
+         *     | a title of a mix or a digest | the title | the list |
          *     | a song, an episode or a show, then its radio | the same, or nothing | the radio |
          *
-         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
+         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
          *
          *     While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`.
          */
@@ -3637,7 +3638,7 @@ export interface components {
             skips: components["schemas"]["Skip"][];
         };
         /**
-         * @description `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: made by a rule over some shows: their unplayed episodes of the last 14 days, one of each show in turn.
+         * @description `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14 days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too.
          * @enum {string}
          */
         ListKind: "listening" | "playlist" | "digest" | "music" | "mix";
@@ -3661,7 +3662,7 @@ export interface components {
             fixed: boolean;
             /** @description Which of a show's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
-            /** @description How many entries it shows now. */
+            /** @description How many entries it shows now; of a digest, the shows with something new. */
             count: number;
             counts: components["schemas"]["ListCounts"];
             /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
@@ -3684,7 +3685,7 @@ export interface components {
          * @enum {string}
          */
         ListItemKind: "book" | "show" | "episode" | "song";
-        /** @description What a title of a mix plays at its turn. A book with no chapters plays whole, under its own title. */
+        /** @description What a title of a mix or a digest plays at its turn. A book with no chapters plays whole, under its own title. */
         ListItemNext: {
             /** @description The book, or the show's episode. */
             ref: components["schemas"]["MediaRef"];
@@ -3717,7 +3718,7 @@ export interface components {
             publishedAt: number | null;
             /** @description In seconds; null on a show, and when it is not known. */
             duration: number | null;
-            /** @description What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left; left out on any other list. */
+            /** @description What Play on it plays. There on the titles of a mix or a digest that has been opened, but for one of a mix with nothing left; left out on any other list. */
             next?: components["schemas"]["ListItemNext"];
         };
         /** @description A list opened. */
@@ -3731,7 +3732,7 @@ export interface components {
             fixed: boolean;
             /** @description Which of a show's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
-            /** @description How many entries it shows now. */
+            /** @description How many entries it shows now; of a digest, the shows with something new. */
             count: number;
             counts: components["schemas"]["ListCounts"];
             /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
@@ -3745,7 +3746,7 @@ export interface components {
             updatedAt?: number;
             /** @description A digest's shows: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list. */
             shows: components["schemas"]["LibraryEntry"][];
-            /** @description Its entries in order, a digest's as a play of it takes them. Those the library no longer holds, or that you may no longer open, are left out. */
+            /** @description Its entries in order. A digest's are those of its shows with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out. */
             items: components["schemas"]["ListItem"][];
             /** @description How far its import is; null on a list that was not imported. */
             import: components["schemas"]["ListImport"] | null;
@@ -9629,7 +9630,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles. */
+            /** @description Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next. */
             200: {
                 headers: {
                     [name: string]: unknown;

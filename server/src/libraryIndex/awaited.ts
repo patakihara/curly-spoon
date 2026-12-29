@@ -172,11 +172,7 @@ function awaitedRow(show: IndexRow, video: ListedVideo): IndexRow {
 
 /** Whether somebody has a place in a video's awaited episode, has it on a list, or is to hear it. */
 export const awaitedInUse = (db: Db, videoId: string): boolean =>
-  isInUse(
-    db,
-    [awaitedId(videoId)],
-    ['placed', 'listed', 'queued', 'going', 'picked', 'putAside', 'onRadio'],
-  );
+  isInUse(db, [awaitedId(videoId)], ['placed', 'listed', 'queued', 'going', 'picked', 'onRadio']);
 
 /** Whether anybody told where they are in this item within `PLAYING_MS`. */
 const isPlayed = (db: Db, id: string, now: number): boolean =>

@@ -11,21 +11,14 @@
  * stays where it is in its title.
  *
  * A digest is one too, whose titles are the shows its rule finds something new in, and whose runs are its
- * own (`digests.ts`): only an entry that is the digest's has a turn in it, and the person's runs stay.
+ * own (`digests.ts`): only an entry that names the digest (`list`) is a turn of it, and the person's runs stay.
  */
 import type { MediaRef } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import {
-  endChapter,
-  endEpisode,
-  isDone,
-  leftIn,
-  type Reads,
-  showAhead,
-  unheld,
-} from '../runs/follow.js';
+import { endChapter, endEpisode, isDone, type Reads, showAhead, unheld } from '../runs/follow.js';
 import type { IndexLookup } from '../listening/lookup.js';
 import type {
+  ComingEntry,
   QueueEntry,
   SessionItem,
   SessionQueue,
@@ -65,7 +58,11 @@ const titleOf = (reads: Reads, { ref }: QueueEntry): string | null => {
   return row?.kind === 'episode' ? row.parentId : (row?.id ?? null);
 };
 
-const entryOfRow = ({ source, id }: StoredRow): QueueEntry => ({ ref: { source, id } });
+/** An episode as a turn of `digest`. */
+const turnIn = (digest: StoredList, { source, id }: StoredRow): ComingEntry => ({
+  ref: { source, id },
+  list: digest.id,
+});
 
 /** What the spoken queue of `s` holds, the current entry first. */
 const heldBy = ({ queues: { spoken } }: SessionValue): SessionItem[] => [
@@ -81,9 +78,9 @@ export function mixAhead(
   most: number,
   now: number,
   knows: Titles,
-): QueueEntry[] {
+): ComingEntry[] {
   if (mix.kind === 'digest') {
-    return digestAhead(reads, mix, heldBy(s), most, knows).map(entryOfRow);
+    return digestAhead(reads, mix, heldBy(s), most, knows).map((row) => turnIn(mix, row));
   }
   const refs = new Map(mix.items.map((ref) => [ref.id, ref]));
   const left = new Map<string, QueueEntry[]>();
@@ -98,9 +95,8 @@ export function mixAhead(
 
 /**
  * What Play on `mix` plays: the entry of the title whose turn it is, or of the one `tapped`. A turn that
- * was interrupted is still that title's. A digest is played anew: `tapped` is an episode of it, and with
- * none it plays what its queue was left on while that is still one of them. Null when nothing is left, or
- * the mix has no such title.
+ * was interrupted is still that title's. A digest is played anew, and of it `tapped` may be an episode too.
+ * Null when nothing is left, or the mix has no such title.
  */
 export function mixPlays(
   reads: Reads,
@@ -109,24 +105,17 @@ export function mixPlays(
   tapped: MediaRef | undefined,
   now: number,
   knows: Titles,
-): QueueEntry | null {
+): ComingEntry | null {
   if (mix.kind === 'digest') {
-    const episodes = digestAhead(reads, mix, [], Infinity, knows, { anew: true });
-    const wanted = tapped ?? leftOn(s, mix.id);
-    const found = episodes.find(({ id }) => id === wanted?.id);
-    const plays = found ?? (tapped === undefined ? episodes[0] : undefined);
-    return plays === undefined ? null : entryOfRow(plays);
+    const most = tapped === undefined ? 1 : Infinity;
+    const plays = digestAhead(reads, mix, [], most, knows, { anew: true }).find(
+      ({ id, parentId }) => tapped === undefined || id === tapped.id || parentId === tapped.id,
+    );
+    return plays === undefined ? null : turnIn(mix, plays);
   }
   const items = mix.items.filter(({ id }) => tapped === undefined || id === tapped.id);
   return mixAhead(reads, unheld(s), { ...mix, items }, 1, now, knows)[0] ?? null;
 }
-
-/** What the queue of `digest` in `s`, live or put aside, was left on; undefined for nothing. */
-const leftOn = (s: SessionValue, digest: string): MediaRef | undefined =>
-  (s.spokenDigest === digest
-    ? s.queues.spoken
-    : s.saved.find(({ owner }) => owner === digest)?.queue
-  )?.current?.ref;
 
 /** The next `most` entries of one title, from its latest run; what the queue holds already is passed over. */
 function titleAhead(
@@ -187,7 +176,7 @@ export function followTurns(
   { forward, books, isOver }: Went,
 ): boolean {
   const { db } = reads;
-  const { queue } = leftIn(before, after);
+  const { spoken: queue } = before.queues;
   const { current, position } = queue;
   let ended = false;
   for (const { entry, played } of leftBehind(before, queue, after)) {
@@ -244,17 +233,17 @@ export interface Went {
   isOver: (entry: QueueEntry, ms: number) => boolean;
 }
 
-/** Whose turn `entry` is in the mix that keeps `queue` going; null for no title of one. */
+/** Whose turn `entry` is: of the digest it names, else in the mix that keeps `queue` going; null for no title of one. */
 function turnOf(
   reads: Reads,
   queue: SessionQueue,
-  entry: QueueEntry & Pick<SessionItem, 'list'>,
+  { list, ...entry }: ComingEntry,
 ): { mix: StoredList; title: string } | null {
-  const mix = mixOf(reads, queue);
+  const mix = list === undefined ? mixOf(reads, queue) : getList(reads.db, reads.userId, list);
   const title = mix === null ? null : titleOf(reads, entry);
   if (mix === null || title === null) return null;
   const isIts =
-    mix.kind === 'digest' ? entry.list === mix.id : mix.items.some(({ id }) => id === title);
+    list !== undefined || (mix.kind === 'mix' && mix.items.some(({ id }) => id === title));
   return isIts ? { mix, title } : null;
 }
 
@@ -263,7 +252,7 @@ function leftBehind(
   before: SessionValue,
   { current }: SessionQueue,
   after: SessionValue,
-): { entry: QueueEntry & Pick<SessionItem, 'list'>; played: boolean }[] {
+): { entry: ComingEntry; played: boolean }[] {
   const newest = before.history.at(-1)?.seq ?? -1;
   const passed = after.history
     .filter(({ seq, queue }) => seq > newest && queue === 'spoken')

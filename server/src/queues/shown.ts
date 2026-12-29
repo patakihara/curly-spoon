@@ -104,7 +104,7 @@ export function shownQueue(
     ...(cleared ? { cleared } : {}),
     groups: groups.map(({ id, from, shuffled }) => ({ id, from: from && named(from), shuffled })),
     more: { user: after(user), context: after(context?.items ?? []), line: after(line) },
-    digest: type === 'spoken' ? s.spokenDigest : null,
+    digest: null,
     rev,
   };
 }

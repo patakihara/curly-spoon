@@ -38,3 +38,7 @@ export const entryOf = (e: QueueEntry): QueueEntry => ({
   ref: e.ref,
   ...(e.chapter === undefined ? {} : { chapter: e.chapter }),
 });
+
+/** What marks an entry as the turn of the digest `list`; nothing without one. */
+export const ofDigest = (list: string | undefined): Pick<SessionItem, 'list'> =>
+  list === undefined ? {} : { list };

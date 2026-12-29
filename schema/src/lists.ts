@@ -2,8 +2,8 @@
  * Lists that aren't queues: listening lists of books and shows you tick through, mixes of books and
  * shows that alternate between them, podcast playlists of episodes you pick, music lists of songs in your
  * order, and digests, mixes made by a rule over shows. The Digest covers every subscription; a custom
- * digest covers the shows you name. A digest holds its shows' unplayed episodes of the last 14 days, one
- * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
+ * digest covers the shows you name. A digest holds those with an unplayed episode of the last 14 days, one
+ * episode of each in turn, a show's oldest or newest first; a playlist leaves out the episodes you
  * played; In Progress is the mix Auralis keeps of what you are in the middle of; a listening list crosses off what you finished but keeps it.
  */
 import { CardFields, StandingFields } from './card.js';
@@ -14,8 +14,8 @@ import { z } from './zod.js';
 /**
  * `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast
  * episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an
- * episode each. `digest`: made by a rule over some shows: their unplayed episodes of the last 14 days, one of
- * each show in turn.
+ * episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14
+ * days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too.
  */
 export const ListKind = z
   .enum(['listening', 'playlist', 'digest', 'music', 'mix'])
@@ -68,7 +68,7 @@ export const ListSummary = z
     fixed: z.boolean(),
     /** Which of a show's episodes a digest plays first; null on any other list. */
     order: EpisodeOrder.nullable(),
-    /** How many entries it shows now. */
+    /** How many entries it shows now; of a digest, the shows with something new. */
     count: Count,
     counts: ListCounts,
     /** Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
@@ -93,7 +93,7 @@ export const ListSummaryList = z
   .openapi('ListSummaryList');
 export type ListSummaryList = z.infer<typeof ListSummaryList>;
 
-/** What a title of a mix plays at its turn. A book with no chapters plays whole, under its own title. */
+/** What a title of a mix or a digest plays at its turn. A book with no chapters plays whole, under its own title. */
 export const ListItemNext = z
   .object({
     /** The book, or the show's episode. */
@@ -130,8 +130,8 @@ export const ListItem = z
      */
     finished: z.boolean(),
     /**
-     * What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left;
-     * left out on any other list.
+     * What Play on it plays. There on the titles of a mix or a digest that has been opened, but for one of a mix
+     * with nothing left; left out on any other list.
      */
     next: ListItemNext.optional(),
   })
@@ -218,8 +218,8 @@ export const ListDetail = z
      */
     shows: z.array(LibraryEntry),
     /**
-     * Its entries in order, a digest's as a play of it takes them. Those the library no longer holds, or that
-     * you may no longer open, are left out.
+     * Its entries in order. A digest's are those of its shows with something new and unheard, in the order their
+     * turns come. Those the library no longer holds, or that you may no longer open, are left out.
      */
     items: z.array(ListItem),
     /** How far its import is; null on a list that was not imported. */

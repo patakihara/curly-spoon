@@ -27,14 +27,8 @@ import type { Stories } from '../libraryIndex/parts.js';
 import type { Db } from '../store/connection.js';
 import { type Sorted, sortFor } from '../library/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
-import type {
-  AutoplayPicks,
-  QueueEntry,
-  SessionItem,
-  SessionQueue,
-  SessionValue,
-} from '../store/listeningSessions.js';
-import { itemsOf, joinListeningList } from '../store/lists.js';
+import type { QueueEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
+import { getList, joinListeningList } from '../store/lists.js';
 import { type FinishedTimes, finishedTimes } from '../store/played.js';
 import {
   endedOn,
@@ -243,10 +237,11 @@ function known(
   return { stored, runs: sort === undefined ? runs : turned(runs, show), show };
 }
 
-/** Whether the list that keeps the spoken queue of `s` going, a mix, has the book or show `title`. */
-const isMixed = (db: Db, s: SessionValue, title: string): boolean => {
+/** Whether a mix of the person's own runs, so no digest, keeps the spoken queue of `s` going and has `title`. */
+const isMixed = ({ db, userId }: Reads, s: SessionValue, title: string): boolean => {
   const { going } = s.queues.spoken;
-  return going?.kind === 'list' && itemsOf(db, going.list).some(({ id }) => id === title);
+  const list = going?.kind === 'list' ? getList(db, userId, going.list) : null;
+  return list?.kind === 'mix' && list.items.some(({ id }) => id === title);
 };
 
 /**
@@ -288,16 +283,20 @@ export function episodesAhead(
     : row?.kind === 'episode'
       ? row.parentId
       : null;
-  // One queued starts its run as it is put there: what is marked played meanwhile is passed over.
-  const since = [...(spoken === undefined ? [] : queued(spoken)), spoken?.current].findLast(
-    (item) => item != null && same(item.ref, after),
-  )?.addedAt;
+  const item = [...(spoken === undefined ? [] : queued(spoken)), spoken?.current].findLast(
+    (one) => one != null && same(one.ref, after),
+  );
+  const played = item ?? s?.history.findLast(({ ref }) => same(ref, after));
   const going = s?.queueStyle === 'auralis' ? s.queues.spoken.going : null;
   const goes = going?.kind === 'show' ? going.ref.id : null;
   for (const show of new Set([goes, own])) {
     const of = show === null ? null : known(reads, show, s, beyond);
     if (of === null) continue;
     const runs = hereFirst(reads, show!, of);
+    // One queued starts its run as it is put there: what is marked played meanwhile is passed over. A digest's
+    // turn has no run of the person's, and what follows it is no relisten though it is finished by then.
+    const first = played?.list === undefined ? undefined : of.show.firstFinished.get(after.id);
+    const since = first === undefined ? item?.addedAt : Math.min(now, first - 1);
     const steps = ahead(runs, show === own ? after.id : null, of.show, most, now, {
       keepsGoing: show === goes,
       ...(since === undefined ? {} : { since }),
@@ -385,26 +384,25 @@ export function followPlay(
     }
     return false;
   }
-  const left = leftIn(before, after);
+  const { spoken: left } = before.queues;
   const ms = spot?.ms ?? position?.ms ?? null;
   if (row?.kind === 'book') {
     const chapter = spot === undefined ? (item.chapter ?? null) : spot.chapter;
-    const groups = [left.queue.current, item].map((one) => cameIn(after, one));
-    return followBook(reads, row, left.queue.current, { chapter, ms: ms ?? 0 }, came, at, {
+    const groups = [left.current, item].map((one) => cameIn(after, one));
+    return followBook(reads, row, left.current, { chapter, ms: ms ?? 0 }, came, at, {
       isPlaced: ms !== null,
       atStart: (chapter ?? 0) === 0 && item.replayOf === undefined,
       crosses: groups[0] !== groups[1] && !groups.includes(undefined),
     });
   }
   if (row?.kind !== 'episode' || row.parentId === null) return false;
-  if (came === 'moved' && left.queue.current !== null && same(left.queue.current.ref, item.ref)) {
+  if (came === 'moved' && left.current !== null && same(left.current.ref, item.ref)) {
     return false;
   }
-  const s = { ...before, queues: { ...before.queues, spoken: left.queue } };
   const { sort, seed } = page;
   const isPicked = typeof came === 'object';
   const isAnew = came === 'show' || isPicked;
-  const of = known(reads, row.parentId, isAnew ? unheld(s) : s, { sort, seed });
+  const of = known(reads, row.parentId, isAnew ? unheld(before) : before, { sort, seed });
   if (of === null) return false;
   if (isPicked) {
     const run = runById(db, reads.userId, came.listen);
@@ -419,14 +417,14 @@ export function followPlay(
     return true;
   }
   if (came === 'moved') {
-    const found = movedTo(reads, s, left.picks, after, row, of, at);
+    const found = movedTo(reads, before, after, row, of, at);
     if (found === null) return false;
     keep(reads, row, found, ms, at);
     return true;
   }
   const length = row.duration ?? Infinity;
   const isSamePlay =
-    left.queue.current?.itemId === item.itemId &&
+    left.current?.itemId === item.itemId &&
     after.history.length === before.history.length &&
     ms !== null &&
     ms > 0 &&
@@ -639,20 +637,6 @@ interface Found {
   stored: readonly StoredRun[];
 }
 
-/** The spoken queue `after` left behind, or the one put aside it brought back, with autoplay's picks. */
-export function leftIn(
-  before: SessionValue,
-  after: SessionValue,
-): { queue: SessionQueue; picks: AutoplayPicks | null } {
-  const back =
-    before.spokenDigest === after.spokenDigest
-      ? undefined
-      : before.saved.find(({ owner }) => owner === after.spokenDigest);
-  return back === undefined
-    ? { queue: before.queues.spoken, picks: before.autoplay.spoken }
-    : { queue: back.queue, picks: back.autoplay };
-}
-
 /**
  * The runs once `s` went on to `episode` by itself, by Next, by Back or by a jump; null when that moves
  * none: it was queued, and is where no run is and none goes next.
@@ -660,7 +644,6 @@ export function leftIn(
 function movedTo(
   reads: Reads,
   s: SessionValue,
-  picks: AutoplayPicks | null,
   after: SessionValue,
   episode: StoredRow,
   of: Known,
@@ -669,6 +652,7 @@ function movedTo(
   const { show, stored } = of;
   const runs = hereFirst(reads, episode.parentId!, of);
   const { current: left } = s.queues.spoken;
+  const picks = s.autoplay.spoken;
   const item = after.queues.spoken.current!;
   const onto = (run: Run): Found => ({
     went: {
@@ -684,7 +668,7 @@ function movedTo(
   if (!isQueued && item.replayOf === undefined) {
     // Autoplay's: the runs go on as they did when it was picked, over those a jump passed. One after a
     // book is of a show on the listening list, and a mix's goes by its own show's runs alone.
-    const from = isMixed(reads.db, after, episode.parentId!)
+    const from = isMixed(reads, after, episode.parentId!)
       ? undefined
       : (picks?.after.ref ?? left?.ref);
     const most = 1 + (picks?.picks.length ?? 0);
