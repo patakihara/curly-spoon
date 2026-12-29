@@ -312,6 +312,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           log: app.log,
         })
       : null,
+    now: options.now ?? Date.now,
     log: app.log,
   });
   const positions = new Positions({

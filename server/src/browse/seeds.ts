@@ -2,7 +2,7 @@
  * Where a person's Browse starts from: what they listened to, by how much and how lately, on
  * Audiobookshelf, on Jellyfin, in Auralis, and before that on Spotify and YouTube Music. A listen
  * counts half as much every sixty days. What was played here comes first, for up to half the places.
- * A song played in Airwyrm is told with how much of it was heard, so that is what counts, and what its
+ * How much was heard of a song played here is known, so that is what counts, and what its
  * upstream and the listening session counted of the same play does not.
  * Someone who has played no music starts from one album of each artist the household holds, marked so.
  */
@@ -32,8 +32,8 @@ export interface Listened {
   heard: readonly Heard[];
   tracks: readonly PlayedTrack[];
   plays: readonly UserPlay[];
-  /** Songs played in Airwyrm. */
-  airwyrm: readonly HeardPlay[];
+  /** Songs played here, with how much of each was heard. */
+  here: readonly HeardPlay[];
   /** Songs played elsewhere, as what they are here. */
   imported: readonly { ref: MediaRef; weight: number }[];
 }
@@ -119,10 +119,10 @@ export function heaviestElsewhere(plays: readonly HeardPlay[], now: number): Els
     .slice(0, 2 * MOST_SEEDS);
 }
 
-/** Takes the plays Airwyrm told of off what another counter says, each once. */
-function toldPlays(db: Db, airwyrm: readonly HeardPlay[]) {
+/** Takes the plays known of songs here off what another counter says, each once. */
+function toldPlays(db: Db, here: readonly HeardPlay[]) {
   const told = new Map<string, number>();
-  for (const { song, planned } of airwyrm) if (planned) told.set(song, (told.get(song) ?? 0) + 1);
+  for (const { song, planned } of here) if (planned) told.set(song, (told.get(song) ?? 0) + 1);
   /** What is left of `times` plays of `ref`. */
   return (ref: MediaRef, times: number): number => {
     const song = songOf(db, ref);
@@ -133,7 +133,7 @@ function toldPlays(db: Db, airwyrm: readonly HeardPlay[]) {
   };
 }
 
-function musicSeeds(db: Db, { tracks, plays, airwyrm, imported }: Listened, now: number): Seed[] {
+function musicSeeds(db: Db, { tracks, plays, here, imported }: Listened, now: number): Seed[] {
   const tally = new Tally();
   const count = (ref: MediaRef, more: number) => {
     const song = songOf(db, ref);
@@ -143,24 +143,24 @@ function musicSeeds(db: Db, { tracks, plays, airwyrm, imported }: Listened, now:
   };
   const add = (ref: MediaRef, times: number, at: number | null) =>
     count(ref, weight(times, at, now));
-  const untoldTracks = toldPlays(db, airwyrm);
+  const untoldTracks = toldPlays(db, here);
   for (const { id, plays: times, playedAt } of tracks) {
     const ref: MediaRef = { source: 'jellyfin', id };
     const left = untoldTracks(ref, Math.max(1, times));
     if (left > 0) add(ref, left, playedAt);
   }
-  const untoldPlays = toldPlays(db, airwyrm);
+  const untoldPlays = toldPlays(db, here);
   for (const { ref, queue, playedAt } of plays) {
     if (queue === 'music' && untoldPlays(ref, 1) > 0) add(ref, 1, playedAt);
   }
-  for (const play of airwyrm) {
+  for (const play of here) {
     const ref = parseMediaRefKey(play.trackId);
     const more = heardWeight(play, now);
     if (ref !== null && more > 0) count(ref, more);
   }
-  const here = tally.seeds(true).slice(0, MOST_SEEDS / 2);
+  const first = tally.seeds(true).slice(0, MOST_SEEDS / 2);
   for (const { ref, weight: more } of imported) count(ref, more);
-  const heard = tally.seeds(true, here);
+  const heard = tally.seeds(true, first);
   if (heard.length > 0) return heard;
 
   const owned = new Tally();

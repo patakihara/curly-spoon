@@ -1,26 +1,33 @@
 /**
  * What a play counts for beyond its session, once: the item becomes the person's own, Jellyfin counts
- * a song of theirs, and a streamed song played far enough through is kept (`music/autoKeep.ts`). A play
+ * a song of theirs, a song counts among those they play most, and a streamed one played far enough through is
+ * kept (`music/autoKeep.ts`). A play
  * planned here counts as it starts and by its reports (`routes/play.ts`); one a device tells of by
  * commands alone, as after a while offline, counts the same way from what it tells.
  */
 import { randomUUID } from 'node:crypto';
-import type { MediaRef } from '@auralis/schema';
+import { type MediaRef, mediaRefKey, type SongPlay } from '@auralis/schema';
 import type { FastifyBaseLogger } from 'fastify';
+import { songOf } from '../browse/seeds.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { AutoKeep } from '../music/autoKeep.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import { type JellyfinLine, jellyfinLine, jellyfinReports } from '../routes/jellyfinPlay.js';
+import type { UpstreamReport } from '../routes/openPlays.js';
 import { addClaim, followShow, unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
+import { hasToldPlays } from '../store/devices.js';
 import { isFeedEpisode } from '../store/feedEpisodes.js';
+import { type ImportedPlay, keepHeardSong, lastHeardSong } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { Reach } from '../upstream/reach.js';
-import type { Caller } from './sessions.js';
+import type { Caller, PlanEntry } from './sessions.js';
 
 /** Some of a song's play, as its device told it. */
 export interface ToldListen {
   ref: MediaRef;
+  /** When it was told of, in milliseconds since the epoch. */
+  at: number;
   /** Seconds into the song. */
   position: number;
   /** Seconds listened since the last told, and by this play of the song altogether. */
@@ -28,6 +35,29 @@ export interface ToldListen {
   heard: number;
   /** The first told of this play. */
   first: boolean;
+}
+
+/** A song left before this part of it was skipped. */
+const HEARD_WHOLE = 0.9;
+
+/** A song that goes back to before this part of it, once heard whole, plays again. */
+const STARTS_AGAIN = 0.1;
+
+/** A play that begins further into a song than this, in seconds, goes on with it. */
+const BEGINS_WITHIN_S = 5;
+
+/** A play of a song that is here, as it is kept; null for a song Auralis does not know. */
+export function songPlay(
+  db: Db,
+  ref: MediaRef,
+  { at, position, listened, planned }: Omit<SongPlay, 'ref'>,
+): ImportedPlay | null {
+  const song = songOf(db, ref);
+  if (song === null) return null;
+  const { title, artist, duration } = song;
+  const skipped = duration !== null && position < duration * HEARD_WHOLE;
+  const playedMs = Math.round(listened * 1000);
+  return { title, artist, trackId: mediaRefKey(ref), at, playedMs, skipped, planned };
 }
 
 export class Listens {
@@ -40,6 +70,7 @@ export class Listens {
       reach: Reach;
       /** Keeps a song played far enough through; null while songs cannot be kept. */
       autoKeep: AutoKeep | null;
+      now: () => number;
       log: FastifyBaseLogger;
     },
   ) {}
@@ -72,9 +103,103 @@ export class Listens {
     return this.options.autoKeep?.play(userId, id, duration, heard) ?? (() => undefined);
   }
 
+  /**
+   * What a play planned here of these songs, each from its `start` in the plan of `duration` seconds, is told of:
+   * how much of each was heard, kept as each is over (`end`, as the play closes). With `goesOn` it carries on
+   * what commands told of the first, and so it does when it begins inside that. Of a device that tells its
+   * plays by itself nothing is kept.
+   */
+  hearing(
+    { id: userId, deviceId }: Caller,
+    entries: readonly PlanEntry[],
+    duration: number,
+    goesOn: boolean,
+  ) {
+    const { db, now, log } = this.options;
+    const lengthOf = (n: number) => (entries[n + 1]?.start ?? duration) - entries[n]!.start;
+    let on = 0;
+    let within = 0;
+    let carriesOn = goesOn;
+    let isBegun = false;
+    /** What was heard of the song it is on: since when, and for how many seconds. */
+    let heard: { at: number; listened: number } | null = null;
+    const end = () => {
+      const [entry, was, isMore] = [entries[on], heard, carriesOn];
+      heard = null;
+      carriesOn &&= was === null;
+      if (entry === undefined || was === null) return;
+      try {
+        if (hasToldPlays(db, deviceId)) return;
+        const { ref } = entry.entry;
+        const began = Math.round(was.at);
+        const before = isMore ? lastHeardSong(db, userId, mediaRefKey(ref), began) : undefined;
+        const at = before?.at ?? began;
+        const listened = was.listened + (before?.playedMs ?? 0) / 1000;
+        const play = songPlay(db, ref, { at, position: within, listened, planned: true });
+        if (play !== null) keepHeardSong(db, userId, play, now());
+      } catch (err) {
+        log.warn({ err }, 'a song played could not be counted');
+      }
+    };
+    const report = ({ position, listened }: Pick<UpstreamReport, 'position' | 'listened'>) => {
+      const to = Math.max(
+        0,
+        entries.findLastIndex(({ start }) => start <= position),
+      );
+      const place = position - (entries[to]?.start ?? 0);
+      if (!isBegun && listened > 0) {
+        isBegun = true;
+        if (place - listened > BEGINS_WITHIN_S) {
+          carriesOn = true;
+          [on, within] = [to, place - listened];
+        }
+      }
+      let left = listened;
+      const hear = (seconds: number) => {
+        if (seconds <= 0) return;
+        heard ??= { at: now() - left * 1000, listened: 0 };
+        heard.listened += seconds;
+        left -= seconds;
+      };
+      // Played on into another song since, it heard out those before that one.
+      while (on < to) {
+        const rest = Math.max(0, Math.min(left, lengthOf(on) - within));
+        hear(rest);
+        within += rest;
+        end();
+        [on, within] = [on + 1, 0];
+      }
+      const length = lengthOf(on);
+      const isAgain = within >= length * HEARD_WHOLE && place < length * STARTS_AGAIN;
+      if (to < on || isAgain) {
+        end();
+        on = to;
+      }
+      hear(left);
+      within = place;
+    };
+    return { report, end };
+  }
+
+  /** Keeps what a device told of a song as heard; not the first of its play, with what was before. */
+  private hear(caller: Caller, ref: MediaRef, { at, position, listened, first }: ToldListen): void {
+    const { db, now } = this.options;
+    if (listened <= 0 || hasToldPlays(db, caller.deviceId)) return;
+    const before = first ? undefined : lastHeardSong(db, caller.id, mediaRefKey(ref), at);
+    const play = songPlay(db, ref, {
+      at: before?.at ?? Math.round(at - listened * 1000),
+      position,
+      listened: listened + (before?.playedMs ?? 0) / 1000,
+      planned: true,
+    });
+    if (play !== null) keepHeardSong(db, caller.id, play, now());
+  }
+
   /** Counts what a device told of a play of a song that no play planned here reports. */
-  async told(caller: Caller, { ref: played, position, listened, heard, first }: ToldListen) {
+  async told(caller: Caller, told: ToldListen) {
     const { db, reach } = this.options;
+    const { ref: played, position, listened, heard, first } = told;
+    this.hear(caller, played, told);
     const ref = this.kept(played);
     if (ref.source === 'ytmusic') {
       const duration = streamedTrack(db, ref.id)?.duration ?? 0;

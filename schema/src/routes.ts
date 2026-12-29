@@ -341,7 +341,8 @@ export const tellPlays = {
   path: '/api/plays',
   operationId: 'tellPlays',
   summary: 'Tell songs the person played, for what Home starts from; one told before adds nothing',
-  responseDescription: 'The plays are kept, but for songs the server does not know.',
+  responseDescription:
+    'The plays are kept, but for songs the server does not know. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone.',
   response: Ok,
   access: 'member',
   body: SongPlaysBody,
@@ -618,7 +619,7 @@ export const getFeedTop = {
   operationId: 'getFeedTop',
   summary: 'What the signed-in person played most',
   responseDescription:
-    'Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.',
+    'Songs and albums, the most played first, from what the person played here and the histories imported for them.',
   query: TopQuery,
   response: Top,
   access: 'member',

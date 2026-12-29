@@ -2170,6 +2170,53 @@ export const migrations: readonly Migration[] = [
         ) STRICT, WITHOUT ROWID;
       `),
   },
+  {
+    // A fourth source of songs played: those counted here as they play, for a player that does not tell of
+    // them by itself, which a device is known by. A CHECK cannot be altered, so both tables are built again.
+    id: 83,
+    name: 'played_in_auralis',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE new_play_imports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm', 'auralis')),
+          label TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        INSERT INTO new_play_imports SELECT id, user_id, source, label, at FROM play_imports;
+        CREATE TABLE new_imported_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm', 'auralis')),
+          at INTEGER NOT NULL,
+          track_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          song TEXT NOT NULL,
+          played_ms INTEGER,
+          skipped INTEGER NOT NULL CHECK (skipped IN (0, 1)),
+          import_id INTEGER NOT NULL REFERENCES new_play_imports(id) ON DELETE CASCADE,
+          planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)),
+          album TEXT,
+          PRIMARY KEY (user_id, source, at, track_id)
+        ) WITHOUT ROWID;
+        INSERT INTO new_imported_plays
+          SELECT user_id, source, at, track_id, title, artist, song, played_ms, skipped, import_id,
+            planned, album
+          FROM imported_plays;
+        DROP TABLE imported_plays;
+        DROP TABLE play_imports;
+        ALTER TABLE new_play_imports RENAME TO play_imports;
+        ALTER TABLE new_imported_plays RENAME TO imported_plays;
+        CREATE INDEX imported_plays_by_song ON imported_plays (user_id, song);
+        CREATE INDEX imported_plays_by_track ON imported_plays (user_id, source, track_id);
+        CREATE INDEX imported_plays_by_import ON imported_plays (import_id);
+        CREATE UNIQUE INDEX one_import_here ON play_imports (user_id, source)
+          WHERE source IN ('airwyrm', 'auralis');
+        ALTER TABLE devices ADD COLUMN tells_plays INTEGER NOT NULL DEFAULT 0
+          CHECK (tells_plays IN (0, 1));
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

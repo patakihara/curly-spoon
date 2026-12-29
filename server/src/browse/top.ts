@@ -1,5 +1,5 @@
 /**
- * What a person played most, from the plays Airwyrm told of and the histories imported for them. A song is
+ * What a person played most, from what they played here and the histories imported for them. A song is
  * one by its title and first artist, whichever edition or service it was played as. A play hardly heard
  * counts for nothing and one left early for half, as for the seeds. Only imported plays from Spotify, and
  * songs that are here, say their album, so the others count for no album. An album takes two songs of it,
@@ -20,7 +20,7 @@ import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../music/catalogue.js';
 import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
-import { importedSong, importsEnd } from '../store/importedPlays.js';
+import { HERE, importedSong, importsEnd } from '../store/importedPlays.js';
 import { streamedTrack, tracksOfAlbum } from '../store/streamedTracks.js';
 import { plainTitle, searchFold, titleKey } from '../text/fold.js';
 import { type AlbumNames, albumNames, keyOf, libraryAlbums } from './albumNames.js';
@@ -43,7 +43,7 @@ interface PlayedSong {
   title: string;
   artist: string;
   weight: number;
-  /** What it is known as in `imported_songs`, and by its own ref where Airwyrm played it. */
+  /** What it is known as in `imported_songs`, and by its own ref where it was played here. */
   names: Set<string>;
   played: MediaRef | null;
   /** Its weight on each album it was played from, and when it last was. */
@@ -82,7 +82,7 @@ function playedSongs(
   const rows = z.array(row).parse(
     db
       .prepare(
-        `SELECT song, title, artist, album, CASE source WHEN 'airwyrm' THEN track_id END AS ref,
+        `SELECT song, title, artist, album, CASE WHEN source IN ${HERE} THEN track_id END AS ref,
            sum(CASE WHEN played_ms < ? THEN 0 WHEN skipped THEN ? ELSE 1 END) AS weight,
            max(CASE WHEN played_ms < ? THEN 0 ELSE at END) AS last
          FROM imported_plays WHERE user_id = ? AND at >= ?

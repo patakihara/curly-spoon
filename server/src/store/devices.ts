@@ -90,3 +90,12 @@ export function deleteDevice(db: Db, userId: string, id: string): boolean {
 export function touchDevice(db: Db, id: string, now: number = Date.now()): void {
   db.prepare('UPDATE devices SET last_seen_at = ? WHERE id = ?').run(now, id);
 }
+
+/** Notes that a device tells of the songs it plays by itself (`POST /plays`). */
+export function tellsPlays(db: Db, id: string): void {
+  db.prepare('UPDATE devices SET tells_plays = 1 WHERE id = ?').run(id);
+}
+
+/** Whether a device has ever told of the songs it plays, so none is to be counted for it. */
+export const hasToldPlays = (db: Db, id: string): boolean =>
+  db.prepare('SELECT 1 FROM devices WHERE id = ? AND tells_plays = 1').get(id) !== undefined;

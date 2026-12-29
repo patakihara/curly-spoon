@@ -3132,7 +3132,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The plays are kept, but for songs the server does not know. */
+            /** @description The plays are kept, but for songs the server does not know. A device need not tell of its plays: its songs are counted from its progress reports and commands. One that has told once is counted by what it tells alone. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4519,7 +4519,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them. */
+            /** @description Songs and albums, the most played first, from what the person played here and the histories imported for them. */
             200: {
                 headers: {
                     [name: string]: unknown;
