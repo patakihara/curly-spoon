@@ -15,6 +15,7 @@ import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry } from '../store/listening.js';
+import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { youtubeFlag } from '../youtube/flag.js';
 import type { BookChapter } from '../chapters/choose.js';
@@ -153,7 +154,7 @@ export async function labelled(
   const { db, lookup, jellyfin, abs, log } = deps;
   const unindexed = new Map<string, MediaRef>();
   for (const { ref } of entries) {
-    if (ref.source === 'ytmusic') continue;
+    if (ref.source === 'ytmusic' || isFeedEpisode(ref)) continue;
     if (indexedRow(db, ref.source, ref.id) === undefined) unindexed.set(key(ref), ref);
   }
   let progress: Promise<Map<string, string>> | undefined;
@@ -191,6 +192,10 @@ export async function labelled(
       const song = streamedTrack(db, entry.ref.id);
       if (song === undefined) return UNLABELLED;
       return { title: song.title, sub: song.artists.join(', '), duration: song.duration };
+    }
+    const fromFeed = feedEpisode(db, entry.ref);
+    if (fromFeed !== undefined) {
+      return { title: fromFeed.title, sub: fromFeed.showTitle, duration: fromFeed.duration };
     }
     const row = indexedRow(db, entry.ref.source, entry.ref.id);
     if (row !== undefined) return fromIndex(db, lookup, row, entry);

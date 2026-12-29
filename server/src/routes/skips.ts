@@ -7,6 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { indexedRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import { Reach } from '../upstream/reach.js';
 import { videoOf } from '../youtube/awaited.js';
 import type { VideoSkips } from '../youtube/skips.js';
@@ -23,6 +24,7 @@ export function skipRoutes(
   serve(app, getSkips, async (request, _reply, _body, { params }): Promise<Skips> => {
     const user = signedIn(request);
     const ref = parseMediaRefKey(params.ref);
+    if (ref !== null && feedEpisode(db, ref) !== undefined) return { ref, skips: [] };
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
     if (ref === null || row === undefined) throw new Refusal(404, 'not_found');
     const video = videoOf(db, ref);

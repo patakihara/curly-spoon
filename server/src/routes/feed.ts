@@ -8,10 +8,11 @@
 import { getFeed, getFeedHome, getFollowing, parseMediaRefKey } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { composeHome } from '../feed/home.js';
-import { composeFeed, followingOf } from '../feed/upNext.js';
+import { composeFeed, followingOf, radioFollowing } from '../feed/upNext.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import { type ListsContext, opens, readerFor } from '../lists/reader.js';
 import { Refusal, serve } from '../route.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import { digestQueued, openSession, userPlays } from '../store/listening.js';
 import { signedIn } from './auth.js';
 
@@ -40,12 +41,16 @@ export function feedRoutes(app: FastifyInstance, context: ListsContext): void {
   serve(app, getFollowing, async (request, _reply, _body, { params }) => {
     const ref = parseMediaRefKey(params.ref);
     const row = ref === null ? undefined : indexedRow(context.db, ref.source, ref.id);
-    if (row === undefined) throw new Refusal(404, 'not_found');
+    const isFromFeed = ref !== null && feedEpisode(context.db, ref) !== undefined;
+    if (ref === null || (row === undefined && !isFromFeed)) throw new Refusal(404, 'not_found');
     const r = await reader(request);
-    if (!opens(r, row)) throw new Refusal(404, 'not_found');
+    if (row !== undefined && !opens(r, row)) throw new Refusal(404, 'not_found');
     const { id, deviceId } = signedIn(request);
     const s = openSession(context.db, id, deviceId, r.now);
     if (s === null) throw new Error('invariant: a signed-in device has no listening session');
+    const picked = radioFollowing(r, ref, s);
+    if (picked !== null) return { items: picked };
+    if (row === undefined) return { items: [] };
     return { items: await followingOf(r, row, s) };
   });
 }

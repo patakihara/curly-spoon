@@ -57,7 +57,7 @@ const EntryId = z.string().uuid();
 export const AddedRef = z.object({ ref: MediaRef, itemId: EntryId.optional() }).openapi('AddedRef');
 export type AddedRef = z.infer<typeof AddedRef>;
 
-/** What an `add` is of: an album, a book, a show, one of the person's own lists, or the radio of a song. */
+/** What an `add` is of: an album, a book, a show, one of the person's own lists, or the radio of a song, an episode or a show. */
 export const AddedOfKind = z
   .enum(['album', 'book', 'show', 'list', 'radio'])
   .openapi('AddedOfKind');
@@ -78,20 +78,29 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  * if one of the two is random. `seed` is the page's own, of its random order, which counts even if the
  * show was shuffled again since; without it, the order now does.
  *
- * A radio is named by `ref`, the song it starts from. That song plays, then songs like it without end: those
- * the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed.
- * They are autoplay's picks, listed in `upcoming` as they are worked out, and play whether music's autoplay
- * is on or off. Only when no source has any song does music stop.
+ * A radio is named by `ref`, what it starts from. A song's plays in the music queue: that song, then songs like
+ * it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while
+ * nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the
+ * person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not,
+ * by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether
+ * that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the
+ * rest soon after. Only when no source has anything does the queue stop.
  *
- * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, with the `itemId`
- * its entry is to get, or nothing. The song plays on where it is if music is on it already. The queue's
- * `going` is the radio from then on. It takes the place of what the queue played from, but in Spotify style,
- * where the rest of that plays before the radio goes on. Repeat of the whole queue is turned off by it, and
- * turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first,
- * and then the radio goes on as if nothing had been in between.
+ * An episode of a show the person does not follow plays straight from the show's feed. Its ref is `abs:feed-…`,
+ * an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played
+ * as any other, but it is in no library, search or list, and playing it follows nothing.
  *
- * Another radio takes its place, and Clear ends it. Play on any other music ends it in the two older styles;
- * in Auralis style that plays first, and the radio goes on after it.
+ * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with
+ * the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The
+ * queue's `going` is the radio from then on. It takes the place of what the queue played from, but in Spotify
+ * style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by
+ * a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays
+ * first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health`
+ * says that the server has an episode's; one without it answers `not_found`.
+ *
+ * Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its
+ * queue ends it in the two older styles; in Auralis style that plays first, and the radio goes on after it, but
+ * Play on a show's own page takes a spoken one's place.
  */
 export const AddedOf = z
   .object({
@@ -138,7 +147,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | a show: its latest listen goes on | the show | the show |
  * | a list, whole | nothing | the list |
  * | a song or an episode on a list's page | it | the list |
- * | a song, then its radio | the song, or nothing | the radio |
+ * | a song, an episode or a show, then its radio | the same, or nothing | the radio |
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of
  * the thing after it is what the queue plays from; those before it neither play nor count as passed over.
@@ -150,7 +159,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the
  * spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back.
  * A radio has no end either, so put next or last while something plays it is not found, and nor is one of
- * anything but a song.
+ * an album or a book.
  *
  * `start` is for several refs played now: the index of the one that becomes current; those before it
  * count as passed over, as `jump` passes them.

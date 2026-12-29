@@ -22,6 +22,8 @@
  * - An episode's page: its show's title and art, its length and published date as the index
  *   holds them, how far through the person is and whether they finished it, from their
  *   `GET /api/me`, whether they ever did, and its notes from its show's own answer.
+ *   One a radio named, which plays from its show's feed, has the same page from what is kept of it
+ *   (`store/feedEpisodes.ts`), for anyone signed in. Its show has no page here, so `episode.show` is itself.
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
  *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
@@ -57,12 +59,15 @@ import { earlierListens, Reads } from '../queues/bookmarks.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { type FeedEpisode, feedEpisode } from '../store/feedEpisodes.js';
+import { heldOf } from '../store/heldProgress.js';
 import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
+import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
-import { PAGE_KINDS } from './art.js';
+import { artOf, PAGE_KINDS } from './art.js';
 import { signedIn } from './auth.js';
 import { entry } from './library.js';
 import { coverFor } from '../covers/kept.js';
@@ -172,6 +177,8 @@ export function itemRoutes(
     /** Whose autoplay may start from the top of a show, in the order a person chooses for it. */
     sessions: Pick<Sessions, 'reworkAutoplay'>;
     music?: Music | null;
+    /** Reads the picture of an episode that plays from its show's feed. */
+    feedAudio?: Pick<FeedAudio, 'picture'> | null;
     /** Whether albums can be requested, so a kept-only album's page offers its lossless copy. */
     albumRequests?: boolean;
   },
@@ -249,7 +256,35 @@ export function itemRoutes(
     };
   };
 
+  /** The page of an episode that plays from its show's feed. */
+  const feedPage = (userId: string, ref: MediaRef, known: FeedEpisode): ItemDetail => {
+    const held = heldOf(db, userId, ref);
+    const finished = held?.finished ?? false;
+    const share = finished ? 1 : (held?.position ?? 0) / known.duration;
+    const { title, showTitle: sub, duration, description, publishedAt } = known;
+    const played = finished || playedOf(db, userId, 'abs').has(ref.id);
+    return {
+      ref,
+      kind: 'episode',
+      title,
+      sub,
+      art: artOf(db, ref),
+      progress: share > 0 ? Math.min(1, share) : null,
+      duration,
+      availability: { kind: 'owned' },
+      chapters: [],
+      episodes: [],
+      tracks: [],
+      listens: [],
+      episode: { show: ref, description, publishedAt, finished, played },
+      request: null,
+    };
+  };
+
   serve(app, getItem, async (request, _reply, _body, { params, query }): Promise<ItemDetail> => {
+    const named = parseMediaRefKey(params.ref);
+    const known = named === null ? undefined : feedEpisode(db, named);
+    if (known !== undefined) return feedPage(signedIn(request).id, named!, known);
     const item = await openable(request, params.ref);
     const { row } = item;
     const none = { chapters: [], episodes: [], tracks: [], listens: [], request: null };
@@ -309,6 +344,14 @@ export function itemRoutes(
       const id = params.ref.slice('ytmusic:'.length);
       if (!options.music) throw new Refusal(404, 'not_found');
       return artAnswer(await options.music.openArt(id, width).catch(artRefusal));
+    }
+    const named = parseMediaRefKey(params.ref);
+    const known = named === null ? undefined : feedEpisode(db, named);
+    if (known !== undefined) {
+      if (known.artUrl === null || !options.feedAudio) throw notFound();
+      const picture = await options.feedAudio.picture(known.artUrl, width).catch(refusalFor);
+      const headers = { ...picture.headers, 'cache-control': ART_CACHE };
+      return { ...picture, headers };
     }
     const item = await openable(request, params.ref, true);
     const found =

@@ -468,6 +468,7 @@ data class HealthResponse(
     val commit: String?,
     val signOn: Boolean,
     val libraryDiffers: Boolean? = null,
+    val episodeRadio: Boolean? = null,
 )
 
 @Serializable

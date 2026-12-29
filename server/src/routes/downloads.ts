@@ -2,7 +2,8 @@
  * What a device needs to keep a book or an episode and play it offline: `GET /api/downloads/{ref}`, the files,
  * chapters and place that a plan of it would name (`play.ts`), without opening a play. A plan makes the item the
  * device's current one and closes what it plays, which a download must not. The files themselves come from
- * `GET /api/media/{ref}/tracks/{n}`, a YouTube episode's straight from YouTube while Audiobookshelf has none.
+ * `GET /api/media/{ref}/tracks/{n}`, a YouTube episode's straight from YouTube while Audiobookshelf has none, and
+ * one a radio named from its show's feed.
  */
 import { type Download, getDownload, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
@@ -12,6 +13,8 @@ import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
+import { heldOf } from '../store/heldProgress.js';
 import { speedOf } from '../store/speeds.js';
 import { Reach, withHeld } from '../upstream/reach.js';
 import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
@@ -93,6 +96,22 @@ export function downloadRoutes(
     const user = signedIn(request);
     const asked = parseMediaRefKey(params.ref);
     const ref = asked && renamedRef(db, asked);
+    const fromFeed = ref && feedEpisode(db, ref);
+    if (fromFeed) {
+      const key = mediaRefKey(ref);
+      const { title, showTitle: sub, mime, duration } = fromFeed;
+      const held = heldOf(db, user.id, ref);
+      const speed = speedOf(db, user.id, ref);
+      const ms = Math.round((held?.finished ? 0 : (held?.position ?? 0)) * 1000);
+      return {
+        ref,
+        meta: { title, sub, art: artOf(db, ref), variant: 'spoken' },
+        tracks: tracksOf(key, [{ mime, duration }]),
+        chapters: [],
+        ...(speed === undefined ? {} : { speed }),
+        ...(held === undefined ? {} : { place: { ms, takenAt: held.updatedAt } }),
+      };
+    }
     const row = ref?.source === 'abs' ? indexedRow(db, 'abs', ref.id) : undefined;
     const show =
       row?.kind === 'episode' && row.parentId ? indexedRow(db, 'abs', row.parentId) : null;

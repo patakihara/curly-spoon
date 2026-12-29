@@ -44,6 +44,7 @@ export const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): Sessi
   autoplay: { music: null, spoken: null },
   radio: null,
   autoplayAt: null,
+  spokenRadio: null,
   spokenDigest: null,
   saved: [],
 });

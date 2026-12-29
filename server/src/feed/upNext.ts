@@ -40,8 +40,9 @@ import { knownTo, opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
 import { episodesAhead } from '../queues/bookmarks.js';
 import { laterInSeries } from '../queues/next.js';
-import { artUrl } from '../routes/art.js';
+import { artOf, artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import type { SessionValue, UserPlay } from '../store/listening.js';
 
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
@@ -184,6 +185,36 @@ export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): P
   }
   const next = await laterInSeries(r.db, row, done(r));
   return next === null ? [] : [cardOf(r, next)];
+}
+
+/**
+ * What the radio that keeps the spoken queue of `s` going plays after `ref`, which that plays; null for
+ * anything else, or no radio.
+ */
+export function radioFollowing(r: Reader, ref: MediaRef, s: SessionValue): FeedCard[] | null {
+  const { current, going } = s.queues.spoken;
+  if (going?.kind !== 'radio' || current === null) return null;
+  if (mediaRefKey(current.ref) !== mediaRefKey(ref)) return null;
+  return pendingPicks('spoken', s)
+    .slice(0, FOLLOWING_MAX)
+    .flatMap((pick): FeedCard[] => {
+      const known = feedEpisode(r.db, pick.ref);
+      if (known === undefined) {
+        const row = indexedRow(r.db, pick.ref.source, pick.ref.id);
+        return row === undefined ? [] : [cardOf(r, row)];
+      }
+      return [
+        {
+          ref: pick.ref,
+          kind: 'episode',
+          title: known.title,
+          sub: known.showTitle,
+          art: artOf(r.db, pick.ref),
+          progress: r.access?.standing(known.id).progress ?? null,
+          availability: { kind: 'owned' },
+        },
+      ];
+    });
 }
 
 function cardOf(r: Reader, row: StoredRow): FeedCard {

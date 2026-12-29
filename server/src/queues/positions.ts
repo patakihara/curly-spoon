@@ -23,6 +23,7 @@ import { AdapterError } from '../adapters/http/fetch.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { OpenPlays } from '../routes/openPlays.js';
 import type { Db } from '../store/connection.js';
+import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
 import {
   dateOwed,
   dropHeld,
@@ -46,7 +47,7 @@ import {
 } from '../store/lateListens.js';
 import type { Heard, QueueEntry } from '../store/listening.js';
 import type { Reach } from '../upstream/reach.js';
-import { awaitedVideo } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../youtube/awaited.js';
 import type { Listens } from './listens.js';
 import type { Caller, HeldPlan, Log } from './sessions.js';
 
@@ -131,10 +132,12 @@ export class Positions {
   hold(caller: Caller, { entry: { ref }, ms, listened, at }: ToldPosition): boolean {
     if (ref.source !== 'abs') return true;
     const { db, open, now } = this.options;
-    const duration = indexedRow(db, ref.source, ref.id)?.duration ?? 0;
+    const fromFeed = feedEpisode(db, ref);
+    const duration = (fromFeed ?? indexedRow(db, ref.source, ref.id))?.duration ?? 0;
     const position = duration > 0 ? Math.min(ms / 1000, duration) : ms / 1000;
     keepHeld(db, caller.id, ref, { position, duration }, at);
-    oweHeld(db, caller.id, ref, listened, now());
+    // One that plays from its feed is owed to nobody.
+    if (!isFeedEpisode(ref)) oweHeld(db, caller.id, ref, listened, now());
     open.passed(ownerOf(caller), mediaRefKey(ref), at);
     return heldOf(db, caller.id, ref)?.updatedAt === at;
   }
@@ -154,7 +157,7 @@ export class Positions {
     const owed = [...owedSince(db, caller.id, before), ...lateSince(db, caller.id, before)];
     for (const ref of new Map(owed.map((r) => [mediaRefKey(r), r])).values()) {
       // Audiobookshelf is told once it has the episode, which then goes by its own id.
-      if (awaitedVideo(ref) !== null) continue;
+      if (isAuralisOwn(ref)) continue;
       if (this.telling.has(`${caller.id} ${mediaRefKey(ref)}`)) continue;
       oweHeld(db, caller.id, ref, 0, now());
       triedLate(db, caller.id, ref, now());
@@ -215,6 +218,8 @@ export class Positions {
    * stays held, and owed.
    */
   private async pass(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): Promise<void> {
+    // Held already, and there is nobody to tell.
+    if (isFeedEpisode(ref)) return;
     const { db, open, now } = this.options;
     const owner = ownerOf(caller);
     const isPlays = ({ entry, at }: ToldPosition) =>
@@ -226,7 +231,7 @@ export class Positions {
       ref,
       told.filter((t) => !reports.includes(t)),
     );
-    if (awaitedVideo(ref) !== null) return;
+    if (isAuralisOwn(ref)) return;
     const acting = await this.acting(caller, ref);
     if (acting === null || acting.household) {
       lateHere(db, caller.id, ref);

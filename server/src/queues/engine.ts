@@ -36,7 +36,8 @@
  * behind, and the controls switch. A queue brought back before that plays it where it stands. A queue
  * that repeats never runs out, so it calls nothing over.
  *
- * A radio keeps music going as a mix does the spoken queue, in every style. Its songs are autoplay's picks.
+ * A radio keeps its queue going as a mix does the spoken one, in every style: that of a song music, that of an
+ * episode or a show the spoken queue. What it plays are autoplay's picks.
  *
  * Clear leaves a queue its current item alone (`cleared`): nothing follows that by itself, be it autoplay's, a
  * mix's, a radio's, repeat's or what was to play in the other queue, until something is played or added
@@ -496,29 +497,29 @@ const goingWith = (s: SessionValue, from: Going): Going | null =>
   from.kind !== 'show' || s.queueStyle === 'auralis' ? from : null;
 
 /**
- * An entry of `from`, a show or a mix, or the song of a radio, was played now. From its `page`, that keeps
+ * An entry of `from`, a show or a mix, or what a radio starts from, was played now. From its `page`, that keeps
  * the queue going from then on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
  * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a show takes no
- * mix's place, as when it was only put next, or its queue put aside came back. A digest's queue holds only
- * its own. A radio does so in the music queue, and begins its run anew.
+ * mix's or radio's place, as when it was only put next, or its queue put aside came back. A digest's queue
+ * holds only its own. A radio of a song does so in the music queue, and each begins its run anew.
  */
 export function goOnWith(
   session: SessionValue,
   from: Going,
   { page, keeps = false, mixStays = false }: { page: boolean; keeps?: boolean; mixStays?: boolean },
 ): SessionValue {
-  const type = from.kind === 'radio' ? 'music' : 'spoken';
+  const type = from.kind === 'radio' && from.ref.source !== 'abs' ? 'music' : 'spoken';
   if (type === 'spoken' && session.spokenDigest !== null) return session;
   const s = structuredClone(session);
   const queue = s.queues[type];
   goesOnAgain(queue);
   const isAuralis = s.queueStyle === 'auralis';
-  const isMix = queue.going?.kind === 'list';
+  const isMix = queue.going !== null && queue.going.kind !== 'show';
   const goes = isMix && from.kind === 'show' ? isAuralis && page && !mixStays : !isAuralis || page;
   if (goes || queue.going === null) {
     // A mix's turns are its own, whatever its entry was followed by before or is after.
     if (isMix || from.kind !== 'show') s.autoplay[type] = null;
-    if (from.kind === 'radio') s.radio = null;
+    if (from.kind === 'radio') s[type === 'music' ? 'radio' : 'spokenRadio'] = null;
     queue.going = goingWith(s, from);
   }
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
@@ -1630,6 +1631,7 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
       ...entryOf(earlier),
       ...(holdsOf(s.queues[earlier.queue], earlier.group) ? { group: earlier.group! } : {}),
       ...(earlier.list === undefined ? {} : { list: earlier.list }),
+      ...(earlier.radio === undefined ? {} : { radio: earlier.radio }),
       replayOf: earlier.seq,
       ...(waits?.position === undefined || waits.paused ? {} : { position: waits.position }),
     },
@@ -1766,6 +1768,7 @@ function note(
     playedAt: deps.now(),
     ...(after === undefined ? {} : { after }),
     ...(item.list === undefined ? {} : { list: item.list }),
+    ...(item.radio === undefined ? {} : { radio: item.radio }),
     ...(item.group === undefined ? {} : { group: item.group }),
     ...(skipped === undefined ? {} : { skipped }),
   });
@@ -1973,10 +1976,12 @@ function play(
   if (picked === null) return false;
   const itemId = freeId(heldIds(s), picked.itemId, deps);
   const ofDigest = type === 'spoken' && s.spokenDigest !== null ? { list: s.spokenDigest } : {};
-  start(queue, { ...entryOf(picked), itemId, ...ofDigest }, after);
-  // An episode starts its show going, or takes over from one that had nothing left; a mix goes on past it.
+  const isRadios = type === 'spoken' && queue.going?.kind === 'radio' && !queue.cleared;
+  const ofRadio = isRadios ? { radio: true as const } : {};
+  start(queue, { ...entryOf(picked), itemId, ...ofDigest, ...ofRadio }, after);
+  // An episode starts its show going, or takes over from one that had nothing left; a mix or a radio goes on past it.
   const from = type === 'spoken' ? deps.expand(picked.ref)?.from : undefined;
-  if (from?.kind === 'show' && queue.going?.kind !== 'list') {
+  if (from?.kind === 'show' && (queue.going === null || queue.going.kind === 'show')) {
     queue.going = goingWith(s, { kind: 'show', ref: from.ref });
   }
   const picks = s.autoplay[type]?.picks ?? [];

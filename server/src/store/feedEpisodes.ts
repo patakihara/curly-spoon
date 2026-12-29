@@ -1,0 +1,131 @@
+/**
+ * Episodes of shows the household need not have, which play straight from their show's public feed: those a
+ * radio has named (`podcastRadio/`). A client can name nothing else, so no ref can reach an arbitrary
+ * address. Each has an id of Auralis's own, `feed-` and a hash, with source `abs`, and is in no index: no
+ * library, search, shelf or list has it. A row is what a queue, a label, a page and a plan show of it.
+ */
+import { createHash } from 'node:crypto';
+import type { MediaRef } from '@auralis/schema';
+import { z } from 'zod';
+import type { Db } from './connection.js';
+import { statement } from './statements.js';
+
+export interface FeedEpisode {
+  id: string;
+  /** What everything kept for its show goes by, such as a speed; no item of its own. */
+  showId: string;
+  showTitle: string;
+  /** Where its show's feed is. */
+  feedUrl: string;
+  /** The show's id in iTunes, where it is known by one. */
+  itunesId: string | null;
+  guid: string;
+  title: string;
+  /** Its notes, as HTML or text. */
+  description: string | null;
+  /** Milliseconds since the epoch. */
+  publishedAt: number | null;
+  /** Seconds, as its audio last measured. */
+  duration: number;
+  audioUrl: string;
+  /** The type its audio says it is; the feed's word where that says nothing. */
+  mime: string;
+  /** Its show's picture. */
+  artUrl: string | null;
+}
+
+const ID = /^feed-[0-9a-f]{32}$/;
+
+const hashed = (...parts: string[]) =>
+  createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 32);
+
+/** The id of the episode `guid` of the feed known by `feed` (`feedKey`). */
+export const feedEpisodeId = (feed: string, guid: string) => `feed-${hashed(feed, guid)}`;
+export const feedShowId = (feed: string) => `feedshow-${hashed(feed)}`;
+
+/** Whether `ref` names an episode that plays from its feed, known still or not: no upstream has it. */
+export const isFeedEpisode = ({ source, id }: MediaRef): boolean => source === 'abs' && ID.test(id);
+
+const Row = z
+  .object({
+    id: z.string(),
+    show_id: z.string(),
+    show_title: z.string(),
+    feed_url: z.string(),
+    itunes_id: z.string().nullable(),
+    guid: z.string(),
+    title: z.string(),
+    description: z.string().nullable(),
+    published_at: z.number().nullable(),
+    duration: z.number(),
+    audio_url: z.string(),
+    mime: z.string(),
+    art_url: z.string().nullable(),
+  })
+  .transform((row): FeedEpisode => ({
+    id: row.id,
+    showId: row.show_id,
+    showTitle: row.show_title,
+    feedUrl: row.feed_url,
+    itunesId: row.itunes_id,
+    guid: row.guid,
+    title: row.title,
+    description: row.description,
+    publishedAt: row.published_at,
+    duration: row.duration,
+    audioUrl: row.audio_url,
+    mime: row.mime,
+    artUrl: row.art_url,
+  }));
+
+export function feedEpisode(db: Db, ref: MediaRef): FeedEpisode | undefined {
+  if (!isFeedEpisode(ref)) return undefined;
+  const row = statement(db, 'SELECT * FROM feed_episodes WHERE id = ?').get(ref.id);
+  return row === undefined ? undefined : Row.parse(row);
+}
+
+/** Whether any episode is known of the show that `id` is what is kept for. */
+export const isFeedShow = (db: Db, id: string): boolean =>
+  statement(db, 'SELECT 1 FROM feed_episodes WHERE show_id = ? LIMIT 1').get(id) !== undefined;
+
+export function rememberFeedEpisode(db: Db, episode: FeedEpisode, now: number): void {
+  statement(
+    db,
+    `INSERT INTO feed_episodes (id, show_id, show_title, feed_url, itunes_id, guid, title, description,
+       published_at, duration, audio_url, mime, art_url, seen_at)
+     VALUES (@id, @showId, @showTitle, @feedUrl, @itunesId, @guid, @title, @description,
+       @publishedAt, @duration, @audioUrl, @mime, @artUrl, @now)
+     ON CONFLICT (id) DO UPDATE SET show_title = excluded.show_title, feed_url = excluded.feed_url,
+       itunes_id = excluded.itunes_id, title = excluded.title, description = excluded.description,
+       published_at = excluded.published_at, duration = excluded.duration,
+       audio_url = excluded.audio_url, mime = excluded.mime, art_url = excluded.art_url,
+       seen_at = excluded.seen_at`,
+  ).run({ ...episode, now });
+}
+
+/** How long an episode is kept once nobody has it queued, or has been in it. */
+export const FORGOTTEN_AFTER_MS = 90 * 24 * 60 * 60_000;
+
+/**
+ * Forgets the episodes not named, played or listened to since `before`, but for any a queue holds,
+ * a radio is to play, or somebody is in the middle of. Answers how many.
+ */
+export function forgetFeedEpisodes(db: Db, before: number): number {
+  return db
+    .prepare(
+      `DELETE FROM feed_episodes AS f WHERE seen_at < @before
+         AND NOT EXISTS (SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id = f.id)
+         AND NOT EXISTS (SELECT 1 FROM queue_going WHERE source = 'abs' AND upstream_id = f.id)
+         AND NOT EXISTS (SELECT 1 FROM autoplay_picks
+           WHERE source = 'abs' AND upstream_id = f.id
+             OR after_source = 'abs' AND after_upstream_id = f.id)
+         AND NOT EXISTS (SELECT 1 FROM play_history
+           WHERE source = 'abs' AND upstream_id = f.id AND played_at >= @before)
+         AND NOT EXISTS (SELECT 1 FROM held_progress
+           WHERE source = 'abs' AND item_id = f.id AND (finished = 0 OR updated_at >= @before))
+         AND NOT EXISTS (SELECT 1 FROM saved_queues
+           WHERE instr(queue, f.id) > 0 OR instr(autoplay, f.id) > 0)
+         AND NOT EXISTS (SELECT 1 FROM listening_sessions WHERE instr(spoken_radio, f.id) > 0)`,
+    )
+    .run({ before }).changes;
+}

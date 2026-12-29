@@ -67,6 +67,8 @@ export interface CommandDeps extends AddDeps {
    * longer holds what was tapped and nothing says where it was.
    */
   list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
+  /** Whether a radio of an episode or a show can be played. */
+  hasSpokenRadio: boolean;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
   at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
@@ -241,6 +243,11 @@ function playFrom(
     played = goOnWith(played, show, { page, keeps, mixStays });
   }
   const { spoken } = played.queues;
+  // One a radio picked is the person's own from here on.
+  if (how === 'now' && spoken.current?.radio) {
+    const { radio: _radio, ...current } = spoken.current;
+    spoken.current = current;
+  }
   const position =
     spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
   return {
@@ -398,35 +405,71 @@ function playMix(
 }
 
 /**
- * Plays the radio of `song`: that song, which plays on when music is on it already, then its radio, which
- * keeps music going from then on, as `playMix` has a mix do. While its whole queue repeated, nothing but
- * that would follow, so repeat goes off. Not found for anything but a song.
+ * Plays the radio of `seed`, a song, an episode or a show: that song or episode, which plays on when its queue
+ * is on it already, or what Play on the show plays, then the radio, which keeps that queue going from then
+ * on, as `playMix` has a mix do. While music's whole queue repeated, nothing but that would follow, so repeat
+ * goes off. An episode begins where the person is in it, in their own queue, never a digest's. Not
+ * found for anything else, nor for an episode while the server has no such radio.
  */
 function playRadio(
   session: SessionValue,
   command: Add,
-  song: MediaRef | undefined,
+  seed: MediaRef | undefined,
   deps: CommandDeps,
 ): Applied {
   const { id, how, refs } = command;
-  const item = song === undefined ? null : deps.expand(song);
-  const isOther = refs.some(({ ref }) => song === undefined || !isSame(ref, song));
-  const plays = actionOf(session, how, 'track') === 'now';
-  if (song === undefined || item?.kind !== 'track' || isOther || !plays) {
-    return { session, outcome: 'dropped', reason: 'not_found' };
-  }
+  const dropped: Applied = { session, outcome: 'dropped', reason: 'not_found' };
+  if (seed === undefined || refs.some(({ ref }) => !isSame(ref, seed))) return dropped;
+  const ofShow = deps.episodeOf(session, seed, {});
+  const item = deps.expand(ofShow ?? seed);
+  if (item?.kind === 'episode') return playSpokenRadio(session, command, seed, item, ofShow, deps);
+  if (item?.kind !== 'track' || actionOf(session, how, 'track') !== 'now') return dropped;
   const own = session.repeat === 'queue' ? setRepeat(session, 'off', deps) : session;
   const keeps = how !== 'now';
   const { current } = own.queues.music;
-  const isOn = current !== null && isSame(current.ref, song);
+  const isOn = current !== null && isSame(current.ref, seed);
   const ids = idsOf(id, [{ itemId: refs[0]?.itemId, expansion: item }]);
   const played = isOn
     ? switchTo(own, 'music', deps)
     : addEntries(own, item, 'now', deps, { ids, keeps })!;
   return {
-    session: goOnWith(played, { kind: 'radio', ref: song }, { page: true, keeps }),
+    session: goOnWith(played, { kind: 'radio', ref: seed }, { page: true, keeps }),
     outcome: 'applied',
     entries: [named(played.queues.music.current!)],
+  };
+}
+
+/** That of an episode, or of the show whose episode `ofShow` is. The episode is played as Play has it. */
+function playSpokenRadio(
+  session: SessionValue,
+  { id, how, refs }: Add,
+  seed: MediaRef,
+  item: Expansion,
+  ofShow: MediaRef | null,
+  deps: CommandDeps,
+): Applied {
+  if (!deps.hasSpokenRadio || actionOf(session, how, 'episode') !== 'now') {
+    return { session, outcome: 'dropped', reason: 'not_found' };
+  }
+  const own = leaveDigest(session, deps);
+  const keeps = how !== 'now';
+  const { ref } = item.entries[0]!;
+  const { current: on } = own.queues.spoken;
+  const isOn = on !== null && isSame(on.ref, ref);
+  const ids = idsOf(id, [{ itemId: refs[0]?.itemId, expansion: item }]);
+  const played = isOn
+    ? switchTo(own, 'spoken', deps)
+    : addEntries(own, item, 'now', deps, { ids, keeps })!;
+  const { spoken } = played.queues;
+  const { radio: _radio, ...current } = spoken.current!;
+  const place = spoken.position === null ? deps.place(own, ref) : null;
+  const position = place === null || place === 'finished' ? spoken.position : place;
+  const queues = { ...played.queues, spoken: { ...spoken, current, position } };
+  return {
+    session: goOnWith({ ...played, queues }, { kind: 'radio', ref: seed }, { page: true, keeps }),
+    outcome: 'applied',
+    entries: [named(current)],
+    came: ofShow === null ? 'play' : 'show',
   };
 }
 

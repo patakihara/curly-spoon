@@ -58,6 +58,7 @@ export const REF_COLUMNS: readonly RefColumns[] = [
 export const REF_JSON: readonly { table: string; columns: readonly string[] }[] = [
   { table: 'saved_queues', columns: ['queue', 'autoplay'] },
   { table: 'queue_groups', columns: ['taken_out'] },
+  { table: 'listening_sessions', columns: ['spoken_radio'] },
 ];
 
 /** Columns that look like a reference's and are left alone, each with why. */
@@ -74,6 +75,7 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'browse_candidates.source': 'the service that named a candidate, not an item’s source',
   'list_imports.source': 'the service a list was imported from, not an item',
   'play_imports.source': 'the service a history was exported from, not an item',
+  'feed_episodes.id': 'the episode itself, which no upstream has and nothing takes the place of',
   'imported_plays.source': 'the service a song was played on, its id being that service’s own',
 };
 

@@ -40,6 +40,7 @@ import { bookSteps } from './requests/books/index.js';
 import { Wake } from './requests/job.js';
 import { type AlbumPages, OutsideMusic } from './music/outside.js';
 import { musicBrainzOf } from './requests/musicBrainz.js';
+import { podcastRadio, startForgetting } from './podcastRadio/index.js';
 import { podcastSteps } from './requests/podcasts/index.js';
 import type { ShowCatalogue } from './search/podcasts.js';
 import { prowlarrOf } from './requests/prowlarr.js';
@@ -269,6 +270,17 @@ export async function assembleServer(
     log: (line) => app.log.warn(line),
   });
 
+  const feedEpisodes =
+    'steps' in podcasts
+      ? podcastRadio({
+          db,
+          fetch,
+          itunes: podcasts.itunes,
+          now: Date.now,
+          log: { warn: (details, message) => app.log.warn(details, message) },
+        })
+      : null;
+
   const setupCodeFile = join(config.dataDir, 'setup-code');
   const app = await buildApp({
     webDistDir: config.webDistDir,
@@ -289,6 +301,7 @@ export async function assembleServer(
     },
     playback: { idleMs: config.playIdleMinutes * 60_000 },
     music: streamed?.music ?? null,
+    feedEpisodes,
     outside,
     youtube:
       youtube === null
@@ -375,6 +388,8 @@ export async function assembleServer(
   const stopLeftShows = startLeftShows(config, { db, abs: absProvisioner, log: app.log });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });
 
+  const stopForgetting = startForgetting(db, app.log);
+
   const stopYoutube = youtube?.start(app.log) ?? (() => undefined);
 
   return {
@@ -383,6 +398,7 @@ export async function assembleServer(
     async close() {
       await app.close();
       stopYoutube();
+      stopForgetting();
       stopSessionSweep();
       stopIndexJob();
       stopBrowseJob();

@@ -1,7 +1,7 @@
 /**
  * Where this server serves an item's art, `GET /api/media/{ref}/art`, and which items it serves
  * art for: a book, show or album the library index holds at the top level (`items.ts`), which
- * serves their pages, an episode's under its show, and a streamed song's where its row names any. A
+ * serves their pages, an episode's under its show, or one's own where it plays from its show's feed, and a streamed song's where its row names any. A
  * kept song's art is its Jellyfin track's: its album's. A Spotify playlist Search names has its
  * cover served by Spotify image id, from `i.scdn.co` only, and a show iTunes found its cover by
  * iTunes collection id, from Apple's image hosts only; one PodcastIndex found, by its id there, from the address it gave.
@@ -10,6 +10,7 @@ import { type ArtUrl, type LibraryEntryKind, type MediaRef, mediaRefKey } from '
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import type { Db } from '../store/connection.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 
 /** The kinds art is served for, and a page at the top level. */
@@ -20,7 +21,8 @@ export const artUrl = (ref: MediaRef): ArtUrl => `/api/media/${mediaRefKey(ref)}
 
 /**
  * `ref`'s art where the art route serves it: an indexed top-level book, show or album its upstream
- * has art for, a kept song's album, a streamed song's own; else null.
+ * has art for, a kept song's album, a streamed song's own, the show's picture of an episode that plays from
+ * its feed; else null.
  */
 export function artOf(db: Db, ref: MediaRef): ArtUrl | null {
   if (ref.source === 'ytmusic') {
@@ -28,6 +30,8 @@ export function artOf(db: Db, ref: MediaRef): ArtUrl | null {
     if (kept !== null) return artOf(db, topLevelOf(db, kept));
     return (streamedTrack(db, ref.id)?.artUrl ?? null) === null ? null : artUrl(ref);
   }
+  const fromFeed = feedEpisode(db, ref);
+  if (fromFeed !== undefined) return fromFeed.artUrl === null ? null : artUrl(ref);
   const row = indexedRow(db, ref.source, ref.id);
   const served =
     row !== undefined && row.parentId === null && PAGE_KINDS.includes(row.kind) && row.hasArt;

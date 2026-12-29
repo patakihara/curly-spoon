@@ -5,12 +5,14 @@
  * read from Audiobookshelf as the person, ahead of the engine's synchronous lookup, and kept until
  * the index sees the book change; the queue page labels a book's entries with them. A Jellyfin item the index does not hold plays as a
  * lone song: Instant Mix can name tracks the index has not reached yet. A streamed song plays as a
- * lone song too, when search or radio has named it.
+ * lone song too, when search or radio has named it, and so does an episode a radio plays from its feed,
+ * which comes with no show.
  */
 import type { MediaRef } from '@auralis/schema';
 import { albumTracks, booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry, SessionValue } from '../store/listening.js';
+import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
 import { itemsOf } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { followed } from './autoplay.js';
@@ -60,6 +62,10 @@ export class IndexLookup {
     if (ref.source === 'ytmusic') {
       if (streamedTrack(this.db, ref.id) === undefined) return null;
       return { kind: 'track', entries: [{ ref }], from: null };
+    }
+    if (isFeedEpisode(ref)) {
+      if (feedEpisode(this.db, ref) === undefined) return null;
+      return { kind: 'episode', entries: [{ ref }], from: null };
     }
     const row = indexedRow(this.db, ref.source, ref.id);
     if (row === undefined) {
@@ -122,7 +128,8 @@ export class IndexLookup {
     if (entry.chapter !== undefined) return this.chapters(entry.ref)?.[entry.chapter]?.end ?? null;
     if (entry.ref.source === 'ytmusic')
       return streamedTrack(this.db, entry.ref.id)?.duration ?? null;
-    return indexedRow(this.db, entry.ref.source, entry.ref.id)?.duration ?? null;
+    const { source, id } = entry.ref;
+    return (feedEpisode(this.db, entry.ref) ?? indexedRow(this.db, source, id))?.duration ?? null;
   }
 
   /**

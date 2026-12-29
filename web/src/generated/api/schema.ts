@@ -1358,6 +1358,7 @@ export interface components {
             commit: string | null;
             signOn: boolean;
             libraryDiffers?: boolean;
+            episodeRadio?: boolean;
         };
         SetupStatus: {
             configured: boolean;

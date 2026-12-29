@@ -5,7 +5,7 @@
  * Play on an episode or a book, on its own, starts a run or goes on with one. What a queue comes to by
  * itself, by Next, Back or a jump, moves the run that leads there: an episode autoplay picked is the next
  * of its run, or the first of the one it starts. An episode that was queued moves a run only when it is
- * the next of it, so one put next, a playlist's or a digest's makes none. A book always has one: it is
+ * the next of it, so one put next, a playlist's, a digest's or one a radio picked makes none. A book always has one: it is
  * its place. One come to at its start, or played from a chapter, elsewhere than its run is starts another,
  * as starting it again does. A run before the latest goes on when it is picked on the title's page
  * (`earlierListens`), and is the latest from then on; the others keep their places.
@@ -353,7 +353,8 @@ export function followPlay(
 ): boolean {
   const { db } = reads;
   const { current: item, position } = after.queues.spoken;
-  if (after.active !== 'spoken' || item === null || item.list !== undefined) return false;
+  if (after.active !== 'spoken' || item === null) return false;
+  if (item.list !== undefined || item.radio !== undefined) return false;
   const row = indexedRow(db, item.ref.source, item.ref.id);
   if (came === 'several') {
     // It plays from the latest's place, whichever this device was on.

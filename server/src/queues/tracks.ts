@@ -15,6 +15,7 @@ import { MOST_SONG_SECONDS } from '../music/catalogue.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import { jellyfinTrackUrl } from '../routes/jellyfinPlay.js';
 import type { Db } from '../store/connection.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import type { QueueEntry } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { IndexLookup } from './lookup.js';
@@ -67,6 +68,10 @@ export async function tracksOf(entry: QueueEntry, deps: TrackDeps): Promise<Entr
       return unsaid(song?.duration ?? null);
     }
     return one(`/api/media/${mediaRefKey(ref)}/tracks/0`, mime, song.duration);
+  }
+  const fromFeed = feedEpisode(deps.db, ref);
+  if (fromFeed !== undefined) {
+    return one(`/api/media/${mediaRefKey(ref)}/tracks/0`, fromFeed.mime, fromFeed.duration);
   }
   const row = indexedRow(deps.db, ref.source, ref.id);
   return row === undefined ? unsaid(null) : absTracks(row, entry, deps.lookup);

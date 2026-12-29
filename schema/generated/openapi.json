@@ -987,6 +987,9 @@
           },
           "libraryDiffers": {
             "type": "boolean"
+          },
+          "episodeRadio": {
+            "type": "boolean"
           }
         },
         "required": [

@@ -13,6 +13,7 @@ import { keptTrack } from '../requests/songs/kept.js';
 import { type JellyfinLine, jellyfinLine, jellyfinReports } from '../routes/jellyfinPlay.js';
 import { addClaim, followShow, unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
+import { isFeedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { Reach } from '../upstream/reach.js';
 import type { Caller } from './sessions.js';
@@ -54,12 +55,12 @@ export class Listens {
   /**
    * Playing a thing makes it the person's own: a track's album, or itself, as played. Playing an
    * episode follows its show, even one they unfollowed before. A song streamed from outside the library
-   * is nobody's.
+   * is nobody's, and neither is an episode that plays from its show's feed.
    */
   claim(userId: string, played: MediaRef, at: number): void {
     const { db } = this.options;
     const ref = this.kept(played);
-    if (ref.source === 'ytmusic') return;
+    if (ref.source === 'ytmusic' || isFeedEpisode(ref)) return;
     const top = topLevelOf(db, ref);
     if (indexedRow(db, top.source, top.id)?.kind !== 'show') {
       addClaim(db, userId, top, 'played', at);

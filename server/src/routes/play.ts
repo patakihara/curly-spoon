@@ -34,7 +34,9 @@
  * streaming: the session goes on holding the song's own ref, so a queue or history row from before
  * the keep plays and moves on as ever. A song played far enough through is kept by itself
  * (`music/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
- * told to the person's YouTube account, once connected, in the background (`youtube/sync.ts`).
+ * told to the person's YouTube account, once connected, in the background (`youtube/sync.ts`). An episode a
+ * radio named plays from its show's feed for anyone signed in, through this server's own ranges
+ * (`podcastRadio/audio.ts`); where they are in it is held here, and no upstream hears of it.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -93,6 +95,8 @@ import {
 import { ExtractorFailure } from '../music/extractor.js';
 import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
+import type { FeedAudio } from '../podcastRadio/audio.js';
+import { feedEpisode, isFeedEpisode, rememberFeedEpisode } from '../store/feedEpisodes.js';
 import { keepAirwyrmPlays } from '../store/importedPlays.js';
 import { speedOf } from '../store/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
@@ -332,6 +336,8 @@ export function playRoutes(
     positions: Positions;
     /** YouTube's channels, and the media folder their episodes' files are seen in. */
     youtube?: { channels: Channels; mediaDir: string | null } | null;
+    /** Reads the audio of episodes that play from their feed; null or absent, none does. */
+    feedAudio?: FeedAudio | null;
     /** Tells the person's YouTube account where they are in a channel's episode. */
     youtubeSync?: Pick<YoutubeSync, 'send'> | null;
     now?: () => number;
@@ -674,6 +680,60 @@ export function playRoutes(
     return inSession(caller, plan, ref, heldBefore, entries);
   };
 
+  /**
+   * An episode that plays from its show's feed. It is measured anew as it begins, since the
+   * advertisements in it, and so its length, may be others than when it was picked.
+   */
+  const playFromFeed = async (
+    caller: Caller,
+    ref: MediaRef,
+    heldBefore: string | null,
+  ): Promise<PlaybackPlan> => {
+    const known = feedEpisode(db, ref);
+    if (known === undefined) throw new Refusal(404, 'not_found');
+    if (!options.feedAudio) throw new Refusal(503, 'streaming_unavailable');
+    const measured = await options.feedAudio.measured(known).catch(refusalFor);
+    if (measured === null) throw new Refusal(422, 'unsupported_format');
+    const { mime, duration } = measured;
+    rememberFeedEpisode(db, { ...known, mime, duration }, now());
+    const owner = { userId: caller.id, deviceId: caller.deviceId };
+    const playId = randomUUID().replace(/-/g, '');
+    const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
+    const hold = ({ position }: UpstreamReport, at = now()) =>
+      keepHeld(db, caller.id, ref, { position, duration }, at);
+    await open.sweep();
+    await open.planOn(owner, () =>
+      open.open({
+        playId,
+        ...owner,
+        ref: mediaRefKey(ref),
+        entries,
+        duration,
+        idleMs: directIdleMs,
+        report: async (report) => hold(report),
+        close: async (report, last) => {
+          if (report !== undefined) hold(report, last?.at);
+        },
+      }),
+    );
+    const held = heldOf(db, caller.id, ref);
+    const speed = speedOf(db, caller.id, ref);
+    const plan: PlaybackPlan = {
+      meta: {
+        title: known.title,
+        sub: known.showTitle,
+        art: artOf(db, ref),
+        variant: 'spoken',
+      },
+      tracks: [{ url: `/api/media/${mediaRefKey(ref)}/tracks/0`, mime, duration, offset: 0 }],
+      chapters: [],
+      startAt: held === undefined || held.finished ? 0 : Math.min(held.position, duration),
+      progressTarget: { playId },
+      ...(speed === undefined ? {} : { speed }),
+    };
+    return inSession(caller, plan, ref, heldBefore, entries);
+  };
+
   serve(app, play, async (request, _reply, body) => {
     const caller = signedIn(request);
     const heldBefore = open.heldBy({ userId: caller.id, deviceId: caller.deviceId });
@@ -728,6 +788,7 @@ export function playRoutes(
       );
     }
     await positions.settled(caller, body.ref);
+    if (isFeedEpisode(body.ref)) return playFromFeed(caller, body.ref, heldBefore);
     const awaited = awaitedVideo(body.ref);
     if (awaited !== null) return playAwaited(request, body.ref, awaited, heldBefore);
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
@@ -908,6 +969,13 @@ export function playRoutes(
       const item = await client.getPlayable(ref.id).catch(refusalFor);
       if (item.Type !== 'Audio') throw new Refusal(404, 'not_found');
       return passOn(await client.openAudio(ref.id, range).catch(refusalFor));
+    }
+    if (isFeedEpisode(ref)) {
+      const known = feedEpisode(db, ref);
+      if (params.n !== '0' || known === undefined || !options.feedAudio) {
+        throw new Refusal(404, 'not_found');
+      }
+      return options.feedAudio.open(known, range, signal).catch(refusalFor);
     }
     const awaited = awaitedVideo(ref);
     if (awaited !== null) {

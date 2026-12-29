@@ -29,7 +29,8 @@
  * song.
  *
  * While a radio keeps music going, its songs are the picks instead, whatever the switch says and whatever the
- * queue holds last (`radioPicks`).
+ * queue holds last (`radioPicks`). That of an episode or a show does so in the spoken queue
+ * (`podcastRadio/radio.ts`).
  *
  * An upstream that fails or times out leaves the queue with no pick for this step, logged; the
  * next pass asks again.
@@ -47,13 +48,20 @@ import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listening.js';
 import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
 import type { Db } from '../store/connection.js';
-import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
+import type {
+  AutoplayPicks,
+  Going,
+  QueueEntry,
+  SessionPlay,
+  SessionValue,
+  SpokenRun,
+} from '../store/listening.js';
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
 import { laterInSeries } from './next.js';
 import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList, type StoredList } from '../store/lists.js';
-import { keepPlayed } from '../store/played.js';
+import { type Finished, keepPlayed } from '../store/played.js';
 import { openRuns } from '../store/runs.js';
 import { finishedIn } from '../upstream/reach.js';
 
@@ -82,6 +90,24 @@ export interface AutoplayDeps {
   newId(): string;
   /** YouTube Music's radio, when the server has it. */
   ytmusic?: AutoplayRadio;
+  /** What the radio of an episode or a show plays, when the server has one. */
+  spokenRadio?: SpokenRadio;
+}
+
+export interface SpokenRadio {
+  /**
+   * The next episodes of the radio of `seed`, at most `most`, and its run from now on, which is `run` so
+   * far. None is among those `held` has. It may find only some of them, soon; asked again it finds more.
+   */
+  next(asked: {
+    userId: string;
+    seed: MediaRef;
+    run: SpokenRun | null;
+    held: ReadonlySet<string>;
+    most: number;
+    /** What the person finished on Audiobookshelf. */
+    finished: () => Promise<readonly Finished[]>;
+  }): Promise<{ episodes: MediaRef[]; run: SpokenRun | null }>;
 }
 
 export interface AutoplayRadio {
@@ -113,6 +139,10 @@ const entryOf = (item: QueueEntry): QueueEntry => ({
 const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
+/** Whether `going`, what keeps the spoken queue going, does so whatever its autoplay switch says. */
+export const goesByItself = (going: Going | null): boolean =>
+  going?.kind === 'list' || going?.kind === 'radio';
+
 /**
  * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix, a digest or a
  * radio, which a person started, keeps it going; and music while it all repeats.
@@ -121,18 +151,19 @@ export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
   s.queues[queue].cleared === true ||
   (queue === 'music'
     ? s.repeat === 'queue' || (!s.autoplayOn.music && s.queues.music.going?.kind !== 'radio')
-    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list');
+    : !s.autoplayOn.spoken && !goesByItself(s.queues.spoken.going));
 
 /**
- * Whether `play` is your own: any play but one of a digest's, or one passed over. A digest marks what it
- * plays played, but never moves your place in a show; Up next and autoplay find that place by these.
+ * Whether `play` is your own: any play but one of a digest's, one a radio picked, or one passed over. A digest
+ * marks what it plays played, but neither moves your place in a show; Up next and autoplay find that place by these.
  */
 export const isOwnPlay = (play: SessionPlay): boolean =>
-  play.list === undefined && play.skipped !== true;
+  play.list === undefined && play.radio !== true && play.skipped !== true;
 
-/** The newest play on `queue`: of your own, or while a digest's stands in for it, any. */
+/** The newest play on `queue`: of your own, or while a digest's stands in for it or a radio plays, any. */
 function newestPlay(s: SessionValue, queue: QueueType): SessionPlay | undefined {
-  const isDigest = queue === 'spoken' && s.spokenDigest !== null;
+  const isDigest =
+    queue === 'spoken' && (s.spokenDigest !== null || s.queues.spoken.going?.kind === 'radio');
   return s.history.findLast(
     (play) => play.queue === queue && (isDigest ? play.skipped !== true : isOwnPlay(play)),
   );
@@ -275,6 +306,8 @@ async function spokenPicks(
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
   const { db, userId } = deps;
+  const { going: by } = s.queues.spoken;
+  if (by?.kind === 'radio') return spokenRadioPicks(s, by.ref, after, deps);
   const going = mixGoing(new Reads(db, userId), s);
   const titles = going === null ? null : await deps.titles(going);
   // Read again, as reading its titles brings In Progress up to date.
@@ -305,6 +338,26 @@ async function spokenPicks(
   if (rest.length > 0) return rest;
   if (row?.kind !== 'book') return [];
   return (await listPicks(s, after.ref, deps)) ?? nextBook(row, deps);
+}
+
+/** The next episodes of the radio of `seed`: none in the queue, or played on this device since. */
+async function spokenRadioPicks(
+  s: SessionValue,
+  seed: MediaRef,
+  after: QueueEntry,
+  { spokenRadio, userId, abs }: AutoplayDeps,
+): Promise<QueueEntry[]> {
+  if (spokenRadio === undefined) return [];
+  const { episodes, run } = await spokenRadio.next({
+    userId,
+    seed,
+    run: s.spokenRadio,
+    held: new Set([key(after.ref), ...held(s, 'spoken'), ...s.history.map(({ ref }) => key(ref))]),
+    most: UPCOMING_PICKS,
+    finished: async () => finishedIn((await abs.getMe()).mediaProgress),
+  });
+  s.spokenRadio = run;
+  return episodes.map((ref) => ({ ref }));
 }
 
 /** What the person's own account says of them, and what else Auralis's plays for them. */

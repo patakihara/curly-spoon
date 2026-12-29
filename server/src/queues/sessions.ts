@@ -129,9 +129,11 @@ import {
   autoplayStale,
   followed,
   followedMoved,
+  goesByItself,
   indexedMix,
   pendingPicks,
   prepareAutoplay,
+  type SpokenRadio,
   storedAutoplay,
 } from './autoplay.js';
 import {
@@ -190,7 +192,7 @@ import {
   switchAtEnd,
   titleOf,
 } from './shown.js';
-import { awaitedVideo } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../youtube/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
 
@@ -329,6 +331,7 @@ const valueOf = ({
   autoplay,
   radio,
   autoplayAt,
+  spokenRadio,
   spokenDigest,
   saved,
 }: StoredSession): SessionValue => ({
@@ -344,6 +347,7 @@ const valueOf = ({
   autoplay,
   radio,
   autoplayAt,
+  spokenRadio,
   spokenDigest,
   saved,
 });
@@ -426,6 +430,9 @@ function startAt({ start, end, length }: EntryTracks, position: QueuePosition | 
   return within ? seconds : start;
 }
 
+/** Whether what is heard of an entry moves the person's own place in its title: a digest's and a radio's do not. */
+const isOwnEntry = ({ list, radio }: SessionItem) => list === undefined && radio === undefined;
+
 const currentOf = (s: SessionValue) => s.queues[s.active].current;
 
 /** The plays `after` recorded that `before` did not hold, played in a digest's queue; none skipped. */
@@ -494,6 +501,8 @@ export class Sessions {
       lists: (user: User, kind: ListKind, named: readonly MediaRef[]) => Promise<Reader>;
       /** YouTube Music's radio, when the server has it. */
       ytmusic?: AutoplayRadio;
+      /** The radio of an episode or a show, when the server has it. */
+      spokenRadio?: SpokenRadio;
       /** This device's queues just changed, and this is what a Next would play now; never fails. */
       onChange?: (caller: Caller, next: MediaRef | undefined) => void;
     },
@@ -684,6 +693,7 @@ export class Sessions {
       ...this.adding(caller),
       resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(reads, s, ref, standings.get(key(ref)) ?? null),
+      hasSpokenRadio: this.options.spokenRadio !== undefined,
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
       listen: (s, ref, listen) =>
@@ -741,7 +751,7 @@ export class Sessions {
               ? toldOf(value, place, position, counted?.heard)
               : toldOf(back.session, back, position, counted?.heard ?? before);
           const on = back?.item ?? place.item;
-          if (on.list === undefined) {
+          if (isOwnEntry(on)) {
             const heard = { entry: entryOf(on), ms, listened, at };
             if (hearRun(db, caller, { ...heard, since }, now)) reworks = true;
           }
@@ -1260,7 +1270,7 @@ export class Sessions {
   private async markWaits(caller: Caller, ref: MediaRef): Promise<boolean> {
     const { householdAbs, ownReaches, db } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
-    if (awaitedVideo(ref) !== null) return true;
+    if (isAuralisOwn(ref)) return true;
     if (householdAbs == null || ownReaches === undefined || row === undefined) return false;
     return !(await ownReaches(caller, row));
   }
@@ -1661,8 +1671,8 @@ export class Sessions {
     );
     if (held !== undefined) return resumeSaved(s, held.owner, this.deps);
     const next = s.saved.find((q) => {
-      // A mix plays on whatever the switch says.
-      const goesOn = s.autoplayOn.spoken || q.queue.going?.kind === 'list';
+      // A mix or a radio plays on whatever the switch says.
+      const goesOn = s.autoplayOn.spoken || goesByItself(q.queue.going);
       const following = this.savedNext(q, goesOn);
       return following !== null && covered.has(key(following.ref));
     });
@@ -1772,7 +1782,7 @@ export class Sessions {
     const reported: Heard = { seconds: 0, toldAt: null, playId: plan.playId };
     const spoken = s.queues.spoken.current;
     let reworks = false;
-    if (target !== undefined && spoken !== null && spoken.list === undefined) {
+    if (target !== undefined && spoken !== null && isOwnEntry(spoken)) {
       if (key(spoken.ref) === key(target.entry.ref)) {
         const ms = Math.round(seconds * 1000);
         const since = [s.queues.spoken.position?.takenAt];
@@ -2180,7 +2190,7 @@ export class Sessions {
   /** Where the person is in `ref` on their own Audiobookshelf account; null when it says nothing. */
   private async ownPosition(caller: Caller, ref: MediaRef, kept: boolean): Promise<Stand | null> {
     const abs: AbsClient | null = this.options.clients(caller).abs;
-    if (ref.source !== 'abs' || abs === null || awaitedVideo(ref) !== null) return null;
+    if (ref.source !== 'abs' || abs === null || isAuralisOwn(ref)) return null;
     const read = async (): Promise<Stand | null> => {
       const row = indexedRow(this.options.db, ref.source, ref.id);
       const progress =
@@ -2239,6 +2249,16 @@ export class Sessions {
     }
   }
 
+  /** Has a spoken radio that found some of what comes next, but not all, look on for the rest. */
+  private radioOn(caller: Caller, before: SessionValue, { queues, autoplay }: SessionValue): void {
+    const found = autoplay.spoken?.picks ?? [];
+    const had = before.autoplay.spoken?.picks ?? [];
+    const isFuller = found.some(({ itemId }) => !had.some((pick) => pick.itemId === itemId));
+    if (queues.spoken.going?.kind === 'radio' && isFuller && found.length < UPCOMING_PICKS) {
+      void this.refreshAutoplay(caller, ['spoken']);
+    }
+  }
+
   private async prepare(caller: Caller, moved: readonly QueueType[]): Promise<void> {
     const { db, lookup, log } = this.options;
     for (let tries = 0; tries < 2; tries += 1) {
@@ -2277,11 +2297,17 @@ export class Sessions {
           now: this.options.now,
           newId: randomUUID,
           ...(this.options.ytmusic === undefined ? {} : { ytmusic: this.options.ytmusic }),
+          ...(this.options.spokenRadio === undefined
+            ? {}
+            : { spokenRadio: this.options.spokenRadio }),
         },
         [...due],
       );
       // A session that moved on meanwhile is read again and its picks worked out once more.
-      if (saveAutoplay(db, caller.id, caller.deviceId, s.rev, done)) return;
+      if (saveAutoplay(db, caller.id, caller.deviceId, s.rev, done)) {
+        this.radioOn(caller, s, done);
+        return;
+      }
     }
     log.warn({ deviceId: caller.deviceId }, AUTOPLAY_MISSED);
   }

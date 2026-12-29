@@ -16,6 +16,8 @@ export const HealthResponse = z
     signOn: z.boolean(),
     /** True while the library index holds other numbers of albums or songs than its source; else left out. */
     libraryDiffers: z.boolean().optional(),
+    /** Whether an `add` of a radio may name an episode or a show (`AddedOf`); left out where only a song can be. */
+    episodeRadio: z.boolean().optional(),
   })
   .openapi('HealthResponse');
 

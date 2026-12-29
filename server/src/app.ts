@@ -40,6 +40,7 @@ import { skipRoutes } from './routes/skips.js';
 import { OpenPlays } from './routes/openPlays.js';
 import type { Music } from './music/index.js';
 import type { OutsideMusic } from './music/outside.js';
+import type { FeedEpisodes } from './podcastRadio/index.js';
 import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
 import { IndexLookup } from './queues/lookup.js';
@@ -119,6 +120,8 @@ export interface BuildAppOptions {
   playback?: PlaybackOptions;
   /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
   music?: Music | null;
+  /** The radio of an episode, and what plays an episode from its show's feed; null or absent, neither is there. */
+  feedEpisodes?: FeedEpisodes | null;
   /** Albums and artists outside the library, while YouTube Music can be asked. */
   outside?: OutsideMusic | null;
   /**
@@ -264,6 +267,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     commit,
     signOn,
     ...(indexDiffers(db) ? { libraryDiffers: true as const } : {}),
+    ...(options.feedEpisodes ? { episodeRadio: true as const } : {}),
   }));
   setupRoutes(app, { db, cookieSecure, setupCodeFile: options.setupCodeFile ?? null });
   signOnRoutes(app, {
@@ -356,6 +360,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           },
         }
       : {}),
+    ...(options.feedEpisodes ? { spokenRadio: options.feedEpisodes.radio } : {}),
     ...(options.playback?.autoplayWaitMs === undefined
       ? {}
       : { autoplayWaitMs: options.playback.autoplayWaitMs }),
@@ -395,6 +400,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     sessions,
     open: plays,
     music: options.music ?? null,
+    feedAudio: options.feedEpisodes?.audio ?? null,
     listens,
     positions,
     youtube: options.youtube ?? null,
@@ -419,6 +425,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     upstreams,
     sessions,
     music: options.music ?? null,
+    feedAudio: options.feedEpisodes?.audio ?? null,
     albumRequests: requestDeps.steps.has('album'),
   });
   subscriptionRoutes(app, { db, now: options.now ?? Date.now });

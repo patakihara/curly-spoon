@@ -926,6 +926,7 @@ function run(
     autoplay: { music: null, spoken: null },
     radio: null,
     autoplayAt: null,
+    spokenRadio: null,
     spokenDigest: null,
     saved: [],
   };
@@ -1010,6 +1011,7 @@ function depsOf(): CommandDeps {
     resume: () => null,
     place: () => null,
     episodeOf: () => null,
+    hasSpokenRadio: false,
     listen: () => null,
     list: (list, tapped) => {
       const whole = expansionOf(THINGS[list]!)!;

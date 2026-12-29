@@ -25,19 +25,23 @@ import type {
   SessionPlay,
   SessionValue,
 } from '../store/listening.js';
+import { feedEpisode } from '../store/feedEpisodes.js';
 import { listName } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { isWalked, queued } from './engine.js';
 import type { EntryLabel } from './labels.js';
 
 /**
- * The title of what a group came from, or of what keeps a queue going, a radio's being its song's; null for
+ * The title of what a group came from, or of what keeps a queue going, a radio's being that of what it started from; null for
  * one the index, or the person, no longer has.
  */
 export function titleOf(db: Db, userId: string, from: GroupFrom | Going): string | null {
   if (from.kind === 'list') return listName(db, userId, from.list);
   const { source, id } = from.ref;
-  const held = source === 'ytmusic' ? streamedTrack(db, id) : indexedRow(db, source, id);
+  const held =
+    source === 'ytmusic'
+      ? streamedTrack(db, id)
+      : (feedEpisode(db, from.ref) ?? indexedRow(db, source, id));
   return held?.title ?? null;
 }
 

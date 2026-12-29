@@ -2127,6 +2127,34 @@ export const migrations: readonly Migration[] = [
         CREATE UNIQUE INDEX idx_lists_in_progress ON lists(user_id) WHERE in_progress = 1;
       `),
   },
+  {
+    // The radio of an episode: the episodes it names (store/feedEpisodes.ts), its run, and which entries it picked.
+    id: 81,
+    name: 'spoken_radio',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE feed_episodes (
+          id           TEXT PRIMARY KEY,
+          show_id      TEXT NOT NULL,
+          show_title   TEXT NOT NULL,
+          feed_url     TEXT NOT NULL,
+          itunes_id    TEXT,
+          guid         TEXT NOT NULL,
+          title        TEXT NOT NULL,
+          description  TEXT,
+          published_at INTEGER,
+          duration     REAL NOT NULL CHECK (duration > 0),
+          audio_url    TEXT NOT NULL,
+          mime         TEXT NOT NULL,
+          art_url      TEXT,
+          seen_at      INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX idx_feed_episodes_show ON feed_episodes(show_id);
+        ALTER TABLE listening_sessions ADD COLUMN spoken_radio TEXT;
+        ALTER TABLE queue_items ADD COLUMN radio INTEGER NOT NULL DEFAULT 0 CHECK (radio IN (0, 1));
+        ALTER TABLE play_history ADD COLUMN radio INTEGER NOT NULL DEFAULT 0 CHECK (radio IN (0, 1));
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

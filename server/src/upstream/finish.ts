@@ -8,12 +8,12 @@ import type { StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { dropHeld, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { keepPlayed } from '../store/played.js';
-import { awaitedVideo } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../youtube/awaited.js';
 import type { ActingAs } from './reach.js';
 
 /** Whether what a person does with an episode is held here, not told to their Audiobookshelf. */
 export const isHeldHere = (ref: MediaRef, acting: ActingAs<AbsClient>): boolean =>
-  acting.household || awaitedVideo(ref) !== null;
+  acting.household || isAuralisOwn(ref);
 
 /** Marks the episode `row` is played at `now`, as `acting`. A failure of Audiobookshelf's is thrown. */
 export async function finishEpisode(

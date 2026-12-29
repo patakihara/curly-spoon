@@ -81,8 +81,9 @@ export type QueueGoingKind = z.infer<typeof QueueGoingKind>;
 
 /**
  * What keeps a queue going, named as `QueueFrom` names a whole thing: a show by its `ref`, or a mix or a
- * digest, `kind` `playlist`, by its `list`. A `radio` is the music queue's: `ref` is the song it was started
- * from, and `title` that song's. It plays songs like that one without end (`AddedOf`).
+ * digest, `kind` `playlist`, by its `list`. Of a `radio`, `ref` is the song it was started from in the music
+ * queue, and the episode or the show in the spoken one, and `title` that one's. It plays what is like it without
+ * end (`AddedOf`).
  */
 export const QueueGoing = z
   .object({ ...QueueFrom.shape, kind: QueueGoingKind })

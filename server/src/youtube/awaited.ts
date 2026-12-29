@@ -19,6 +19,7 @@ import { type IndexRow, type IndexTree, nameKey } from '../libraryIndex/rows.js'
 import { applyTree, type IndexCounts, indexedChildren, indexedRow } from '../libraryIndex/store.js';
 import { DIRECT_IDLE_MS } from '../routes/openPlays.js';
 import type { Db } from '../store/connection.js';
+import { isFeedEpisode } from '../store/feedEpisodes.js';
 import { type RefMove, moveRefs } from '../store/refs.js';
 import {
   arrivedAs,
@@ -47,6 +48,13 @@ const GUID = /^youtube:([\w-]{11})$/;
 /** The video an episode Audiobookshelf does not have yet is; null for any other item. */
 export const awaitedVideo = (ref: MediaRef): string | null =>
   ref.source === 'abs' ? (AWAITED_ID.exec(ref.id)?.[1] ?? null) : null;
+
+/**
+ * Whether Auralis alone has this episode, as Audiobookshelf has none of it: a channel's not there yet, or
+ * one that plays from its show's feed. Nothing done with it is told there.
+ */
+export const isAuralisOwn = (ref: MediaRef): boolean =>
+  awaitedVideo(ref) !== null || isFeedEpisode(ref);
 
 /** The video an episode is, Audiobookshelf's own or one it does not have yet; null for any other item. */
 export const videoOf = (db: Db, ref: MediaRef): string | null =>
