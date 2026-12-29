@@ -486,8 +486,11 @@ const titled = ({ upstream_id: id, title, published_at: publishedAt }: RawRow): 
   publishedAt,
 });
 
-/** An episode as what follows it is worked out: its length in seconds, and when it came out. */
-export type EpisodeSpan = Pick<StoredRow, 'source' | 'id' | 'title' | 'duration' | 'publishedAt'>;
+/** An episode as what follows it is worked out: its length in seconds, when it came out, and when it came here. */
+export type EpisodeSpan = Pick<
+  StoredRow,
+  'source' | 'id' | 'title' | 'duration' | 'publishedAt' | 'createdAt'
+>;
 
 /** A show's episodes in both orders by date, and the stories of which some are parts. */
 export type ShowSpans = Record<EpisodeOrder, EpisodeSpan[]> & { stories: Stories };
@@ -499,7 +502,7 @@ export function episodeSpans(db: Db, showId: string): ShowSpans {
       db,
       showId,
       order,
-      'source, upstream_id AS id, title, duration, published_at AS publishedAt',
+      'source, upstream_id AS id, title, duration, published_at AS publishedAt, created_at AS createdAt',
     );
   const oldest = read('oldest');
   const stories = storiesOf(oldest);

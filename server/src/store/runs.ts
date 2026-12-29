@@ -37,6 +37,10 @@ const Row = z
     started_at: z.number(),
     heard_at: z.number(),
     ended_at: z.number().nullable(),
+    seen_at: z.number().nullable(),
+    aside_from: z.string().nullable(),
+    aside_published: z.number().nullable(),
+    aside_since: z.number().nullable(),
   })
   .transform((row) => ({
     id: row.id,
@@ -71,6 +75,13 @@ const Row = z
     startedAt: row.started_at,
     heardAt: row.heard_at,
     endedAt: row.ended_at,
+    /** What of a show reached the index up to then is no news to it; null in a book. */
+    seen: row.seen_at,
+    /** While a show's plays what came out since: where it goes on from, when that came out, and after when it was news. */
+    aside:
+      row.aside_from === null
+        ? null
+        : { from: row.aside_from, published: row.aside_published, since: row.aside_since ?? 0 },
   }));
 export type StoredRun = z.infer<typeof Row>;
 
@@ -178,28 +189,39 @@ export function dropRun(db: Db, id: string): void {
   db.prepare('DELETE FROM runs WHERE id = ?').run(id);
 }
 
+/** What a run may be kept without: null then. */
+type Optional = 'span' | 'seen' | 'aside';
+
 /** Keeps a run as it is now; one with no id is new, the digest `list`'s own where that is given. Answers its id. */
 export function keepRun(
   db: Db,
   userId: string,
-  run: Omit<StoredRun, 'id' | 'span'> & Partial<Pick<StoredRun, 'span'>> & { id: string | null },
+  run: Omit<StoredRun, 'id' | Optional> &
+    Partial<Pick<StoredRun, Optional>> & { id: string | null },
   list: string | null = null,
 ): string {
   const id = run.id ?? randomUUID();
-  const { span, ...rest } = run;
+  const { span, aside, seen = null, ...rest } = run;
   db.prepare(
     `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, chapter_start, chapter_end, position_ms, direction, seed,
-       unplayed_only, listened, listed, started_at, heard_at, ended_at, list_id)
+       unplayed_only, listened, listed, started_at, heard_at, ended_at, seen_at, aside_from,
+       aside_published, aside_since, list_id)
      VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @chapterStart, @chapterEnd, @ms, @direction, @seed, @unplayedOnly, @listened,
-       @listed, @startedAt, @heardAt, @endedAt, @list)
+       @listed, @startedAt, @heardAt, @endedAt, @seen, @asideFrom, @asidePublished, @asideSince, @list)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
        published_at = excluded.published_at, began_on = excluded.began_on,
        direction = excluded.direction, seed = excluded.seed, chapter = excluded.chapter,
        chapter_start = excluded.chapter_start, chapter_end = excluded.chapter_end,
        position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
-       started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
+       started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at,
+       seen_at = excluded.seen_at, aside_from = excluded.aside_from,
+       aside_published = excluded.aside_published, aside_since = excluded.aside_since`,
   ).run({
     ...rest,
+    seen,
+    asideFrom: aside?.from ?? null,
+    asidePublished: aside?.published ?? null,
+    asideSince: aside?.since ?? null,
     chapterStart: span?.start ?? null,
     chapterEnd: span?.end ?? null,
     id,

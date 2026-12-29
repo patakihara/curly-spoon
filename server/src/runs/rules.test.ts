@@ -16,6 +16,7 @@ function show(count: number, sort: Show['sort'], finished: string[] = [], when =
     oldest,
     newest: [...oldest].reverse(),
     stories: new Map(),
+    arrived: new Map(),
     keptId: (id) => id,
     sort,
     seed: null,
@@ -36,6 +37,8 @@ const run = (at: number, over: Partial<Run> = {}): Run => ({
   startedAt: 100,
   began: String(at),
   done: true,
+  seen: 0,
+  aside: null,
   ...over,
 });
 

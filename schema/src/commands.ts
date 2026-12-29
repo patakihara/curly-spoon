@@ -174,7 +174,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
  * thing after it is what the queue plays from; those before it neither play nor count as passed over. After an
  * episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the
- * show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished
+ * show: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished
  * ones are passed over, unless the one it began with was finished too. Put next
  * or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of
  * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix

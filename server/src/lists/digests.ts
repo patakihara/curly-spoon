@@ -9,6 +9,7 @@
  * out since. An episode heard out leaves by its being played, so it moves a run only where something was
  * passed over.
  */
+import { arrivals, cameSince, type Stories } from '../libraryIndex/parts.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Reads } from '../runs/follow.js';
 import type { SessionItem } from '../store/listeningSessions.js';
@@ -24,17 +25,18 @@ const orderOf = ({ order }: StoredList) => order ?? 'oldest';
  * `anew`, as a play of it from its page has them.
  */
 export function digestAhead(
-  { db }: Reads,
+  reads: Reads,
   digest: StoredList,
   held: readonly SessionItem[],
   most: number,
   titles: Pick<Titles, 'news' | 'hasPlayed'>,
   { anew = false } = {},
 ): StoredRow[] {
+  const { db } = reads;
   const isHeld = new Set(held.map(({ ref }) => ref.id));
   const left = new Map<string, StoredRow[]>();
   for (const [show, episodes] of titles.news(digest)) {
-    const its = goingOn(digest, episodes, digestRun(db, digest.id, show), anew).filter(
+    const its = goingOn(reads, digest, episodes, digestRun(db, digest.id, show), anew).filter(
       (episode) => !isHeld.has(episode.id) && !titles.hasPlayed(episode),
     );
     if (its.length > 0) left.set(show, its);
@@ -58,12 +60,19 @@ export function digestAhead(
 
 /** Those of `episodes`, a show's new ones in the digest's order, that its `run` there has yet to come to. */
 function goingOn(
+  reads: Reads,
   digest: StoredList,
   episodes: readonly StoredRow[],
   run: StoredRun | null,
   anew: boolean,
 ): readonly StoredRow[] {
   if (run === null || (anew && run.endedAt !== null)) return episodes;
+  const arrived = arrivals(episodes);
+  // With the oldest first, a story stands where its first part did.
+  const isTogether = orderOf(digest) === 'newest';
+  const stories: Stories = isTogether ? reads.episodes(run.title).stories : new Map();
+  /** It was not passed over then. */
+  const isSince = ({ id }: StoredRow) => cameSince(id, arrived, stories, run.seen ?? 0);
   const at = episodes.findIndex(({ id }) => id === run.episode);
   if (at === -1) {
     // It is new no more, or its server lacks it: what came out past it follows.
@@ -72,25 +81,16 @@ function goingOn(
     if (published === null || anew || isWhereItBegan) return episodes;
     const isPast = ({ publishedAt }: StoredRow) =>
       orderOf(digest) === 'oldest' ? publishedAt! > published : publishedAt! < published;
-    return episodes.filter(isPast);
+    return episodes.filter((one) => isPast(one) || isSince(one));
   }
-  // What came out since was not passed over. With the newest first, one older than what comes right after it
-  // is an earlier part of the same story, which a new part brings along.
-  const isSince = (n: number): boolean => {
-    const { createdAt, publishedAt } = episodes[n]!;
-    if (createdAt > run.heardAt) return true;
-    const next = episodes[n + 1];
-    if (orderOf(digest) === 'oldest' || next === undefined) return false;
-    return publishedAt! < next.publishedAt! && isSince(n + 1);
-  };
-  const goesOn = (from: number) => episodes.filter((_, n) => n >= from || isSince(n));
+  const goesOn = (from: number) => episodes.filter((one, n) => n >= from || isSince(one));
   if (run.endedAt !== null) return goesOn(at + 1);
   return anew || run.began === run.episode
     ? [episodes[at]!, ...episodes.toSpliced(at, 1)]
     : goesOn(at);
 }
 
-/** Puts the digest's run of the show of `episode` there. `heardAt` is when it last passed something over. */
+/** Puts the digest's run of the show of `episode` there. `seen` is when it last passed something over. */
 function put(
   { db, userId }: Reads,
   digest: StoredList,
@@ -98,7 +98,7 @@ function put(
   run: StoredRun | null,
   at: number,
   endedAt: number | null,
-  heardAt = run?.heardAt ?? at,
+  seen = run?.seen ?? at,
 ): void {
   keepRun(
     db,
@@ -118,7 +118,8 @@ function put(
       listened: 0,
       listed: false,
       startedAt: run?.startedAt ?? at,
-      heardAt,
+      heardAt: Math.max(run?.heardAt ?? 0, at),
+      seen,
       endedAt,
     },
     digest.id,
@@ -170,8 +171,8 @@ export function endIn(
     else put(reads, digest, episode, run, at, at);
     return;
   }
-  const heardAt = Math.max(run?.heardAt ?? 0, at);
+  const seen = Math.max(run?.seen ?? 0, at);
   if (run !== null && isBefore(reads, digest, episode, run)) {
-    keepRun(db, reads.userId, { ...run, heardAt }, digest.id);
-  } else put(reads, digest, episode, run, at, at, heardAt);
+    keepRun(db, reads.userId, { ...run, seen }, digest.id);
+  } else put(reads, digest, episode, run, at, at, seen);
 }

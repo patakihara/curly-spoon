@@ -2273,6 +2273,21 @@ export const migrations: readonly Migration[] = [
     name: 'one_spoken_queue',
     up: oneSpokenQueue,
   },
+  {
+    // What of a show reached the index up to seen_at is no news to a run of it: at first, what was there when it
+    // was last heard. While it plays what came out since, aside_from is where it goes on from, aside_published
+    // when that came out, and aside_since after when it was news.
+    id: 88,
+    name: 'news_in_runs',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE runs ADD COLUMN seen_at INTEGER;
+        ALTER TABLE runs ADD COLUMN aside_from TEXT;
+        ALTER TABLE runs ADD COLUMN aside_published INTEGER;
+        ALTER TABLE runs ADD COLUMN aside_since INTEGER;
+        UPDATE runs SET seen_at = heard_at WHERE kind = 'show';
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

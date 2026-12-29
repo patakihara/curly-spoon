@@ -49,6 +49,7 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'streamed_seeds', source: null, of: 'jellyfin', id: 'jellyfin_id', keyed: true },
   { table: 'runs', source: null, of: 'abs', id: 'episode_id' },
   { table: 'runs', source: null, of: 'abs', id: 'began_on' },
+  { table: 'runs', source: null, of: 'abs', id: 'aside_from' },
   { table: 'late_listens', source: null, of: 'abs', id: 'item_id' },
   { table: 'told_places', source: null, of: 'abs', id: 'item_id', keyed: true },
   { table: 'imported_songs', source: 'source', id: 'id' },

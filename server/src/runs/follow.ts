@@ -23,7 +23,7 @@ import {
   type ShowSpans,
   type StoredRow,
 } from '../libraryIndex/store.js';
-import type { Stories } from '../libraryIndex/parts.js';
+import { arrivals, type Stories } from '../libraryIndex/parts.js';
 import type { Db } from '../store/connection.js';
 import { type Sorted, sortFor } from '../library/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
@@ -88,6 +88,8 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
   startedAt: run.startedAt,
   began: run.began!,
   done,
+  seen: run.seen ?? run.heardAt,
+  aside: run.aside && { from: run.aside.from, since: run.aside.since },
 });
 
 /**
@@ -187,7 +189,7 @@ function known(
   reads: Reads,
   showId: string,
   s: SessionValue | null,
-  { without, sort, seed }: Beyond & Pick<ShowPage, 'sort' | 'seed'> = {},
+  { without, unknown, sort, seed }: Beyond & Pick<ShowPage, 'sort' | 'seed'> = {},
 ): Known | null {
   const { db, userId } = reads;
   const row = indexedRow(db, 'abs', showId);
@@ -207,8 +209,12 @@ function known(
   ];
   const dates = new Map(spans.oldest.map(({ id, publishedAt }) => [id, publishedAt]));
   const gone = new Set<string>();
-  for (const [n, run] of runs.entries()) {
-    const { published } = stored[n]!;
+  const places = runs.flatMap((run, n) => {
+    const { published, aside } = stored[n]!;
+    const on = { at: run.at, done: run.done, published };
+    return aside === null ? [on] : [on, { at: aside.from, done: true, published: aside.published }];
+  });
+  for (const { published, ...run } of places) {
     if (lengths.has(run.at) || gone.has(run.at) || published === null) continue;
     gone.add(run.at);
     oldest = withGone(oldest, dates, spans.stories, 'oldest', run, published);
@@ -219,6 +225,7 @@ function known(
     oldest,
     newest,
     stories: spans.stories,
+    arrived: arrivals(spans.oldest.filter(({ id }) => unknown?.has(id) !== true)),
     keptId: reads.keptId,
     ...pageOf(sort, seed, sortFor(db, userId, row)),
     finished,
@@ -231,6 +238,7 @@ function known(
     held: new Set([
       ...held.flatMap((item) => item?.ref.id ?? []),
       ...gone,
+      ...(unknown ?? []),
       ...(without === undefined ? [] : spans.oldest.filter(without).map(({ id }) => id)),
     ]),
   };
@@ -259,6 +267,8 @@ function hereFirst({ db, deviceId }: Reads, id: string, { runs, stored }: Known)
 /** What a reader knows beyond the store. */
 export interface Beyond {
   without?: (episode: EpisodeSpan) => boolean;
+  /** Episodes taken as not there yet: they came while something else was picked already. */
+  unknown?: ReadonlySet<string>;
 }
 
 /**
@@ -467,7 +477,9 @@ const placeOf = (
  */
 function goesOn(reads: Reads, of: Known, run: StoredRun): Went | null {
   const length = reads.episodes(run.title).oldest.find(({ id }) => id === run.episode)?.duration;
-  const went = resume([asRun(run, isDone(run, length ?? null))], of.show, run.heardAt);
+  // It goes on from its own place, whatever came out since.
+  const show = { ...of.show, arrived: new Map<string, number>() };
+  const went = resume([asRun(run, isDone(run, length ?? null))], show, run.heardAt);
   return went?.runs[0]!.id === run.id ? went : null;
 }
 
@@ -672,9 +684,17 @@ function movedTo(
       ? undefined
       : (picks?.after.ref ?? left?.ref);
     const most = 1 + (picks?.picks.length ?? 0);
-    const found = from === undefined ? null : episodesAhead(reads, s, from, most, at);
-    const steps = found?.steps ?? showAhead(reads, s, episode.parentId!, most, at);
-    const went = steps.find((step) => step.episode === episode.id);
+    const stepsTo = (beyond?: Beyond): Went[] => {
+      const found = from === undefined ? null : episodesAhead(reads, s, from, most, at, beyond);
+      const steps = found?.steps ?? showAhead(reads, s, episode.parentId!, most, at, beyond);
+      return steps.slice(0, 1 + steps.findIndex((step) => step.episode === episode.id));
+    };
+    // What came since those were picked was not passed over.
+    const isPicked = (id: string) => picks === null || picks.picks.some(({ ref }) => ref.id === id);
+    const steps = stepsTo();
+    const unknown = new Set(steps.flatMap((step) => (isPicked(step.episode) ? [] : step.episode)));
+    unknown.delete(episode.id);
+    const went = (unknown.size === 0 ? steps : stepsTo({ unknown })).at(-1);
     if (went !== undefined) return { went, stored };
   }
   const there = runs.find((run) => run.at === episode.id);
@@ -700,7 +720,8 @@ function movedTo(
 /**
  * The person is done with `episode` of a show, however much of it they heard, and something else plays on
  * the device `s` is of: their latest run, while it is on that episode, moves on to its next. With none it
- * stays, heard to the end, and goes on once there is one.
+ * stays, heard to the end, and goes on once there is one; so does one going to older ones, whose next is
+ * what comes out until then.
  */
 export function endEpisode(reads: Reads, s: SessionValue, episode: StoredRow, at: number): void {
   const { db } = reads;
@@ -711,7 +732,9 @@ export function endEpisode(reads: Reads, s: SessionValue, episode: StoredRow, at
   const [run] = of?.runs ?? [];
   if (of === null || run?.at !== episode.id || !isHereStill(of.stored[0]!, at)) return;
   const [went] = ahead([{ ...run, done: true }], null, of.show, 1, at);
-  const next = went?.runs[0]!.id === run.id ? indexedRow(db, 'abs', went.episode) : undefined;
+  const waits = run.direction === 'older' && run.seed === null && episode.duration !== null;
+  const isIts = !waits && went?.runs[0]!.id === run.id;
+  const next = isIts ? indexedRow(db, 'abs', went.episode) : undefined;
   if (next !== undefined) keep(reads, next, { went: went!, stored: of.stored }, 0, at);
   else endHere(reads, of.stored[0]!, episode.duration, at);
 }
@@ -833,6 +856,8 @@ function keep(
     episode: episode.id,
     published: episode.publishedAt,
     began: run!.began,
+    seen: run!.seen,
+    aside: asideOf(db, run!.aside, was),
     chapter: null,
     ms: place ?? (stays ? was.ms : 0),
     direction: run!.direction,
@@ -846,6 +871,17 @@ function keep(
   });
   if (deviceId !== null) putOnRun(db, deviceId, episode.parentId!, kept);
   endRuns(db, userId, went.ended, at);
+}
+
+/** Where a run goes on down from, with when that came out, should its server no longer have it. */
+function asideOf(db: Db, aside: Run['aside'], was: StoredRun | undefined): StoredRun['aside'] {
+  if (aside === null) return null;
+  const held = [
+    { from: was?.episode, published: was?.published },
+    { from: was?.aside?.from, published: was?.aside?.published },
+  ].find(({ from }) => from === aside.from);
+  const published = held?.published ?? indexedRow(db, 'abs', aside.from)?.publishedAt ?? null;
+  return { ...aside, published };
 }
 
 /** When a run heard at `at` was last heard: past every other, unless one was heard later than that. */

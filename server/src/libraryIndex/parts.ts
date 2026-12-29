@@ -191,3 +191,30 @@ export function together<T>(items: readonly T[], stories: Stories, idOf: (item: 
     return story.flatMap((id) => byId.get(id) ?? []);
   });
 }
+
+/** How long after it came out an episode may reach the index and still be news, and not a show's back catalogue. */
+const LATE_MS = 14 * DAY_MS;
+
+/** When each of `episodes` that was news then reached the index, by its id. */
+export const arrivals = (
+  episodes: readonly { id: string; publishedAt: number | null; createdAt: number }[],
+): ReadonlyMap<string, number> =>
+  new Map(
+    episodes.flatMap(({ id, publishedAt, createdAt }) =>
+      publishedAt !== null && createdAt - publishedAt <= LATE_MS ? [[id, createdAt]] : [],
+    ),
+  );
+
+/**
+ * Whether `id` arrived after `since`, or a later part of its story did, which brings the parts before it along.
+ * When it came to the index counts, not its date, which is earlier.
+ */
+export function cameSince(
+  id: string,
+  arrived: ReadonlyMap<string, number>,
+  stories: Stories,
+  since: number,
+): boolean {
+  const story = stories.get(id) ?? [id];
+  return story.slice(story.indexOf(id)).some((part) => (arrived.get(part) ?? 0) > since);
+}
