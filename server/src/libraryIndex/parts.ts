@@ -24,7 +24,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Parts of one title further apart than this are of a story and its repeat. */
 const REPEATED_AFTER_MS = 120 * DAY_MS;
 
-/** How far apart two that follow each other may be when only their numbers say they are one story. */
+/** How far apart two that follow each other may be when only their numbers say they are one story, and two of one number. */
 const FOLLOWS_WITHIN_MS = 21 * DAY_MS;
 
 const WORDS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
@@ -118,6 +118,18 @@ function told(parts: Part[]): Part[][] {
   return isLabel ? grouped(parts, ({ after }) => after) : [parts];
 }
 
+/** `story`, the oldest part first, cut where a number it has comes again long after: then it is told anew. */
+function toldAgain(story: readonly Part[]): Part[][] {
+  const rounds: Part[][] = [];
+  for (const part of story) {
+    const had = rounds.at(-1)?.find(({ number }) => number === part.number);
+    const gap = (part.publishedAt ?? Infinity) - (had?.publishedAt ?? Infinity);
+    if (rounds.length === 0 || gap > FOLLOWS_WITHIN_MS) rounds.push([part]);
+    else rounds.at(-1)!.push(part);
+  }
+  return rounds;
+}
+
 /** The stories among `episodes`, all those of one show, in any order. */
 export function storiesOf(episodes: readonly Titled[]): Stories {
   // Two without a date are NaN apart, and so go by their ids too.
@@ -130,7 +142,8 @@ export function storiesOf(episodes: readonly Titled[]): Stories {
     before !== '' ? `before ${before}` : after !== '' ? `after ${after}` : id,
   )
     .flatMap(runsOf)
-    .flatMap(told);
+    .flatMap(told)
+    .flatMap(toldAgain);
   const storyOf = new Map(named.flatMap((story) => story.map(({ id }) => [id, story] as const)));
   // Under two titles, the next part to come out goes on with the story whose number it follows.
   for (const [n, one] of oldest.entries()) {
