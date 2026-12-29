@@ -45,6 +45,7 @@ import { askedCard } from '../library/cards.js';
 import { NOT_ASKED, requestStanding } from '../library/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../library/art.js';
 import type { Db } from '../store/connection.js';
+import { type Failed, noneOf, within } from './within.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 /** PodcastIndex's own limit: well within the 2 s the one ranking gives all podcasts together. */
@@ -91,9 +92,9 @@ export interface ShowArt {
 
 export interface ShowCatalogue {
   /** The shows found for these words; none past the limit, on any failure, or once `gone` aborts. */
-  search(q: string, gone: AbortSignal): Promise<FoundShow[]>;
+  search(q: string, gone: AbortSignal, failed: Failed): Promise<FoundShow[]>;
   /** The show a pasted feed address names, once the guard has read its feed; else none. */
-  pasted(address: string, gone: AbortSignal): Promise<FoundShow[]>;
+  pasted(address: string, gone: AbortSignal, failed: Failed): Promise<FoundShow[]>;
   /**
    * A show to look at before following it: a channel, or the show a feed address names, its iTunes id
    * vouched for as in a request. Null when there is none; throws while YouTube is resting.
@@ -202,24 +203,6 @@ function keep<T>(kept: Map<string, T>, key: string, value: T): void {
   if (kept.size > MOST_KEPT && oldest !== undefined) kept.delete(oldest);
 }
 
-/** `found`, or none once the limit passes or `gone` aborts. */
-async function within<T>(found: Promise<T[]>, limitMs: number, gone: AbortSignal): Promise<T[]> {
-  let timer: NodeJS.Timeout | undefined;
-  let stop: () => void = () => undefined;
-  // The injected fetch may ignore every signal, so the limit is held here as well.
-  const stopped = new Promise<T[]>((resolve) => {
-    stop = () => resolve([]);
-    timer = setTimeout(stop, limitMs);
-    gone.addEventListener('abort', stop, { once: true });
-  });
-  try {
-    return await Promise.race([found, stopped]);
-  } finally {
-    clearTimeout(timer);
-    gone.removeEventListener('abort', stop);
-  }
-}
-
 export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
   const { itunes, feed, fetchArt, log } = deps;
   const limitMs = deps.limitMs ?? SEARCH_LIMIT_MS;
@@ -249,8 +232,10 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     q: string,
     pasted: boolean,
     gone: AbortSignal,
+    failed: Failed,
   ): Promise<FoundShow[]> => {
     if (!deps.channels) return [];
+    const none = noneOf(failed);
     const { channels } = deps;
     const kept = channelsFound.get(plain(q));
     if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return kept.found;
@@ -260,10 +245,10 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         keep(channelsFound, plain(q), { at: now(), found });
         return found;
       });
-      return await within(asked, limitMs, gone);
+      return await within(asked, limitMs, gone, none);
     } catch (err) {
       log.error({ reason: err instanceof Error ? err.name : 'unknown' }, 'no channel rows');
-      return [];
+      return none();
     }
   };
 
@@ -277,8 +262,9 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     return found;
   };
   /** The shows PodcastIndex finds; none without its key, or when it does not answer. */
-  const indexRows = async (q: string, gone: AbortSignal): Promise<FoundShow[]> => {
+  const indexRows = async (q: string, gone: AbortSignal, failed: Failed): Promise<FoundShow[]> => {
     if (!deps.podcastIndex) return [];
+    const none = noneOf(failed);
     const kept = indexFound.get(plain(q));
     if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return covered(kept.found);
     try {
@@ -287,10 +273,10 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         keep(indexFound, plain(q), { at: now(), found });
         return found;
       });
-      return await within(asked, INDEX_LIMIT_MS, gone);
+      return await within(asked, INDEX_LIMIT_MS, gone, none);
     } catch (err) {
       log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no PodcastIndex rows');
-      return [];
+      return none();
     }
   };
 
@@ -335,27 +321,31 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
   };
 
   return {
-    async search(q, gone) {
-      const channels = channelRows(q, false, gone);
-      const others = indexRows(q, gone);
+    async search(q, gone, failed) {
+      const channels = channelRows(q, false, gone, failed);
+      const others = indexRows(q, gone, failed);
       const found = itunes.searchShows(q).then((shows) =>
         shows.map((show): FoundShow => {
           if (show.art !== null) keep(covers, show.itunesId, show.art);
           return { ...show };
         }),
       );
-      const shows = await within(found, limitMs, gone).catch((err: unknown) => {
+      const none = noneOf(failed);
+      const shows = await within(found, limitMs, gone, none).catch((err: unknown) => {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
-        return [];
+        return none();
       });
       return among(q, andOthers(shows, await others), await channels);
     },
 
-    async pasted(address, gone) {
-      if (deps.channels && isChannelAddress(address)) return channelRows(address, true, gone);
+    async pasted(address, gone, failed) {
+      const none = noneOf(failed);
+      if (deps.channels && isChannelAddress(address)) {
+        return channelRows(address, true, gone, failed);
+      }
       if (pastedReading >= MOST_PASTED_READS) {
         log.error({ reason: 'busy' }, 'no row for a pasted feed');
-        return [];
+        return none();
       }
       pastedReading += 1;
       const answered = new AbortController();
@@ -375,7 +365,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
               ],
       );
       try {
-        return await within(read, limitMs, gone);
+        return await within(read, limitMs, gone, none);
       } catch (err) {
         // The address is the client's own: it is never logged.
         const reason =
@@ -385,7 +375,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
               : 'refused'
             : 'unread';
         log.error({ reason }, 'no row for a pasted feed');
-        return [];
+        return none();
       } finally {
         // Search has answered: a read still running is stopped, and frees its place.
         answered.abort();

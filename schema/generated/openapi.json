@@ -6387,6 +6387,43 @@
         ],
         "description": "A row of a search's one ranking. Only the field `kind` names is there."
       },
+      "SearchFrom": {
+        "type": "string",
+        "enum": [
+          "library",
+          "songs",
+          "albums",
+          "artists",
+          "books",
+          "podcasts",
+          "best"
+        ],
+        "description": "Where a search looks: `library`, or one of the sources outside it. `best` looks everywhere, and answers one ranking of all; asked beside the others, it asks no source twice."
+      },
+      "SearchMissingWhy": {
+        "type": "string",
+        "enum": [
+          "off",
+          "failed"
+        ],
+        "description": "`off`: this server has no such source, and asking again finds nothing more. `failed`: it did not answer, or not in time, and may later."
+      },
+      "SearchMissing": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/SearchFrom"
+          },
+          "why": {
+            "$ref": "#/components/schemas/SearchMissingWhy"
+          }
+        },
+        "required": [
+          "from",
+          "why"
+        ],
+        "description": "Somewhere the search looked that did not say all it has."
+      },
       "StreamingState": {
         "type": "string",
         "enum": [
@@ -6458,6 +6495,13 @@
             },
             "description": "The rows of every kind as one ranking; there only when `from` names `best`."
           },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchMissing"
+            },
+            "description": "Where rows may be missing from, and why; empty when every source answered, so that an empty list means that nothing was found. Of `best`, it names the sources it goes by."
+          },
           "streaming": {
             "$ref": "#/components/schemas/StreamingState"
           },
@@ -6479,23 +6523,11 @@
           "songs",
           "artists",
           "playlists",
+          "missing",
           "streaming",
           "hasRequests"
         ],
         "description": "What a search found. A Spotify playlist's link searches nothing else, and is answered alone in `playlists`; so is a feed's address, in `podcasts`."
-      },
-      "SearchFrom": {
-        "type": "string",
-        "enum": [
-          "library",
-          "songs",
-          "albums",
-          "artists",
-          "books",
-          "podcasts",
-          "best"
-        ],
-        "description": "Where a search looks: `library`, or one of the sources outside it. `best` looks everywhere, and answers one ranking of all; asked beside the others, it asks no source twice."
       },
       "ArtistAlbums": {
         "type": "object",

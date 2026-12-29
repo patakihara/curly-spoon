@@ -21,6 +21,7 @@ import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';
 import { nameQuery, wholeTitle } from './spotify/match.js';
+import { type Failed, noneOf } from './within.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -161,18 +162,19 @@ export class SongCatalogue {
   constructor(private readonly deps: SongCatalogueDeps) {}
 
   /** The songs this search finds; none past the limit, on any failure, or once `gone` aborts. */
-  async search(q: string, gone?: AbortSignal): Promise<YtSong[]> {
+  async search(q: string, gone?: AbortSignal, failed: Failed = () => undefined): Promise<YtSong[]> {
     const key = searchFold(q);
     const kept = this.kept.get(key);
     if (kept !== undefined && this.deps.now() - kept.at < KEPT_MS) return kept.songs;
     let timer: NodeJS.Timeout | undefined;
     let leave: (() => void) | undefined;
+    const none = noneOf(failed);
     try {
       return await Promise.race([
         this.asked(key, q),
-        new Promise<YtSong[]>((none) => {
-          timer = setTimeout(() => none([]), this.deps.limitMs ?? SEARCH_LIMIT_MS);
-          leave = () => none([]);
+        new Promise<YtSong[]>((late) => {
+          timer = setTimeout(() => late(none()), this.deps.limitMs ?? SEARCH_LIMIT_MS);
+          leave = () => late(none());
           if (gone?.aborted === true) leave();
           else gone?.addEventListener('abort', leave, { once: true });
         }),
@@ -180,7 +182,7 @@ export class SongCatalogue {
     } catch (error) {
       const reason = error instanceof Error ? error.name : 'unknown';
       this.deps.log.warn({ reason }, 'no song rows');
-      return [];
+      return none();
     } finally {
       clearTimeout(timer);
       if (leave !== undefined) gone?.removeEventListener('abort', leave);

@@ -58,7 +58,7 @@ export function playlistRows(deps: {
           found,
           deps.limitMs ?? PLAYLIST_LIMIT_MS,
           gone,
-          null,
+          () => null,
         );
         return row === null ? [] : [row];
       } catch (err) {

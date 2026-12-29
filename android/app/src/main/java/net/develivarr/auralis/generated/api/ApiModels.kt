@@ -1851,6 +1851,20 @@ enum class SearchKind {
 }
 
 @Serializable
+data class SearchMissing(
+    val from: SearchFrom,
+    val why: SearchMissingWhy,
+)
+
+@Serializable
+enum class SearchMissingWhy {
+    @SerialName("off")
+    OFF,
+    @SerialName("failed")
+    FAILED,
+}
+
+@Serializable
 data class SearchPlaylist(
     val from: String,
     val name: String,
@@ -1885,6 +1899,7 @@ data class SearchResults(
     val artists: List<SearchArtist>,
     val playlists: List<SearchPlaylist>,
     val best: List<SearchBest>? = null,
+    val missing: List<SearchMissing>,
     val streaming: StreamingState,
     val youtubeResting: Boolean? = null,
     val hasRequests: Boolean,

@@ -21,6 +21,7 @@ import type { Db } from '../store/connection.js';
 import { searchFold, searchTokens } from '../text/fold.js';
 import { askedCard } from '../library/cards.js';
 import { NOT_ASKED, requestStanding } from '../library/standing.js';
+import { type Failed, noneOf, within } from './within.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -37,7 +38,7 @@ export interface BookArt {
 
 export interface BookCatalogue {
   /** The books this search finds; none past the limit, on any failure, or once `gone` aborts. */
-  search(q: string, gone: AbortSignal): Promise<AudibleProduct[]>;
+  search(q: string, gone: AbortSignal, failed: Failed): Promise<AudibleProduct[]>;
   /** A found book's cover; null when there is none to give. */
   art(asin: string, gone: AbortSignal): Promise<BookArt | null>;
 }
@@ -79,26 +80,16 @@ export function bookCatalogue(deps: BookCatalogueDeps): BookCatalogue {
   };
 
   return {
-    async search(q, gone) {
+    async search(q, gone, failed) {
       const key = searchFold(q);
       const kept = searches.get(key);
       const found = kept !== undefined && now() - kept.at < KEPT_MS ? kept.found : ask(q, key);
-      let timer: NodeJS.Timeout | undefined;
-      let stop: () => void = () => undefined;
-      // The injected fetch may ignore every signal, so the limit is held here as well.
-      const stopped = new Promise<AudibleProduct[]>((resolve) => {
-        stop = () => resolve([]);
-        timer = setTimeout(stop, limitMs);
-        gone.addEventListener('abort', stop, { once: true });
-      });
+      const none = noneOf(failed);
       try {
-        return await Promise.race([found, stopped]);
+        return await within(found, limitMs, gone, none);
       } catch (err) {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no book rows');
-        return [];
-      } finally {
-        clearTimeout(timer);
-        gone.removeEventListener('abort', stop);
+        return none();
       }
     },
 

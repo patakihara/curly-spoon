@@ -24,7 +24,7 @@ import { searchFold, titleKey } from '../text/fold.js';
 import { askedCard } from '../library/cards.js';
 import { NOT_ASKED, requestStanding } from '../library/standing.js';
 import { keptByTrack, keptOnly } from '../library/keptSongs.js';
-import { within } from './within.js';
+import { type Failed, noneOf, within } from './within.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -41,7 +41,7 @@ export interface AlbumCover {
 
 export interface AlbumCatalogue {
   /** The release groups this search finds; none past the limit, on any failure, or once `gone` aborts. */
-  search(q: string, gone: AbortSignal): Promise<ReleaseGroupHit[]>;
+  search(q: string, gone: AbortSignal, failed: Failed): Promise<ReleaseGroupHit[]>;
   /** The albums of an artist of this name, waiting as long as MusicBrainz takes; a failure is thrown. */
   albumsBy(name: string): Promise<ReleaseGroupHit[]>;
   /** A found album's front cover; null when there is none to give. */
@@ -87,15 +87,16 @@ export function albumCatalogue(deps: AlbumCatalogueDeps): AlbumCatalogue {
   return {
     hasArt: coverArt !== null,
 
-    async search(q, gone) {
+    async search(q, gone, failed) {
       const key = searchFold(q);
       const kept = searches.get(key);
       const found = kept !== undefined && now() - kept.at < KEPT_MS ? kept.found : ask(q, key);
+      const none = noneOf(failed);
       try {
-        return await within(found, limitMs, gone, []);
+        return await within(found, limitMs, gone, none);
       } catch (err) {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no album rows');
-        return [];
+        return none();
       }
     },
 
@@ -107,7 +108,7 @@ export function albumCatalogue(deps: AlbumCatalogueDeps): AlbumCatalogue {
     async art(mbid, gone) {
       if (coverArt === null) return null;
       try {
-        const cover = await within(coverArt.groupFront(mbid), ART_LIMIT_MS, gone, null);
+        const cover = await within(coverArt.groupFront(mbid), ART_LIMIT_MS, gone, () => null);
         return cover === null ? null : { type: cover.mime, bytes: cover.bytes };
       } catch (err) {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no album cover');
