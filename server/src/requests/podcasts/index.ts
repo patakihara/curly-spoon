@@ -6,75 +6,46 @@
  * iTunes' search, one client for the server so every search waits in its one queue, PodcastIndex's
  * where its key is, and a pasted feed address read through the same guard the steps read it through.
  */
-import { AbsClient } from '../../adapters/audiobookshelf/client.js';
-import { AbsProvisioner } from '../../adapters/audiobookshelf/provision.js';
-import type { FetchLike } from '../../adapters/http/fetch.js';
-import { type FeedFetch, feedFetch, publicFetch } from '../../adapters/http/publicFetch.js';
-import { ITUNES_URL, ItunesClient } from '../../adapters/itunes/client.js';
-import { PODCASTINDEX_URL, PodcastIndexClient } from '../../adapters/podcastindex/client.js';
+import { feedFetch, publicFetch } from '../../adapters/http/publicFetch.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../catalogues/shows.js';
 import type { AppConfig } from '../../config.js';
-import { readSecretFile } from '../../secretFile.js';
 import { candidate } from '../../store/browse.js';
 import { askForPass } from '../../stubs/requests.js';
 import type { Db } from '../../store/connection.js';
 import type { Channels } from '../../youtube/channels.js';
 import type { MediumSteps } from '../steps.js';
 import { podcastImport, podcastSearch } from './steps.js';
+import type { Services } from '../../services.js';
 
 export interface PodcastStepsDeps {
   db: Db;
-  fetch: FetchLike;
   now: () => number;
   log: JobLog;
-  /** How a feed address a client named is read; by default every name is looked up in DNS. */
-  feed?: FeedFetch;
+  services: Pick<Services, 'abs' | 'absAdmin' | 'itunes' | 'podcastIndex'>;
   /** YouTube's channels, followed as shows; without them none is found or can be. */
-  channels?: Channels | null;
+  channels: Channels | null;
 }
 
 /** The steps, or which setting keeps shows from being requested. */
-export type PodcastSteps =
-  { steps: MediumSteps; catalogue: ShowCatalogue; itunes: ItunesClient } | { off: string };
+export type PodcastSteps = { steps: MediumSteps; catalogue: ShowCatalogue } | { off: string };
 
-/** PodcastIndex, or null without its key and secret: Search then lists Apple's shows alone. */
-function podcastIndex(keyFile: string | null, fetch: FetchLike, log: JobLog) {
-  if (keyFile === null) return null;
-  try {
-    const key = readSecretFile(keyFile, 'PODCASTINDEX_API_KEY');
-    const secret = readSecretFile(keyFile, 'PODCASTINDEX_API_SECRET');
-    return new PodcastIndexClient({ baseUrl: PODCASTINDEX_URL, key, secret, fetch });
-  } catch {
-    log.error({}, 'PodcastIndex is off: PODCASTINDEX_KEY_FILE lacks its key or secret');
-    return null;
-  }
-}
-
-export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): PodcastSteps {
-  const { abs, index } = config;
-  if (abs === null) return { off: 'ABS_URL' };
-  if (index.absKeyFile === null) return { off: 'ABS_API_KEY_FILE' };
-  let absKey: string;
-  let provisionKey: string;
-  try {
-    absKey = readSecretFile(index.absKeyFile, 'ABS_API_KEY');
-    provisionKey = readSecretFile(abs.keyFile, 'ABS_PROVISION_KEY');
-  } catch {
-    return { off: 'a key their files should hold' };
-  }
-  const { db, fetch, now, log } = deps;
-  const provisioner = new AbsProvisioner({ baseUrl: abs.url, provisionKey, fetch });
-  const feed = deps.feed ?? feedFetch();
-  const itunes = new ItunesClient({ baseUrl: ITUNES_URL, fetch });
+export function podcastSteps(
+  config: Pick<AppConfig, 'dataDir'>,
+  deps: PodcastStepsDeps,
+): PodcastSteps {
+  const { db, now, log, services, channels } = deps;
+  const { abs, absAdmin, itunes, podcastIndex } = services;
+  if (absAdmin === null) return { off: 'ABS_URL' };
+  if (abs === null) return { off: 'ABS_API_KEY_FILE' };
+  const feed = feedFetch();
   return {
-    itunes,
     catalogue: showCatalogue({
       itunes,
-      podcastIndex: podcastIndex(config.podcastIndexKeyFile, fetch, log),
+      podcastIndex,
       keptArt: (id) => (candidate(db, 'podcasts', id) as FoundShow | undefined)?.art ?? null,
       feed,
-      channels: deps.channels ?? null,
+      channels,
       now,
       fetchArt: publicFetch(),
       log,
@@ -84,13 +55,13 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
       prompt: true,
       search: podcastSearch({
         feed,
-        provisioner,
-        channels: deps.channels ?? null,
+        provisioner: absAdmin,
+        channels,
       }),
       import: podcastImport({
         db,
-        abs: new AbsClient({ baseUrl: abs.url, token: absKey, fetch }),
-        provisioner,
+        abs,
+        provisioner: absAdmin,
         now,
         stub: (itemId) => askForPass(config.dataDir, itemId),
       }),

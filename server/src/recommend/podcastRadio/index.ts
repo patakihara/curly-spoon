@@ -1,6 +1,5 @@
 /** The radio of an episode, wired as it runs: Apple's shelf and iTunes, the guard for feeds, and its tidying. */
-import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../../adapters/applepodcasts/client.js';
-import type { FetchLike } from '../../adapters/http/fetch.js';
+import type { ApplePodcastsClient } from '../../adapters/applepodcasts/client.js';
 import { feedFetch } from '../../adapters/http/publicFetch.js';
 import type { ItunesClient } from '../../adapters/itunes/client.js';
 import { podcastSource } from '../sources.js';
@@ -21,16 +20,15 @@ export interface FeedEpisodes {
 
 export function podcastRadio(deps: {
   db: Db;
-  fetch: FetchLike;
   itunes: ItunesClient;
+  applePodcasts: ApplePodcastsClient;
   now: () => number;
   log: { warn(detail: object, message: string): void };
 }): FeedEpisodes {
-  const { db, fetch, itunes, now, log } = deps;
+  const { db, itunes, applePodcasts, now, log } = deps;
   const feed = feedFetch({ maxRedirects: MOST_REDIRECTS });
   const audio = new FeedAudio(feed, now);
-  const apple = new ApplePodcastsClient({ baseUrl: APPLE_PODCASTS_URL, fetch });
-  const source = podcastSource({ db, itunes, apple });
+  const source = podcastSource({ db, itunes, apple: applePodcasts });
   return { audio, radio: new PodcastRadio({ db, source, feed, audio, now, log }) };
 }
 

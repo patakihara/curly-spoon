@@ -1,151 +1,126 @@
+/**
+ * The HTTP side of the server: Fastify with its hooks (`createApp`), then every route and the web app on
+ * it (`serveRoutes`). Nothing is built here but answers: what the routes work with is made in `server.ts`,
+ * between the two, since it logs through the app.
+ */
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { health, mediaRefKey } from '@auralis/schema';
+import { health } from '@auralis/schema';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { registerAccess } from './auth/access.js';
-import type { SignOn } from './auth/oidc.js';
-import { createProxyTrust, type ProxyTrust } from './auth/proxy.js';
-import { answerFailure, refuseConnection } from './failures.js';
-import { scheduleJob } from './jobs/schedule.js';
 import type { AlbumCatalogue } from './catalogues/albums.js';
 import type { BookCatalogue } from './catalogues/books.js';
-import { RequestTurns, Wake } from './requests/job.js';
-import type { StepsRegistry } from './requests/steps.js';
-import { retiredWorkerRoute } from './retiredWorker.js';
-import { serve } from './route.js';
+import { type Channels } from './youtube/channels.js';
+import type { CookieSecure } from './auth/cookie.js';
+import type { Db } from './store/connection.js';
+import type { FeedEpisodes } from './recommend/podcastRadio/index.js';
+import { type Linker } from './upstream/links.js';
+import { type ListImports, listRoutes } from './routes/lists.js';
+import type { ListsContext } from './lists/reader.js';
+import { type Lyrics } from './lyrics/service.js';
+import { type Music } from './streaming/index.js';
+import { type OpenPlays } from './listening/openPlays.js';
+import { type OutsideMusic } from './catalogues/outsideMusic.js';
+import { type PlayCounts } from './listening/playCounts.js';
+import { type PlaybackOptions, playRoutes } from './routes/play.js';
+import { type Positions } from './listening/positions.js';
+import type { ProxyTrust } from './auth/proxy.js';
+import { type Reach } from './upstream/reach.js';
+import type { RequestDoorDeps } from './requests/ask.js';
+import { SIGN_IN_PAGE, signOnRoutes } from './routes/signOn.js';
+import { type Sessions } from './queues/sessions.js';
+import type { ShowCatalogue } from './catalogues/shows.js';
+import type { SignOn } from './auth/oidc.js';
+import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
+import { type VideoSkips } from './youtube/skips.js';
+import { type Wake } from './requests/job.js';
+import { type YoutubeSync } from './listening/youtubeSync.js';
 import { adminRoutes } from './routes/admin.js';
+import { answerFailure, refuseConnection } from './failures.js';
 import { authRoutes } from './routes/auth.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
-import { deviceRoutes } from './routes/devices.js';
-import { indexDiffers } from './libraryIndex/store.js';
 import { browseRoutes } from './routes/browse.js';
-import { feedRoutes } from './routes/feed.js';
-import { itemRoutes } from './routes/items.js';
-import { playedRoutes } from './routes/played.js';
-import { subscriptionRoutes } from './routes/subscriptions.js';
-import { libraryRoutes } from './routes/library.js';
-import { type ListImports, listRoutes } from './routes/lists.js';
-import type { Clock } from './adapters/musicbrainz/client.js';
-import type { YtSong } from './adapters/ytmusic/client.js';
-import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
-import { freshenInProgress } from './home/inProgress.js';
-import { getUserById } from './store/users.js';
-import { ImportJob, type SpotifyReader } from './lists/import/job.js';
-import { lyricsRoutes } from './routes/lyrics.js';
+import { deviceRoutes } from './routes/devices.js';
 import { downloadRoutes } from './routes/downloads.js';
-import { skipRoutes } from './routes/skips.js';
-import { OpenPlays } from './listening/openPlays.js';
-import type { Music } from './streaming/index.js';
-import type { OutsideMusic } from './catalogues/outsideMusic.js';
-import type { FeedEpisodes } from './recommend/podcastRadio/index.js';
-import { type PlaybackOptions, playRoutes } from './routes/play.js';
-import { Lyrics } from './lyrics/service.js';
-import { IndexLookup } from './listening/lookup.js';
-import { PlayCounts } from './listening/playCounts.js';
-import { Positions } from './listening/positions.js';
-import { Sessions } from './queues/sessions.js';
+import { feedRoutes } from './routes/feed.js';
+import { indexDiffers } from './libraryIndex/store.js';
+import { itemRoutes } from './routes/items.js';
 import { keepRoutes } from './routes/keep.js';
-import { AutoKeep } from './requests/songs/autoKeep.js';
-import { requestRoutes } from './routes/requests.js';
-import { MOST_LIVE_REQUESTS } from './store/requests.js';
-import { searchRoutes } from './routes/search.js';
-import type { ShowCatalogue } from './catalogues/shows.js';
+import { libraryRoutes } from './routes/library.js';
+import { lyricsRoutes } from './routes/lyrics.js';
+import { playedRoutes } from './routes/played.js';
+import { registerAccess } from './auth/access.js';
 import { renameRefs } from './libraryIndex/awaited.js';
-import type { Channels } from './youtube/channels.js';
-import type { VideoSkips } from './youtube/skips.js';
-import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './listening/youtubeSync.js';
-import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
+import { requestRoutes } from './routes/requests.js';
+import { retiredWorkerRoute } from './retiredWorker.js';
+import { searchRoutes } from './routes/search.js';
+import { serve } from './route.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
+import { skipRoutes } from './routes/skips.js';
+import { subscriptionRoutes } from './routes/subscriptions.js';
 import { youtubeAccountRoutes } from './routes/youtubeAccount.js';
-import { SIGN_IN_PAGE, signOnRoutes } from './routes/signOn.js';
-import type { Db } from './store/connection.js';
-import type { Random } from './store/signIn.js';
-import type { Linker } from './upstream/links.js';
-import { Reach } from './upstream/reach.js';
-import type { CookieSecure } from './auth/cookie.js';
-import type { UpstreamAccess } from './upstream/access.js';
-import { songKeeper } from './requests/songs/keep.js';
 
-export interface BuildAppOptions {
-  /** web's build output; `null`, or a path that does not exist, serves no web app. */
-  webDistDir: string | null;
+export interface AppOptions {
   db: Db;
-  /** Who may set `X-Forwarded-*`; trusts no one when omitted. */
-  proxy?: ProxyTrust;
-  cookieSecure?: CookieSecure;
+  /** Who may set `X-Forwarded-*`. */
+  proxy: ProxyTrust;
+  cookieSecure: CookieSecure;
   /** Where browsers load the app from; a signed-in write from elsewhere is refused. */
-  publicOrigin?: string | undefined;
+  publicOrigin: string | undefined;
+  /** `true` logs to stdout, a stream to it. */
+  logger: boolean | { stream: { write(line: string): void } };
+}
+
+/** What the routes work with, each made once. */
+export interface RouteDeps {
+  db: Db;
+  now: () => number;
+  /** web's build output; a path that does not exist serves no web app. */
+  webDistDir: string;
+  cookieSecure: CookieSecure;
+  publicOrigin: string | undefined;
+  /** The commit the image was built from, and the release it is, if it is one. */
+  commit: string | null;
+  version: string | null;
   /** Where the one-time setup code was written, removed once it is used. */
-  setupCodeFile?: string | null;
+  setupCodeFile: string;
   /** The household sign-on; without it the sign-in routes answer 404. */
-  signOn?: SignOn | null;
+  signOn: SignOn | null;
   /** Links each person's upstream accounts at sign-in. */
-  linker?: Linker | null;
-  /** Acts upstream as each person; without it, playing answers 409. */
-  upstreams?: UpstreamAccess | null;
-  /** Tracks' lyrics, shared with the lyrics job; by default Jellyfin's alone, LRCLIB off. */
-  lyrics?: Lyrics;
-  /**
-   * The advance job: each medium's steps, how often it runs, and how long the index may lag.
-   * Without it, no medium can be requested.
-   */
-  /** How many of a person's played Jellyfin tracks one read asks for; a default otherwise. */
-  playedPageSize?: number;
-  requests?: {
-    steps: StepsRegistry;
-    everyMs: number;
-    notIndexedAfterMs: number;
-    stepTimeoutMs: number;
-    stallAfterMs: number;
-    holdAfterMs: number;
-    /** How many live requests one person may be on; `MOST_LIVE_REQUESTS` otherwise. */
-    maxLive?: number;
-    /** What steps built before the app ask a turn through; the app's own otherwise. */
-    wake?: Wake;
-  };
-  /** What Search lists of the books the library lacks, while books can be requested. */
-  bookCatalogue?: BookCatalogue;
-  /** What Search lists of the albums the library lacks, while albums can be requested. */
-  albumCatalogue?: AlbumCatalogue;
+  linker: Linker;
+  reach: Reach;
+  plays: OpenPlays;
+  playCounts: PlayCounts;
+  positions: Positions;
+  sessions: Sessions;
+  lists: ListsContext;
+  /** Spotify playlist import; null while nothing can name its songs. */
+  imports: ListImports | null;
+  /** The playlist a pasted link names, for Search's row; null where the import's reader does not say. */
+  playlists: SpotifyPlaylistSource | null;
+  playback: PlaybackOptions;
+  /** Songs from outside the library. Null, a streamed ref is not linked. */
+  music: Music | null;
+  /** Albums and artists outside the library, while YouTube Music can be asked. */
+  outside: OutsideMusic | null;
+  /** The radio of an episode, and what plays an episode from its show's feed; null, neither is there. */
+  feedEpisodes: FeedEpisodes | null;
   /**
    * YouTube's channels, what players pass over in their episodes, and the media folder those files are
-   * seen in; null or absent while off.
+   * seen in; null while off.
    */
-  youtube?: { channels: Channels; skips?: VideoSkips | null; mediaDir: string | null } | null;
-  /** What Search lists of podcasts, while shows can be requested. */
-  showCatalogue?: ShowCatalogue;
-  /** How transcodes are held open and their segments waited for. */
-  playback?: PlaybackOptions;
-  /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
-  music?: Music | null;
-  /** The radio of an episode, and what plays an episode from its show's feed; null or absent, neither is there. */
-  feedEpisodes?: FeedEpisodes | null;
-  /** Albums and artists outside the library, while YouTube Music can be asked. */
-  outside?: OutsideMusic | null;
-  /**
-   * Spotify playlist import: the reader, and, in place of `music`'s, YouTube Music's song search,
-   * whether streaming is on, and the clock the searches are paced by (as a harness brings). Off
-   * when absent, or with neither `music` nor a search.
-   */
-  spotifyImport?: {
-    /** With a summary and covers, a pasted playlist link in Search answers its row. */
-    spotify: SpotifyReader & Partial<SpotifyPlaylistSource>;
-    search?: (query: string) => Promise<YtSong[]>;
-    available?: () => boolean;
-    clock?: Clock;
-  } | null;
-  random?: Random;
-  now?: () => number;
-  /** The commit the image was built from, reported by the health check; none by default. */
-  commit?: string | null;
-  /** The release the image is, if it is one, reported beside it. */
-  version?: string | null;
-  /** Off by default; `true` logs to stdout, a stream to it (for a test). */
-  logger?: boolean | { stream: { write(line: string): void } };
+  youtube: { channels: Channels; skips: VideoSkips | null; mediaDir: string | null } | null;
+  youtubeSync: YoutubeSync | null;
+  lyrics: Lyrics;
+  /** What asking for something takes: a medium with no steps cannot be requested. */
+  requests: RequestDoorDeps & { wake: Wake };
+  /** What Search lists of what the library lacks, each while its medium can be requested. */
+  bookCatalogue: BookCatalogue | null;
+  albumCatalogue: AlbumCatalogue | null;
+  showCatalogue: ShowCatalogue | null;
 }
 
 /** The routes whose query the log leaves out. */
@@ -164,8 +139,8 @@ export function loggedUrl(url: string): string {
     : url;
 }
 
-function loggerOptions(logger: BuildAppOptions['logger']) {
-  if (logger === undefined || logger === false) return false;
+function loggerOptions(logger: AppOptions['logger']) {
+  if (logger === false) return false;
   const serializers = {
     req: (req: { method: string; url: string; ip?: string }) => ({
       method: req.method,
@@ -186,54 +161,9 @@ function isPage(path: string): boolean {
   return path.endsWith('.html');
 }
 
-const realClock: Clock = {
-  now: () => Date.now(),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
-
-/**
- * The import job and what its routes ask, or null when import is off. The job goes on with what
- * was queued once the app is ready, and stops after its current place when the app closes.
- */
-function listImports(
-  options: BuildAppOptions,
-  app: FastifyInstance,
-  context: ListsContext,
-  sessions: Sessions,
-): ListImports | null {
-  const given = options.spotifyImport ?? null;
-  const music = options.music ?? null;
-  if (given === null) return null;
-  const search = given.search ?? (music === null ? null : (q: string) => music.importSearch(q));
-  if (search === null) return null;
-  const available = given.available ?? (() => music?.radio.available() ?? false);
-  const job = new ImportJob({
-    db: options.db,
-    spotify: given.spotify,
-    search,
-    available,
-    opens: async (userId) => {
-      const user = getUserById(options.db, userId);
-      return user === null ? () => false : jellyfinOpens(context, user);
-    },
-    give: (userId, listId, found) => {
-      const user = getUserById(options.db, userId);
-      if (user !== null) sessions.giveFound(user, listId, found);
-    },
-    clock: given.clock ?? realClock,
-    log: { warn: (details, message) => app.log.warn(details, message) },
-  });
-  app.addHook('onReady', async () => {
-    job.wake();
-  });
-  app.addHook('onClose', () => job.stop());
-  return { job, spotify: given.spotify, available };
-}
-
-export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const { db } = options;
-  const proxy = options.proxy ?? createProxyTrust([]);
-  const cookieSecure = options.cookieSecure ?? 'auto';
+/** The app with its hooks and no routes: who asks is known, and a failure answers as a refusal does. */
+export async function createApp(options: AppOptions): Promise<FastifyInstance> {
+  const { db, proxy, cookieSecure, publicOrigin } = options;
   // Every failure answers `{ error }`, as a refusal does (failures.ts): a thrown or handed-on
   // error, a path that does not decode, and a connection whose request never parsed.
   const app = Fastify({
@@ -246,13 +176,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   app.setErrorHandler(answerFailure);
   await app.register(fastifyCookie);
-  registerAccess(app, {
-    db,
-    proxy,
-    cookieSecure,
-    publicOrigin: options.publicOrigin,
-    now: options.now ?? Date.now,
-  });
+  registerAccess(app, { db, proxy, cookieSecure, publicOrigin, now: Date.now });
 
   // Of an awaited episode's audio, a player goes on with what it began.
   app.addHook('preValidation', (request, _reply, done) => {
@@ -263,135 +187,39 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
     done();
   });
+  return app;
+}
 
-  const commit = options.commit ?? null;
-  const signOn = (options.signOn ?? null) !== null;
+/** Every route, then the web app under what is left. */
+export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promise<void> {
+  const { db, now, cookieSecure, publicOrigin, commit, version, linker, setupCodeFile } = deps;
+  const { reach, sessions, playCounts, positions, plays, lists, imports } = deps;
+  const { music, outside, youtube, youtubeSync, requests } = deps;
+  const signOn = deps.signOn !== null;
+  const feedAudio = deps.feedEpisodes?.audio ?? null;
+
   serve(app, health, () => ({
     status: 'ok' as const,
     commit,
-    ...(options.version ? { version: options.version } : {}),
+    ...(version ? { version } : {}),
     signOn,
     ...(indexDiffers(db) ? { libraryDiffers: true as const } : {}),
-    ...(options.feedEpisodes ? { episodeRadio: true as const } : {}),
+    ...(deps.feedEpisodes ? { episodeRadio: true as const } : {}),
   }));
-  setupRoutes(app, { db, cookieSecure, setupCodeFile: options.setupCodeFile ?? null });
+  setupRoutes(app, { db, cookieSecure, setupCodeFile });
   signOnRoutes(app, {
     db,
     cookieSecure,
-    signOn: options.signOn ?? null,
-    publicOrigin: options.publicOrigin,
-    linker: options.linker ?? null,
-    random: options.random ?? randomBytes,
-    now: options.now ?? Date.now,
+    signOn: deps.signOn,
+    publicOrigin,
+    linker,
+    random: randomBytes,
+    now,
   });
   authRoutes(app, { db, cookieSecure });
   deviceRoutes(app, { db, cookieSecure });
-  adminRoutes(app, { db, music: options.music ?? null });
-  const upstreams = options.upstreams ?? null;
-  const plays = new OpenPlays({ now: options.now ?? Date.now });
-  const reach = new Reach(db, upstreams, options.now ?? Date.now);
-  const wake = options.requests?.wake ?? new Wake();
-  const requestDeps = {
-    db,
-    steps: options.requests?.steps ?? new Map(),
-    log: app.log,
-    now: options.now ?? Date.now,
-    // With no steps registered, no step ever runs against this.
-    stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
-    maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
-    ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
-    outside: options.outside ?? null,
-    channels: options.youtube?.channels ?? null,
-  };
-  const playCounts = new PlayCounts({
-    db,
-    reach,
-    autoKeep: requestDeps.steps.has('song')
-      ? new AutoKeep({
-          db,
-          keep: songKeeper({ ...requestDeps, wake }),
-          now: options.now ?? Date.now,
-          log: app.log,
-        })
-      : null,
-    now: options.now ?? Date.now,
-    log: app.log,
-  });
-  const positions = new Positions({
-    db,
-    reach,
-    open: plays,
-    playCounts,
-    now: options.now ?? Date.now,
-    log: app.log,
-  });
-  const lists: ListsContext = { db, reach, now: options.now ?? Date.now };
-  const sessions = new Sessions({
-    db,
-    lists: async (user, kind, named) => {
-      const reader = await readerFor(lists, user, named, kind);
-      if (kind === 'mix') await freshenInProgress(reader);
-      return reader;
-    },
-    positions,
-    playCounts,
-    streamed: (id) => options.music?.mimeAhead(id) ?? null,
-    lookup: new IndexLookup(db, app.log),
-    reach,
-    now: options.now ?? Date.now,
-    log: app.log,
-    // Decision (M2.lists): an episode marked played has its play session closed first, so the
-    // session's last sync never lands after the mark and undoes it.
-    closePlay: async (caller, ref, before) => {
-      await positions.settled(caller, ref);
-      await plays.closeHeld(caller.id, mediaRefKey(ref), before);
-    },
-    // What a Next plays now is fetched ahead, in place of whatever the change left behind.
-    onChange: (caller, next) => {
-      if (next?.source === 'ytmusic') options.music?.preload(caller.deviceId, next.id);
-      else options.music?.cancelPreload(caller.deviceId);
-    },
-    ...(options.music
-      ? {
-          ytmusic: {
-            available: () => options.music!.radio.available(),
-            radio: (id: string) => options.music!.radio.radio(id),
-            seedFor: (id: string) => options.music!.radio.seedFor(id),
-          },
-        }
-      : {}),
-    ...(options.feedEpisodes ? { spokenRadio: options.feedEpisodes.radio } : {}),
-    ...(options.playback?.autoplayWaitMs === undefined
-      ? {}
-      : { autoplayWaitMs: options.playback.autoplayWaitMs }),
-  });
-  // Marks still being sent finish before the server's store closes.
-  app.addHook('onClose', () => sessions.settled());
-  const youtubeSync =
-    options.youtube == null || upstreams === null
-      ? null
-      : new YoutubeSync({
-          db,
-          key: upstreams.key,
-          fetch: upstreams.fetch,
-          channels: options.youtube.channels,
-          reach,
-          open: plays,
-          positions,
-          sessions,
-          now: options.now ?? Date.now,
-          log: app.log,
-        });
-  if (youtubeSync !== null) {
-    const stop = scheduleJob(
-      { name: 'youtube-sync', everyMs: SYNC_TURN_EVERY_MS, run: () => youtubeSync.turn() },
-      app.log,
-    );
-    app.addHook('onClose', async () => {
-      stop();
-      await youtubeSync.stop();
-    });
-  }
+  adminRoutes(app, { db, music });
+
   youtubeAccountRoutes(app, { db, sync: youtubeSync });
   sessionRoutes(app, { sessions });
   playRoutes(app, {
@@ -399,107 +227,66 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     reach,
     sessions,
     open: plays,
-    music: options.music ?? null,
-    feedAudio: options.feedEpisodes?.audio ?? null,
+    music,
+    feedAudio,
     playCounts,
     positions,
-    youtube: options.youtube ?? null,
+    youtube,
     youtubeSync,
-    ...(options.playback ? { playback: options.playback } : {}),
-    ...(options.now ? { now: options.now } : {}),
+    playback: deps.playback,
+    now,
   });
-  bookmarkRoutes(app, {
-    db,
-    reach,
-    ...(options.now === undefined ? {} : { now: options.now }),
-  });
-  libraryRoutes(app, {
-    db,
-    reach,
-    log: app.log,
-    now: options.now ?? Date.now,
-    ...(options.playedPageSize === undefined ? {} : { playedPageSize: options.playedPageSize }),
-  });
+  bookmarkRoutes(app, { db, reach, now });
+  libraryRoutes(app, { db, reach, log: app.log, now });
   itemRoutes(app, {
     db,
     reach,
     sessions,
-    music: options.music ?? null,
-    feedAudio: options.feedEpisodes?.audio ?? null,
-    albumRequests: requestDeps.steps.has('album'),
+    music,
+    feedAudio,
+    albumRequests: requests.steps.has('album'),
   });
-  subscriptionRoutes(app, { db, now: options.now ?? Date.now });
+  subscriptionRoutes(app, { db, now });
   playedRoutes(app, {
     db,
     reach,
     closePlays: (userId, refKey, before) => plays.closeHeld(userId, refKey, before),
     sessions,
     youtube: youtubeSync,
-    now: options.now ?? Date.now,
+    now,
   });
-  const imports = listImports(options, app, lists, sessions);
   listRoutes(app, { ...lists, sessions, imports });
-  browseRoutes(app, { db, now: options.now ?? Date.now });
+  browseRoutes(app, { db, now });
   feedRoutes(app, lists);
-  const lyrics =
-    options.lyrics ??
-    new Lyrics({
-      db,
-      log: { warn: (details, message) => app.log.warn(details, message) },
-      lrclib: null,
-      now: options.now ?? Date.now,
-    });
-  lyricsRoutes(app, { db, reach, lyrics });
-  downloadRoutes(app, { db, reach, now: options.now ?? Date.now });
-  skipRoutes(app, { db, reach, skips: options.youtube?.skips ?? null });
-  const spotify = options.spotifyImport?.spotify;
-  const playlistSummary = spotify?.playlistSummary?.bind(spotify);
-  const cover = spotify?.cover?.bind(spotify);
+  lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
+  downloadRoutes(app, { db, reach, now });
+  skipRoutes(app, { db, reach, skips: youtube?.skips ?? null });
+  const { bookCatalogue, albumCatalogue, showCatalogue } = deps;
   searchRoutes(app, {
     db,
     reach,
-    now: options.now ?? Date.now,
-    music: options.music ?? null,
-    outside: options.outside ?? null,
+    now,
+    music,
+    outside,
     // A playlist row is listed only while importing could take its tap.
     spotify:
-      imports === null || playlistSummary === undefined || cover === undefined
+      imports === null || deps.playlists === null
         ? null
-        : { source: { playlistSummary, cover }, importable: imports.available },
-    // A row nothing could take the tap of is not listed.
-    ...(options.bookCatalogue !== undefined && options.requests?.steps.has('book') === true
-      ? { catalogue: options.bookCatalogue }
-      : {}),
-    ...(options.albumCatalogue !== undefined && options.requests?.steps.has('album') === true
-      ? { albumCatalogue: options.albumCatalogue }
-      : {}),
-    ...(options.showCatalogue !== undefined && options.requests?.steps.has('podcast') === true
-      ? { shows: options.showCatalogue }
-      : {}),
+        : { source: deps.playlists, importable: imports.available },
+    ...(bookCatalogue === null ? {} : { catalogue: bookCatalogue }),
+    ...(albumCatalogue === null ? {} : { albumCatalogue }),
+    ...(showCatalogue === null ? {} : { shows: showCatalogue }),
   });
-  settingsRoutes(app, { db, sessions, now: options.now ?? Date.now });
+  settingsRoutes(app, { db, sessions, now });
+  requestRoutes(app, requests);
+  keepRoutes(app, requests);
 
-  requestRoutes(app, { ...requestDeps, wake });
-  keepRoutes(app, { ...requestDeps, wake });
+  await serveWeb(app, deps.webDistDir, signOn);
+}
 
-  if (options.requests !== undefined) {
-    const { everyMs, maxLive: _maxLive, wake: _wake, ...requests } = options.requests;
-    const deps = { db, ...requests, log: app.log, now: options.now ?? Date.now };
-    const [prompt, slow] = [new RequestTurns(deps, true), new RequestTurns(deps, false)];
-    wake.attach(() => prompt.wake());
-    const stops = [prompt, slow].map((turns) =>
-      scheduleJob({ name: 'requests', everyMs, run: () => turns.tick() }, app.log),
-    );
-    // A turn still going finishes before the server's store closes.
-    app.addHook('onClose', async () => {
-      for (const stop of stops) stop();
-      wake.attach(null);
-      await Promise.all([prompt.stop(), slow.stop()]);
-    });
-  }
-
-  const distDir = options.webDistDir;
-  if (distDir !== null && existsSync(distDir)) {
+/** The web app's files and pages, or the API alone where none was built. */
+async function serveWeb(app: FastifyInstance, distDir: string, signOn: boolean): Promise<void> {
+  if (existsSync(distDir)) {
     // The plugin only lends `reply.sendFile`; the routes are declared here, public, so the
     // access hook has no undeclared route to guess about.
     await app.register(fastifyStatic, {
@@ -563,8 +350,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     app.setNotFoundHandler((_request, reply) => {
       void reply.code(404).send({ error: 'no_such_route' });
     });
-    app.log.warn(`No web build at ${String(distDir)}; serving the API only.`);
+    app.log.warn(`No web build at ${distDir}; serving the API only.`);
   }
-
-  return app;
 }
