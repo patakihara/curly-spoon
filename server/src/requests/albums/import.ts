@@ -29,7 +29,6 @@ import { mkdir, open, rm, writeFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { z } from 'zod';
 import type { Cover, CoverArtClient } from '../../adapters/coverart/client.js';
-import { stepFailure } from '../../adapters/http/unavailable.js';
 import type { JellyfinClient, MusicLibrary } from '../../adapters/jellyfin/client.js';
 import type { FolderItem } from '../../adapters/jellyfin/schemas.js';
 import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';
@@ -175,16 +174,9 @@ function fileName(tags: TrackTags, extension: string): { file: string; number: s
 export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
   const clone = deps.clone ?? reflinkClone();
   const musicDir = join(deps.mediaDir, 'Music');
-  const jellyfin = async <T>(call: () => Promise<T>): Promise<T> => {
-    try {
-      return await call();
-    } catch (error) {
-      throw stepFailure('jellyfin', error);
-    }
-  };
   let library: MusicLibrary | null = null;
   const musicLibrary = async (): Promise<MusicLibrary> => {
-    library ??= await jellyfin(() => deps.jellyfin.musicLibrary());
+    library ??= await deps.jellyfin.musicLibrary();
     if (library === null || library.locations.length !== 1) {
       deps.log.error({}, 'Jellyfin has no one music library with one folder, so albums are off');
       library = null;
@@ -442,20 +434,18 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
 
     const unreported = placed.ours.map(pathOf).filter((path) => !reported.has(path));
     if (unreported.length > 0) {
-      await jellyfin(() => deps.jellyfin.reportCreated(unreported));
+      await deps.jellyfin.reportCreated(unreported);
       for (const path of unreported) reported.add(path);
     }
 
-    const items = await jellyfin(() => albumItems(music, folders));
+    const items = await albumItems(music, folders);
     const listed = new Map((items ?? []).map((item) => [item.Path?.normalize('NFC'), item]));
     const tracks = [...placed.ours, ...placed.household].map((relPath) =>
       listed.get(pathOf(relPath)),
     );
     const albumId = tracks[0]?.AlbumId;
     if (tracks.some((track) => track === undefined) || albumId == null) return { kind: 'waiting' };
-    await jellyfin(() =>
-      indexOneJellyfinAlbum(deps.db, deps.jellyfin, albumId, music.id, deps.now()),
-    );
+    await indexOneJellyfinAlbum(deps.db, deps.jellyfin, albumId, music.id, deps.now());
     if (youtube.success) {
       await deps.youtube?.staging.cancel({ handle: youtube.data });
       return { kind: 'arrived', ref: { source: 'jellyfin', id: albumId } };

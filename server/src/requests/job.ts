@@ -34,6 +34,7 @@
  * a failed download takes the same steps. Each move is saved first, naming the version it read, so of
  * two taps only one goes on to drop a download.
  */
+import { isAway } from '../adapters/http/fetch.js';
 import { randomUUID } from 'node:crypto';
 import type { MediaRef, RequestFailure, RequestMedium } from '@auralis/schema';
 import type { JobLog } from '../jobs/schedule.js';
@@ -420,7 +421,7 @@ export async function advanceRequests(
       deps.log.error({ request: id, step, err }, 'request step failed');
       try {
         if (step === 'inLibrary' || step === 'failed') continue;
-        if (err instanceof StepUnavailable) recordHeld(deps, id, step);
+        if (err instanceof StepUnavailable || isAway(err)) recordHeld(deps, id, step);
         else recordThrown(deps, id, step);
         await goOn(deps, id);
       } catch (saveErr) {

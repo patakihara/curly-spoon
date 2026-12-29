@@ -4,14 +4,13 @@
  * requested and the rest of the server runs as ever. Nothing here calls an upstream: one that is down
  * holds a request later, and never reaches the start of the server or its health.
  */
-import { lookup } from 'node:dns/promises';
 import { join } from 'node:path';
 import { AudibleClient } from '../../adapters/audible/client.js';
 import { AbsClient } from '../../adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from '../../adapters/audiobookshelf/provision.js';
 import { AudnexusClient } from '../../adapters/audnexus/client.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
-import { publicFetch } from '../../adapters/http/publicFetch.js';
+import { feedFetch, publicFetch } from '../../adapters/http/publicFetch.js';
 import { QbittorrentClient } from '../../adapters/qbittorrent/client.js';
 import type { AppConfig } from '../../config.js';
 import type { JobLog } from '../../jobs/schedule.js';
@@ -45,9 +44,6 @@ export type BookSteps =
       audible: Pick<AudibleClient, 'search' | 'similar' | 'chapters'>;
     }
   | { off: string };
-
-const addressesOf = async (host: string) =>
-  (await lookup(host, { all: true })).map(({ address }) => address);
 
 export function bookSteps(config: AppConfig, deps: BookStepsDeps): BookSteps {
   const { abs, index, books } = config;
@@ -96,14 +92,14 @@ export function bookSteps(config: AppConfig, deps: BookStepsDeps): BookSteps {
       ? { author: async () => null, authorsNamed: async () => [] }
       : new AudnexusClient({ baseUrl: books.audnexusUrl, fetch });
 
-  const photoFetch = publicFetch({ lookup: addressesOf });
+  const photoFetch = publicFetch();
 
   return {
     audible,
     catalogue: bookCatalogue({ audible, fetchArt: photoFetch, now, log }),
     steps: {
       medium: 'book',
-      search: bookSearch({ audible, prowlarr, fetch, log }),
+      search: bookSearch({ audible, prowlarr, pages: feedFetch(), log }),
       download: torrentDownload({ category: BOOKS_CATEGORY, qbittorrent, prowlarr, now, log }),
       import: bookImport({
         audible,

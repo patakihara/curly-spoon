@@ -6,7 +6,6 @@
  */
 import { z } from 'zod';
 import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
-import { stepFailure } from '../http/unavailable.js';
 import { audnexusAuthorRowSchema, audnexusAuthorSchema } from './schemas.js';
 
 export const AUDNEXUS_URL = 'https://api.audnex.us';
@@ -54,7 +53,7 @@ export class AudnexusClient {
       if (error instanceof AdapterError && (error.status === 400 || error.status === 404)) {
         return null;
       }
-      throw stepFailure('audnexus', error);
+      throw error;
     }
   }
 
@@ -62,16 +61,12 @@ export class AudnexusClient {
   async authorsNamed(name: string): Promise<string[]> {
     const url = this.url('authors');
     url.searchParams.set('name', name);
-    try {
-      const rows = await requestJson(
-        this.opts.fetch,
-        url.toString(),
-        this.limit,
-        z.array(audnexusAuthorRowSchema),
-      );
-      return [...new Set(rows.filter((row) => sameName(row.name, name)).map((row) => row.asin))];
-    } catch (error) {
-      throw stepFailure('audnexus', error);
-    }
+    const rows = await requestJson(
+      this.opts.fetch,
+      url.toString(),
+      this.limit,
+      z.array(audnexusAuthorRowSchema),
+    );
+    return [...new Set(rows.filter((row) => sameName(row.name, name)).map((row) => row.asin))];
   }
 }

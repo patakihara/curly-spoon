@@ -16,7 +16,6 @@
  * waiting, and exits 0.
  */
 import { closeSync, existsSync, rmSync, statSync } from 'node:fs';
-import { lookup } from 'node:dns/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { enclosureFetch } from '../adapters/http/publicFetch.js';
 import { dehydrateIfDue } from './format.js';
@@ -84,10 +83,7 @@ const hydrator = new Hydrator({
     fanotifyRespond(group, fd, answer);
     answered += 1;
   },
-  fetchEnclosure: enclosureFetch({
-    lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
-    ownOrigin,
-  }),
+  fetchEnclosure: enclosureFetch({ ownOrigin }),
   mode,
   pauseMarker,
   log,

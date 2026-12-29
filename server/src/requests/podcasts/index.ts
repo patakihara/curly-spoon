@@ -6,7 +6,6 @@
  * iTunes' search, one client for the server so every search waits in its one queue, PodcastIndex's
  * where its key is, and a pasted feed address read through the same guard the steps read it through.
  */
-import { lookup } from 'node:dns/promises';
 import { AbsClient } from '../../adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from '../../adapters/audiobookshelf/provision.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
@@ -39,10 +38,6 @@ export interface PodcastStepsDeps {
 export type PodcastSteps =
   { steps: MediumSteps; catalogue: ShowCatalogue; itunes: ItunesClient } | { off: string };
 
-/** Every address a name stands for, as the system's resolver answers. */
-const addressesOf = async (host: string) =>
-  (await lookup(host, { all: true })).map(({ address }) => address);
-
 /** PodcastIndex, or null without its key and secret: Search then lists Apple's shows alone. */
 function podcastIndex(keyFile: string | null, fetch: FetchLike, log: JobLog) {
   if (keyFile === null) return null;
@@ -70,7 +65,7 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
   }
   const { db, fetch, now, log } = deps;
   const provisioner = new AbsProvisioner({ baseUrl: abs.url, provisionKey, fetch });
-  const feed = deps.feed ?? feedFetch({ lookup: addressesOf });
+  const feed = deps.feed ?? feedFetch();
   const itunes = new ItunesClient({ baseUrl: ITUNES_URL, fetch });
   return {
     itunes,
@@ -81,7 +76,7 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
       feed,
       channels: deps.channels ?? null,
       now,
-      fetchArt: publicFetch({ lookup: addressesOf }),
+      fetchArt: publicFetch(),
       log,
     }),
     steps: {

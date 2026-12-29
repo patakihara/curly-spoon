@@ -20,7 +20,6 @@ import type { AbsClient } from '../../adapters/audiobookshelf/client.js';
 import type { AbsProvisioner } from '../../adapters/audiobookshelf/provision.js';
 import type { AudnexusClient } from '../../adapters/audnexus/client.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
-import { stepFailure } from '../../adapters/http/unavailable.js';
 import type { QbittorrentClient } from '../../adapters/qbittorrent/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import { indexOneAbsItem } from '../../libraryIndex/job.js';
@@ -254,13 +253,6 @@ async function photoOf(
 }
 
 export function bookImport(deps: BookImportDeps): MediumSteps['import'] {
-  const reading = async <T>(call: () => Promise<T>): Promise<T> => {
-    try {
-      return await call();
-    } catch (error) {
-      throw stepFailure('audiobookshelf', error);
-    }
-  };
   const running = new Map<string, Promise<PlacedBook>>();
   const placedOnce = async (
     request: StoredRequest,
@@ -276,7 +268,7 @@ export function bookImport(deps: BookImportDeps): MediumSteps['import'] {
     return work;
   };
   return async (request, key, signal): Promise<ImportOutcome> => {
-    const libraries = await reading(() => deps.abs.getLibraries());
+    const libraries = await deps.abs.getLibraries();
     const library = libraries.find(({ mediaType, folders }) => {
       return (
         mediaType === 'book' &&
@@ -296,7 +288,7 @@ export function bookImport(deps: BookImportDeps): MediumSteps['import'] {
 
     const folder = await stat(join(deps.mediaDir, 'Books', place.relPath));
     const folderAgeMs = deps.now() - folder.mtimeMs;
-    const row = await reading(() => rowOf(deps, library.id, place, folderAgeMs));
+    const row = await rowOf(deps, library.id, place, folderAgeMs);
     if (row === undefined) {
       if (place.outcome === 'existing' && folderAgeMs >= NEVER_SEEN_MS) {
         throw new BookRefused('notInLibrary');
@@ -304,7 +296,7 @@ export function bookImport(deps: BookImportDeps): MediumSteps['import'] {
       return { kind: 'waiting' };
     }
 
-    const item = await reading(() => indexOneAbsItem(deps.db, deps.abs, row.id, deps.now()));
+    const item = await indexOneAbsItem(deps.db, deps.abs, row.id, deps.now());
     if (place.outcome === 'placed' && item.mediaType === 'book') {
       const [first] = item.media.metadata.authors;
       await photoOf(deps, place.authorDir, product, first?.id, first?.name);

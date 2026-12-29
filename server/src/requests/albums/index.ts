@@ -11,7 +11,6 @@
 import { join } from 'node:path';
 import { CoverArtClient } from '../../adapters/coverart/client.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
-import { stepFailure } from '../../adapters/http/unavailable.js';
 import { JellyfinClient } from '../../adapters/jellyfin/client.js';
 import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';
 import { QbittorrentClient } from '../../adapters/qbittorrent/client.js';
@@ -109,12 +108,8 @@ export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps 
           ? {}
           : {
               youtube: async (wanted) => {
-                try {
-                  const page = await youtube.pages.whole(wanted);
-                  return page === null ? null : youtubeRelease(page);
-                } catch (error) {
-                  throw stepFailure('ytmusic', error);
-                }
+                const page = await youtube.pages.whole(wanted);
+                return page === null ? null : youtubeRelease(page);
               },
             }),
       }),

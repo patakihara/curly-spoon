@@ -14,7 +14,7 @@
  * A recording search alone is poor (77 rows for one hit, compilations first), and a soundtrack's
  * release is by Various Artists, so neither path does alone (checked live, 8 Nov). Queries send the
  * title as written with its brackets dropped, as MusicBrainz matches words only as spelled; the
- * answers are compared by `titleKey`. MusicBrainz unreachable throws `StepUnavailable` from the
+ * answers are compared by `titleKey`. MusicBrainz unreachable throws from the
  * client, which holds the request instead of keeping the song untagged.
  */
 import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';

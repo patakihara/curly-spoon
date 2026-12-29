@@ -25,7 +25,6 @@ import { rm, stat } from 'node:fs/promises';
 import { open } from 'node:fs/promises';
 import { posix } from 'node:path';
 import type { CoverArtClient, Cover } from '../../adapters/coverart/client.js';
-import { stepFailure } from '../../adapters/http/unavailable.js';
 import type { JellyfinClient, MusicLibrary } from '../../adapters/jellyfin/client.js';
 import type { FolderItem } from '../../adapters/jellyfin/schemas.js';
 import type { JobLog } from '../../jobs/schedule.js';
@@ -144,16 +143,9 @@ async function itemAt(
 }
 
 export function songImport(deps: SongImportDeps): MediumSteps['import'] {
-  const jellyfin = async <T>(call: () => Promise<T>): Promise<T> => {
-    try {
-      return await call();
-    } catch (error) {
-      throw stepFailure('jellyfin', error);
-    }
-  };
   let library: MusicLibrary | null = null;
   const musicLibrary = async (): Promise<MusicLibrary> => {
-    library ??= await jellyfin(() => deps.jellyfin.musicLibrary());
+    library ??= await deps.jellyfin.musicLibrary();
     if (library === null || library.locations.length !== 1) {
       deps.log.error({}, 'Jellyfin has no one music library with one folder, so songs are off');
       library = null;
@@ -234,16 +226,14 @@ export function songImport(deps: SongImportDeps): MediumSteps['import'] {
     if (place === 'staging') return { kind: 'waiting' };
     const path = posix.join(library.locations[0]!, place.relPath).normalize('NFC');
     if (place.outcome !== 'household' && !reported.has(path)) {
-      await jellyfin(() => deps.jellyfin.reportCreated([path]));
+      await deps.jellyfin.reportCreated([path]);
       reported.add(path);
     }
 
-    const track = await jellyfin(() => itemAt(deps.jellyfin, library, place.relPath));
+    const track = await itemAt(deps.jellyfin, library, place.relPath);
     if (track?.AlbumId == null) return { kind: 'waiting' };
     const albumId = track.AlbumId;
-    await jellyfin(() =>
-      indexOneJellyfinAlbum(deps.db, deps.jellyfin, albumId, library.id, deps.now()),
-    );
+    await indexOneJellyfinAlbum(deps.db, deps.jellyfin, albumId, library.id, deps.now());
     await rm(stagedPath(deps.stagingDir, id), { force: true });
     return { kind: 'arrived', ref: { source: 'jellyfin', id: track.Id } };
   };

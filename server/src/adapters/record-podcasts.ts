@@ -15,8 +15,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { AbsClient } from './audiobookshelf/client.js';
 import { AbsProvisioner, newPodcastMetadata } from './audiobookshelf/provision.js';
-import { parseFeed, readFeed } from './feed/client.js';
-import { type FetchLike } from './http/fetch.js';
+import { FEED_MAX_BYTES, parseFeed } from './feed/client.js';
+import { z } from 'zod';
+import { type FetchLike, requestJson } from './http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { PUBLIC_HOSTS, scanRecording } from './http/scan.js';
@@ -303,7 +304,15 @@ export async function recordAbsPodcasts(
   });
   const feed = await feedRec.capture(
     'subscribe-feed',
-    () => readFeed(feedRec.fetch, input.feedUrl),
+    async () =>
+      parseFeed(
+        await requestJson(
+          feedRec.fetch,
+          input.feedUrl,
+          { headers: { accept: 'application/rss+xml, application/xml' }, maxBytes: FEED_MAX_BYTES },
+          z.string(),
+        ),
+      ),
     {
       verify: (_found, recording) => scanned(recording),
     },

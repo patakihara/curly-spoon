@@ -4,7 +4,7 @@
  * takes no key; it asks each client to name itself in the User-Agent, and to make about one call a
  * second. It answers 503 when a client goes over (twice in 16 calls at about one a second, checked
  * live). So every call waits its turn in one queue, starting at least 1.1 s after the one before;
- * a 503 waits 2 s and is tried twice more, and a third 503 is `StepUnavailable`. One client serves
+ * a 503 waits 2 s and is tried twice more, and a third 503 is thrown. One client serves
  * the whole server (`requests/musicBrainz.ts`), so its queue is the whole server's.
  *
  * Search terms go in quoted Lucene phrases, with brackets left to the caller to drop: MusicBrainz
@@ -12,8 +12,6 @@
  */
 import { type ZodType, type ZodTypeDef } from 'zod';
 import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
-import { stepFailure } from '../http/unavailable.js';
-import { StepUnavailable } from '../../requests/steps.js';
 import {
   type GroupRelease,
   groupReleasesSchema,
@@ -273,10 +271,7 @@ export class MusicBrainzClient {
         // A connection it drops is the same crowd as a 503.
         const busy =
           error instanceof AdapterError && (error.status === BUSY || error.kind === 'network');
-        if (!busy) throw stepFailure('musicbrainz', error);
-        if (tries >= MUSICBRAINZ_TRIES) {
-          throw new StepUnavailable(`musicbrainz: busy ${MUSICBRAINZ_TRIES} times`);
-        }
+        if (!busy || tries >= MUSICBRAINZ_TRIES) throw error;
         await this.clock.sleep(MUSICBRAINZ_BUSY_WAIT_MS);
       }
     }

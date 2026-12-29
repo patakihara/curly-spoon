@@ -3,7 +3,7 @@
  * (`streamed_tracks`). It always picks one release, the match's, or YouTube Music's own names when
  * MusicBrainz knows none; there is never a choice. The release's details carry the song's id and the
  * whole match, which the import tags the file from and M3.albums later replaces it by. MusicBrainz
- * unreachable throws `StepUnavailable` from its client, so the request is held, never kept untagged.
+ * unreachable throws from its client, so the request is held, never kept untagged.
  */
 import { z } from 'zod';
 import type { JobLog } from '../../jobs/schedule.js';

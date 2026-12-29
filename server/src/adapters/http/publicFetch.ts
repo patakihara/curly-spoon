@@ -6,6 +6,7 @@
  * It goes through `https.request` rather than `fetch`, whose connection cannot be given an address
  * without the `undici` package.
  */
+import { lookup as lookupName } from 'node:dns/promises';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { BlockList, type LookupFunction, isIP } from 'node:net';
@@ -132,14 +133,18 @@ export function pinnedGet(
   });
 }
 
+/** Every address a name stands for, as the system's resolver answers. */
+export const addressesOf = async (host: string): Promise<string[]> =>
+  (await lookupName(host, { all: true })).map(({ address }) => address);
+
 export interface PublicFetchOptions {
-  /** What a name resolves to, every address of it. */
-  lookup: (host: string) => Promise<string[]>;
+  /** What a name resolves to, every address of it; the system's own answer unless given. */
+  lookup?: (host: string) => Promise<string[]>;
   request?: PinnedRequest;
 }
 
 /** Every address `url`'s host stands for, each one public; throws otherwise. */
-async function publicAddresses(url: URL, lookup: PublicFetchOptions['lookup']): Promise<string[]> {
+async function publicAddresses(url: URL, lookup: typeof addressesOf): Promise<string[]> {
   const host = hostOf(url);
   const addresses = isIP(host) !== 0 ? [host] : await lookup(host);
   if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
@@ -149,7 +154,7 @@ async function publicAddresses(url: URL, lookup: PublicFetchOptions['lookup']): 
 }
 
 /** The fetch, which throws when the address is not public, having asked nothing. */
-export function publicFetch({ lookup, request }: PublicFetchOptions): FetchLike {
+export function publicFetch({ lookup = addressesOf, request }: PublicFetchOptions = {}): FetchLike {
   return async (input, init) => {
     const url = new URL(input);
     const refused = refusedUrl(url);
@@ -180,8 +185,8 @@ const codeOf = (error: unknown) =>
 export const FEED_MAX_REDIRECTS = 5;
 
 export interface FeedFetchOptions {
-  /** What a name resolves to, every address of it. */
-  lookup: (host: string) => Promise<string[]>;
+  /** What a name resolves to, every address of it; the system's own answer unless given. */
+  lookup?: (host: string) => Promise<string[]>;
   /** The request each scheme goes through, so a test can hold a connection to a local server. */
   requests?: Record<'http:' | 'https:', PinnedRequest>;
   /**
@@ -205,11 +210,11 @@ export type FeedFetch = (
  * followed by hand, each hop checked the same way, at most `maxRedirects`.
  */
 export function feedFetch({
-  lookup,
+  lookup = addressesOf,
   requests = { 'http:': httpRequest as unknown as PinnedRequest, 'https:': httpsRequest },
   ownOrigin,
   maxRedirects = FEED_MAX_REDIRECTS,
-}: FeedFetchOptions): FeedFetch {
+}: FeedFetchOptions = {}): FeedFetch {
   return async (input, init) => {
     let url = new URL(input);
     let named = url;

@@ -64,10 +64,11 @@ export type ImportOutcome =
   | { kind: 'failed'; reason: RequestFailure };
 
 /**
- * Thrown by a step for an upstream it could not reach: a refused connection, a time limit of its
- * own, a 5xx. It says nothing about the request, so the job holds it where it stands and asks again
- * next turn, failing it only once it has been held too long. A step's own limit must be below the
- * job's, which fails the request as any other throw does.
+ * Thrown by a step that finds for itself that it must wait, such as for a stream that broke partway. An
+ * adapter's failure that says its upstream is away (`isAway`) needs no such word: a step lets it through.
+ * Either says nothing about the request, so the job holds it where it stands and asks again next turn,
+ * failing it only once it has been held too long. A step's own limit must be below the job's, which fails
+ * the request as any other throw does.
  */
 export class StepUnavailable extends Error {
   override readonly name = 'StepUnavailable';

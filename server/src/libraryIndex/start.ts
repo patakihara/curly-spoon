@@ -4,7 +4,7 @@
  * key. Off when `INDEX_EVERY_MINUTES` is 0 or neither upstream has a key for it.
  */
 import { AbsClient } from '../adapters/audiobookshelf/client.js';
-import { readFeed } from '../adapters/feed/client.js';
+import type { Feed } from '../adapters/feed/client.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { JellyfinClient } from '../adapters/jellyfin/client.js';
 import type { AppConfig } from '../config.js';
@@ -15,7 +15,14 @@ import { runIndex } from './job.js';
 
 export function startIndexJob(
   config: Pick<AppConfig, 'abs' | 'jellyfin' | 'index'>,
-  deps: { db: Db; fetch: FetchLike; log: JobLog; schedule?: typeof scheduleJob },
+  deps: {
+    db: Db;
+    fetch: FetchLike;
+    /** Reads a show's public feed. */
+    feeds: (url: string) => Promise<Feed>;
+    log: JobLog;
+    schedule?: typeof scheduleJob;
+  },
 ): () => void {
   const { everyMinutes, absKeyFile } = config.index;
   if (everyMinutes === 0) return () => undefined;
@@ -43,8 +50,8 @@ export function startIndexJob(
       name: 'index',
       everyMs: everyMinutes * 60_000,
       run: async () => {
-        const feeds = (url: string) => readFeed(deps.fetch, url);
-        const result = await runIndex({ db: deps.db, abs, jellyfin, feeds });
+        const { db, feeds } = deps;
+        const result = await runIndex({ db, abs, jellyfin, feeds });
         for (const [source, { differs }] of Object.entries(result)) {
           if (differs !== null) {
             deps.log.error({ source, held: differs }, 'the library index differs from its source');

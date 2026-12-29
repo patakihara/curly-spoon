@@ -2,12 +2,12 @@
  * A book request's search step. Audible names the book by its ASIN, and a request's title and author,
  * a client's text, are never sent on; Prowlarr lists releases; AudiobookBay's detail pages say who reads
  * the likeliest few and how. A book Audible does not know has no release, and Prowlarr is not asked. An
- * upstream that cannot be reached throws `StepUnavailable` and holds the request; only the pages are optional.
+ * upstream that cannot be reached holds the request; only the pages are optional.
  */
 import { createHash } from 'node:crypto';
 import type { AudibleClient, AudibleProduct } from '../../adapters/audible/client.js';
 import { readDetail } from '../../adapters/audiobookbay/client.js';
-import type { FetchLike } from '../../adapters/http/fetch.js';
+import type { FeedFetch } from '../../adapters/http/publicFetch.js';
 import type { ProwlarrClient, ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import type { MediumSteps, Release, SearchOutcome } from '../steps.js';
@@ -24,8 +24,8 @@ const MAX_CANDIDATES = 10;
 export interface BookSearchDeps {
   audible: Pick<AudibleClient, 'product'>;
   prowlarr: Pick<ProwlarrClient, 'search'>;
-  /** Fetches detail pages. */
-  fetch: FetchLike;
+  /** Fetches detail pages, whose address is an indexer's word, so only from the public internet. */
+  pages: FeedFetch;
   log?: JobLog;
 }
 
@@ -62,7 +62,7 @@ async function withExtras(deps: BookSearchDeps, found: ProwlarrRelease[], facts:
     .slice(0, PAGES_READ);
   await Promise.all(
     worthReading.map(async (row) => {
-      row.extras = await readDetail(deps.fetch, row.release.infoUrl as string, deps.log);
+      row.extras = await readDetail(deps.pages, row.release.infoUrl as string, deps.log);
     }),
   );
   return rows;

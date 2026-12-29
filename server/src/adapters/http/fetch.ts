@@ -24,6 +24,19 @@ export class AdapterError extends Error {
   }
 }
 
+const TOO_MANY = 429;
+
+/**
+ * Whether a failure says the upstream is away: it could not be reached, ran out of time, broke (a 5xx) or is
+ * limiting calls (a 429). That says nothing about what was asked, so it is asked again later; a refusal, or
+ * an answer that makes no sense, is an answer.
+ */
+export const isAway = (error: unknown): boolean =>
+  error instanceof AdapterError &&
+  (error.kind === 'network' ||
+    error.kind === 'timeout' ||
+    (error.kind === 'status' && ((error.status ?? 0) >= 500 || error.status === TOO_MANY)));
+
 export interface RequestInitJson {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   headers?: Record<string, string>;

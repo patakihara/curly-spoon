@@ -14,7 +14,6 @@ import { TORRENT_MAX_BYTES } from '../../requests/download/torrentFiles.js';
 import { infoHashFromMagnet, infoHashFromTorrentFile } from '../../requests/download/torrentId.js';
 import { decodeEntities } from '../http/entities.js';
 import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
-import { stepFailure } from '../http/unavailable.js';
 import {
   type ProwlarrIndexer,
   prowlarrIndexersSchema,
@@ -170,17 +169,13 @@ export class ProwlarrClient {
 
   /** The ids of the indexers that list music, in Prowlarr's order. */
   async musicIndexers(): Promise<number[]> {
-    try {
-      const indexers = await requestJson(
-        this.opts.fetch,
-        this.url('api/v1/indexer').toString(),
-        { headers: this.keyHeader },
-        prowlarrIndexersSchema,
-      );
-      return indexers.filter(isMusicIndexer).map((indexer) => indexer.id);
-    } catch (error) {
-      throw stepFailure('prowlarr', error);
-    }
+    const indexers = await requestJson(
+      this.opts.fetch,
+      this.url('api/v1/indexer').toString(),
+      { headers: this.keyHeader },
+      prowlarrIndexersSchema,
+    );
+    return indexers.filter(isMusicIndexer).map((indexer) => indexer.id);
   }
 
   /**
@@ -195,23 +190,19 @@ export class ProwlarrClient {
     }
     for (const id of within.indexerIds ?? []) url.searchParams.append('indexerIds', String(id));
     url.searchParams.set('type', 'search');
-    try {
-      const rows = await requestJson(
-        this.opts.fetch,
-        url.toString(),
-        { headers: this.keyHeader, timeoutMs: this.opts.timeoutMs ?? PROWLARR_SEARCH_LIMIT_MS },
-        prowlarrSearchSchema,
-      );
-      return rows.flatMap((row, index) => {
-        const parsed = prowlarrRowSchema.safeParse(row);
-        if (parsed.success) return toRelease(parsed.data) ?? [];
-        const fields = parsed.error.issues.map((issue) => issue.path.join('.'));
-        this.opts.log?.error({ row: index, fields }, 'prowlarr row skipped');
-        return [];
-      });
-    } catch (error) {
-      throw stepFailure('prowlarr', error);
-    }
+    const rows = await requestJson(
+      this.opts.fetch,
+      url.toString(),
+      { headers: this.keyHeader, timeoutMs: this.opts.timeoutMs ?? PROWLARR_SEARCH_LIMIT_MS },
+      prowlarrSearchSchema,
+    );
+    return rows.flatMap((row, index) => {
+      const parsed = prowlarrRowSchema.safeParse(row);
+      if (parsed.success) return toRelease(parsed.data) ?? [];
+      const fields = parsed.error.issues.map((issue) => issue.path.join('.'));
+      this.opts.log?.error({ row: index, fields }, 'prowlarr row skipped');
+      return [];
+    });
   }
 
   /** The magnet or the torrent a release's details lead to, and its info hash. */
@@ -250,8 +241,6 @@ export class ProwlarrClient {
       const hash = infoHashFromTorrentFile(bytes);
       if (hash === null) throw new AdapterError('parse', call, 'the answer is not a torrent');
       return { kind: 'torrent', bytes, hash };
-    } catch (error) {
-      throw stepFailure('prowlarr', error);
     } finally {
       clearTimeout(timer);
     }

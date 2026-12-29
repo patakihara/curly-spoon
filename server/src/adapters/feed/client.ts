@@ -10,13 +10,16 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 import { z } from 'zod';
-import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
-import { type FeedFetch, readCapped } from '../http/publicFetch.js';
+import { AdapterError } from '../http/fetch.js';
+import { type FeedFetch, FeedRefused, readCapped } from '../http/publicFetch.js';
 
-/** A feed larger than this is refused rather than read. */
-export const FEED_MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * A feed larger than this is refused rather than read. Two of the household's shows list every episode in
+ * 9 and 11 MB.
+ */
+export const FEED_MAX_BYTES = 32 * 1024 * 1024;
 
-/** A feed a client named that takes longer than this, every hop and the body together, fails. */
+/** A feed that takes longer than this, every hop and the body together, fails. */
 export const FEED_TIMEOUT_MS = 15_000;
 
 export type EpisodeOrder = 'serial' | 'episodic';
@@ -137,31 +140,18 @@ export function parseFeed(xml: string): Feed {
   return feedSchema.parse(feedParser.parse(xml, true));
 }
 
-/** Fetches and reads one show's feed, reading at most `FEED_MAX_BYTES`. */
-export async function readFeed(fetch: FetchLike, url: string): Promise<Feed> {
-  const { protocol, pathname } = new URL(url);
-  if (protocol !== 'https:' && protocol !== 'http:') {
-    throw new Error(`a feed is read over http or https, not ${protocol}`);
-  }
-  const xml = await requestJson(
-    fetch,
-    url,
-    { headers: { accept: 'application/rss+xml, application/xml' }, maxBytes: FEED_MAX_BYTES },
-    z.string(),
-  );
-  try {
-    return parseFeed(xml);
-  } catch (cause) {
-    throw new AdapterError('parse', `GET ${pathname}`, 'not an RSS feed', undefined, { cause });
-  }
-}
-
 /**
- * Reads a feed address a client named, through `feedFetch`: at most `FEED_MAX_BYTES`, within
+ * Reads a feed through `feedFetch`: at most `FEED_MAX_BYTES`, within
  * `FEED_TIMEOUT_MS`, or until `stop` aborts. Gives the feed and its address after permanent redirects.
  */
 export const readNamedFeed = (fetch: FeedFetch, url: string, limits?: ReadLimits) =>
   readNamedAs(parseFeed, fetch, url, limits);
+
+/** The same as a function of the address alone, for the shows the household holds. */
+export const feedReader =
+  (fetch: FeedFetch, limits?: ReadLimits) =>
+  async (url: string): Promise<Feed> =>
+    (await readNamedFeed(fetch, url, limits)).feed;
 
 export interface ReadLimits {
   timeoutMs?: number;
@@ -190,7 +180,8 @@ export async function readNamedAs<T>(
     read = { bytes, url: named, status: response.status };
   } catch (cause) {
     if (signal.aborted) throw new AdapterError('timeout', call, 'timed out', undefined, { cause });
-    throw cause;
+    if (cause instanceof FeedRefused) throw cause;
+    throw new AdapterError('network', call, 'the request failed', undefined, { cause });
   }
   if (read.status < 200 || read.status > 299) {
     throw new AdapterError('status', call, `answered ${read.status}`, read.status);

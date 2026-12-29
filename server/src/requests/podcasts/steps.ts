@@ -28,7 +28,7 @@ import {
   newPodcastMetadata,
 } from '../../adapters/audiobookshelf/provision.js';
 import { readNamedFeed } from '../../adapters/feed/client.js';
-import { AdapterError } from '../../adapters/http/fetch.js';
+import { AdapterError, isAway } from '../../adapters/http/fetch.js';
 import { type FeedFetch, FeedRefused } from '../../adapters/http/publicFetch.js';
 import { indexOneAbsItem } from '../../libraryIndex/job.js';
 import { absIndexedSince } from '../../libraryIndex/store.js';
@@ -44,13 +44,6 @@ const PodcastDetails = z.object({
   feedUrl: z.string().url(),
   show: absPodcastFeedSchema.shape.podcast.shape.metadata,
 });
-
-/** Whether an upstream's failure says it is away, not that the request is wrong. */
-const away = (error: unknown) =>
-  !(error instanceof AdapterError) ||
-  error.kind === 'timeout' ||
-  error.kind === 'network' ||
-  (error.status !== undefined && error.status >= 500);
 
 export interface PodcastSearchDeps {
   feed: FeedFetch;
@@ -77,16 +70,10 @@ export function podcastSearch({ feed, provisioner, channels }: PodcastSearchDeps
           reason: error.privateAddress ? 'privateAddress' : 'feedUnreachable',
         };
       }
-      if (away(error)) throw new StepUnavailable('the feed could not be reached', { cause: error });
+      if (!(error instanceof AdapterError) || isAway(error)) throw error;
       return { kind: 'none', reason: 'noRelease' };
     }
-    let show;
-    try {
-      show = await provisioner.podcastFeed(url);
-    } catch (error) {
-      if (away(error)) throw new StepUnavailable('Audiobookshelf is away', { cause: error });
-      throw error;
-    }
+    const show = await provisioner.podcastFeed(url);
     if (show === null) return couldNotRead(feed, url);
     return picked('Podcast feed', url, show);
   };
@@ -118,13 +105,8 @@ async function channelRelease(
     throw new StepUnavailable('YouTube is not answering', { cause: error });
   }
   if (url === null) return { kind: 'none', reason: 'noRelease' };
-  try {
-    const show = await provisioner.podcastFeed(url);
-    if (show !== null) return picked('YouTube', url, show);
-  } catch (error) {
-    if (!away(error)) throw error;
-    throw new StepUnavailable('Audiobookshelf is away', { cause: error });
-  }
+  const show = await provisioner.podcastFeed(url);
+  if (show !== null) return picked('YouTube', url, show);
   throw new StepUnavailable('Audiobookshelf could not read the channel’s feed');
 }
 

@@ -1,5 +1,4 @@
 /** The radio of an episode, wired as it runs: Apple's shelf and iTunes, the guard for feeds, and its tidying. */
-import { lookup } from 'node:dns/promises';
 import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { feedFetch } from '../adapters/http/publicFetch.js';
@@ -28,10 +27,7 @@ export function podcastRadio(deps: {
   log: { warn(detail: object, message: string): void };
 }): FeedEpisodes {
   const { db, fetch, itunes, now, log } = deps;
-  const feed = feedFetch({
-    lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
-    maxRedirects: MOST_REDIRECTS,
-  });
+  const feed = feedFetch({ maxRedirects: MOST_REDIRECTS });
   const audio = new FeedAudio(feed, now);
   const apple = new ApplePodcastsClient({ baseUrl: APPLE_PODCASTS_URL, fetch });
   const source = podcastSource({ db, itunes, apple });

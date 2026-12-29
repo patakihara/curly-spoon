@@ -7,7 +7,7 @@ import { type Recording, recordingSchema } from '../../adapters/http/recording.j
 import { replayFetch } from '../../adapters/http/replay.js';
 import { MusicBrainzClient, MUSICBRAINZ_USER_AGENT } from '../../adapters/musicbrainz/client.js';
 import { MUSICBRAINZ_SONGS } from '../../adapters/record-musicbrainz.js';
-import { StepUnavailable } from '../steps.js';
+import { isAway } from '../../adapters/http/fetch.js';
 import { matchSong, type SongToMatch, trackOn } from './match.js';
 
 const adapters = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'adapters');
@@ -121,9 +121,7 @@ describe('a song is matched to MusicBrainz', () => {
   it('MusicBrainz unreachable holds the request rather than keeping it untagged', async () => {
     const busy = recorded('search-503');
     const { client } = musicBrainz([busy]);
-    await expect(matchSong({ musicBrainz: client }, SONGS.mamaAfrica)).rejects.toBeInstanceOf(
-      StepUnavailable,
-    );
+    await expect(matchSong({ musicBrainz: client }, SONGS.mamaAfrica)).rejects.toSatisfy(isAway);
   });
 });
 

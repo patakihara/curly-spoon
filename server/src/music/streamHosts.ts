@@ -9,6 +9,7 @@
  * still checked as public by the fetch, each time.
  */
 import { promises as dns } from 'node:dns';
+import { addressesOf } from '../adapters/http/publicFetch.js';
 import type { StreamUrl } from './schemas.js';
 
 /** How old a held answer may be before a refresh is asked behind it. */
@@ -81,8 +82,7 @@ export function quickLookup(options?: QuickLookupOptions): HostLookup {
   const resolver = new dns.Resolver({ timeout: 250, tries: 4 });
   const { resolve4, lookupAll } = options ?? {
     resolve4: (host: string) => resolver.resolve4(host),
-    lookupAll: async (host: string) =>
-      (await dns.lookup(host, { all: true })).map(({ address }) => address),
+    lookupAll: addressesOf,
   };
   return async (host) => {
     const v4 = await resolve4(host).catch(() => []);

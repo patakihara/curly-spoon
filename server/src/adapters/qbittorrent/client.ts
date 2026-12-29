@@ -2,12 +2,10 @@
  * The qBittorrent client (`new QbittorrentClient({ baseUrl, apiKey, fetch })`). Its Web API key goes
  * in a Bearer header on every call, so there is no login and no cookie.
  *
- * An upstream that cannot be reached or broke throws `StepUnavailable`, through `stepFailure`; a
- * refusal stays an `AdapterError`. No call lists torrents without naming hashes or a tag, so that
- * nothing here reads the household's own downloads.
+ * No call lists torrents without naming hashes or a tag, so that nothing here reads the household's own
+ * downloads.
  */
 import { AdapterError, type FetchLike, requestJson, type RequestInitJson } from '../http/fetch.js';
-import { stepFailure } from '../http/unavailable.js';
 import type { ResolvedRelease } from '../prowlarr/client.js';
 import { z, type ZodType } from 'zod';
 import {
@@ -56,11 +54,7 @@ export class QbittorrentClient {
     const url = new URL(`api/v2/${path}`, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
     const headers = { authorization: `Bearer ${apiKey}` };
-    try {
-      return await requestJson(fetch, url.toString(), { ...init, headers }, schema);
-    } catch (error) {
-      throw stepFailure('qbittorrent', error);
-    }
+    return await requestJson(fetch, url.toString(), { ...init, headers }, schema);
   }
 
   async version(): Promise<string> {

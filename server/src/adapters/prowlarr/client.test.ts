@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StepUnavailable } from '../../requests/steps.js';
-import { type FetchLike } from '../http/fetch.js';
+import { type FetchLike, isAway } from '../http/fetch.js';
 import { ProwlarrClient } from './client.js';
 
 /** Where a book is searched: Newznab's audiobook category. */
@@ -40,7 +39,7 @@ describe("resolving a release through Prowlarr's link", () => {
     const failure = await client(down, 'the-real-key')
       .resolve({ link: '/2/download?link=secret-link' })
       .catch((err: unknown) => err);
-    expect(failure).toBeInstanceOf(StepUnavailable);
+    expect(isAway(failure)).toBe(true);
     expect(String(failure)).not.toMatch(/the-real-key|secret-link/);
   });
 });

@@ -32,7 +32,6 @@ import { lstat, readdir, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { AdapterError } from '../../adapters/http/fetch.js';
-import { stepFailure } from '../../adapters/http/unavailable.js';
 import type { JellyfinClient } from '../../adapters/jellyfin/client.js';
 import type { UserItemData } from '../../adapters/jellyfin/schemas.js';
 import type { JobLog } from '../../jobs/schedule.js';
@@ -147,14 +146,6 @@ export const Replacing = z
   .strict();
 type Replacing = z.infer<typeof Replacing>;
 
-const jellyfinCall = async <T>(call: () => Promise<T>): Promise<T> => {
-  try {
-    return await call();
-  } catch (error) {
-    throw stepFailure('jellyfin', error);
-  }
-};
-
 const fold = (text: string) => searchFold(text).trim();
 
 /** A song request's match and handle, or null for one that is not a kept song's. */
@@ -256,15 +247,15 @@ async function carry(deps: ReplaceDeps, pairs: readonly Pair[]): Promise<void> {
         old = await person.jellyfin.getUserData(pair.from);
       } catch (error) {
         if (isGone(error)) continue;
-        throw stepFailure('jellyfin', error);
+        throw error;
       }
-      const now = await jellyfinCall(() => person.jellyfin.getUserData(pair.to));
+      const now = await person.jellyfin.getUserData(pair.to);
       const next = merged(old, now);
       const same =
         next.PlayCount === now.PlayCount &&
         next.Played === now.Played &&
         next.LastPlayedDate === (now.LastPlayedDate ?? null);
-      if (!same) await jellyfinCall(() => person.jellyfin.setUserData(pair.to, next));
+      if (!same) await person.jellyfin.setUserData(pair.to, next);
     }
   }
   try {
@@ -373,16 +364,14 @@ export function replaceKept(deps: ReplaceDeps) {
       gone.flatMap((pair) => (pair.fromAlbum === null ? [] : [pair.fromAlbum])),
     );
     for (const album of albums) {
-      const there = await jellyfinCall(() => deps.jellyfin.findAlbum(album));
+      const there = await deps.jellyfin.findAlbum(album);
       if (there === undefined) {
         removeItem(db, 'jellyfin', album, emptyCounts());
         continue;
       }
-      const tracks = await jellyfinCall(() => deps.jellyfin.getAlbumTracks(album));
+      const tracks = await deps.jellyfin.getAlbumTracks(album);
       if (tracks.some((track) => goneIds.has(track.Id))) return 'waiting';
-      await jellyfinCall(() =>
-        indexOneJellyfinAlbum(db, deps.jellyfin, album, deps.libraryId, deps.now()),
-      );
+      await indexOneJellyfinAlbum(db, deps.jellyfin, album, deps.libraryId, deps.now());
     }
     return 'done';
   };
@@ -413,7 +402,7 @@ export function replaceKept(deps: ReplaceDeps) {
     if (deleted === undefined) ({ deleted } = await remove(replacing, note));
     if (deleted.length > 0 && replacing.reported !== true) {
       const paths = deleted.map(deps.jellyfinPath);
-      await jellyfinCall(() => deps.jellyfin.reportDeleted(paths));
+      await deps.jellyfin.reportDeleted(paths);
       note({ reported: true });
     }
     return reindex(replacing.pairs, deleted);

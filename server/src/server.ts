@@ -12,7 +12,8 @@ import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from './adapters/audiobookshelf/provision.js';
 import { CoverArtClient } from './adapters/coverart/client.js';
 import { startLeftShows } from './library/leftShows.js';
-import { readFeed } from './adapters/feed/client.js';
+import { feedReader } from './adapters/feed/client.js';
+import { feedFetch } from './adapters/http/publicFetch.js';
 import type { FetchLike } from './adapters/http/fetch.js';
 import { JellyfinClient } from './adapters/jellyfin/client.js';
 import {
@@ -219,6 +220,8 @@ export async function assembleServer(
       outside === null || streamed === null ? null : { pages: outside, music: streamed.music },
   });
 
+  /** Reads the feed of a show the household holds, its own YouTube channels' included. */
+  const feeds = feedReader(feedFetch({ ownOrigin: config.feeds?.origin }));
   const household = householdClients(config, fetch);
   // Channels play through the songs' extractor and cache, so they are off without it.
   const youtube =
@@ -234,9 +237,7 @@ export async function assembleServer(
             ? {}
             : {
                 reindex: async (showId: string) => {
-                  await indexOneAbsItem(db, household.abs!, showId, Date.now(), (url) =>
-                    readFeed(fetch, url),
-                  );
+                  await indexOneAbsItem(db, household.abs!, showId, Date.now(), feeds);
                 },
               }),
         });
@@ -361,7 +362,7 @@ export async function assembleServer(
     app.log.info(`No admin yet: the one-time setup code is in ${setupCodeFile}`);
   }
 
-  const stopIndexJob = startIndexJob(config, { db, fetch, log: app.log });
+  const stopIndexJob = startIndexJob(config, { db, fetch, feeds, log: app.log });
   const stopBrowseJob = startBrowseJob(config, {
     db,
     clients: (user) =>

@@ -4,7 +4,6 @@
  * What it says of a series becomes the `Name #n` form Audiobookshelf's `metadata.json` holds.
  */
 import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
-import { stepFailure } from '../http/unavailable.js';
 import {
   type AudibleProductRow,
   audibleAnswerSchema,
@@ -111,37 +110,29 @@ export class AudibleClient {
     url.searchParams.set('num_results', String(SEARCH_ROWS));
     url.searchParams.set('products_sort_by', 'Relevance');
     url.searchParams.set('response_groups', GROUPS);
-    try {
-      const { products } = await requestJson(
-        this.opts.fetch,
-        url.toString(),
-        { timeoutMs: timeoutMs ?? this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
-        audibleSearchSchema,
-      );
-      return products.flatMap((row) => {
-        const product = isPodcast(row) ? null : toProduct(row);
-        return product === null ? [] : [product];
-      });
-    } catch (error) {
-      throw stepFailure('audible', error);
-    }
+    const { products } = await requestJson(
+      this.opts.fetch,
+      url.toString(),
+      { timeoutMs: timeoutMs ?? this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
+      audibleSearchSchema,
+    );
+    return products.flatMap((row) => {
+      const product = isPodcast(row) ? null : toProduct(row);
+      return product === null ? [] : [product];
+    });
   }
 
   /** The product with this ASIN, or null when the catalogue does not know it. */
   async product(asin: string): Promise<AudibleProduct | null> {
     const url = this.url(`1.0/catalog/products/${encodeURIComponent(asin)}`);
     url.searchParams.set('response_groups', GROUPS);
-    try {
-      const { product } = await requestJson(
-        this.opts.fetch,
-        url.toString(),
-        { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
-        audibleAnswerSchema,
-      );
-      return toProduct(product);
-    } catch (error) {
-      throw stepFailure('audible', error);
-    }
+    const { product } = await requestJson(
+      this.opts.fetch,
+      url.toString(),
+      { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
+      audibleAnswerSchema,
+    );
+    return toProduct(product);
   }
 
   /** The books listeners of this one also enjoyed, best first; none for an ASIN it does not know. */
@@ -150,20 +141,16 @@ export class AudibleClient {
     url.searchParams.set('similarity_type', 'RawSimilarities');
     url.searchParams.set('num_results', String(SIMILAR_ROWS));
     url.searchParams.set('response_groups', GROUPS);
-    try {
-      const { similar_products: products } = await requestJson(
-        this.opts.fetch,
-        url.toString(),
-        { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
-        audibleSimilarSchema,
-      );
-      return products.flatMap((row) => {
-        const product = isPodcast(row) ? null : toProduct(row);
-        return product === null ? [] : [product];
-      });
-    } catch (error) {
-      throw stepFailure('audible', error);
-    }
+    const { similar_products: products } = await requestJson(
+      this.opts.fetch,
+      url.toString(),
+      { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
+      audibleSimilarSchema,
+    );
+    return products.flatMap((row) => {
+      const product = isPodcast(row) ? null : toProduct(row);
+      return product === null ? [] : [product];
+    });
   }
 
   /** The chapters of the recording with this ASIN, or null when it knows none (recorded as a 404). */
@@ -187,7 +174,7 @@ export class AudibleClient {
       };
     } catch (error) {
       if (error instanceof AdapterError && error.status === 404) return null;
-      throw stepFailure('audible', error);
+      throw error;
     }
   }
 }
