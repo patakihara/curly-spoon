@@ -20,6 +20,7 @@ import { applyTree, type IndexCounts, indexedChildren, indexedRow } from '../lib
 import { DIRECT_IDLE_MS } from '../routes/openPlays.js';
 import type { Db } from '../store/connection.js';
 import { isFeedEpisode } from '../store/feedEpisodes.js';
+import { isInUse } from '../store/inUse.js';
 import { type RefMove, moveRefs } from '../store/refs.js';
 import {
   arrivedAs,
@@ -167,18 +168,13 @@ function awaitedRow(show: IndexRow, video: ListedVideo): IndexRow {
   };
 }
 
-/** Whether somebody has a place in a video's awaited episode, or has it queued. */
-export function awaitedInUse(db: Db, videoId: string): boolean {
-  const id = awaitedId(videoId);
-  return (
-    db
-      .prepare(
-        `SELECT 1 FROM held_progress WHERE source = 'abs' AND item_id = ?
-         UNION ALL SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id = ? LIMIT 1`,
-      )
-      .get(id, id) !== undefined
+/** Whether somebody has a place in a video's awaited episode, has it on a list, or is to hear it. */
+export const awaitedInUse = (db: Db, videoId: string): boolean =>
+  isInUse(
+    db,
+    [awaitedId(videoId)],
+    ['placed', 'listed', 'queued', 'going', 'picked', 'putAside', 'onRadio'],
   );
-}
 
 /** Whether anybody told where they are in this item within `PLAYING_MS`. */
 const isPlayed = (db: Db, id: string, now: number): boolean =>

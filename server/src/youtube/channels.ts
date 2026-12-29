@@ -389,7 +389,7 @@ export class Channels {
       }
       const reason = reasonOf(error);
       const given = next.tries + 1 >= MOST_TRIES;
-      // One somebody is in the middle of or has queued is not taken from them: it may well play.
+      // One somebody is in the middle of, or keeps on a list or in a queue, is not taken from them: it may well play.
       if (NEVER.has(reason) || (given && !awaitedInUse(db, next.id))) videoLeftOut(db, next.id);
       else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** Math.min(next.tries, MOST_TRIES));
       log.warn({ reason }, 'a YouTube video could not be made an episode');

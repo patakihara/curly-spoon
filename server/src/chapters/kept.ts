@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { Db } from '../store/connection.js';
+import { isInUse } from '../store/inUse.js';
 import { type BookChapter, type FiledBook, tidied } from './choose.js';
 
 /** A book's length as two of Audiobookshelf's answers give it can differ by this, in seconds. */
@@ -91,23 +92,8 @@ export function askedAbout(
 }
 
 /** Whether a queue, autoplay's picks or a queue put aside name a chapter of the book by its place. */
-function isQueued(db: Db, bookId: string): boolean {
-  return (
-    db
-      .prepare(
-        `SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id = @id AND chapter IS NOT NULL
-         UNION ALL
-         SELECT 1 FROM autoplay_picks
-           WHERE (source = 'abs' AND upstream_id = @id AND chapter IS NOT NULL)
-              OR (after_source = 'abs' AND after_upstream_id = @id AND after_chapter IS NOT NULL)
-         UNION ALL
-         SELECT 1 FROM saved_queues
-           WHERE instr(queue, @id) > 0 OR instr(COALESCE(autoplay, ''), @id) > 0
-         LIMIT 1`,
-      )
-      .get({ id: bookId }) !== undefined
-  );
-}
+const isQueued = (db: Db, bookId: string): boolean =>
+  isInUse(db, [bookId], ['queuedByChapter', 'pickedByChapter', 'putAside']);
 
 const placeAt = (chapters: readonly BookChapter[], ms: number) =>
   Math.max(

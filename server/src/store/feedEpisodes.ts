@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { isInUse } from './inUse.js';
 import { statement } from './statements.js';
 
 export interface FeedEpisode {
@@ -111,21 +112,20 @@ export const FORGOTTEN_AFTER_MS = 90 * 24 * 60 * 60_000;
  * a radio is to play, or somebody is in the middle of. Answers how many.
  */
 export function forgetFeedEpisodes(db: Db, before: number): number {
-  return db
-    .prepare(
-      `DELETE FROM feed_episodes AS f WHERE seen_at < @before
-         AND NOT EXISTS (SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id = f.id)
-         AND NOT EXISTS (SELECT 1 FROM queue_going WHERE source = 'abs' AND upstream_id = f.id)
-         AND NOT EXISTS (SELECT 1 FROM autoplay_picks
-           WHERE source = 'abs' AND upstream_id = f.id
-             OR after_source = 'abs' AND after_upstream_id = f.id)
+  const unseen = db
+    .prepare<[{ before: number }], string>(
+      `SELECT id FROM feed_episodes AS f WHERE seen_at < @before
          AND NOT EXISTS (SELECT 1 FROM play_history
            WHERE source = 'abs' AND upstream_id = f.id AND played_at >= @before)
          AND NOT EXISTS (SELECT 1 FROM held_progress
-           WHERE source = 'abs' AND item_id = f.id AND (finished = 0 OR updated_at >= @before))
-         AND NOT EXISTS (SELECT 1 FROM saved_queues
-           WHERE instr(queue, f.id) > 0 OR instr(autoplay, f.id) > 0)
-         AND NOT EXISTS (SELECT 1 FROM listening_sessions WHERE instr(spoken_radio, f.id) > 0)`,
+           WHERE source = 'abs' AND item_id = f.id AND (finished = 0 OR updated_at >= @before))`,
     )
-    .run({ before }).changes;
+    .pluck()
+    .all({ before });
+  const forget = db.prepare('DELETE FROM feed_episodes WHERE id = ?');
+  const unused = unseen.filter(
+    (id) => !isInUse(db, [id], ['queued', 'going', 'picked', 'putAside', 'onRadio']),
+  );
+  for (const id of unused) forget.run(id);
+  return unused.length;
 }

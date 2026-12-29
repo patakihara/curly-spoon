@@ -13,10 +13,11 @@
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import type { AbsProvisioner } from '../adapters/audiobookshelf/provision.js';
-import { emptyCounts, indexedRow, removeItem } from '../libraryIndex/store.js';
+import { emptyCounts, indexedChildren, indexedRow, removeItem } from '../libraryIndex/store.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import { unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
+import { isInUse } from '../store/inUse.js';
 import { findLinkByUpstreamUser } from '../store/upstreamLinks.js';
 import { isPatreonAddress } from '../stubs/format.js';
 import { channelOfItem } from '../youtube/flag.js';
@@ -71,32 +72,20 @@ const isFollowed = (db: Db, id: string): boolean =>
 
 /**
  * Whether the show or an episode of it is on a list or in a queue, one put aside too, or what a queue goes on
- * with, or is a person's who sees everyone's library. A person's own digest does not count once they unfollowed the show.
+ * with, or is a person's who sees everyone's library.
  */
-const isInUse = (db: Db, id: string): boolean =>
-  db
-    .prepare(
-      `WITH of_show AS (
-         SELECT upstream_id AS id FROM index_items
-           WHERE source = 'abs' AND (upstream_id = @id OR parent_id = @id)
-       ), left_by AS (
-         SELECT user_id FROM show_unfollows WHERE source = 'abs' AND item_id = @id
-       )
-       SELECT 1 WHERE
-         EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id
-           WHERE i.source = 'abs' AND i.upstream_id IN (SELECT id FROM of_show)
-             AND NOT (l.kind = 'digest' AND l.user_id IN (SELECT user_id FROM left_by)))
-         OR EXISTS (SELECT 1 FROM queue_items
-           WHERE source = 'abs' AND upstream_id IN (SELECT id FROM of_show))
-         OR EXISTS (SELECT 1 FROM queue_going
-           WHERE source = 'abs' AND upstream_id IN (SELECT id FROM of_show))
-         OR EXISTS (SELECT 1 FROM autoplay_picks
-           WHERE source = 'abs' AND upstream_id IN (SELECT id FROM of_show))
-         OR EXISTS (SELECT 1 FROM saved_queues s, of_show WHERE instr(s.queue, of_show.id) > 0)
-         OR EXISTS (SELECT 1 FROM user_settings
-           WHERE show_everyone = 1 AND user_id NOT IN (SELECT user_id FROM left_by))`,
-    )
-    .get({ id }) !== undefined;
+function isShowInUse(db: Db, id: string): boolean {
+  const episodes = indexedChildren(db, { source: 'abs', id }).map((episode) => episode.id);
+  return (
+    isInUse(db, [id, ...episodes], ['listed', 'queued', 'going', 'picked', 'putAside']) ||
+    db
+      .prepare(
+        `SELECT 1 FROM user_settings WHERE show_everyone = 1 AND user_id NOT IN
+           (SELECT user_id FROM show_unfollows WHERE source = 'abs' AND item_id = ?)`,
+      )
+      .get(id) !== undefined
+  );
+}
 
 /** One look: deletes each show left a day ago that nobody has come back to. */
 export async function deleteLeftShows(deps: LeftShowsDeps): Promise<void> {
@@ -124,7 +113,7 @@ export async function deleteLeftShows(deps: LeftShowsDeps): Promise<void> {
         if (leftAt <= now() - GONE_AFTER_MS) settle(id);
         continue;
       }
-      if (isInUse(db, id)) {
+      if (isShowInUse(db, id)) {
         stillUsed.run(now(), id);
         continue;
       }
@@ -137,7 +126,7 @@ export async function deleteLeftShows(deps: LeftShowsDeps): Promise<void> {
       // Asking takes a while, in which somebody may have come back to it. From here on it is not found, so
       // nobody follows or plays what is going; if it cannot be deleted, the next index pass brings it back.
       const isLeft = db.transaction(() => {
-        if (isFollowed(db, id) || isInUse(db, id)) return false;
+        if (isFollowed(db, id) || isShowInUse(db, id)) return false;
         removeItem(db, 'abs', id, emptyCounts());
         return true;
       })();
