@@ -36,7 +36,7 @@
  * (`requests/songs/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
  * told to the person's YouTube account, once connected, in the background (`listening/youtubeSync.ts`). An episode a
  * radio named plays from its show's feed for anyone signed in, through this server's own ranges
- * (`podcastRadio/audio.ts`); where they are in it is held here, and no upstream hears of it.
+ * (`adapters/feed/audio.ts`); where they are in it is held here, and no upstream hears of it.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -96,7 +96,7 @@ import {
 import { ExtractorFailure } from '../music/extractor.js';
 import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../library/keptSongs.js';
-import type { FeedAudio } from '../podcastRadio/audio.js';
+import type { FeedAudio } from '../adapters/feed/audio.js';
 import { feedEpisode, isFeedEpisode, rememberFeedEpisode } from '../store/feedEpisodes.js';
 import { tellsPlays } from '../store/devices.js';
 import { keepToldPlays } from '../store/importedPlays.js';

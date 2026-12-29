@@ -57,7 +57,7 @@ import type { Db } from '../store/connection.js';
 import { type FeedEpisode, feedEpisode } from '../store/feedEpisodes.js';
 import { chooseSort, type Sorted, sortFor } from '../library/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
-import type { FeedAudio } from '../podcastRadio/audio.js';
+import type { FeedAudio } from '../adapters/feed/audio.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
 import { artOf, PAGE_KINDS, ART_WIDTH } from '../library/art.js';

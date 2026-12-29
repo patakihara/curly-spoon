@@ -4,8 +4,8 @@
  */
 import { getFeedShelves, getFeedTop, HomeRowId } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import { composeBrowse } from '../browse/compose.js';
-import { topPlayed } from '../browse/top.js';
+import { composeBrowse } from '../recommend/compose.js';
+import { topPlayed } from '../home/top.js';
 import { serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { signedIn } from './auth.js';

@@ -1,13 +1,13 @@
 /** The radio of an episode, wired as it runs: Apple's shelf and iTunes, the guard for feeds, and its tidying. */
-import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
-import type { FetchLike } from '../adapters/http/fetch.js';
-import { feedFetch } from '../adapters/http/publicFetch.js';
-import type { ItunesClient } from '../adapters/itunes/client.js';
-import { podcastSource } from '../browse/sources.js';
-import { type JobLog, scheduleJob } from '../jobs/schedule.js';
-import type { Db } from '../store/connection.js';
-import { FORGOTTEN_AFTER_MS, forgetFeedEpisodes } from '../store/feedEpisodes.js';
-import { FeedAudio } from './audio.js';
+import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../../adapters/applepodcasts/client.js';
+import type { FetchLike } from '../../adapters/http/fetch.js';
+import { feedFetch } from '../../adapters/http/publicFetch.js';
+import type { ItunesClient } from '../../adapters/itunes/client.js';
+import { podcastSource } from '../sources.js';
+import { type JobLog, scheduleJob } from '../../jobs/schedule.js';
+import type { Db } from '../../store/connection.js';
+import { FORGOTTEN_AFTER_MS, forgetFeedEpisodes } from '../../store/feedEpisodes.js';
+import { FeedAudio } from '../../adapters/feed/audio.js';
 import { PodcastRadio } from './radio.js';
 
 const TIDY_EVERY_MS = 24 * 60 * 60_000;

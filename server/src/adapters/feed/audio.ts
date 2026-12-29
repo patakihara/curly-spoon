@@ -11,13 +11,13 @@
  *
  * A range is answered 206 also where the host sends the whole file instead: the rest is passed over here.
  */
-import { AdapterError } from '../adapters/http/fetch.js';
-import { type FeedFetch, readCapped } from '../adapters/http/publicFetch.js';
-import { isItunesArtHost } from '../adapters/itunes/client.js';
-import { RangeNotSatisfiable } from '../adapters/stream.js';
-import { mpegFrameIn, vbrFrames } from '../music/audio/duration.js';
-import { id3v2Length } from '../music/id3/frames.js';
-import type { StreamAnswer } from '../route.js';
+import { AdapterError } from '../http/fetch.js';
+import { type FeedFetch, readCapped } from '../http/publicFetch.js';
+import { isItunesArtHost } from '../itunes/client.js';
+import { RangeNotSatisfiable } from '../stream.js';
+import { mpegFrameIn, vbrFrames } from '../../music/audio/duration.js';
+import { id3v2Length } from '../../music/id3/frames.js';
+import type { StreamAnswer } from '../../route.js';
 
 /** What this server says it is to a podcast's host. */
 const AGENT = 'Auralis';

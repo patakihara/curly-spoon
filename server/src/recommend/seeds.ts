@@ -11,7 +11,12 @@ import type { PlayedTrack } from '../adapters/jellyfin/client.js';
 import { albumTracks, indexedRow, topLevelOf, topLevelOfKind } from '../libraryIndex/store.js';
 import { type BrowseMedium, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
-import { type importedPlays, songKey } from '../store/importedPlays.js';
+import {
+  type importedPlays,
+  songKey,
+  HEARD_LEAST_MS,
+  SKIPPED_WEIGHT,
+} from '../store/importedPlays.js';
 import type { UserPlay } from '../store/listeningSessions.js';
 import { searchFold } from '../text/fold.js';
 import type { Heard } from '../upstream/reach.js';
@@ -22,9 +27,6 @@ export const MOST_SEEDS = 12;
 const HALF_LIFE_MS = 60 * 24 * 60 * 60_000;
 /** How far back a listen elsewhere still counts for anything. */
 export const IMPORTED_SINCE_MS = 10 * HALF_LIFE_MS;
-/** The least a song played elsewhere was heard to count, and what one skipped after that counts. */
-export const HEARD_LEAST_MS = 30_000;
-export const SKIPPED_WEIGHT = 0.5;
 
 type HeardPlay = ReturnType<typeof importedPlays>[number];
 

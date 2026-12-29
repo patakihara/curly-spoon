@@ -1,6 +1,6 @@
 /**
  * The top of Home (`GET /api/feed/home`), from what the person played: albums from the songs told and
- * imported (browse/top.ts), books and podcasts as Up next knows them (feed/upNext.ts).
+ * imported (home/top.ts), books and podcasts as Up next knows them (home/upNext.ts).
  *
  * `quick` holds, for each kind, the one played last and the one played most in the last month, or the one
  * played second last when those are the same. The kind played last leads. Where a kind has fewer than two,
@@ -19,8 +19,8 @@ import {
   type MediaRef,
   mediaRefKey,
 } from '@auralis/schema';
-import { albumNames } from '../browse/albumNames.js';
-import { albumShower, albumsLeft, albumsPlayed, type PlayedAlbum } from '../browse/top.js';
+import { albumNames } from './albumNames.js';
+import { albumShower, albumsLeft, albumsPlayed, type PlayedAlbum } from './top.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { played, type Reader } from '../lists/reader.js';
 import { ownedTracks } from '../catalogues/songs.js';

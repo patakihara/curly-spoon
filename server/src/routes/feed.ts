@@ -1,14 +1,14 @@
 /**
  * Browse's shelves (`GET /api/feed`): Up next and the second most recent book and show, from the
- * person's own plays on every device and their Audiobookshelf progress (feed/upNext.ts). It costs
+ * person's own plays on every device and their Audiobookshelf progress (home/upNext.ts). It costs
  * one Audiobookshelf `GET /api/me`: a failure of it answers 502 `upstream_failed`, and someone
- * not linked to it, or whom it turns away, gets what Auralis itself holds, or no shelves. The top of Home (`GET /api/feed/home`, feed/home.ts) and what follows one episode or book
+ * not linked to it, or whom it turns away, gets what Auralis itself holds, or no shelves. The top of Home (`GET /api/feed/home`, home/home.ts) and what follows one episode or book
  * (`GET /api/items/{ref}/following`) is read the same way.
  */
 import { getFeed, getFeedHome, getFollowing, parseMediaRefKey } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { composeHome } from '../feed/home.js';
-import { composeFeed, followingOf, radioFollowing } from '../feed/upNext.js';
+import { composeHome } from '../home/home.js';
+import { composeFeed, followingOf, radioFollowing } from '../home/upNext.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import { type ListsContext, opens, readerFor } from '../lists/reader.js';
 import { Refusal, serve } from '../route.js';

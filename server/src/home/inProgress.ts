@@ -1,18 +1,18 @@
 /**
  * In Progress, the mix Auralis keeps for a person: every book and podcast they are in the middle of. That is
  * a book begun and not finished, or a podcast with something left to hear, heard within the last month and
- * not hidden from Audiobookshelf's Continue Listening. It plays as any mix does (`mixes.ts`), on their own
+ * not hidden from Audiobookshelf's Continue Listening. It plays as any mix does (`lists/mixes.ts`), on their own
  * runs. What is new to it comes last, so the order its titles take turns in stays.
  *
  * It is brought up to date as it is read or played, while Audiobookshelf says how they stand. A title some
  * queue played from it within the last day stays until that has moved on, as its turn is still to end.
  */
 import type { MediaRef } from '@auralis/schema';
-import { ranked, nextOf } from '../feed/upNext.js';
+import { ranked, nextOf } from './upNext.js';
 import { topLevelOf } from '../libraryIndex/store.js';
 import { digestQueued, playingFrom, userPlays } from '../store/listeningSessions.js';
 import { ensureInProgress, setInProgress, type StoredList } from '../store/lists.js';
-import type { Reader } from './reader.js';
+import type { Reader } from '../lists/reader.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const MONTH_MS = 30 * DAY_MS;
