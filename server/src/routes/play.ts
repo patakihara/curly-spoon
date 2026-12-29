@@ -115,25 +115,12 @@ import { refusalFor } from '../upstream/access.js';
 
 const CLIENT_VERSION = '0.0.0';
 
-/** How the server holds plays open and waits for a transcode's segments. */
-export interface PlaybackOptions {
-  /** A transcode nothing has asked for in this long is closed. Default 10 minutes. */
-  idleMs?: number;
-  /**
-   * A direct play or a Jellyfin play nothing has reported on in this long is closed. Default 60
-   * minutes, so a long pause keeps its place; past it the player plans again.
-   */
-  directIdleMs?: number;
-  /**
-   * ABS answers 404 for a segment its transcode has not cut yet (recorded), and players give up
-   * on a 404. The proxy asks again, this many times this far apart, before passing the 404 on,
-   * and stops as soon as the client has gone. Default 20 tries 500 ms apart.
-   */
-  segmentWait?: { tries: number; everyMs: number };
-}
-
-const DEFAULT_IDLE_MS = 10 * 60_000;
-const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
+/**
+ * ABS answers 404 for a segment its transcode has not cut yet (recorded), and players give up
+ * on a 404. The proxy asks again, this many times this far apart, before passing the 404 on,
+ * and stops as soon as the client has gone.
+ */
+const SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 
 /** Waits `ms`, or less if `signal` aborts first. */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -296,7 +283,8 @@ export function playRoutes(
     sessions: Sessions;
     /** The playback sessions held open, shared with the listening sessions that close them. */
     open: OpenPlays;
-    playback?: PlaybackOptions;
+    /** A transcode nothing has asked for in this long is closed. */
+    transcodeIdleMs: number;
     /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
     music?: Music | null;
     /** Counts what is played, here and by a device on its own. */
@@ -314,10 +302,7 @@ export function playRoutes(
 ): void {
   const { db, reach, sessions, playCounts, positions } = options;
   const music = options.music ?? null;
-  const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
-  const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
-  const directIdleMs = options.playback?.directIdleMs ?? DIRECT_IDLE_MS;
-  const { open } = options;
+  const { open, transcodeIdleMs } = options;
   const now = options.now ?? Date.now;
 
   /**
@@ -535,7 +520,7 @@ export function playRoutes(
         ref: key,
         entries,
         duration: song.duration,
-        idleMs: directIdleMs,
+        idleMs: DIRECT_IDLE_MS,
         report: async (report) => heard(report),
         close: async (report) => {
           if (report !== undefined) heard(report);
@@ -598,7 +583,7 @@ export function playRoutes(
         ref: mediaRefKey(ref),
         entries,
         duration,
-        idleMs: directIdleMs,
+        idleMs: DIRECT_IDLE_MS,
         report: async (report) => {
           hold(report);
           if (report.paused) options.youtubeSync?.send(userId, ref, report.position, duration);
@@ -663,7 +648,7 @@ export function playRoutes(
         ref: mediaRefKey(ref),
         entries,
         duration,
-        idleMs: directIdleMs,
+        idleMs: DIRECT_IDLE_MS,
         report: async (report) => hold(report),
         close: async (report, last) => {
           if (report !== undefined) hold(report, last?.at);
@@ -726,7 +711,7 @@ export function playRoutes(
           ref,
           entries,
           duration,
-          idleMs: directIdleMs,
+          idleMs: DIRECT_IDLE_MS,
           report: async (report) => {
             reports.report(report);
             hearing.report(report);
@@ -834,7 +819,7 @@ export function playRoutes(
         ref,
         entries,
         duration,
-        idleMs: plan.tracks[0]?.mime === HLS_MIME ? transcodeIdleMs : directIdleMs,
+        idleMs: plan.tracks[0]?.mime === HLS_MIME ? transcodeIdleMs : DIRECT_IDLE_MS,
         report: async (report) => {
           if (household) hold(report);
           else await owing(report, (synced) => abs.syncSession(playId, synced));
@@ -994,8 +979,8 @@ export function playRoutes(
         return passOn(opened, params.file.endsWith('.ts') ? 'audio/mp2t' : undefined);
       } catch (error) {
         const notCutYet = error instanceof AdapterError && error.status === 404;
-        if (!notCutYet || tries >= segmentWait.tries || signal.aborted) refusalFor(error);
-        await wait(segmentWait.everyMs, signal);
+        if (!notCutYet || tries >= SEGMENT_WAIT.tries || signal.aborted) refusalFor(error);
+        await wait(SEGMENT_WAIT.everyMs, signal);
         if (signal.aborted) refusalFor(error);
       }
     }

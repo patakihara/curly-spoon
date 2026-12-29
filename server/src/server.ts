@@ -54,12 +54,12 @@ import { songSteps } from './requests/songs/index.js';
 import { youtubeChannels } from './youtube/index.js';
 import { Jobs } from './jobs/jobs.js';
 import type { ServerJob } from './jobs/schedule.js';
-import { browseJob } from './recommend/start.js';
+import { browseJob } from './recommend/scheduled.js';
 import { chaptersJob } from './chapters/job.js';
 import { coversJob } from './covers/job.js';
-import { indexJob } from './libraryIndex/start.js';
+import { indexJob } from './libraryIndex/scheduled.js';
 import { leftShowsJob } from './library/leftShows.js';
-import { lyricsJob } from './lyrics/start.js';
+import { lyricsJob } from './lyrics/scheduled.js';
 import { sessionSweepJob } from './store/signInSessions.js';
 
 export interface Server {
@@ -345,7 +345,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     imports,
     playlists:
       playlistSummary === undefined || cover === undefined ? null : { playlistSummary, cover },
-    playback: { idleMs: config.playIdleMinutes * 60_000 },
+    transcodeIdleMs: config.playIdleMinutes * 60_000,
     music,
     outside,
     feedEpisodes,
@@ -415,13 +415,21 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   app.addHook('onClose', async () => {
     const stopped = jobs.stop();
     wake.attach(null);
-    await Promise.all([prompt.stop(), slow.stop()]);
-    await imports?.job.stop();
-    await plays.closeAll();
-    await youtubeSync?.stop();
-    // Marks still being sent.
-    await sessions.settled();
-    await stopped;
+    // In order, and each whatever became of the one before.
+    const steps: [part: string, end: () => Promise<unknown> | undefined][] = [
+      ['requests', () => Promise.all([prompt.stop(), slow.stop()])],
+      ['imports', () => imports?.job.stop()],
+      ['open plays', () => plays.closeAll()],
+      ['YouTube sync', () => youtubeSync?.stop()],
+      ['marks being sent', () => sessions.settled()],
+      ['jobs', () => stopped],
+    ];
+    for (const [part, end] of steps)
+      try {
+        await end();
+      } catch (err) {
+        log.error({ err, part }, 'did not stop cleanly');
+      }
   });
 
   return {

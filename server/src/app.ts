@@ -23,7 +23,7 @@ import { type Music } from './streaming/index.js';
 import { type OpenPlays } from './listening/openPlays.js';
 import { type OutsideMusic } from './catalogues/outsideMusic.js';
 import { type PlayCounts } from './listening/playCounts.js';
-import { type PlaybackOptions, playRoutes } from './routes/play.js';
+import { playRoutes } from './routes/play.js';
 import { type Positions } from './listening/positions.js';
 import type { ProxyTrust } from './auth/proxy.js';
 import { type Reach } from './upstream/reach.js';
@@ -101,7 +101,7 @@ export interface RouteDeps {
   imports: ListImports | null;
   /** The playlist a pasted link names, for Search's row; null where the import's reader does not say. */
   playlists: SpotifyPlaylistSource | null;
-  playback: PlaybackOptions;
+  transcodeIdleMs: number;
   /** Songs from outside the library. Null, a streamed ref is not linked. */
   music: Music | null;
   /** Albums and artists outside the library, while YouTube Music can be asked. */
@@ -233,7 +233,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
     positions,
     youtube,
     youtubeSync,
-    playback: deps.playback,
+    transcodeIdleMs: deps.transcodeIdleMs,
     now,
   });
   bookmarkRoutes(app, { db, reach, now });

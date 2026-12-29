@@ -71,7 +71,7 @@ const detailsSchema: z.ZodType<ProwlarrDetails> = z.object({
 });
 
 /** The tag a gated torrent carries once its files passed and it was started. */
-export const FIT_TAG = 'auralis-fit';
+const FIT_TAG = 'auralis-fit';
 
 /** Whether a torrent's files are the release asked for, and if so which to fetch none of. */
 export type GateVerdict = { kind: 'fits'; setAside: number[] } | { kind: 'wrong'; why: string };
