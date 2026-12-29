@@ -33,7 +33,7 @@ import {
   peopleOn,
   saveRequest,
 } from '../store/requests.js';
-import { artOf } from '../library/art.js';
+import { requestCard } from '../library/cards.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 
 const candidateOf = ({ id, title, source, size }: StoredRequest['candidates'][number]) =>
@@ -100,9 +100,8 @@ export function requestDoor(deps: RequestDoorDeps) {
     return {
       id: request.id,
       medium: request.medium,
-      title: request.target.title,
+      ...requestCard(db, request),
       creator: request.target.creator,
-      art: result === null ? null : artOf(db, result),
       source: release?.source ?? null,
       size: release?.size ?? null,
       ref: { medium: request.medium, target: request.target },

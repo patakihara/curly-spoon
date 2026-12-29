@@ -41,7 +41,7 @@ import { Reads } from '../runs/follow.js';
 import { Kept } from '../upstream/kept.js';
 import { accessOf } from '../listening/place.js';
 import { serve } from '../route.js';
-import { artOf, artUrl } from '../library/art.js';
+import { artUrl } from '../library/art.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { requestsOf, type StoredRequest } from '../store/requests.js';
@@ -49,7 +49,7 @@ import { readSettings } from '../store/settings.js';
 import type { AbsAccess, Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
-import { albumEntry, entry } from '../library/cards.js';
+import { albumEntry, entry, requestCard } from '../library/cards.js';
 
 /** How long a list of the artists with a picture is kept. */
 const PICTURED_MS = 10 * 60_000;
@@ -82,21 +82,16 @@ const LISTS: Record<LibraryMedium, { kind: LibraryEntryKind; requests: RequestMe
 };
 
 /** A request on its way, as it shows beside the list. */
-function requestedEntry(db: Db, request: StoredRequest, kind: LibraryEntryKind): RequestedEntry {
-  const { result, state, target } = request;
-  return {
-    id: request.id,
-    kind,
-    title: target.title,
-    sub: target.creator,
-    art: result === null ? null : artOf(db, result),
-    availability: {
-      kind: 'requested',
-      status: state.status,
-      ...(state.status === 'downloading' ? { progress: state.progress } : {}),
-    },
-  };
-}
+const requestedEntry = (
+  db: Db,
+  request: StoredRequest,
+  kind: LibraryEntryKind,
+): RequestedEntry => ({
+  id: request.id,
+  ...requestCard(db, request),
+  kind,
+  sub: request.target.creator,
+});
 
 export function libraryRoutes(
   app: FastifyInstance,
@@ -146,7 +141,7 @@ export function libraryRoutes(
       kind === 'album'
         ? wholeAlbums(db, rows).map(albumEntry)
         : rows.map((row) =>
-            entry(row, kind, kind === 'book' ? (access?.standing(row.id).progress ?? null) : null),
+            entry(row, kind, kind === 'book' ? access?.standing(row.id) : undefined),
           );
 
     const listed = new Set(items.map(({ ref }) => mediaRefKey(ref)));

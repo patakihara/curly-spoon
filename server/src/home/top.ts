@@ -19,6 +19,8 @@ import { z } from 'zod';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../catalogues/songs.js';
 import { artOf } from '../library/art.js';
+import { NAMED_ONLY, songCard } from '../library/cards.js';
+import { liveKeeps } from '../library/keptSongs.js';
 import type { Db } from '../store/connection.js';
 import {
   HERE,
@@ -257,7 +259,16 @@ export function albumShower(db: Db, owned: OwnedTracks, now: number) {
       id,
     }));
     const art = discs.map((disc) => artOf(db, disc)).find((cover) => cover !== null);
-    return { ref: discs[0] ?? null, title, artist, art: art ?? coverOf(db, owned, album, now) };
+    return {
+      ref: discs[0] ?? null,
+      kind: 'album',
+      title,
+      creators: artist === '' ? [] : [artist],
+      artist,
+      art: art ?? coverOf(db, owned, album, now),
+      parent: null,
+      availability: discs.length === 0 ? NAMED_ONLY : { kind: 'owned' },
+    };
   };
 }
 
@@ -265,18 +276,28 @@ export function topPlayed(db: Db, userId: string, period: TopPeriod, now: number
   const songs = playedSongs(db, userId, since(period, now));
   const owned = ownedTracks(db);
   const shown = albumShower(db, owned, now);
+  const keeps = liveKeeps(db, userId);
   return {
     songs: songs.slice(0, TOP_SONGS_MAX).map((song): TopSong => {
       const ref = refOf(db, owned, song, now);
       const plays = counted(song.weight);
       const [on] = [...song.albums.values()].sort((a, b) => b.weight - a.weight);
-      const named = { ref, title: song.title, artists: [song.artist], album: on?.title ?? null };
-      if (ref === null) return { ...named, duration: null, art: null, plays };
-      const known =
-        ref.source === 'ytmusic' ? streamedTrack(db, ref.id) : indexedRow(db, ref.source, ref.id);
-      // An export's title may name the edition; what is played has its own.
-      const title = known?.title ?? song.title;
-      return { ...named, title, duration: known?.duration ?? null, art: artOf(db, ref), plays };
+      const artists = [song.artist];
+      const card = ref === null ? null : songCard(db, ref, keeps);
+      return {
+        ref,
+        kind: 'track',
+        // An export's title may name the edition; what is played has its own.
+        title: card?.title ?? song.title,
+        creators: artists,
+        artists,
+        album: on?.title ?? null,
+        duration: card?.duration ?? null,
+        art: card?.art ?? null,
+        parent: card?.parent ?? null,
+        availability: card?.availability ?? NAMED_ONLY,
+        plays,
+      };
     }),
     albums: topAlbums(songs).map((album): TopAlbum => ({
       ...shown(album),

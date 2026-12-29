@@ -5,7 +5,7 @@
  * with what plays next ready to play, so a player plays on without asking.
  */
 import { EpisodeSeed, ShowSort } from './library.js';
-import { ArtUrl, MediaRef, PlaybackTrack, Speed, SpeedRate } from './play.js';
+import { MediaRef, PlaybackTrack, Speed, SpeedRate } from './play.js';
 import {
   EntryLabel,
   QueuedItem,
@@ -542,7 +542,6 @@ export const UpcomingEntry = z
     ...EntryLabel,
     /** The queue it is in. */
     queue: QueueType,
-    art: ArtUrl.nullable(),
     /** Whether autoplay picked it. False on what a queue is on now. */
     autoplay: z.boolean(),
     /**

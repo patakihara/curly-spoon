@@ -13,7 +13,9 @@
 import type { MediaRef, SearchSong } from '@auralis/schema';
 import type { YtSong } from '../adapters/ytmusic/client.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import { keptTrack, liveKeep } from '../library/keptSongs.js';
+import { songCard } from '../library/cards.js';
+import { keptTrack, liveKeeps } from '../library/keptSongs.js';
+import { songStanding } from '../library/standing.js';
 import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
@@ -94,53 +96,44 @@ export function trackHeldFor(db: Db, id: string): string | null {
   return song === undefined ? null : heldAs(db, ownedTracks(db), song);
 }
 
-/** Where this person stands with a song the household does not hold. */
-function standing(db: Db, userId: string, id: string): SearchSong['availability'] {
-  const keep = liveKeep(db, userId, id);
-  if (keep === null) return { kind: 'streamable' };
-  const { state } = keep;
-  return state.status === 'downloading'
-    ? { kind: 'requested', status: state.status, progress: state.progress }
-    : { kind: 'requested', status: state.status };
+/** What a row says of a song the household does not hold, `keeps` being the person's under way. */
+function outsideRow(db: Db, song: YtSong, keeps: ReturnType<typeof liveKeeps>): SearchSong {
+  const { id, title, artists, album, duration } = song;
+  const ref: MediaRef = { source: 'ytmusic', id };
+  return {
+    ref,
+    kind: 'track',
+    title,
+    creators: artists,
+    artists,
+    album,
+    parent: null,
+    duration,
+    art: artOf(db, ref),
+    availability: songStanding(keeps.get(id)),
+  };
 }
 
 /** Search's rows for this person: the songs the household does not hold, each once. */
 export function songRows(db: Db, userId: string, songs: readonly YtSong[]): SearchSong[] {
   const owned = ownedTracks(db);
-  return eachOnce(songs).flatMap((song): SearchSong[] => {
-    if (heldAs(db, owned, song) !== null) return [];
-    const ref: MediaRef = { source: 'ytmusic', id: song.id };
-    return [
-      {
-        ref,
-        title: song.title,
-        artists: song.artists,
-        album: song.album,
-        duration: song.duration,
-        art: artOf(db, ref),
-        availability: standing(db, userId, song.id),
-      },
-    ];
-  });
+  const keeps = liveKeeps(db, userId);
+  return eachOnce(songs)
+    .filter((song) => heldAs(db, owned, song) === null)
+    .map((song) => outsideRow(db, song, keeps));
 }
 
 /** An album's songs in their order, each as the household's own track where it holds it. */
 export function pageSongs(db: Db, userId: string, songs: readonly YtSong[]): SearchSong[] {
   const owned = ownedTracks(db);
+  const keeps = liveKeeps(db, userId);
   return songs.filter(playable).map((song): SearchSong => {
+    const row = outsideRow(db, song, keeps);
     const held = heldAs(db, owned, song);
-    const ref: MediaRef =
-      held === null ? { source: 'ytmusic', id: song.id } : { source: 'jellyfin', id: held };
-    const { title, artists, album, duration } = song;
-    return {
-      ref,
-      title,
-      artists,
-      album,
-      duration,
-      art: artOf(db, ref),
-      availability: held === null ? standing(db, userId, song.id) : { kind: 'owned' },
-    };
+    if (held === null) return row;
+    const ref: MediaRef = { source: 'jellyfin', id: held };
+    const { art = null, parent = null } = songCard(db, ref, keeps) ?? {};
+    return { ...row, ref, art, parent, availability: { kind: 'owned' } };
   });
 }
 

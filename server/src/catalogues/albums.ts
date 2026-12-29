@@ -21,7 +21,8 @@ import { type StoredRow, topLevelOfKind } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { peopleOn } from '../store/requests.js';
 import { searchFold, titleKey } from '../text/fold.js';
-import { requestStanding } from '../library/standing.js';
+import { askedCard } from '../library/cards.js';
+import { NOT_ASKED, requestStanding } from '../library/standing.js';
 import { keptByTrack, keptOnly } from '../library/keptSongs.js';
 import { within } from './within.js';
 
@@ -143,7 +144,7 @@ export const albumArtist = (row: StoredRow) =>
 /** An album found outside the library, and its release group where that is known. */
 export interface OutsideAlbum extends Pick<
   SearchAlbum,
-  'title' | 'artist' | 'year' | 'type' | 'art'
+  'title' | 'creators' | 'artist' | 'year' | 'type' | 'art'
 > {
   ref: unknown;
   groupId: string | null;
@@ -174,6 +175,7 @@ export function albumRows(
           target: { title: hit.title, creator: artist, ids: { mbid: hit.id } },
         },
         title: hit.title,
+        creators: hit.artistCredit.map(({ name }) => name),
         artist,
         year: year !== null && Number.isInteger(year) ? year : null,
         type: typeOf(hit.primaryType),
@@ -189,7 +191,7 @@ export function foundRows(db: Db, userId: string, found: readonly OutsideAlbum[]
   const owned = topLevelOfKind(db, 'album');
   const kept = keptByTrack(db);
   return found.flatMap(({ ref: wanted, groupId, ...album }) => {
-    const { title, artist } = album;
+    const { title, artist, year, type } = album;
     const ref = RequestRefSchema.safeParse(wanted);
     if (!ref.success) return [];
     const held = owned.filter((row) => {
@@ -210,15 +212,9 @@ export function foundRows(db: Db, userId: string, found: readonly OutsideAlbum[]
     for (const one of [...songs.flatMap((held) => held ?? []), ...fromGroup]) {
       if (peopleOn(db, one.request.id).includes(userId)) mine.add(one.request.id);
     }
-    return [
-      {
-        ...album,
-        ref: ref.data,
-        status: standing?.status ?? null,
-        progress: standing?.progress ?? null,
-        item: standing?.item ?? null,
-        kept: mine.size,
-      },
-    ];
+    const { status, progress, item } = standing ?? NOT_ASKED;
+    const card = askedCard('album', album, { status, progress });
+    const row = { ref: ref.data, ...card, artist, year, type, status, progress, item };
+    return [{ ...row, kept: mine.size }];
   });
 }

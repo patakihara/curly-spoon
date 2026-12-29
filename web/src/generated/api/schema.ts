@@ -1338,6 +1338,11 @@ export interface components {
             /** @description The item's id at its source. */
             id: string;
         };
+        /** @description The album a song is on, or the show an episode is of. */
+        Parent: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+        };
         /**
          * @description Why a request failed.
          *
@@ -1411,6 +1416,11 @@ export interface components {
             title: string | null;
         };
         /**
+         * @description What a thing is. A `track` is a song, whichever source it is from.
+         * @enum {string}
+         */
+        CardKind: "book" | "show" | "episode" | "album" | "track";
+        /**
          * @description How the person put an entry in its queue: with Play next (`next`), or with Play last (`last`).
          * @enum {string}
          */
@@ -1437,12 +1447,18 @@ export interface components {
             paused?: boolean;
             /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
             back?: boolean;
+            /** @description What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now. */
+            kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
             /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
@@ -1466,12 +1482,18 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             /** @description Which chapter of a book it is, by its place among them, from 0; left out on anything else. */
             chapter?: number;
+            /** @description What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now. */
+            kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
             /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
@@ -1519,18 +1541,22 @@ export interface components {
             paused?: boolean;
             /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
             back?: boolean;
+            /** @description What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now. */
+            kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
             /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The queue it is in. */
             queue: components["schemas"]["QueueType"];
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
             /** @description Whether autoplay picked it. False on what a queue is on now. */
             autoplay: boolean;
             /** @description Where to start, in seconds from the start of the whole item: of the book, not of the chapter. `ms` of a `position` counts from there too. */
@@ -1617,27 +1643,47 @@ export interface components {
          * @enum {string}
          */
         ShowSort: "oldest" | "newest" | "random";
-        /** @description The album a track is on, or the show an episode is of. */
-        SearchParent: {
-            ref: components["schemas"]["MediaRef"];
-            title: string;
+        /**
+         * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither.
+         * @enum {string}
+         */
+        AvailabilityKind: "owned" | "streamable" | "requested" | "external";
+        /** @description Where you stand with an item. */
+        Availability: {
+            kind: components["schemas"]["AvailabilityKind"];
+            /** @description How far the request is; there exactly when `kind` is `requested`. */
+            status?: components["schemas"]["RequestStatus"];
+            /** @description How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`. */
+            progress?: number;
+            /** @description Whether it can be asked for; there exactly when `kind` is `external`. */
+            requestable?: boolean;
         };
         /** @description An album the library lacks. One the household holds is not listed, unless every track of it is a song kept from YouTube Music, or the person's own request brought it. */
         SearchAlbum: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The `creators` in one line, as the album credits them; null when nobody is named. */
             artist: string | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
             /** @description Null when it is not known. */
             type: components["schemas"]["AlbumType"] | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            /** @description Where a request for it stands; null while there is none. */
+            /** @description Where a request for it stands, as `availability` says too; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too. */
             progress: number | null;
             /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
@@ -1906,12 +1952,16 @@ export interface components {
         PlaybackVariant: "music" | "spoken";
         /** @description What a plan plays, as a whole, for a player and the system's media controls to show. While music plays, the track's own `title` and `sub` come first, where it has them. */
         PlaybackMeta: {
+            /** @description What the plan is of: an `album` while its songs play on from one another. */
+            kind: components["schemas"]["CardKind"];
             /** @description Of the book, the episode, the song or the album. */
             title: string;
             /** @description Its artists, its authors, or an episode's show; null when nobody is named. */
             sub: string | null;
             /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             variant: components["schemas"]["PlaybackVariant"];
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
@@ -2065,17 +2115,26 @@ export interface components {
             ref: components["schemas"]["RequestRef"];
             /** @description What it became; null until it is on the household's servers. */
             item: components["schemas"]["MediaRef"] | null;
+            /** @description What it is, as `medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Its author, artist or host; null when nobody is named. */
-            creator: string | null;
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
             /** @description The path of the item's picture on this server; null until the library shows the item, and when it has none. */
             art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The one of the `creators`; null when nobody is named. */
+            creator: string | null;
             /** @description Where its release was found; null while it has none. */
             source: string | null;
             /** @description Its release's, in bytes; null while it has none, or when it is not known. */
             size: number | null;
             status: components["schemas"]["RequestStatus"];
-            /** @description How much is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. */
             progress: number | null;
             /** @description Why it failed; null unless `status` is `failed`. */
             reason: components["schemas"]["RequestFailure"] | null;
@@ -2183,12 +2242,18 @@ export interface components {
             playedAt: number;
             /** @description True on an entry a jump passed over: listed, and never played, so Back does not return to it. */
             skipped?: boolean;
+            /** @description What `ref` is: a `book` where the entry is a chapter. Null when it cannot be read now. */
+            kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
             /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
@@ -2704,35 +2769,26 @@ export interface components {
          * @enum {string}
          */
         LibraryEntryKind: "book" | "show" | "album";
-        /**
-         * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: on its way. `external`: neither.
-         * @enum {string}
-         */
-        AvailabilityKind: "owned" | "streamable" | "requested" | "external";
-        /** @description Where you stand with an item. */
-        Availability: {
-            kind: components["schemas"]["AvailabilityKind"];
-            /** @description How far the request is; there exactly when `kind` is `requested`. */
-            status?: components["schemas"]["RequestStatus"];
-            /** @description How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`. */
-            progress?: number;
-            /** @description Whether it can be asked for; there exactly when `kind` is `external`. */
-            requestable?: boolean;
-        };
         /** @description A book, a show or an album in a list. */
         LibraryEntry: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["LibraryEntryKind"];
             title: string;
-            /** @description Its authors, its host or its artists, in one line; null when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
-            /** @description How far through a book you are, from 0 to 1; null when not begun, and on a show or an album. */
-            progress: number | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
+            progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            finished?: boolean;
+            /** @description The `creators` in one line; null when nobody is named. */
+            sub: string | null;
         };
         /** @description A request still on its way, shown beside a list until its item arrives. It has no ref until then. */
         RequestedEntry: {
@@ -2740,12 +2796,18 @@ export interface components {
             id: string;
             kind: components["schemas"]["LibraryEntryKind"];
             title: string;
-            /** @description Its author, its host or its artist; null when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             /** @description Always `requested`. */
             availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The one of the `creators`; null when nobody is named. */
+            sub: string | null;
         };
         /**
          * @description `title`; `artist`, by each entry's `sub`; or `random`, shuffled by a seed.
@@ -2814,13 +2876,21 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["FeedCardKind"];
             title: string;
-            /** @description A book's authors, in one line, or an episode's show; null when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
-            /** @description How far through it you are, from 0 to 1; null when not begun. */
-            progress: number | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
+            progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            finished?: boolean;
+            /** @description A book's `creators`, in one line, or an episode's show; null when nobody is named. */
+            sub: string | null;
         };
         /** @description A row of cards. */
         FeedShelf: {
@@ -2844,12 +2914,22 @@ export interface components {
             ref: components["schemas"]["MediaRef"] | null;
             kind: components["schemas"]["HomeCardKind"];
             title: string;
-            /** @description An album's artist, or a book's authors, in one line; null on a podcast, and when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
-            /** @description How far through a book you are, from 0 to 1; null when not begun, and on anything else. */
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description An album the library lacks is `external`, and not `requestable`, as nothing here says what to ask for: a search finds that. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            finished?: boolean;
+            /** @description The `creators` in one line; null when nobody is named. */
+            sub: string | null;
         };
         /** @description What to go back to. Nothing is in both lists. */
         Home: {
@@ -2866,34 +2946,52 @@ export interface components {
         /** @description A song that plays at once, as Search lists it, and why it is here. */
         BrowseSong: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Always `track`. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Each by name. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The same as `creators`. */
             artists: string[];
-            /** @description Its album's title; null when it has none. */
+            /** @description Its album's title, also where that has no page to be its `parent`; null when it has none. */
             album: string | null;
             /** @description In seconds. */
             duration: number;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            availability: components["schemas"]["Availability"];
             because: components["schemas"]["BrowseReason"];
         };
         /** @description An album to ask for, as Search lists it, and why it is here. */
         BrowseAlbum: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The `creators` in one line, as the album credits them; null when nobody is named. */
             artist: string | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
             /** @description Null when it is not known. */
             type: components["schemas"]["AlbumType"] | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            /** @description Where a request for it stands; null while there is none. */
+            /** @description Where a request for it stands, as `availability` says too; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too. */
             progress: number | null;
             /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
@@ -2905,18 +3003,28 @@ export interface components {
         BrowseBook: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
             /** @description Null when nobody is named. */
             narrator: string | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            /** @description Where a request for it stands; null while there is none. */
+            /** @description Where a request for it stands, as `availability` says too; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too. */
             progress: number | null;
             /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
@@ -2926,21 +3034,29 @@ export interface components {
         BrowseShow: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who makes it, or a channel's `@name`; null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
             /** @description How many it has, by the catalogue; null when it is not known. */
             episodes: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
             /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
             /** @description The household's show; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
             /** @description Whether the person follows it. */
             following: boolean;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
-            youtube?: boolean;
             /** @description How many follow a channel at YouTube, where YouTube says so. */
             subscribers?: number;
             because: components["schemas"]["BrowseReason"];
@@ -2963,18 +3079,28 @@ export interface components {
         BrowseFeature: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
             /** @description Null when nobody is named. */
             narrator: string | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            /** @description Where a request for it stands; null while there is none. */
+            /** @description Where a request for it stands, as `availability` says too; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too. */
             progress: number | null;
             /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
@@ -3016,15 +3142,25 @@ export interface components {
         TopSong: {
             /** @description The library's own track, or a song that streams; null while it is known by name alone, and cannot play. */
             ref: components["schemas"]["MediaRef"] | null;
+            /** @description Always `track`. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Each by name. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The same as `creators`. */
             artists: string[];
-            /** @description The album it is on; null when it is not known. */
+            /** @description The title of the album it is on, also where that is not its `parent`; null when it is not known. */
             album: string | null;
             /** @description In seconds; null when it is not known. */
             duration: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
             /** @description How many times it was played. One left early counts as half a play. */
             plays: number;
         };
@@ -3032,11 +3168,21 @@ export interface components {
         TopAlbum: {
             /** @description The library's own; null for one the library lacks. */
             ref: components["schemas"]["MediaRef"] | null;
+            /** @description Always `album`. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by. */
-            artist: string;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The one of the `creators`; empty when nobody is named. */
+            artist: string;
             /** @description How many times songs of it were played. */
             plays: number;
         };
@@ -3094,7 +3240,9 @@ export interface components {
             /** @description Its number on the album, or on its disc; null when it has none. */
             number: number | null;
             title: string;
-            /** @description Its artists, in one line; null when nobody is named. */
+            /** @description Its artists, each by name; empty when nobody is named. */
+            creators: string[];
+            /** @description The `creators` in one line; null when nobody is named. */
             sub: string | null;
             /** @description In seconds; null when it is not known. */
             duration: number | null;
@@ -3117,7 +3265,7 @@ export interface components {
         };
         /** @description What only an episode's page has. */
         ItemEpisodeAbout: {
-            /** @description Its show. An episode that plays from its show's own feed names itself here, as that show is in no library. */
+            /** @description Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that show is in no library. */
             show: components["schemas"]["MediaRef"];
             /** @description Its notes, as the show's feed gives them, which may be HTML; null when it has none. */
             description: string | null;
@@ -3133,15 +3281,23 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ItemKind"];
             title: string;
-            /** @description Its authors, its host or its artists, in one line, or an episode's show; null when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
-            /** @description How far through it you are, from 0 to 1; null when not begun, and on a show or an album. */
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            finished?: boolean;
+            /** @description The `creators` in one line, or an episode's show; null when nobody is named. */
+            sub: string | null;
             /** @description How long it is, in seconds; null on a show, and when it is not known. */
             duration: number | null;
-            availability: components["schemas"]["Availability"];
             /** @description Of a book, in order. */
             chapters: components["schemas"]["PlaybackChapter"][];
             /** @description Of a show, in the order of `sort`. */
@@ -3160,8 +3316,6 @@ export interface components {
             following?: boolean;
             /** @description What asks for a lossless copy of an album whose every track is a song kept from YouTube Music, with `POST /api/requests`; null on any other page, and while albums cannot be asked for. */
             request: components["schemas"]["RequestRef"] | null;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
-            youtube?: boolean;
         };
         /** @description What plays by itself after an episode or a book. */
         Following: {
@@ -3208,41 +3362,51 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["SearchKind"];
             title: string;
-            /** @description Who it is by, each by name. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
             creators: string[];
-            /** @description A track's album, or an episode's show; null on anything else. */
-            parent: components["schemas"]["SearchParent"] | null;
-            /** @description The path of its picture on this server, or of its album's or show's; null when it has none, and on a person or a series. */
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description `owned` means it plays. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
             /** @description In seconds; null when it is not known, and on what has no length. */
             duration: number | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
             /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when it is not known. */
             publishedAt: number | null;
-            /** @description `owned` means it plays. */
-            availability: components["schemas"]["Availability"];
             /** @description Whether it is yours, and not just the household's: a track or an episode by its album or show, a person or a series by what of yours names them. */
             inYourLibrary: boolean;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
-            youtube?: boolean;
         };
         /** @description A book the library lacks. One the household holds is not listed, unless the person's own request brought it. */
         SearchBook: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
             /** @description Null when nobody is named. */
             narrator: string | null;
             /** @description When it came out; null when it is not known. */
             year: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            /** @description Where a request for it stands; null while there is none. */
+            /** @description Where a request for it stands, as `availability` says too; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
+            /** @description How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is `downloading`. `availability` has it too. */
             progress: number | null;
             /** @description What the person's request became, once `status` is `inLibrary`; else null. */
             item: components["schemas"]["MediaRef"] | null;
@@ -3251,37 +3415,53 @@ export interface components {
         SearchShow: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
+            /** @description What it is, as `ref.medium` says in a request's words. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who makes it, or a channel's `@name`; null when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
             /** @description How many it has, by the catalogue; null when it is not known. */
             episodes: number | null;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
             /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
             /** @description The household's show; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
             /** @description Whether the person follows it. */
             following: boolean;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
-            youtube?: boolean;
             /** @description How many follow a channel at YouTube, where YouTube says so. */
             subscribers?: number;
         };
         /** @description A song outside the library that plays straight away. */
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
+            /** @description Always `track`. */
+            kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Each by name. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description The same as `creators`. */
             artists: string[];
-            /** @description Its album's title; null when it has none. */
+            /** @description Its album's title, also where that has no page to be its `parent`; null when it has none. */
             album: string | null;
             /** @description In seconds. */
             duration: number;
-            /** @description The path of its picture on this server. Null when it has none. */
-            art: string | null;
-            availability: components["schemas"]["Availability"];
         };
         /** @description An artist outside the library. */
         SearchArtist: {
@@ -3470,7 +3650,7 @@ export interface components {
             lists: components["schemas"]["ListSummary"][];
         };
         /**
-         * @description What an entry of a list is. A song is one that streams, or a track of the library.
+         * @description What an entry of a list is. A `song` is what every other row calls a `track`, one that streams or the library's.
          * @enum {string}
          */
         ListItemKind: "book" | "show" | "episode" | "song";
@@ -3488,18 +3668,25 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ListItemKind"];
             title: string;
-            /** @description Its authors, its host, its artists, or an episode's show, in one line; null when nobody is named. */
-            sub: string | null;
-            /** @description The path of its picture on this server. Null when it has none. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
             art: string | null;
-            /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed does not say. */
-            publishedAt: number | null;
-            /** @description In seconds; null on a show, and when it is not known. */
-            duration: number | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
             /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song. */
             finished: boolean;
+            /** @description The `creators` in one line, or an episode's show; null when nobody is named. */
+            sub: string | null;
+            /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed does not say. */
+            publishedAt: number | null;
+            /** @description In seconds; null on a show, and when it is not known. */
+            duration: number | null;
             /** @description What Play on it plays. There on the titles of a mix that has been opened, but for one with nothing left; left out on any other list. */
             next?: components["schemas"]["ListItemNext"];
         };

@@ -25,6 +25,7 @@ export {
   Username,
 } from './auth.js';
 export { ErrorCode, ErrorResponse, ERRORS } from './errors.js';
+export { Availability, AvailabilityKind, RequestStatus } from './card.js';
 export {
   Bookmark,
   BookmarkList,
@@ -136,8 +137,6 @@ export { LyricLine, Lyrics, LyricsSource, LyricsStatus } from './lyrics.js';
 export {
   ArtQuery,
   ArtSize,
-  Availability,
-  AvailabilityKind,
   ImageBytes,
   ItemDetail,
   ItemEpisode,
@@ -169,6 +168,7 @@ export {
 export {
   ArtUrl,
   AudioBytes,
+  CardKind,
   HLS_MIME,
   HLS_SEGMENT,
   HlsMime,
@@ -178,6 +178,7 @@ export {
   mediaRefKey,
   MediaSource,
   MediaTrackParams,
+  Parent,
   parseMediaRefKey,
   PlaybackChapter,
   PlaybackMeta,
@@ -293,7 +294,6 @@ export {
   RequestMedium,
   RequestParams,
   RequestRef,
-  RequestStatus,
   RequestTarget,
   RequestVerb,
   RequestWait,
@@ -327,7 +327,6 @@ export {
   SearchSong,
   StreamingState,
   SearchKind,
-  SearchParent,
   SearchQuery,
   SearchResult,
   SearchResults,

@@ -194,11 +194,16 @@ data class Browse(
 @Serializable
 data class BrowseAlbum(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val artist: String?,
     val year: Long?,
     val type: AlbumType?,
-    val art: String?,
     val status: RequestStatus?,
     val progress: Double?,
     val item: MediaRef?,
@@ -209,11 +214,16 @@ data class BrowseAlbum(
 @Serializable
 data class BrowseBook(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val author: String?,
     val narrator: String?,
     val year: Long?,
-    val art: String?,
     val status: RequestStatus?,
     val progress: Double?,
     val item: MediaRef?,
@@ -223,11 +233,16 @@ data class BrowseBook(
 @Serializable
 data class BrowseFeature(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val author: String?,
     val narrator: String?,
     val year: Long?,
-    val art: String?,
     val status: RequestStatus?,
     val progress: Double?,
     val item: MediaRef?,
@@ -272,14 +287,18 @@ enum class BrowseShelfId {
 @Serializable
 data class BrowseShow(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val host: String?,
     val episodes: Long?,
-    val art: String?,
     val status: RequestStatus?,
     val item: MediaRef?,
     val following: Boolean,
-    val youtube: Boolean? = null,
     val subscribers: Long? = null,
     val because: BrowseReason,
 )
@@ -287,14 +306,32 @@ data class BrowseShow(
 @Serializable
 data class BrowseSong(
     val ref: MediaRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val artists: List<String>,
     val album: String?,
     val duration: Double,
-    val art: String?,
-    val availability: Availability,
     val because: BrowseReason,
 )
+
+@Serializable
+enum class CardKind {
+    @SerialName("book")
+    BOOK,
+    @SerialName("show")
+    SHOW,
+    @SerialName("episode")
+    EPISODE,
+    @SerialName("album")
+    ALBUM,
+    @SerialName("track")
+    TRACK,
+}
 
 @Serializable
 data class ChooseReleaseBody(
@@ -567,10 +604,14 @@ data class FeedCard(
     val ref: MediaRef,
     val kind: FeedCardKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
-    val progress: Double?,
+    val parent: Parent?,
     val availability: Availability,
+    val youtube: Boolean? = null,
+    val progress: Double?,
+    val finished: Boolean? = null,
+    val sub: String?,
 )
 
 @Serializable
@@ -629,9 +670,14 @@ data class HomeCard(
     val ref: MediaRef?,
     val kind: HomeCardKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val progress: Double?,
+    val finished: Boolean? = null,
+    val sub: String?,
 )
 
 @Serializable
@@ -701,11 +747,15 @@ data class ItemDetail(
     val ref: MediaRef,
     val kind: ItemKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
-    val progress: Double?,
-    val duration: Double?,
+    val parent: Parent?,
     val availability: Availability,
+    val youtube: Boolean? = null,
+    val progress: Double?,
+    val finished: Boolean? = null,
+    val sub: String?,
+    val duration: Double?,
     val chapters: List<PlaybackChapter>,
     val episodes: List<ItemEpisode>,
     val tracks: List<ItemTrack>,
@@ -715,7 +765,6 @@ data class ItemDetail(
     val seed: Long? = null,
     val following: Boolean? = null,
     val request: RequestRef?,
-    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -768,6 +817,7 @@ data class ItemTrack(
     val ref: MediaRef,
     val number: Long?,
     val title: String,
+    val creators: List<String>,
     val sub: String?,
     val duration: Double?,
 )
@@ -868,11 +918,14 @@ data class LibraryEntry(
     val ref: MediaRef,
     val kind: LibraryEntryKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
-    val progress: Double?,
+    val parent: Parent?,
     val availability: Availability,
     val youtube: Boolean? = null,
+    val progress: Double?,
+    val finished: Boolean? = null,
+    val sub: String?,
 )
 
 @Serializable
@@ -1024,12 +1077,16 @@ data class ListItem(
     val ref: MediaRef,
     val kind: ListItemKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
-    val publishedAt: Long?,
-    val duration: Double?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val progress: Double?,
     val finished: Boolean,
+    val sub: String?,
+    val publishedAt: Long?,
+    val duration: Double?,
     val next: ListItemNext? = null,
 )
 
@@ -1197,6 +1254,12 @@ data class Ok(
 )
 
 @Serializable
+data class Parent(
+    val ref: MediaRef,
+    val title: String,
+)
+
+@Serializable
 data class PlayBody(
     val ref: MediaRef,
 )
@@ -1210,9 +1273,11 @@ data class PlaybackChapter(
 
 @Serializable
 data class PlaybackMeta(
+    val kind: CardKind,
     val title: String,
     val sub: String?,
     val art: String?,
+    val parent: Parent?,
     val variant: PlaybackVariant,
     val youtube: Boolean? = null,
 )
@@ -1418,9 +1483,12 @@ data class QueueView(
 data class QueueViewAutoplay(
     val ref: MediaRef,
     val chapter: Long? = null,
+    val kind: CardKind?,
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val art: String?,
+    val parent: Parent?,
     val youtube: Boolean? = null,
 )
 
@@ -1442,9 +1510,12 @@ data class QueueViewItem(
     val called: Boolean? = null,
     val paused: Boolean? = null,
     val back: Boolean? = null,
+    val kind: CardKind?,
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val art: String?,
+    val parent: Parent?,
     val youtube: Boolean? = null,
 )
 
@@ -1456,9 +1527,12 @@ data class QueueViewPlayed(
     val chapter: Long? = null,
     val playedAt: Long,
     val skipped: Boolean? = null,
+    val kind: CardKind?,
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val art: String?,
+    val parent: Parent?,
     val youtube: Boolean? = null,
 )
 
@@ -1615,9 +1689,14 @@ data class RequestView(
     val medium: RequestMedium,
     val ref: RequestRef,
     val item: MediaRef?,
+    val kind: CardKind,
     val title: String,
-    val creator: String?,
+    val creators: List<String>,
     val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
+    val creator: String?,
     val source: String?,
     val size: Long?,
     val status: RequestStatus,
@@ -1639,9 +1718,12 @@ data class RequestedEntry(
     val id: String,
     val kind: LibraryEntryKind,
     val title: String,
-    val sub: String?,
+    val creators: List<String>,
     val art: String?,
+    val parent: Parent?,
     val availability: Availability,
+    val youtube: Boolean? = null,
+    val sub: String?,
 )
 
 @Serializable
@@ -1655,11 +1737,16 @@ enum class Role {
 @Serializable
 data class SearchAlbum(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val artist: String?,
     val year: Long?,
     val type: AlbumType?,
-    val art: String?,
     val status: RequestStatus?,
     val progress: Double?,
     val item: MediaRef?,
@@ -1692,11 +1779,16 @@ data class SearchBest(
 @Serializable
 data class SearchBook(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val author: String?,
     val narrator: String?,
     val year: Long?,
-    val art: String?,
     val status: RequestStatus?,
     val progress: Double?,
     val item: MediaRef?,
@@ -1748,12 +1840,6 @@ enum class SearchKind {
 }
 
 @Serializable
-data class SearchParent(
-    val ref: MediaRef,
-    val title: String,
-)
-
-@Serializable
 data class SearchPlaylist(
     val from: String,
     val name: String,
@@ -1767,14 +1853,14 @@ data class SearchResult(
     val kind: SearchKind,
     val title: String,
     val creators: List<String>,
-    val parent: SearchParent?,
     val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val duration: Double?,
     val year: Long?,
     val publishedAt: Long?,
-    val availability: Availability,
     val inYourLibrary: Boolean,
-    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -1796,14 +1882,18 @@ data class SearchResults(
 @Serializable
 data class SearchShow(
     val ref: RequestRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val host: String?,
     val episodes: Long?,
-    val art: String?,
     val status: RequestStatus?,
     val item: MediaRef?,
     val following: Boolean,
-    val youtube: Boolean? = null,
     val subscribers: Long? = null,
 )
 
@@ -1817,12 +1907,16 @@ data class SearchShowPage(
 @Serializable
 data class SearchSong(
     val ref: MediaRef,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val artists: List<String>,
     val album: String?,
     val duration: Double,
-    val art: String?,
-    val availability: Availability,
 )
 
 @Serializable
@@ -2087,9 +2181,14 @@ data class Top(
 @Serializable
 data class TopAlbum(
     val ref: MediaRef?,
+    val kind: CardKind,
     val title: String,
-    val artist: String,
+    val creators: List<String>,
     val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
+    val artist: String,
     val plays: Long,
 )
 
@@ -2104,11 +2203,16 @@ enum class TopPeriod {
 @Serializable
 data class TopSong(
     val ref: MediaRef?,
+    val kind: CardKind,
     val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
     val artists: List<String>,
     val album: String?,
     val duration: Double?,
-    val art: String?,
     val plays: Long,
 )
 
@@ -2135,12 +2239,14 @@ data class UpcomingEntry(
     val called: Boolean? = null,
     val paused: Boolean? = null,
     val back: Boolean? = null,
+    val kind: CardKind?,
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val art: String?,
+    val parent: Parent?,
     val youtube: Boolean? = null,
     val queue: QueueType,
-    val art: String?,
     val autoplay: Boolean,
     val startAt: Double,
     val speed: Speed? = null,

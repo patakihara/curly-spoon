@@ -20,10 +20,6 @@ export function channelOfItem(db: Db, ref: MediaRef): string | null {
   return feed === undefined ? null : channelOfFeed(feed);
 }
 
-/** `{ youtube: true }` for a show or an episode from YouTube, to spread into its row; else nothing. */
-export const youtubeFlag = (db: Db, ref: MediaRef): { youtube?: true } =>
-  channelOfItem(db, ref) === null ? {} : { youtube: true };
-
 /**
  * A channel at least one person follows, its show, and how many episodes of it the index has read from
  * Audiobookshelf.

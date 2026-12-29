@@ -148,11 +148,13 @@ export const song = (title: string, seconds = 60): UpcomingEntry => {
   return {
     itemId: `00000000-0000-4000-8000-${id.slice(-12)}`,
     ref: { source: 'jellyfin', id },
+    kind: 'track',
     title,
     sub: null,
     duration: seconds,
     queue: 'music',
     art: null,
+    parent: null,
     autoplay: false,
     startAt: 0,
     tracks: [
@@ -167,14 +169,11 @@ export const song = (title: string, seconds = 60): UpcomingEntry => {
   };
 };
 
-const viewOf = ({ itemId, ref, title, sub, duration, chapter }: UpcomingEntry): QueueViewItem => ({
-  itemId,
-  ref,
-  title,
-  sub,
-  duration,
-  ...(chapter === undefined ? {} : { chapter }),
-});
+const viewOf = (entry: UpcomingEntry): QueueViewItem => {
+  const { itemId, ref, kind, title, sub, duration, art, parent, chapter } = entry;
+  const view = { itemId, ref, kind, title, sub, duration, art, parent };
+  return { ...view, ...(chapter === undefined ? {} : { chapter }) };
+};
 
 /** A queue playing `current`, then `user`. */
 export const queueOf = (

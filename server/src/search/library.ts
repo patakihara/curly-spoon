@@ -23,24 +23,15 @@
 import { Buffer } from 'node:buffer';
 import { type MediaRef, mediaRefKey, type SearchKind, type Suggestion } from '@auralis/schema';
 import type { Creator, IndexKind, IndexSource } from '../libraryIndex/rows.js';
-import { artUrl } from '../library/art.js';
+import { indexCard } from '../library/cards.js';
 import type { Db } from '../store/connection.js';
-import { youtubeFlag } from '../libraryIndex/youtube.js';
+import { channelOfItem } from '../libraryIndex/youtube.js';
 import { statement } from '../store/statements.js';
 import { searchTokens } from '../text/fold.js';
 import type { NameKind, SearchName } from '../libraryIndex/searchText.js';
 import { RESULT_LIMIT, type Ranked, type SearchSource, type SourceResult } from './sources.js';
 
-/** Who an item's result names: a book's authors, a show's or episode's host, an album's or track's artists. */
-const CREATOR_ROLE: Record<IndexKind, Creator['role']> = {
-  book: 'author',
-  show: 'host',
-  episode: 'host',
-  album: 'album-artist',
-  track: 'artist',
-};
-
-const ITEM_KINDS = Object.keys(CREATOR_ROLE) as IndexKind[];
+const ITEM_KINDS: readonly IndexKind[] = ['book', 'show', 'episode', 'album', 'track'];
 
 /** Kinds that rank after the others of their tier: an album beats its title track. */
 const LATER_KINDS: readonly IndexKind[] = ['track', 'episode'];
@@ -276,36 +267,26 @@ function ranking(
   return [...items, ...named].sort(compare);
 }
 
-const owned = { kind: 'owned' } as const;
-
 function itemResult(db: Db, kind: IndexKind, ref: MediaRef, item: Details): SourceResult {
-  const parentRef: MediaRef | null =
-    item.parent_id === null ? null : { source: ref.source, id: item.parent_id };
-  const art =
-    parentRef === null
-      ? item.has_art === 1
-        ? artUrl(ref)
-        : null
-      : item.parent_has_art === 1
-        ? artUrl(parentRef)
-        : null;
-  const role = CREATOR_ROLE[kind];
   const creators = JSON.parse(item.creators) as Creator[];
-  return {
-    ref,
+  const row = {
+    ...ref,
+    source: ref.source as IndexSource,
     kind,
     title: item.title,
-    creators: [...new Set(creators.filter((c) => c.role === role).map((c) => c.name))],
-    parent:
-      parentRef === null || item.parent_title === null
-        ? null
-        : { ref: parentRef, title: item.parent_title },
-    art,
+    creators,
+    hasArt: item.has_art === 1,
+  };
+  const { parent_id: id, parent_title: title } = item;
+  const parent =
+    id === null || title === null
+      ? null
+      : { source: row.source, id, title, hasArt: item.parent_has_art === 1 };
+  return {
+    ...indexCard(row, parent, channelOfItem(db, ref) !== null),
     duration: item.duration,
     year: item.year,
     publishedAt: item.published_at,
-    availability: owned,
-    ...youtubeFlag(db, ref),
   };
 }
 
@@ -320,7 +301,7 @@ function nameResult(kind: SearchKind, ref: MediaRef, name: string): SourceResult
     duration: null,
     year: null,
     publishedAt: null,
-    availability: owned,
+    availability: { kind: 'owned' },
   };
 }
 

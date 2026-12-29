@@ -1,10 +1,29 @@
 /**
- * Where a person stands with a request Search offers: a book or an album the library lacks.
+ * Where a person stands with what the library lacks: a thing to ask for, by its request, and a song that
+ * streams, by its keep.
  */
-import type { MediaRef, RequestRef, RequestStatus } from '@auralis/schema';
+import type { Availability, MediaRef, RequestRef, RequestStatus } from '@auralis/schema';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
+import type { RequestState } from '../store/requestMachine.js';
 import { arrivedRequests, liveRequest, peopleOn } from '../store/requests.js';
+
+/** Where a request that stands at `status` has a thing: to be asked for while there is none. */
+export function standingIn(status: RequestStatus | null, progress: number | null): Availability {
+  if (status === null) return { kind: 'external', requestable: true };
+  if (status === 'inLibrary') return { kind: 'owned' };
+  const isLoading = status === 'downloading' && progress !== null;
+  return { kind: 'requested', status, ...(isLoading ? { progress } : {}) };
+}
+
+/** Where a song the household does not hold is with the person's `keep` of it under way, if any: it plays. */
+export function songStanding(keep: RequestState | undefined): Availability {
+  if (keep === undefined) return { kind: 'streamable' };
+  return standingIn(keep.status, keep.status === 'downloading' ? keep.progress : null);
+}
+
+/** Where a thing nobody asked for stands. */
+export const NOT_ASKED = { status: null, progress: null, item: null } as const;
 
 /**
  * Where this person should see a request for this book or album stand, or null. A request shows only to those

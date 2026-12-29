@@ -19,8 +19,7 @@ import { feedEpisode, seeFeedEpisode } from '../store/feedEpisodes.js';
 import { speedOf } from '../library/speeds.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
 import { awaitedVideo, renamedRef } from '../libraryIndex/awaited.js';
-import { youtubeFlag } from '../libraryIndex/youtube.js';
-import { artOf } from '../library/art.js';
+import { feedCard, metaOf, rowCard } from '../library/cards.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
 
@@ -105,11 +104,11 @@ export function downloadRoutes(
     if (fromFeed) {
       seeFeedEpisode(db, ref.id, now());
       const key = mediaRefKey(ref);
-      const { title, showTitle: sub, mime, duration } = fromFeed;
+      const { mime, duration } = fromFeed;
       const speed = speedOf(db, user.id, ref);
       return {
         ref,
-        meta: { title, sub, art: artOf(db, ref), variant: 'spoken' },
+        meta: metaOf(feedCard(fromFeed), 'spoken'),
         tracks: tracksOf(key, [{ mime, duration }]),
         chapters: [],
         ...(speed === undefined ? {} : { speed }),
@@ -135,13 +134,7 @@ export function downloadRoutes(
     const speed = speedOf(db, user.id, ref);
     return {
       ref,
-      meta: {
-        title,
-        sub,
-        art: artOf(db, show ? { source: 'abs', id: show.id } : ref),
-        variant: 'spoken',
-        ...youtubeFlag(db, ref),
-      },
+      meta: metaOf({ ...rowCard(row, show), title, sub }, 'spoken'),
       tracks,
       chapters,
       ...(speed === undefined ? {} : { speed }),

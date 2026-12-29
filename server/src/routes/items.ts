@@ -60,14 +60,14 @@ import type { Upstreams } from '../upstream/links.js';
 import type { FeedAudio } from '../adapters/feed/audio.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
-import { artOf, PAGE_KINDS, ART_WIDTH } from '../library/art.js';
+import { PAGE_KINDS, ART_WIDTH } from '../library/art.js';
 import { signedIn } from './auth.js';
 import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../streaming/index.js';
 import { personalView } from '../library/personal.js';
 import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
 import { refusalFor } from '../upstream/access.js';
-import { albumEntry, entry } from '../library/cards.js';
+import { albumEntry, entry, feedCard, line, rowCard } from '../library/cards.js';
 import { albumRequestOf } from '../requests/albums/lossless.js';
 
 /** How art is cached: a day, by the person's own client only, since who may see it is checked. */
@@ -98,12 +98,6 @@ type Openable =
 
 const notFound = () => new Refusal('not_found');
 
-/** Who an album's track names under its title: its own artists. */
-function trackSub(row: StoredRow): string | null {
-  const names = row.creators.filter((c) => c.role === 'artist').map((c) => c.name);
-  return names.length > 0 ? names.join(', ') : null;
-}
-
 function episodes(
   db: Db,
   userId: string,
@@ -130,13 +124,11 @@ function episodes(
 }
 
 function tracks(album: WholeAlbum): ItemTrack[] {
-  return album.tracks().map(({ row }) => ({
-    ref: { source: 'jellyfin', id: row.id },
-    number: row.position !== null && row.position > 0 ? row.position : null,
-    title: row.title,
-    sub: trackSub(row),
-    duration: row.duration,
-  }));
+  return album.tracks().map(({ row }) => {
+    const { ref, title, creators } = rowCard(row);
+    const number = row.position !== null && row.position > 0 ? row.position : null;
+    return { ref, number, title, creators, sub: line(creators), duration: row.duration };
+  });
 }
 
 /** A song's art cannot be served: it has none, or its host would not answer. */
@@ -231,19 +223,20 @@ export function itemRoutes(
         : null);
     const { progress, finished } = access.standing(row.id);
     const played = finished || playedOf(db, userId, 'abs').has(row.id);
-    const head = entry(show, 'show', progress);
+    const { parent, ...head } = rowCard(row, show);
     return {
       ...head,
-      ref: { source: 'abs', id: row.id },
       kind: 'episode',
-      title: row.title,
+      parent,
       sub: show.title,
+      progress,
+      finished,
       duration: row.duration,
       chapters: [],
       episodes: [],
       tracks: [],
       listens: [],
-      episode: { show: head.ref, description, publishedAt: row.publishedAt, finished, played },
+      episode: { show: parent!.ref, description, publishedAt: row.publishedAt, finished, played },
       request: null,
     };
   };
@@ -251,17 +244,13 @@ export function itemRoutes(
   /** The page of an episode that plays from its show's feed. */
   const feedPage = (userId: string, ref: MediaRef, known: FeedEpisode): ItemDetail => {
     const { progress, finished } = accessOf(new Reads(db, userId), null, true)!.standing(ref.id);
-    const { title, showTitle: sub, duration, description, publishedAt } = known;
+    const { duration, description, publishedAt } = known;
     const played = finished || playedOf(db, userId, 'abs').has(ref.id);
     return {
-      ref,
-      kind: 'episode',
-      title,
-      sub,
-      art: artOf(db, ref),
+      ...feedCard(known),
       progress,
+      finished,
       duration,
-      availability: { kind: 'owned' },
       chapters: [],
       episodes: [],
       tracks: [],
@@ -297,7 +286,10 @@ export function itemRoutes(
       const { following } = item;
       const list = episodes(db, signedIn(request).id, row, item.access, order, !following);
       return {
-        ...entry(row, 'show', null),
+        ...entry(row, 'show', {
+          progress: null,
+          finished: list.length > 0 && list.every((episode) => episode.finished),
+        }),
         duration: null,
         ...none,
         episodes: list,
@@ -317,7 +309,10 @@ export function itemRoutes(
       { own: item.own?.stand(row.id) ?? null, chapters },
     );
     return {
-      ...entry(row, 'book', standingOf(place).progress),
+      ...entry(row, 'book', {
+        progress: standingOf(place).progress,
+        finished: item.access.standing(row.id).finished,
+      }),
       duration: detail.duration,
       ...none,
       chapters,

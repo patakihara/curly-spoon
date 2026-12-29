@@ -19,7 +19,8 @@ import type { IndexRow } from '../libraryIndex/rows.js';
 import { topLevelOfKind } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { searchFold, searchTokens } from '../text/fold.js';
-import { requestStanding } from '../library/standing.js';
+import { askedCard } from '../library/cards.js';
+import { NOT_ASKED, requestStanding } from '../library/standing.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -188,17 +189,22 @@ export function bookRows(
     if (!ref.success) return [];
     const standing = requestStanding(db, userId, ref.data, isOwned(product, owned));
     if (standing === 'owned') return [];
+    const { status, progress, item } = standing ?? NOT_ASKED;
+    const card = {
+      title: product.title,
+      creators: product.authors.map(({ name }) => name),
+      art: product.imageUrl === null ? null : `/api/search/books/${product.asin}/art`,
+    };
     return [
       {
         ref: ref.data,
-        title: product.title,
+        ...askedCard('book', card, { status, progress }),
         author,
         narrator: product.narrators[0] ?? null,
         year: product.year,
-        art: product.imageUrl === null ? null : `/api/search/books/${product.asin}/art`,
-        status: standing?.status ?? null,
-        progress: standing?.progress ?? null,
-        item: standing?.item ?? null,
+        status,
+        progress,
+        item,
       },
     ];
   });

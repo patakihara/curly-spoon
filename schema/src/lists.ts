@@ -6,7 +6,8 @@
  * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
  * played; In Progress is the mix Auralis keeps of what you are in the middle of; a listening list crosses off what you finished but keeps it.
  */
-import { EpisodeOrder, Fraction, LibraryEntry } from './library.js';
+import { CardFields, StandingFields } from './card.js';
+import { EpisodeOrder, LibraryEntry } from './library.js';
 import { ArtUrl, MediaRef } from './play.js';
 import { z } from './zod.js';
 
@@ -30,7 +31,7 @@ const ListName = z.string().trim().min(1).max(200);
 /** At most 1,000. One named twice is kept once, where it was first named. */
 const Refs = z.array(MediaRef).max(LIST_ENTRIES_MAX);
 
-/** What an entry of a list is. A song is one that streams, or a track of the library. */
+/** What an entry of a list is. A `song` is what every other row calls a `track`, one that streams or the library's. */
 export const ListItemKind = z.enum(['book', 'show', 'episode', 'song']).openapi('ListItemKind');
 export type ListItemKind = z.infer<typeof ListItemKind>;
 
@@ -113,10 +114,10 @@ export const ListItem = z
   .object({
     ref: MediaRef,
     kind: ListItemKind,
-    title: z.string(),
-    /** Its authors, its host, its artists, or an episode's show, in one line; null when nobody is named. */
+    ...CardFields,
+    ...StandingFields,
+    /** The `creators` in one line, or an episode's show; null when nobody is named. */
     sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
     /**
      * When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed
      * does not say.
@@ -124,8 +125,6 @@ export const ListItem = z
     publishedAt: z.number().int().nullable(),
     /** In seconds; null on a show, and when it is not known. */
     duration: z.number().nonnegative().nullable(),
-    /** How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
-    progress: Fraction.nullable(),
     /**
      * Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song.
      */

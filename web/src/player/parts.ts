@@ -83,7 +83,9 @@ export function planOf(line: readonly UpcomingEntry[]): { plan: PlaybackPlan; pa
     run.push(entry);
   }
   const tracks = [...new Map(run.flatMap((e) => e.tracks).map((t) => [t.url, t])).values()];
-  const { title, sub, art, youtube, chapter, speed } = first;
+  const { title, sub, art, parent, youtube, chapter, speed } = first;
+  // The server can always say what a thing with files to play is; its schema cannot say so.
+  const kind = first.kind ?? (first.queue === 'music' ? 'track' : 'book');
   const book = chapter !== undefined && sub !== null;
   let start = tracks[0]!.offset;
   const parts = run.map((entry): Part => {
@@ -99,10 +101,12 @@ export function planOf(line: readonly UpcomingEntry[]): { plan: PlaybackPlan; pa
   return {
     plan: {
       meta: {
+        kind,
         // A chapter's row is under its book's title, which is what a book's player shows.
         title: book ? sub : title,
         sub: book ? null : sub,
         art,
+        parent,
         variant: first.queue,
         ...(youtube === undefined ? {} : { youtube }),
       },

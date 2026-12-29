@@ -3,9 +3,9 @@
  * Every part is an object or a string enum, so both generated clients can carry it. Names and
  * titles are the upstreams' own text; kinds are enums, lengths seconds, dates milliseconds.
  */
-import { Availability } from './library.js';
-import { ArtUrl, MediaRef, YoutubeFlag } from './play.js';
-import { Asin, RequestRef, RequestStatus, YoutubeAlbumId } from './requests.js';
+import { Availability, CardFields, RequestStatus } from './card.js';
+import { ArtUrl, CardKind, MediaRef } from './play.js';
+import { Asin, RequestRef, YoutubeAlbumId } from './requests.js';
 import { z } from './zod.js';
 
 /** What a result is. A `track` is a song. */
@@ -18,25 +18,12 @@ export type SearchKind = z.infer<typeof SearchKind>;
 export const SuggestionKind = z.enum([...SearchKind.options, 'recent']).openapi('SuggestionKind');
 export type SuggestionKind = z.infer<typeof SuggestionKind>;
 
-/** The album a track is on, or the show an episode is of. */
-export const SearchParent = z.object({ ref: MediaRef, title: z.string() }).openapi('SearchParent');
-export type SearchParent = z.infer<typeof SearchParent>;
-
 /** Something of the library that a search found. */
 export const SearchResult = z
   .object({
     ref: MediaRef,
     kind: SearchKind,
-    title: z.string(),
-    /** Who it is by, each by name. */
-    creators: z.array(z.string()),
-    /** A track's album, or an episode's show; null on anything else. */
-    parent: SearchParent.nullable(),
-    /**
-     * The path of its picture on this server, or of its album's or show's; null when it has none, and on a
-     * person or a series.
-     */
-    art: ArtUrl.nullable(),
+    ...CardFields,
     /** In seconds; null when it is not known, and on what has no length. */
     duration: z.number().nonnegative().nullable(),
     /** When it came out; null when it is not known. */
@@ -53,7 +40,6 @@ export const SearchResult = z
      * or a series by what of yours names them.
      */
     inYourLibrary: z.boolean(),
-    youtube: YoutubeFlag,
   })
   .openapi('SearchResult');
 export type SearchResult = z.infer<typeof SearchResult>;
@@ -84,27 +70,42 @@ const queryText = () =>
     .refine((q) => [...q].length <= QUERY_MAX)
     .openapi({ maxLength: QUERY_MAX });
 
+// What a row says of a thing to ask for. `ref` is what to ask by, so what the thing became is `item`.
+const OutsideFields = {
+  /** What `POST /api/requests` takes to ask for it. */
+  ref: RequestRef,
+  /** What it is, as `ref.medium` says in a request's words. */
+  kind: CardKind,
+  ...CardFields,
+  /** Where you stand with it: `owned` once it is in the library, as `item`. */
+  availability: Availability,
+};
+
+const RequestedFields = {
+  /** Where a request for it stands, as `availability` says too; null while there is none. */
+  status: RequestStatus.nullable(),
+  /**
+   * How much of it is downloaded, from 0 to 1, and not how far through it you are; null unless `status` is
+   * `downloading`. `availability` has it too.
+   */
+  progress: z.number().nullable(),
+  /** What the person's request became, once `status` is `inLibrary`; else null. */
+  item: MediaRef.nullable(),
+};
+
 /**
  * A book the library lacks. One the household holds is not listed, unless the person's own request brought it.
  */
 export const SearchBook = z
   .object({
-    /** What `POST /api/requests` takes to ask for it. */
-    ref: RequestRef,
-    title: z.string(),
-    /** Null when nobody is named. */
+    ...OutsideFields,
+    /** The first of the `creators`; null when nobody is named. */
     author: z.string().nullable(),
     /** Null when nobody is named. */
     narrator: z.string().nullable(),
     /** When it came out; null when it is not known. */
     year: z.number().int().nullable(),
-    art: ArtUrl.nullable(),
-    /** Where a request for it stands; null while there is none. */
-    status: RequestStatus.nullable(),
-    /** How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
-    progress: z.number().nullable(),
-    /** What the person's request became, once `status` is `inLibrary`; else null. */
-    item: MediaRef.nullable(),
+    ...RequestedFields,
   })
   .openapi('SearchBook');
 export type SearchBook = z.infer<typeof SearchBook>;
@@ -121,22 +122,14 @@ export type AlbumType = z.infer<typeof AlbumType>;
  */
 export const SearchAlbum = z
   .object({
-    /** What `POST /api/requests` takes to ask for it. */
-    ref: RequestRef,
-    title: z.string(),
-    /** Null when nobody is named. */
+    ...OutsideFields,
+    /** The `creators` in one line, as the album credits them; null when nobody is named. */
     artist: z.string().nullable(),
     /** When it came out; null when it is not known. */
     year: z.number().int().nullable(),
     /** Null when it is not known. */
     type: AlbumType.nullable(),
-    art: ArtUrl.nullable(),
-    /** Where a request for it stands; null while there is none. */
-    status: RequestStatus.nullable(),
-    /** How much of it is downloaded, from 0 to 1; null unless `status` is `downloading`. */
-    progress: z.number().nullable(),
-    /** What the person's request became, once `status` is `inLibrary`; else null. */
-    item: MediaRef.nullable(),
+    ...RequestedFields,
     /** How many songs of it the person has kept. */
     kept: z.number().int().nonnegative(),
   })
@@ -147,15 +140,15 @@ export type SearchAlbum = z.infer<typeof SearchAlbum>;
 export const SearchSong = z
   .object({
     ref: MediaRef,
-    title: z.string(),
-    /** Each by name. */
+    /** Always `track`. */
+    kind: CardKind,
+    ...CardFields,
+    /** The same as `creators`. */
     artists: z.array(z.string()),
-    /** Its album's title; null when it has none. */
+    /** Its album's title, also where that has no page to be its `parent`; null when it has none. */
     album: z.string().nullable(),
     /** In seconds. */
     duration: z.number().nonnegative(),
-    art: ArtUrl.nullable(),
-    availability: Availability,
   })
   .openapi('SearchSong');
 export type SearchSong = z.infer<typeof SearchSong>;
@@ -177,14 +170,11 @@ export type SearchPlaylist = z.infer<typeof SearchPlaylist>;
 /** A podcast or a YouTube channel, whether the household holds it or not. */
 export const SearchShow = z
   .object({
-    /** What `POST /api/requests` takes to ask for it. */
-    ref: RequestRef,
-    title: z.string(),
-    /** Who makes it, or a channel's `@name`; null when nobody is named. */
+    ...OutsideFields,
+    /** The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
     host: z.string().nullable(),
     /** How many it has, by the catalogue; null when it is not known. */
     episodes: z.number().int().nonnegative().nullable(),
-    art: ArtUrl.nullable(),
     /**
      * `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with
      * `item` as the ref. Else where a request for it stands; null while there is none.
@@ -194,7 +184,6 @@ export const SearchShow = z
     item: MediaRef.nullable(),
     /** Whether the person follows it. */
     following: z.boolean(),
-    youtube: YoutubeFlag,
     /** How many follow a channel at YouTube, where YouTube says so. */
     subscribers: z.number().int().nonnegative().optional(),
   })

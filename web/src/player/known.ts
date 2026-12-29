@@ -15,7 +15,7 @@ import {
 /** One item as the queue shows it. */
 export type Known = Pick<
   UpcomingEntry,
-  'ref' | 'title' | 'sub' | 'duration' | 'art' | 'youtube'
+  'ref' | 'kind' | 'title' | 'sub' | 'duration' | 'art' | 'parent' | 'youtube'
 > & {
   queue: QueueType;
 };
@@ -42,16 +42,17 @@ export function noteSearch({ results, songs }: SearchResults): void {
     if (kind !== 'track' && kind !== 'episode') continue;
     const song = kind === 'track';
     const sub = song ? creators.join(', ') : (parent?.title ?? '');
-    const queue = song ? 'music' : 'spoken';
-    note({ ref, title, sub: sub === '' ? null : sub, duration, art, queue, ...flagged(youtube) });
+    const item = { ref, kind, title, sub: sub === '' ? null : sub, duration, art, parent };
+    note({ ...item, queue: song ? 'music' : 'spoken', ...flagged(youtube) });
   }
-  for (const { ref, title, artists, duration, art } of songs) {
-    note({ ref, title, sub: artists.join(', '), duration, art, queue: 'music' });
+  for (const { ref, kind, title, creators, duration, art, parent } of songs) {
+    note({ ref, kind, title, sub: creators.join(', '), duration, art, parent, queue: 'music' });
   }
 }
 
 /** Notes the episode whose page was read. */
-export function noteItem({ ref, kind, title, sub, duration, art, youtube }: ItemDetail): void {
+export function noteItem(item: ItemDetail): void {
+  const { ref, kind, title, sub, duration, art, parent, youtube } = item;
   if (kind !== 'episode') return;
-  note({ ref, title, sub, duration, art, queue: 'spoken', ...flagged(youtube) });
+  note({ ref, kind, title, sub, duration, art, parent, queue: 'spoken', ...flagged(youtube) });
 }

@@ -4,12 +4,10 @@
  * part here is an object or a string enum, so both generated clients can carry it: availability
  * is one object with its kind, and the details only that kind has.
  */
-import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter, YoutubeFlag } from './play.js';
-import { RequestRef, RequestStatus } from './requests.js';
+import { Availability, CardFields, Fraction, StandingFields } from './card.js';
+import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter } from './play.js';
+import { RequestRef } from './requests.js';
 import { z } from './zod.js';
-
-/** From 0 to 1. */
-export const Fraction = z.number().min(0).max(1);
 
 /** `books`, `podcasts` (shows) or `music` (albums). */
 export const LibraryMedium = z.enum(['books', 'podcasts', 'music']).openapi('LibraryMedium');
@@ -22,39 +20,6 @@ export const LibraryParams = z.object({
 });
 export type LibraryParams = z.infer<typeof LibraryParams>;
 
-/**
- * `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST
- * /api/keep` brings it in. `requested`: on its way. `external`: neither.
- */
-export const AvailabilityKind = z
-  .enum(['owned', 'streamable', 'requested', 'external'])
-  .openapi('AvailabilityKind');
-export type AvailabilityKind = z.infer<typeof AvailabilityKind>;
-
-/** Where you stand with an item. */
-export const Availability = z
-  .object({
-    kind: AvailabilityKind,
-    /** How far the request is; there exactly when `kind` is `requested`. */
-    status: RequestStatus.optional(),
-    /** How much of it is downloaded, from 0 to 1; there only while `status` is `downloading`. */
-    progress: Fraction.optional(),
-    /** Whether it can be asked for; there exactly when `kind` is `external`. */
-    requestable: z.boolean().optional(),
-  })
-  .superRefine((value, ctx) => {
-    const requested = value.kind === 'requested';
-    const external = value.kind === 'external';
-    const misplaced = (key: string) =>
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: `not on ${value.kind}` });
-    if (requested && value.status === undefined) misplaced('status');
-    if (!requested && value.status !== undefined) misplaced('status');
-    if (value.status !== 'downloading' && value.progress !== undefined) misplaced('progress');
-    if (external !== (value.requestable !== undefined)) misplaced('requestable');
-  })
-  .openapi('Availability');
-export type Availability = z.infer<typeof Availability>;
-
 /** What a library list holds: books, podcast shows, or albums. */
 export const LibraryEntryKind = z.enum(['book', 'show', 'album']).openapi('LibraryEntryKind');
 export type LibraryEntryKind = z.infer<typeof LibraryEntryKind>;
@@ -64,14 +29,10 @@ export const LibraryEntry = z
   .object({
     ref: MediaRef,
     kind: LibraryEntryKind,
-    title: z.string(),
-    /** Its authors, its host or its artists, in one line; null when nobody is named. */
+    ...CardFields,
+    ...StandingFields,
+    /** The `creators` in one line; null when nobody is named. */
     sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
-    /** How far through a book you are, from 0 to 1; null when not begun, and on a show or an album. */
-    progress: Fraction.nullable(),
-    availability: Availability,
-    youtube: YoutubeFlag,
   })
   .openapi('LibraryEntry');
 export type LibraryEntry = z.infer<typeof LibraryEntry>;
@@ -82,12 +43,11 @@ export const RequestedEntry = z
     /** The request's, as `GET /api/requests/{id}` takes it. */
     id: z.string(),
     kind: LibraryEntryKind,
-    title: z.string(),
-    /** Its author, its host or its artist; null when nobody is named. */
-    sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
+    ...CardFields,
     /** Always `requested`. */
     availability: Availability,
+    /** The one of the `creators`; null when nobody is named. */
+    sub: z.string().nullable(),
   })
   .openapi('RequestedEntry');
 export type RequestedEntry = z.infer<typeof RequestedEntry>;
@@ -224,7 +184,9 @@ export const ItemTrack = z
     /** Its number on the album, or on its disc; null when it has none. */
     number: z.number().int().positive().nullable(),
     title: z.string(),
-    /** Its artists, in one line; null when nobody is named. */
+    /** Its artists, each by name; empty when nobody is named. */
+    creators: z.array(z.string()),
+    /** The `creators` in one line; null when nobody is named. */
     sub: z.string().nullable(),
     /** In seconds; null when it is not known. */
     duration: z.number().nonnegative().nullable(),
@@ -282,8 +244,8 @@ export type ItemKind = z.infer<typeof ItemKind>;
 export const ItemEpisodeAbout = z
   .object({
     /**
-     * Its show. An episode that plays from its show's own feed names itself here, as that show is in no
-     * library.
+     * Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that
+     * show is in no library.
      */
     show: MediaRef,
     /** Its notes, as the show's feed gives them, which may be HTML; null when it has none. */
@@ -332,15 +294,12 @@ export const ItemDetail = z
   .object({
     ref: MediaRef,
     kind: ItemKind,
-    title: z.string(),
-    /** Its authors, its host or its artists, in one line, or an episode's show; null when nobody is named. */
+    ...CardFields,
+    ...StandingFields,
+    /** The `creators` in one line, or an episode's show; null when nobody is named. */
     sub: z.string().nullable(),
-    art: ArtUrl.nullable(),
-    /** How far through it you are, from 0 to 1; null when not begun, and on a show or an album. */
-    progress: Fraction.nullable(),
     /** How long it is, in seconds; null on a show, and when it is not known. */
     duration: z.number().nonnegative().nullable(),
-    availability: Availability,
     /** Of a book, in order. */
     chapters: z.array(PlaybackChapter),
     /** Of a show, in the order of `sort`. */
@@ -372,7 +331,6 @@ export const ItemDetail = z
      * /api/requests`; null on any other page, and while albums cannot be asked for.
      */
     request: RequestRef.nullable(),
-    youtube: YoutubeFlag,
   })
   .superRefine((value, ctx) => {
     const owner = { chapters: 'book', episodes: 'show', tracks: 'album' } as const;
