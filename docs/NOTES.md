@@ -1366,3 +1366,4 @@ Nothing remains. What was moved:
 184. A collapsed front layer, partly or fully, only answers a tap, anywhere on it, which expands it: its content can't be pressed or scrolled (Sofia, 2026-12-29).
 185. Jump back in has two columns on every phone from 320 px wide: a tile may be 140 px there, not 160, which left one column just under 360 (Sofia's phone, 2026-12-29).
 186. A card with its words under its image, in a shelf or the grid, shows its press and hover only on the image, in the image's own shape (Sofia, 2026-12-29). The whole card is still what can be pressed. The focus ring still goes around the whole card.
+187. Opening Now playing looks like closing it played backwards: the closed player's row stays while the pill grows, and gives way to the page late (Sofia, 2026-12-29). Both rules use the sequence playerMoves and differ only in when the row and the page fade.
