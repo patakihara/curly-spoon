@@ -78,6 +78,7 @@
   },
   "extends": "interactive",
   "parts": {
-    "image": null
+    "image": null,
+    "press": null
   }
 }

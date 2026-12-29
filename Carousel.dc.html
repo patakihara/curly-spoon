@@ -35,7 +35,7 @@
 // Web implementation of design component carousel (item; heading + a snapping row of entries). Props: id, title, sub, ix (ListItem props for the heading),
 // entries [{ id, title, sub, art, shape, progress, dot, dimmed, badge, ix }], layout ('detailed': the entries with
 // their subtitles; else only a begun one's), partVisuals (coverMarks, badge: the marks on
-// each cover), visuals (resolved carousel visuals). While placeholder (the content is loading):
+// each cover; an entry's press and hover show on its image only), visuals (resolved carousel visuals). While placeholder (the content is loading):
 // placeholderVisuals and placeholderIndex draw its placeholder form, a heading and a row of entries. No values of its own.
 class Component extends DCLogic {
   phRef = React.createRef();
@@ -54,7 +54,7 @@ class Component extends DCLogic {
       gap: +v.gap || 0, hh: +v.headingHeight, inset, ss: +v.subSize, sc: v.subColor || 'inherit',
       opens: this.props.opens, headVis: (this.props.partVisuals || {}).heading, symVis: this.props.symbolVisuals,
       rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, etw: v.entryTitleWeight, lines: v.enlarged ? 'none' : v.entryTitleLines, snap: v.snap,
-      entries: (this.props.entries || []).map(e => ({ ...e, hasSub: !!e.sub && (this.props.layout === 'detailed' || e.progress != null), marks: this.marks(e), rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
+      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0 })).map(e => ({ ...e, ix: { ...e.ix, pressPart: { at: pad, size: +v.entrySize, radius: e.rad } }, hasSub: !!e.sub && (this.props.layout === 'detailed' || e.progress != null), marks: this.marks(e), align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
   }
 }
 </script>

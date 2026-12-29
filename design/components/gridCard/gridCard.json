@@ -35,7 +35,15 @@
       }
     },
     "artInsetCircle": {
-      "default": [{ "token": "space.lg" }, { "token": "space.lg" }, 0]
+      "default": [
+        {
+          "token": "space.lg"
+        },
+        {
+          "token": "space.lg"
+        },
+        0
+      ]
     },
     "artFill": {
       "default": {
@@ -46,7 +54,15 @@
       "default": "center"
     },
     "bodyPad": {
-      "default": [{ "token": "space.md" }, 0, { "token": "space.md" }]
+      "default": [
+        {
+          "token": "space.md"
+        },
+        0,
+        {
+          "token": "space.md"
+        }
+      ]
     },
     "bodyGap": {
       "default": {
@@ -139,6 +155,7 @@
   "parts": {
     "coverMarks": "coverMarks",
     "badge": "badge",
-    "image": null
+    "image": null,
+    "press": null
   }
 }
