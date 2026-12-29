@@ -8,7 +8,6 @@
 import { randomUUID } from 'node:crypto';
 import { type MediaRef, mediaRefKey, type SongPlay } from '@auralis/schema';
 import type { FastifyBaseLogger } from 'fastify';
-import { songOf } from '../browse/seeds.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { AutoKeep } from '../music/autoKeep.js';
 import { keptTrack } from '../library/keptSongs.js';
@@ -22,6 +21,7 @@ import { streamedTrack } from '../store/streamedTracks.js';
 import type { Reach } from '../upstream/reach.js';
 import type { Caller, PlanEntry } from './types.js';
 import { type JellyfinLine, jellyfinLine, jellyfinReports } from './jellyfinReports.js';
+import { songOf } from '../library/cards.js';
 
 /** Some of a song's play, as its device told it. */
 export interface ToldListen {

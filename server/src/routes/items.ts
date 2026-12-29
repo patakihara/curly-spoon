@@ -34,7 +34,6 @@
  *   upstream; a page always checks afresh, since it shows how far through the person is.
  */
 import {
-  type ArtSize,
   type EpisodeOrder,
   getItem,
   type ItemDetail,
@@ -62,17 +61,14 @@ import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
-import { artOf, PAGE_KINDS } from './art.js';
+import { artOf, PAGE_KINDS, ART_WIDTH } from '../library/art.js';
 import { signedIn } from './auth.js';
-import { albumEntry, entry } from './library.js';
 import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { personalView } from '../library/personal.js';
 import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
 import { refusalFor } from '../upstream/access.js';
-
-/** Pixel widths the art route asks the upstream for, by size. */
-export const ART_WIDTH: Record<ArtSize, number> = { small: 192, medium: 512, large: 1024 };
+import { albumEntry, entry } from '../library/cards.js';
 
 /** How art is cached: a day, by the person's own client only, since who may see it is checked. */
 const ART_CACHE = 'private, max-age=86400';
@@ -143,13 +139,13 @@ function tracks(album: WholeAlbum): ItemTrack[] {
   }));
 }
 
-/** The headers art is passed on with: the image's own, and this server's caching. */
 /** A song's art cannot be served: it has none, or its host would not answer. */
 export function artRefusal(error: unknown): never {
   if (error instanceof TrackRefused) throw new Refusal(404, 'not_found');
   return refusalFor(error);
 }
 
+/** The headers art is passed on with: the image's own, and this server's caching. */
 export function artAnswer(opened: UpstreamFile<ImageHeaders>): StreamAnswer {
   const { 'content-type': type, 'content-length': length, etag } = opened.headers;
   const lastModified = opened.headers['last-modified'];

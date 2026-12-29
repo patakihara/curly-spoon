@@ -23,8 +23,8 @@ import { createRecorder, withCleanup } from './http/record.js';
 import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
 import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
 import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
-import { ART_WIDTH } from '../src/routes/items.js';
 import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
+import { ART_WIDTH } from '../src/library/art.js';
 
 /** Audiobookshelf's cover: its body is household cover art. */
 export const COVER_STAND_IN = {

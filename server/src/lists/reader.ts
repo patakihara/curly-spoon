@@ -21,8 +21,7 @@ import {
 } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
-import { artOf, artUrl } from '../routes/art.js';
-import { entry } from '../routes/library.js';
+import { artOf, artUrl } from '../library/art.js';
 import { unfollowed } from '../store/claims.js';
 import { personalView } from '../library/personal.js';
 import { Reads } from '../runs/follow.js';
@@ -38,6 +37,7 @@ import { type AbsAccess, type Reach, standingOf, withStanding } from '../upstrea
 import { importOf, shownImport } from './import/state.js';
 import { newEpisodes, showFinished, subscribedShows } from './rules.js';
 import { refusalFor } from '../upstream/access.js';
+import { entry } from '../library/cards.js';
 
 /** What each kind of list takes as an entry, by the index's kind; a music list also takes streamed songs. */
 export const TAKES: Record<ListKind, readonly string[]> = {

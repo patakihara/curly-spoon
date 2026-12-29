@@ -8,14 +8,7 @@
 import { z } from 'zod';
 import { AdapterError } from '../http/fetch.js';
 import type { FeedFetch } from '../http/publicFetch.js';
-import {
-  durationSeconds,
-  type EpisodeOrder,
-  feedParser,
-  firstOf,
-  present,
-  textOf,
-} from './client.js';
+import { durationSeconds, type FeedOrder, feedParser, firstOf, present, textOf } from './client.js';
 
 export const HEAD_BYTES = 1024 * 1024;
 export const SERIAL_BYTES = 4 * 1024 * 1024;
@@ -38,7 +31,7 @@ export interface AudioEpisode {
 }
 
 export interface EpisodesFeed {
-  order: EpisodeOrder;
+  order: FeedOrder;
   /** The show's own picture. */
   art: string | null;
   /** In the order to be heard: a serial show's from the first on, any other's from the newest back. */
@@ -97,7 +90,7 @@ const feedSchema = z.object({
 /** Reads a feed's text; `isWhole` is false of one cut short. */
 export function parseEpisodes(xml: string, isWhole = true): EpisodesFeed {
   const { channel } = feedSchema.parse(feedParser.parse(xml, isWhole)).rss;
-  const order: EpisodeOrder =
+  const order: FeedOrder =
     channel['itunes:type']?.toLowerCase() === 'serial' ? 'serial' : 'episodic';
   const listed = channel.item.filter((e): e is AudioEpisode => e !== null);
   // An undated one stays where the feed has it, among the newest first.

@@ -368,28 +368,6 @@ function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {
   };
 }
 
-/** Every indexed row, with its external ids, in a stable order. */
-export function listIndexed(db: Db, filter: { source?: IndexSource } = {}): StoredRow[] {
-  const rows = db
-    .prepare(
-      `SELECT * FROM index_items WHERE (@source IS NULL OR source = @source)
-       ORDER BY source, kind, upstream_id`,
-    )
-    .all({ source: filter.source ?? null }) as RawRow[];
-  const ids = db.prepare('SELECT source, upstream_id, scheme, value FROM index_ids').all() as {
-    source: string;
-    upstream_id: string;
-    scheme: string;
-    value: string;
-  }[];
-  const byRow = new Map<string, Record<string, string>>();
-  for (const id of ids) {
-    const key = `${id.source}:${id.upstream_id}`;
-    byRow.set(key, { ...byRow.get(key), [id.scheme]: id.value });
-  }
-  return rows.map((raw) => fromRaw(raw, byRow.get(`${raw.source}:${raw.upstream_id}`) ?? {}));
-}
-
 /** What the index holds of a show's ordering, for a re-read whose feed can't be read. */
 export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined {
   const show = db

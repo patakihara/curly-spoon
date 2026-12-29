@@ -24,9 +24,9 @@ import { albumShower, albumsLeft, albumsPlayed, type PlayedAlbum } from '../brow
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { played, type Reader } from '../lists/reader.js';
 import { ownedTracks } from '../music/catalogue.js';
-import { entry } from '../routes/library.js';
 import type { UserPlay } from '../store/listeningSessions.js';
 import { type Heard, heardItems, nextOf, ranked } from './upNext.js';
+import { entry } from '../library/cards.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const MONTH_MS = 30 * DAY_MS;

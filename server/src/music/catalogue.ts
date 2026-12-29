@@ -14,7 +14,7 @@ import type { MediaRef, SearchSong } from '@auralis/schema';
 import type { YtSong } from '../adapters/ytmusic/client.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import { keptTrack, liveKeep } from '../library/keptSongs.js';
-import { artOf } from '../routes/art.js';
+import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';

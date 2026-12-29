@@ -23,7 +23,7 @@
 import { Buffer } from 'node:buffer';
 import { type MediaRef, mediaRefKey, type SearchKind, type Suggestion } from '@auralis/schema';
 import type { Creator, IndexKind, IndexSource } from '../libraryIndex/rows.js';
-import { artUrl } from '../routes/art.js';
+import { artUrl } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { youtubeFlag } from '../libraryIndex/youtube.js';
 import { statement } from '../store/statements.js';
@@ -188,7 +188,7 @@ function tierOf(words: string, query: Query): number | null {
 /** Strings as SQLite orders them: by UTF-8 bytes. */
 const binary = (a: string, b: string) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 
-/** The order `ITEMS` sorts by, over items and names alike. */
+/** The order results come in, items and names alike. */
 function compare(a: Candidate, b: Candidate): number {
   const later = (c: Candidate) => (LATER_KINDS.includes(c.kind as IndexKind) ? 1 : 0);
   return (

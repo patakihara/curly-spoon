@@ -18,7 +18,7 @@ import {
 import { z } from 'zod';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../music/catalogue.js';
-import { artOf } from '../routes/art.js';
+import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { HERE, importedSong, importsEnd } from '../store/importedPlays.js';
 import { streamedTrack, tracksOfAlbum } from '../store/streamedTracks.js';

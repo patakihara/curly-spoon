@@ -8,7 +8,7 @@
 import type { SearchPlaylist } from '@auralis/schema';
 import type { SpotifyCover } from '../adapters/spotify/client.js';
 import { within } from '../requests/albums/catalogue.js';
-import { spotifyArtUrl } from '../routes/art.js';
+import { spotifyArtUrl } from '../library/art.js';
 
 /** How long a playlist's row is kept. */
 export const PLAYLIST_KEPT_MS = 10 * 60_000;
