@@ -44,10 +44,16 @@
       "default": {
         "token": "size.peek.maxWidth"
       }
+    },
+    "bareScale": {
+      "default": {
+        "token": "size.navBar.bareScale"
+      }
     }
   },
   "parts": {
     "row": null,
-    "label": null
+    "label": null,
+    "group": null
   }
 }

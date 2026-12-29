@@ -86,6 +86,7 @@
   --state-busy-opacity: 0.6;
   --size-navItem-font: 12;
   --size-navBar-height: 72;
+  --size-navBar-bareScale: 0.86;
   --size-frontHeader-height: 48;
   --size-iconButton: 40;
   --size-icon-xs: 18;
@@ -405,6 +406,7 @@
   --navBar-shadow: var(--shadow-page);
   --navBar-margin: var(--size-peek-margin);
   --navBar-maxWidth: var(--size-peek-maxWidth);
+  --navBar-bareScale: var(--size-navBar-bareScale);
   --navRail-radius: var(--radius-full);
   --navRail-focusRing-keyboardFocus: [object Object];
   --navRail-contentOpacity: 1;

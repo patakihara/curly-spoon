@@ -2,7 +2,7 @@
 import type { SurfaceProps } from '../surface/surface';
 export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 
-/** Destinations on compact layouts. In the colour of the page's content, with a shadow in that same colour, so that it shows only over what lies on the page. Its labels fade out while they are hidden (`labelsHidden`); its height stays. Its destinations are spread within the width of the closed player above it. Slides away while a sheet layer that hides it is open.
+/** Destinations on compact layouts. In the colour of the page's content, with a shadow in that same colour, so that it shows only over what lies on the page. While its labels are hidden (`labelsHidden`) they fade out and its icons get smaller and closer together, as one group (`bareScale`); its height stays. Its destinations are spread within the width of the closed player above it. Slides away while a sheet layer that hides it is open.
  *  Extends surface. */
 export interface NavBarProps extends SurfaceProps {
   destinations: Slot;
