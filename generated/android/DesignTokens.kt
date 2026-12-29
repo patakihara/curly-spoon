@@ -92,9 +92,10 @@ object DesignTokens {
     val StateBusyOpacity = 0.6f
     val SizeNavItemFont = 12f
     val SizeNavBarHeight = 72f
-    val SizeNavBarMargin = 40f
-    val SizeNavBarMaxWidth = 452f
-    val SizeNavBarBareScale = 0.86f
+    val SizeNavBarMargin = 32f
+    val SizeNavBarMaxWidth = 468f
+    val SizeNavBarBareMargin = 60f
+    val SizeNavBarBareMaxWidth = 400f
     val SizeFrontHeaderHeight = 48f
     val SizeIconButton = 40f
     val SizeIconXs = 18f
@@ -449,7 +450,8 @@ object NavBarTokens {
     val Shadow = DesignTokens.ShadowPage
     val Margin = DesignTokens.SizeNavBarMargin
     val MaxWidth = DesignTokens.SizeNavBarMaxWidth
-    val BareScale = DesignTokens.SizeNavBarBareScale
+    val BareMargin = DesignTokens.SizeNavBarBareMargin
+    val BareMaxWidth = DesignTokens.SizeNavBarBareMaxWidth
 }
 
 object NavRailTokens {

@@ -2008,7 +2008,7 @@
           "do": "tween",
           "piece": "navBar.group",
           "props": {
-            "scale": {}
+            "width": {}
           },
           "clock": {
             "clock": "time",

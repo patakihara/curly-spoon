@@ -45,9 +45,14 @@
         "token": "size.navBar.maxWidth"
       }
     },
-    "bareScale": {
+    "bareMargin": {
       "default": {
-        "token": "size.navBar.bareScale"
+        "token": "size.navBar.bareMargin"
+      }
+    },
+    "bareMaxWidth": {
+      "default": {
+        "token": "size.navBar.bareMaxWidth"
       }
     }
   },

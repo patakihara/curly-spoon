@@ -335,7 +335,7 @@ function navigate(pageCss, title) {
   // Full screen: the mockup alone, its device as large as this screen (the shell hears of it through bn-screen). Where the browser
   // gives no real full screen, it fills the frame it has, with a button to leave; in a real one the browser's own way out does.
   let full = false;
-  const screen = () => { bn.screen = full ? { width: main.clientWidth, height: main.clientHeight, touch: matchMedia('(pointer:coarse)').matches, safeBottom: 20 } : null;   /* (what a phone keeps for its gesture line) */ window.dispatchEvent(new Event('bn-screen')); };
+  const screen = () => { bn.screen = full ? { width: main.clientWidth, height: main.clientHeight, touch: matchMedia('(pointer:coarse)').matches, safeBottom: 16 } : null;   /* (what a phone keeps for its gesture line) */ window.dispatchEvent(new Event('bn-screen')); };
   const setFull = on => { full = on; root.classList.toggle('bn-full', on); main.scrollTop = 0; screen(); };
   document.querySelector('.bn-full-on').addEventListener('click', () => {
     setFull(true);
