@@ -1,6 +1,6 @@
 # frontLayer
 
-The backdrop's content surface, one per backdrop page. Its top edge follows the back layer: expanded, partly collapsed (scrim) or fully collapsed (header only: what is under it fades out, `bodyOpacity`). Not interactive itself; its header and items are.
+The backdrop's content surface, one per backdrop page. Its top edge follows the back layer: expanded, partly collapsed (scrim) or fully collapsed (header only: what is under it fades out, `bodyOpacity`). Not interactive itself; its header and items are. Collapsed, it only answers a tap, anywhere on it, which expands it again.
 
 A surface (extends `surface`): tappable through the inherited `press` event.
 

@@ -129,7 +129,8 @@
     "index": "alphaIndex",
     "scrim": "washScrim",
     "thumb": null,
-    "body": null
+    "body": null,
+    "cover": null
   },
   "motion": {
     "scrollThumb": [

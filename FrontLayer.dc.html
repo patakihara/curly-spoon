@@ -22,6 +22,7 @@
   </div>
   <sc-for list="{{ index }}" as="ai" hint-placeholder-count="0"><div data-piece="index" inert="{{ contentInert }}" style="opacity:{{ bodyOp }};position:absolute;inset-inline-end:0;top:{{ ai.top }}px;bottom:{{ ai.visuals.insetBottom }}px;width:{{ ai.visuals.slotWidth }}px;z-index:3;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ ai.visuals.gap }}px"><dc-import name="AlphaIndex" keys="{{ ai.keys }}" visuals="{{ ai.visuals }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-for>
   <div ref="{{ thumbRef }}" data-piece="thumb" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+  <sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}"><div data-piece="cover" onClick="{{ onScrim }}" style="position:absolute;left:0;right:0;bottom:0;top:{{ v.headerHeight }}px;z-index:4;cursor:{{ v.cursor }}"></div></sc-if>
   <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
 </div>
 </x-dc>
@@ -35,7 +36,8 @@
 // surface named as its disclosure button is). The alphabetical index shows while the content node says so (index)
 // and the front layer isn't partly collapsed: one key per group, offsetTop below the header and clipped there while the
 // front layer moves; a key scrolls its group to the top of the content.
-// Fully collapsed, what is under the header (parts body · index) is faded out (visual bodyOpacity).
+// Fully collapsed, what is under the header (parts body · index) is faded out (visual bodyOpacity), and a tap there (part cover) is the
+// header's press too. While it is collapsed, partly or fully, nothing else on it answers, and it doesn't scroll (pass).
 // The surface an app-bar page grows from (part surface of backdropPage) is seen only while motion reveals it.
 // Props from the node: position, top, slots { header, content }, visuals, partVisuals. From the platform (the
 // shell): refs { scroller }, covered (an app-bar page lies over it: the content isn't
@@ -74,7 +76,7 @@ class Component extends DCLogic {
       contentInert: p.position !== 'expanded' ? '' : undefined,
       index: C.index && p.position !== 'partial' ? [{ keys: (C.groups || []).map(g => ({ key: g.key, go: () => this.go(g.key) })), visuals: AV, top: (+v.headerHeight || 0) + (+AV.offsetTop || 0) }] : [],
       thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; const t = this.thumbRef.current; if (p.scrolled && p.scrolled(el) && p.thumb(el, t, v) && p.animate) p.animate.run(t.parentElement, p.motions, 'scrollThumb'); },
-      scrim: p.position === 'partial', scrimVis: parts.scrim || {}, onScrim: () => { if (H.press) H.press(); }
+      closed: p.position === 'full', scrim: p.position === 'partial', scrimVis: parts.scrim || {}, onScrim: () => { if (H.press) H.press(); }
     };
   }
 }

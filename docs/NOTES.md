@@ -1363,3 +1363,4 @@ Nothing remains. What was moved:
 181. Full screen keeps 16 px under the bottom bar, not 20. Its icons no longer shrink while the labels are hidden (it takes back 176), they only move closer together; with labels they stand a little further apart than in 179 (Sofia, 2026-12-29).
 182. On scroll the bottom bar's icons stand 90 px apart on a 360 px phone, not 80 (Sofia, 2026-12-29).
 183. A fully collapsed front layer fades out what is under its header, the alphabetical index too, so nothing shows around the floating player (Sofia, 2026-12-29).
+184. A collapsed front layer, partly or fully, only answers a tap, anywhere on it, which expands it: its content can't be pressed or scrolled (Sofia, 2026-12-29).
