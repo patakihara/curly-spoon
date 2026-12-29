@@ -2107,6 +2107,7 @@ export const migrations: readonly Migration[] = [
           album_id TEXT NOT NULL PRIMARY KEY,
           asked_by TEXT NOT NULL,
           asked_at INTEGER NOT NULL,
+          failed   INTEGER NOT NULL CHECK (failed IN (0, 1)),
           mime     TEXT,
           image    BLOB,
           CHECK ((mime IS NULL) = (image IS NULL)),

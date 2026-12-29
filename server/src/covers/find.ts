@@ -1,12 +1,14 @@
 /**
  * Finds an album's front cover at the Cover Art Archive: by the release and release group its tags name,
- * else by its title and artist among MusicBrainz's release groups. Both must match, the title without its
- * disc and edition ("Fugazi (CD 1)", "A Sun Came - 2nd Edition"), and where a studio album matches, no
- * other kind of release is taken for it.
+ * else by its title and artist among MusicBrainz's release groups. Both must be the same, but for the
+ * title's disc and edition ("Fugazi (CD 1)", "A Sun Came - 2nd Edition"). A studio album goes before any
+ * other kind, a single is never taken for an album, and of several left only the one of the album's year is.
+ * A wrong cover is worse than none, so what stays unclear gets none.
  */
 import type { Cover, CoverArtClient } from '../adapters/coverart/client.js';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
-import { plainTitle, searchFold, titleKey } from '../text/fold.js';
+import { discTitle } from '../adapters/jellyfin/discs.js';
+import { searchFold } from '../text/fold.js';
 import type { Coverless } from './kept.js';
 
 export interface CoverSources {
@@ -14,35 +16,44 @@ export interface CoverSources {
   coverArt: Pick<CoverArtClient, 'releaseFront' | 'groupFront'>;
 }
 
-/** How many release groups of the same name are asked for a cover. */
-const MOST_GROUPS = 3;
-/** A dash's edition, which `plainTitle` leaves: "A Sun Came - 2nd Edition". */
-const DASHED_EDITION = /\s+-\s+[^-]*\bedition$/i;
+const EDITION_WORD = String.raw`\b(?:edition|remaster(?:ed)?|reissue|deluxe|expanded|bonus tracks?)\b`;
+/** An edition in brackets or after a dash, last in a title: "(Deluxe Edition)", " - 2nd Edition". */
+const EDITION = new RegExp(
+  String.raw`\s*[([][^()[\]]*${EDITION_WORD}[^()[\]]*[)\]]$|\s+-\s+[^-]*${EDITION_WORD}[^-]*$`,
+  'i',
+);
+const VARIOUS = 'various artists';
+
+/** The album's own title, without its disc or edition. */
+const albumTitle = (title: string) =>
+  (discTitle(title)?.title ?? title).trim().replace(EDITION, '').trim();
 
 export async function findCover(
   { musicBrainz, coverArt }: CoverSources,
-  { title, artist, releaseId, groupId }: Coverless,
+  { title, artist, year, releaseId, groupId }: Coverless,
 ): Promise<Cover | null> {
   const own = releaseId === null ? null : await coverArt.releaseFront(releaseId);
   if (own !== null) return own;
   const ofGroup = groupId === null ? null : await coverArt.groupFront(groupId);
   if (ofGroup !== null || groupId !== null) return ofGroup;
 
-  const name = plainTitle(title).replace(DASHED_EDITION, '');
-  if (name === '' || artist === null || artist === '') return null;
+  const name = albumTitle(title);
+  const by = searchFold(artist ?? '');
+  if (name === '' || artist === null || by === '' || by === VARIOUS) return null;
   const { releaseGroups } = await musicBrainz.groupsNamed(name, artist);
-  const by = searchFold(artist);
   const same = releaseGroups.filter(
     (group) =>
-      titleKey(group.title) === titleKey(name) &&
+      searchFold(group.title) === searchFold(name) &&
+      group.primaryType !== 'Single' &&
       group.artistCredit.some((one) => [one.name, one.artistName].map(searchFold).includes(by)),
   );
   const studio = same.filter(
     ({ primaryType, secondaryTypes }) => primaryType === 'Album' && secondaryTypes.length === 0,
   );
-  for (const { id } of (studio.length > 0 ? studio : same).slice(0, MOST_GROUPS)) {
-    const cover = await coverArt.groupFront(id);
-    if (cover !== null) return cover;
-  }
-  return null;
+  const left = studio.length > 0 ? studio : same;
+  const [only, ...others] =
+    left.length > 1
+      ? left.filter(({ firstReleaseDate }) => firstReleaseDate?.slice(0, 4) === String(year))
+      : left;
+  return only === undefined || others.length > 0 ? null : coverArt.groupFront(only.id);
 }

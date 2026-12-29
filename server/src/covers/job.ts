@@ -10,6 +10,8 @@ import { keepCover, toCover } from './kept.js';
 
 /** Often, as MusicBrainz is often too busy to answer; a run with nothing left to ask costs one query. */
 const EVERY_MS = 15 * 60_000;
+/** How long an album waits after asking for it failed: till the next run, mostly as MusicBrainz was busy. */
+const FAILED_MS = 10 * 60_000;
 const ASK_AGAIN_MS = 30 * 24 * 60 * 60_000;
 /** A run stops once this many albums in a row fail: the service is away, not the albums. */
 const MOST_FAILED = 3;
@@ -23,7 +25,8 @@ export interface CoversJobDeps extends CoverSources {
 
 export async function runCovers({ db, now, log, stopped, ...sources }: CoversJobDeps) {
   let failed = 0;
-  for (const album of toCover(db, now() - ASK_AGAIN_MS)) {
+  const due = toCover(db, { since: now() - ASK_AGAIN_MS, failedSince: now() - FAILED_MS });
+  for (const album of due) {
     if (stopped() || failed === MOST_FAILED) return;
     try {
       const cover = await findCover(sources, album);
@@ -32,6 +35,7 @@ export async function runCovers({ db, now, log, stopped, ...sources }: CoversJob
       failed = 0;
     } catch (err) {
       failed += 1;
+      keepCover(db, album, 'failed', now());
       log.error({ job: 'covers', album: album.id, err }, "an album's cover could not be asked for");
     }
   }

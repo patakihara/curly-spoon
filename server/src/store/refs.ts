@@ -66,6 +66,7 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'index_ids.source': 'the index’s ids, rewritten with their item',
   'index_sync.source': 'the index’s sync state, rewritten with their item',
   'search_items.source': 'Search’s copy of the index, rewritten with its item',
+  'album_covers.source': 'always Jellyfin; a cover is dropped with its album',
   'lyrics.source': 'resolved for one indexed item and version, and dropped with it',
   'index_runs.source': 'which upstream an index run read, not an item',
   'extractor_versions.source': 'where an extractor version came from, not an item',
