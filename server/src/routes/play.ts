@@ -428,21 +428,23 @@ export function playRoutes(
   /**
    * Where a play's plan starts. A household play's own position is what Auralis holds. On the
    * person's own account, what it held from before their account reached the item counts while it
-   * is the newer; Audiobookshelf says the rest. A finished item starts over.
+   * is the newer, by when the person was where Audiobookshelf has them and not by when it heard of it;
+   * Audiobookshelf says the rest. A finished item starts over.
    */
   const startOf = async (
     abs: AbsClient,
     household: boolean,
-    userId: string,
+    caller: Caller,
     ref: MediaRef,
     upstream: number,
   ): Promise<number> => {
-    const held = heldOf(db, userId, ref);
+    const held = heldOf(db, caller.id, ref);
     if (household) return held === undefined || held.finished ? 0 : held.position;
     if (held === undefined) return upstream;
     const own = await absAccess(abs).catch(() => null);
-    if ((own?.standing(ref.id).updatedAt ?? 0) > held.updatedAt) {
-      dropHeld(db, userId, ref, now());
+    const lastUpdate = own?.standing(ref.id).updatedAt ?? 0;
+    if (positions.madeAt(caller, ref, lastUpdate) > held.updatedAt) {
+      dropHeld(db, caller.id, ref, now());
       return upstream;
     }
     return held.finished ? 0 : held.position;
@@ -801,7 +803,7 @@ export function playRoutes(
     const session = await (
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
-    const startAt = await startOf(abs, household, userId, body.ref, session.currentTime ?? 0);
+    const startAt = await startOf(abs, household, caller, body.ref, session.currentTime ?? 0);
     const meta = absMeta(db, session, body.ref, show);
     const own = session.chapters ?? [];
     // The show's page lists no chapters, so an episode's stay as its file names them.

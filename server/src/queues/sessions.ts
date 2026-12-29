@@ -1092,17 +1092,13 @@ export class Sessions {
     const mine = (item: SessionItem) => key(item.ref) === key(ref);
     const isOn = current !== null && mine(current);
     if (isOn && position === null && this.stepTo(s, current)) return null;
-    const end = this.options.lookup.endOf({ ref });
     const here = [
       isOn ? position : null,
       ...queued(s.queues.spoken)
         .filter(mine)
         .map((i) => i.position ?? null),
     ].reduce((newest, one) => newer(newest, one), null);
-    const kept =
-      here === null
-        ? null
-        : { ...here, finished: end !== null && here.ms >= (end - ENDED_WITHIN_S) * 1000 };
+    const kept = here === null ? null : { ...here, finished: this.isAtEnd(ref, here) };
     const told = newer(newer(own, heldStand(reads, ref)), kept);
     const row = indexedRow(reads.db, ref.source, ref.id);
     const newest = row?.kind === 'book' ? standIn(reads, row, told, this.options.lookup) : told;
@@ -1510,7 +1506,8 @@ export class Sessions {
 
   /**
    * Where a plan for `ref` starts, from the start of the plan: in the queue's current entry, at
-   * this device's position there (for the plan's own item, the newer of it and the upstream's).
+   * this device's position there (for the plan's own item, the newer of it and the upstream's; from
+   * its start once finished, wherever that was).
    * Null when the session keeps no position for the plan's own item.
    */
   private async startIn(
@@ -1535,7 +1532,7 @@ export class Sessions {
       if (kept === null && queue === 'spoken' && current!.group === undefined) {
         return this.startByItself(caller, current!, entries);
       }
-      return kept === null ? null : newer(kept, await this.upstreamPosition(caller, ref));
+      return kept === null ? null : this.newestOf(caller, current!, kept);
     }
     // An album: the track its queue is on, at the device's position in that track.
     for (const q of QUEUES) {
@@ -1552,6 +1549,24 @@ export class Sessions {
     return null;
   }
 
+  /** The newer of this device's place in `item`, `kept`, and what Auralis and their account say; 0 once finished. */
+  private async newestOf(
+    caller: Caller,
+    item: SessionItem,
+    kept: QueuePosition,
+  ): Promise<QueuePosition> {
+    const here = { ...kept, finished: this.isAtEnd(item.ref, kept) };
+    const newest = newer(newer(...(await this.standingsIn(caller, item.ref, false))), here)!;
+    if (newest.finished) return { ms: 0, takenAt: this.options.now() };
+    return { ms: newest.ms, takenAt: newest.takenAt };
+  }
+
+  /** Whether `place` is where `ref` ends. */
+  private isAtEnd(ref: MediaRef, { ms }: QueuePosition): boolean {
+    const end = this.options.lookup.endOf({ ref });
+    return end !== null && ms >= (end - ENDED_WITHIN_S) * 1000;
+  }
+
   /**
    * Where one of `entries`, a chapter that came by itself, a mix's turn or autoplay's, starts in its book:
    * where the person is in it, else at its own start, as the book was left at the end of the chapter before.
@@ -1564,8 +1579,10 @@ export class Sessions {
   ): Promise<QueuePosition | null> {
     const at = entries.findIndex(({ entry }) => sameEntry(entry, turn));
     if (turn.chapter === undefined || at === -1) return null;
-    const own = await this.upstreamPosition(caller, turn.ref);
-    if (own !== null && entryAt(entries, own.ms / 1000) === at) return own;
+    const own = newer(...(await this.standingsIn(caller, turn.ref, false)));
+    if (own?.finished === false && entryAt(entries, own.ms / 1000) === at) {
+      return { ms: own.ms, takenAt: own.takenAt };
+    }
     return { ms: Math.ceil(entries[at]!.start * 1000), takenAt: this.options.now() };
   }
 
@@ -1998,7 +2015,7 @@ export class Sessions {
 
   /**
    * What a queue is `on`, ready to play, and where it is in that item: the newer of this device's position
-   * and the upstream's. The entry starts there, as a play of it does; with no position kept here, a step
+   * and the upstream's. The entry starts there; with no position kept here, a step
    * to it starts it anew, and so does having finished it, which puts it at 0 as of then. The position is
    * null for one that waits, as the queue is not on it yet. Null on no entry.
    */
@@ -2158,20 +2175,10 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in `ref` beyond this device, and when that was: Audiobookshelf's progress
-   * on a book or an episode, or what Auralis holds for a household play, the newer. Jellyfin keeps
-   * no resume point for music. Null when there is none; a failed read (logged) counts for nothing.
-   * With `kept`, Audiobookshelf's may be a minute old.
+   * Where the person is in `ref` beyond this device, and when that was: what Auralis holds, then what
+   * Audiobookshelf says of a book or an episode. Jellyfin keeps no resume point for music. Null where there
+   * is none; a failed read (logged) counts for nothing. With `kept`, Audiobookshelf's may be a minute old.
    */
-  private async upstreamPosition(
-    caller: Caller,
-    ref: MediaRef,
-    kept = false,
-  ): Promise<QueuePosition | null> {
-    return positionOf(await this.standingsIn(caller, ref, kept));
-  }
-
-  /** What Auralis holds of `ref`, then what their own account says, as `upstreamPosition` reads them. */
   private async standingsIn(caller: Caller, ref: MediaRef, kept: boolean): Promise<Standings> {
     if (ref.source !== 'abs') return [null, null];
     const held = heldStand(new Reads(this.options.db, caller.id), ref);
