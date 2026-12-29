@@ -2572,7 +2572,7 @@ const heldIn = (queue: SpokenRows) => [
  * A digest plays in the spoken queue as any mix does: the queue a person had put aside for one is in their
  * spoken queue again, and so is what they had added to a digest's put aside. Its own turns come again by its
  * rule. Only a device with a queue put aside changes. Throws, which rolls it all back, when anything that
- * played, waited or was theirs is not there after, where it was left.
+ * plays, waited or was theirs is not there after, where it was left, but for what had ended.
  */
 function oneSpokenQueue(db: Database.Database): void {
   db.exec(`
@@ -2611,6 +2611,8 @@ function oneSpokenQueue(db: Database.Database): void {
       ),
     }));
     const own = aside.find(({ owner }) => owner === '')?.queue ?? null;
+    // What it was on and had come to the end of would only play its last seconds again.
+    if (own?.current && heldIn(live).length > 0 && hasEnded(db, own.current)) own.current = null;
     if (active === 'spoken') for (const item of own === null ? [] : heldIn(own)) item.called = 0;
     const added = aside.flatMap(({ owner, queue }) =>
       owner === '' ? [] : heldIn(queue).filter(({ list_id: list }) => list === null),
@@ -2635,6 +2637,19 @@ function oneSpokenQueue(db: Database.Database): void {
     DROP TABLE saved_queues;
     ALTER TABLE listening_sessions DROP COLUMN spoken_digest;
   `);
+}
+
+/** Whether an entry was left within half a minute of its end, which for a chapter is known where a run is on it. */
+function hasEnded(db: Database.Database, item: Row): boolean {
+  const end = db
+    .prepare<[Row], number>(
+      `SELECT CASE WHEN @chapter IS NULL THEN duration ELSE
+         (SELECT MAX(chapter_end) FROM runs WHERE title_id = @upstream_id AND chapter = @chapter) END
+       FROM index_items WHERE source = @source AND upstream_id = @upstream_id AND duration IS NOT NULL`,
+    )
+    .pluck()
+    .get(item);
+  return end != null && item.position_ms !== null && Number(item.position_ms) >= (end - 30) * 1000;
 }
 
 /** The spoken queue of `device`. */
