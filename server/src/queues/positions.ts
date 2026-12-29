@@ -48,7 +48,7 @@ import {
 import type { Heard, QueueEntry } from '../store/listening.js';
 import { madeAt, noteTold, toldPlace } from '../store/toldPlaces.js';
 import type { Reach } from '../upstream/reach.js';
-import { isAuralisOwn } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import type { Listens } from './listens.js';
 import type { Caller, HeldPlan, Log } from './sessions.js';
 

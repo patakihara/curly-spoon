@@ -10,8 +10,9 @@ import { readDetail } from '../../adapters/audiobookbay/client.js';
 import type { FeedFetch } from '../../adapters/http/publicFetch.js';
 import type { ProwlarrClient, ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
-import type { MediumSteps, Release, SearchOutcome } from '../steps.js';
+import type { MediumSteps, SearchOutcome } from '../steps.js';
 import { type BookFacts, pickRelease, type PickRow, rankRows } from './pick.js';
+import type { Release } from '../../store/requestMachine.js';
 
 /** Newznab's audiobook category, the one a book is searched in. */
 const AUDIOBOOKS = 3030;

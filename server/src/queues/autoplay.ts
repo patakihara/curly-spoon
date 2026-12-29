@@ -57,7 +57,7 @@ import type {
 } from '../store/listening.js';
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
-import { laterInSeries } from './next.js';
+import { laterInSeries } from '../library/series.js';
 import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList, type StoredList } from '../store/lists.js';
 import type { Finished } from '../store/played.js';

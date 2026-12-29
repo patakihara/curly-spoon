@@ -13,7 +13,7 @@
  */
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
-import { jellyfinIndexedForLyrics } from '../store/lyrics.js';
+import { jellyfinIndexedForLyrics } from './kept.js';
 import type { JellyfinLyricsReader, Lyrics } from './service.js';
 
 /** Tracks one run takes at most. */

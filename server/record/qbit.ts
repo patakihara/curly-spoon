@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { infoHashFromMagnet } from '../src/requests/download/torrentId.js';
+import { infoHashFromMagnet } from '../src/adapters/torrent/id.js';
 import { AdapterError, type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder, withCleanup } from './http/record.js';
 import { type Recording } from './http/recording.js';

@@ -17,8 +17,13 @@ import {
 } from '@auralis/schema';
 import { z } from 'zod';
 import type { JobLog } from '../jobs/schedule.js';
-import { onRoute, type RequestState, type WorkingStatus } from '../requests/machine.js';
-import { DownloadHandle, Release } from '../requests/steps.js';
+import {
+  onRoute,
+  type RequestState,
+  type WorkingStatus,
+  DownloadHandle,
+  Release,
+} from './requestMachine.js';
 import type { Db } from './connection.js';
 import { statement } from './statements.js';
 

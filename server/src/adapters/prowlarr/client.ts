@@ -10,8 +10,8 @@
  * address: never log them. A malformed row is skipped and logged by its place and fields alone.
  */
 import type { JobLog } from '../../jobs/schedule.js';
-import { TORRENT_MAX_BYTES } from '../../requests/download/torrentFiles.js';
-import { infoHashFromMagnet, infoHashFromTorrentFile } from '../../requests/download/torrentId.js';
+import { TORRENT_MAX_BYTES } from '../torrent/files.js';
+import { infoHashFromMagnet, infoHashFromTorrentFile } from '../torrent/id.js';
 import { decodeEntities } from '../http/entities.js';
 import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
 import {

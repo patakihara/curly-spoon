@@ -20,7 +20,8 @@ import {
   UpstreamAccountTaken,
 } from '../store/upstreamLinks.js';
 import type { User } from '../store/users.js';
-import { pickUpstreamUser, type UpstreamCandidate } from './mapping.js';
+import { pickUpstreamUser } from './mapping.js';
+import type { UpstreamCandidate } from '../adapters/account.js';
 
 /** One upstream's way of finding accounts and minting a token that acts as one of them. */
 export interface Provisioner {

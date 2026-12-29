@@ -5,8 +5,8 @@
 import { createHash } from 'node:crypto';
 import type { EpisodeOrder, MediaRef, MediaSource } from '@auralis/schema';
 import { hasCover } from '../covers/kept.js';
-import { shuffled } from '../library/shuffled.js';
-import { searchText, writeSearchItem } from '../search/items.js';
+import { shuffled } from './shuffled.js';
+import { searchText, writeSearchItem } from './searchText.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
 import { keptIds } from '../store/youtube.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { torrentContents } from './torrentFiles.js';
+import { torrentContents } from './files.js';
 
 type B = number | string | B[] | { [key: string]: B };
 

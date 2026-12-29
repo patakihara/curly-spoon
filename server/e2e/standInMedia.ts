@@ -14,13 +14,8 @@
  * - any song kept picks its one stream and stages it at 38% for as long as the test wants.
  */
 import type { MediaRef } from '@auralis/schema';
-import type {
-  DownloadHandle,
-  DownloadSteps,
-  MediumSteps,
-  PollOutcome,
-  Release,
-} from '../src/requests/steps.js';
+import type { DownloadSteps, MediumSteps, PollOutcome } from '../src/requests/steps.js';
+import type { DownloadHandle, Release } from '../src/store/requestMachine.js';
 
 const release = (id: string, title: string, size: number): Release => ({
   id,

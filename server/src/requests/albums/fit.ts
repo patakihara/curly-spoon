@@ -5,7 +5,7 @@
  * track count and at least 70% of the edition's titles are in the file names, by their words in
  * order (a number without its leading zeros, so "01 - 1 Ghosts I" holds "1 Ghosts I").
  */
-import type { TorrentFile } from '../download/torrentFiles.js';
+import type { TorrentFile } from '../../adapters/torrent/files.js';
 import type { Edition } from './editions.js';
 import { holdsRun, wordsOf } from './titles.js';
 

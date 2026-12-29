@@ -1,11 +1,11 @@
 /**
- * Which shows and episodes come from YouTube: a show whose feed is a channel's (`address.ts`), and
+ * Which shows and episodes come from YouTube: a show whose feed is a channel's (`channelFeed.ts`), and
  * every episode of one. The library index holds each show's feed address, so nothing else is kept.
  */
 import type { MediaRef } from '@auralis/schema';
-import { topLevelOf } from '../libraryIndex/store.js';
+import { topLevelOf } from './store.js';
 import type { Db } from '../store/connection.js';
-import { channelOfFeed } from './address.js';
+import { channelOfFeed } from './channelFeed.js';
 
 /** The channel an indexed show, or the show of an indexed episode, is; null for anything else. */
 export function channelOfItem(db: Db, ref: MediaRef): string | null {

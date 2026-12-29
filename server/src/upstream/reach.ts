@@ -23,14 +23,14 @@ import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
-import { Kept } from '../queues/kept.js';
+import { Kept } from './kept.js';
 import type { UpstreamAccess } from '../routes/play.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { type Finished, isPlayed, keepPlayed, type PlayedMark } from '../store/played.js';
 import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
-import { isAuralisOwn } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import { getLink } from '../store/upstreamLinks.js';
 import { type Upstreams, upstreamFor } from './links.js';
 

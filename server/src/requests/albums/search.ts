@@ -28,7 +28,7 @@ import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
 import { nameRequest, releasesOf, type StoredRequest } from '../../store/requests.js';
 import { latinLookalikes, plainTitle } from '../../text/fold.js';
-import type { MediumSteps, Release, SearchOutcome } from '../steps.js';
+import type { MediumSteps, SearchOutcome } from '../steps.js';
 import { type AlbumEditions, targetEdition } from './editions.js';
 import type { ProwlarrCache } from './prowlarrCache.js';
 import {
@@ -41,6 +41,7 @@ import {
   toRelease,
   VARIOUS_ARTISTS_ID,
 } from './score.js';
+import type { Release } from '../../store/requestMachine.js';
 
 /** The most a picked release takes along for when it fails, as many as the job starts by itself. */
 const MAX_OTHERS = 3;

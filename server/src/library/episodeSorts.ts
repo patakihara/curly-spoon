@@ -6,7 +6,7 @@
 import { randomInt } from 'node:crypto';
 import { EpisodeOrder, type ShowSort } from '@auralis/schema';
 import type { StoredRow } from '../libraryIndex/store.js';
-import type { Db } from './connection.js';
+import type { Db } from '../store/connection.js';
 
 /** A show's order; `seed` is what a random one is made of, null in any other. */
 export type Sorted = { sort: EpisodeOrder; seed: null } | { sort: 'random'; seed: number };

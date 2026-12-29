@@ -8,7 +8,7 @@ import type { StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { dropHeld, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { keepPlayed } from '../store/played.js';
-import { isAuralisOwn } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import type { ActingAs } from './reach.js';
 
 /** Whether what a person does with an episode is held here, not told to their Audiobookshelf. */

@@ -8,8 +8,32 @@
  * back to that step. On a route with a choice, a release that failed on its way in may also give
  * way to another: back to `needsChoice`, or straight on with one picked. `inLibrary` is the end.
  * A cancelled request is deleted, so it has no status.
+ *
+ * What a request keeps of its release and its download is here too, as the store reads both back.
  */
 import type { RequestFailure, RequestMedium, RequestStatus } from '@auralis/schema';
+import { z } from 'zod';
+
+/**
+ * One release a search found: the id a client picks it by, what a person sees of it (title,
+ * where it came from, size in bytes), and the medium's own details for fetching it.
+ */
+export const Release = z
+  .object({
+    id: z.string().regex(/^[\w-]{1,64}$/),
+    title: z.string(),
+    source: z.string(),
+    size: z.number().int().nonnegative().nullable(),
+    details: z.record(z.string(), z.unknown()),
+    /** Taken once the others are spent, however they failed to download. */
+    lastResort: z.boolean().optional(),
+  })
+  .strict();
+export type Release = z.infer<typeof Release>;
+
+/** What a medium keeps to follow its download, such as a torrent's hash. */
+export const DownloadHandle = z.record(z.string(), z.unknown());
+export type DownloadHandle = z.infer<typeof DownloadHandle>;
 
 /** The statuses a request works through: every status but the end and failure. */
 export type WorkingStatus = Exclude<RequestStatus, 'inLibrary' | 'failed'>;

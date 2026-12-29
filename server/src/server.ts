@@ -31,6 +31,7 @@ import { startCoversJob } from './covers/job.js';
 import type { AppConfig } from './config.js';
 import { loadSecretKey } from './crypto/secretBox.js';
 import { indexOneAbsItem } from './libraryIndex/job.js';
+import { refreshSearchItems } from './libraryIndex/searchText.js';
 import { startIndexJob } from './libraryIndex/start.js';
 import { lyricsService, startLyricsJob } from './lyrics/start.js';
 import { type Music, type MusicLog, ytMusic } from './music/index.js';
@@ -121,6 +122,7 @@ export async function assembleServer(
   const { fetch } = deps;
   mkdirSync(config.dataDir, { recursive: true });
   const db = openDatabase(join(config.dataDir, 'auralis.sqlite'));
+  refreshSearchItems(db);
   const stopSessionSweep = startSessionSweep(db);
   const proxy = createProxyTrust(config.trustProxy);
   await proxy.refresh();

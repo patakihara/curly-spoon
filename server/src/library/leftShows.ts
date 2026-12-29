@@ -20,7 +20,7 @@ import type { Db } from '../store/connection.js';
 import { isInUse } from '../store/inUse.js';
 import { findLinkByUpstreamUser } from '../store/upstreamLinks.js';
 import { isPatreonAddress } from '../stubs/format.js';
-import { channelOfItem } from '../youtube/flag.js';
+import { channelOfItem } from '../libraryIndex/youtube.js';
 
 /** How long a show nobody follows is kept. */
 export const LEFT_FOR_MS = 24 * 3_600_000;

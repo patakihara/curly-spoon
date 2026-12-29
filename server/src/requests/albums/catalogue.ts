@@ -21,7 +21,7 @@ import { albumTracks, type StoredRow, topLevelOfKind } from '../../libraryIndex/
 import type { Db } from '../../store/connection.js';
 import { peopleOn, requestsInLibrary, type StoredRequest } from '../../store/requests.js';
 import { searchFold, titleKey } from '../../text/fold.js';
-import { requestStanding } from '../standing.js';
+import { requestStanding } from '../../library/standing.js';
 import { keptSong } from './replace.js';
 
 const SEARCH_LIMIT_MS = 3_000;

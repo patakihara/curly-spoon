@@ -11,7 +11,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { songOf } from '../browse/seeds.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { AutoKeep } from '../music/autoKeep.js';
-import { keptTrack } from '../requests/songs/kept.js';
+import { keptTrack } from '../library/keptSongs.js';
 import { type JellyfinLine, jellyfinLine, jellyfinReports } from '../routes/jellyfinPlay.js';
 import type { UpstreamReport } from '../routes/openPlays.js';
 import { addClaim, followShow, unfollowedSince } from '../store/claims.js';

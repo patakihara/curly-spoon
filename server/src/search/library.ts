@@ -25,10 +25,10 @@ import { type MediaRef, mediaRefKey, type SearchKind, type Suggestion } from '@a
 import type { Creator, IndexKind, IndexSource } from '../libraryIndex/rows.js';
 import { artUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
-import { youtubeFlag } from '../youtube/flag.js';
+import { youtubeFlag } from '../libraryIndex/youtube.js';
 import { statement } from '../store/statements.js';
 import { searchTokens } from '../text/fold.js';
-import type { NameKind, SearchName } from './items.js';
+import type { NameKind, SearchName } from '../libraryIndex/searchText.js';
 import { RESULT_LIMIT, type Ranked, type SearchSource, type SourceResult } from './sources.js';
 
 /** Who an item's result names: a book's authors, a show's or episode's host, an album's or track's artists. */

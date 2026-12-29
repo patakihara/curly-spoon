@@ -3,7 +3,7 @@
  * new videos is made ready one at a time: its details asked, its audio resolved and its first bytes
  * fetched, so its feed names an exact length and Audiobookshelf's episode shows without the whole
  * file being downloaded. The rest is fetched when somebody plays it. Until Audiobookshelf has an episode
- * of it, a video shows and plays as one of Auralis's own (`awaited.ts`), from the moment its channel is read.
+ * of it, a video shows and plays as one of Auralis's own (`libraryIndex/awaited.ts`), from the moment its channel is read.
  *
  * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
  * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
@@ -40,10 +40,10 @@ import {
   videoToReady,
 } from '../store/youtube.js';
 import { emptyCounts } from '../libraryIndex/store.js';
-import { channelFeedUrl } from './address.js';
-import { awaitedInUse, showAwaited } from './awaited.js';
+import { channelFeedUrl } from '../libraryIndex/channelFeed.js';
+import { awaitedInUse, showAwaited } from '../libraryIndex/awaited.js';
 import { channelFeed } from './feed.js';
-import { type FollowedChannel, followedChannels } from './flag.js';
+import { type FollowedChannel, followedChannels } from '../libraryIndex/youtube.js';
 
 /** How often a followed channel's uploads are read. */
 export const READ_EVERY_MS = 6 * 3_600_000;

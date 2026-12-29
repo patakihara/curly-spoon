@@ -7,6 +7,7 @@ import { AUDNEXUS_URL } from './adapters/audnexus/client.js';
 import { SPONSORBLOCK_URL } from './adapters/sponsorblock/client.js';
 import { COVERART_URL } from './adapters/coverart/client.js';
 import { MUSICBRAINZ_URL } from './adapters/musicbrainz/client.js';
+import type { CookieSecure } from './auth/cookie.js';
 import { isProxyEntry } from './auth/proxy.js';
 import { MOST_LIVE_REQUESTS } from './store/requests.js';
 
@@ -163,8 +164,6 @@ const envSchema = z.object({
     .transform((value) => (value === '' ? undefined : value))
     .pipe(Version.optional()),
 });
-
-export type CookieSecure = 'auto' | boolean;
 
 export interface AppConfig {
   port: number;

@@ -1,6 +1,6 @@
 import { type RequestStatus, type RequestMedium } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
-import { next, ROUTES, type RequestEvent, type RequestState } from './machine.js';
+import { next, ROUTES, type RequestEvent, type RequestState } from './requestMachine.js';
 
 const at = (status: Exclude<RequestStatus, 'downloading' | 'failed'>): RequestState => ({ status });
 const downloading = (progress: number): RequestState => ({ status: 'downloading', progress });

@@ -12,7 +12,7 @@
  * feed that can't be read leaves the show with the ordering the index already holds. A show none
  * of whose feed reads has succeeded is stored as `unknown`, played newest first, and read again on
  * the next run until its feed answers. A followed YouTube channel's show also holds the videos
- * Audiobookshelf has no episode of yet (`youtube/awaited.ts`).
+ * Audiobookshelf has no episode of yet (`libraryIndex/awaited.ts`).
  *
  * Top-level items a pass did not see are removed only after a complete pass, from the first page
  * to the last, and only once the upstream confirms each is gone; a window of pages (`pages`) never
@@ -23,7 +23,7 @@ import type { ItemSummary } from '../adapters/audiobookshelf/schemas.js';
 import type { Feed } from '../adapters/feed/client.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import type { Db } from '../store/connection.js';
-import { applyAbsTree } from '../youtube/awaited.js';
+import { applyAbsTree } from './awaited.js';
 import {
   absTree,
   albumRow,

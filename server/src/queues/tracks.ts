@@ -12,7 +12,7 @@ import { mimeOf } from '../adapters/jellyfin/formats.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { MOST_SONG_SECONDS } from '../music/catalogue.js';
-import { keptTrack } from '../requests/songs/kept.js';
+import { keptTrack } from '../library/keptSongs.js';
 import { jellyfinTrackUrl } from '../routes/jellyfinPlay.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';

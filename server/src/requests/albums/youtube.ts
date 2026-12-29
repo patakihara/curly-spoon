@@ -18,13 +18,9 @@ import { titleKey } from '../../text/fold.js';
 import { MATCH_LENGTH_MS } from '../songs/match.js';
 import { keptIdOf } from '../songs/place.js';
 import { type SongStream, SongStaging } from '../staging.js';
-import {
-  type DownloadHandle,
-  type DownloadSteps,
-  type DownloadTarget,
-  type Release,
-} from '../steps.js';
+import { type DownloadSteps, type DownloadTarget } from '../steps.js';
 import type { Edition } from './editions.js';
+import type { DownloadHandle, Release } from '../../store/requestMachine.js';
 
 /** The folder beside Music where each album's files are staged, by key. */
 export const ALBUM_STAGING = '.auralis-albums';

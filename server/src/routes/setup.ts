@@ -5,8 +5,7 @@
 
 import { DEVICE_COOKIE, getSetup, postSetup } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import { setDeviceCookie, setSessionCookie } from '../auth/cookie.js';
-import type { CookieSecure } from '../config.js';
+import { setDeviceCookie, setSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { reuseOrCreateDevice } from '../store/devices.js';

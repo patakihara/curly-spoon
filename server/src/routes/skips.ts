@@ -9,7 +9,7 @@ import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import { type Reach } from '../upstream/reach.js';
-import { videoOf } from '../youtube/awaited.js';
+import { videoOf } from '../libraryIndex/awaited.js';
 import type { VideoSkips } from '../youtube/skips.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from './play.js';

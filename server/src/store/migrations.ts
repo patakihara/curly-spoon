@@ -391,7 +391,7 @@ export const migrations: readonly Migration[] = [
       db.exec(`
         -- Each indexed row's searchable text: the words of its title, people and series, its
         -- kind, and the artists, authors and series it names (JSON), written by the index's own
-        -- code (search/items.ts), which also fills in rows missing or written by an older fold
+        -- code (libraryIndex/searchText.ts), which also fills in rows missing or written by an older fold
         -- when the database opens. Its own id is the full-text row id: index_items' rowid can
         -- change on VACUUM. It goes with its index row.
         CREATE TABLE search_items (
@@ -475,7 +475,7 @@ export const migrations: readonly Migration[] = [
     up: (db) => {
       db.exec(`
         -- Each track's lyrics as last resolved, shared by the household like the index
-        -- (store/lyrics.ts). origin is null exactly when status is none; lines is JSON
+        -- (lyrics/kept.ts). origin is null exactly when status is none; lines is JSON
         -- [{start: seconds | null, text}], [] for instrumental and none. item_version is the
         -- track's index version the answer was resolved for.
         CREATE TABLE lyrics (
@@ -1488,7 +1488,7 @@ export const migrations: readonly Migration[] = [
   {
     id: 53,
     name: 'episode_sorts',
-    // The order each person chose for a show's episodes (store/episodeSorts.ts), none while they
+    // The order each person chose for a show's episodes (library/episodeSorts.ts), none while they
     // keep the show's own.
     up: (db) =>
       db.exec(`
@@ -1811,7 +1811,7 @@ export const migrations: readonly Migration[] = [
   },
   {
     // Which Audiobookshelf episode a channel's video is, once the index has read one: until then it is
-    // an episode of Auralis's own (youtube/awaited.ts).
+    // an episode of Auralis's own (libraryIndex/awaited.ts).
     id: 64,
     name: 'arrived_videos',
     up: (db) => {
@@ -1821,7 +1821,7 @@ export const migrations: readonly Migration[] = [
   {
     id: 65,
     name: 'speeds',
-    // How fast each person plays a book, or a show's episodes, and when they said so (store/speeds.ts).
+    // How fast each person plays a book, or a show's episodes, and when they said so (library/speeds.ts).
     up: (db) =>
       db.exec(`
         CREATE TABLE speeds (

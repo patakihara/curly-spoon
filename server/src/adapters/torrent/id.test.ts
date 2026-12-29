@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { infoHashFromMagnet, infoHashFromTorrentFile } from './torrentId.js';
+import { infoHashFromMagnet, infoHashFromTorrentFile } from './id.js';
 
 // --- tiny hand-rolled bencode builders, used only to assemble test fixtures -------------
 
