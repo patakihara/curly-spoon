@@ -18,10 +18,8 @@ import {
 import type { Db } from '../store/connection.js';
 import { importedPlays, importedSong, rememberSong } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
-import { madeAt } from '../store/toldPlaces.js';
 import { listUsers, type User } from '../store/users.js';
-import type { Upstreams } from '../upstream/links.js';
-import { absAccess } from '../upstream/reach.js';
+import type { Reach } from '../upstream/reach.js';
 import {
   albumArtists,
   heaviestElsewhere,
@@ -46,8 +44,8 @@ export interface BrowseJobDeps {
   songNamed?: (title: string, artist: string) => Promise<MediaRef | null>;
   /** An artist's albums to request; absent where albums cannot be. */
   albumsBy?: (artist: string) => Promise<Candidate[]>;
-  /** This person's own clients. */
-  clients: (user: User) => Upstreams;
+  /** What each person's own accounts say of them. */
+  reach: Reach;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   log: JobLog;
@@ -106,7 +104,7 @@ async function playedElsewhere(
 /** The person's seeds, written; a medium whose service failed keeps the ones it had. */
 async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
   const { db, log, now } = deps;
-  const { abs, jellyfin } = deps.clients(user);
+  const { abs, jellyfin } = deps.reach.own(user);
   const failed = new Set<BrowseMedium>();
   const read = async <T>(media: BrowseMedium[], none: T, ask: () => Promise<T>): Promise<T> => {
     try {
@@ -122,11 +120,11 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
     heard:
       abs === null
         ? []
-        : await read(
-            ['books', 'podcasts'],
-            [],
-            async () => (await absAccess(abs, (id, date) => madeAt(db, user.id, id, date))).heard,
-          ),
+        : await read(['books', 'podcasts'], [], async () => {
+            const own = await deps.reach.ownAbs(user, 'now');
+            if (own === null) throw new Error('Audiobookshelf turned them away');
+            return own.heard;
+          }),
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
     airwyrm: songs.filter(({ source }) => source === 'airwyrm'),

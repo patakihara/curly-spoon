@@ -39,7 +39,7 @@ export async function inProgress(
 ): Promise<{ list: StoredList; titles: MediaRef[] | null }> {
   const { db, userId, now } = r;
   const list = ensureInProgress(db, userId, now);
-  if (r.access === null || r.kept === true) return { list, titles: null };
+  if (r.access === null || r.kept === true || r.refused === true) return { list, titles: null };
   const found = await inTheMiddleOf(r);
   const playing = playingFrom(db, list.id, now - DAY_MS).map((ref) => topLevelOf(db, ref).id);
   const had = list.items.map(({ id }) => id);

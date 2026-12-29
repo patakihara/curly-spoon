@@ -40,7 +40,6 @@
  * mix's turns and a radio's songs included, until something is played or added there.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
-import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { trackHeldFor } from '../music/catalogue.js';
@@ -61,9 +60,9 @@ import { queued } from './engine.js';
 import { laterInSeries } from './next.js';
 import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList, type StoredList } from '../store/lists.js';
-import { type Finished, keepPlayed } from '../store/played.js';
+import type { Finished } from '../store/played.js';
 import { openRuns } from '../store/runs.js';
-import { finishedIn, standsIn } from '../upstream/reach.js';
+import type { AbsAccess } from '../upstream/reach.js';
 
 export interface AutoplayDeps {
   /** The library index. */
@@ -77,10 +76,8 @@ export interface AutoplayDeps {
   books: Chapters;
   /** How the titles of a mix stand for the person now, the chapters of its books read by then; never fails. */
   titles(mix: StoredList): Promise<Titles>;
-  /** Audiobookshelf as the user, for what they have finished. */
-  abs: { getMe(): Promise<AbsMe> };
-  /** When they were where Audiobookshelf's progress on a book, of `lastUpdate`, has them. */
-  madeAt(id: string, lastUpdate: number): number;
+  /** What their own Audiobookshelf says of them, now, what they finished there noted. */
+  account(): Promise<AbsAccess>;
   /** Auralis has an Audiobookshelf account of its own, which plays what the person's does not reach. */
   household?: boolean;
   /** Jellyfin as the user, or Auralis's own for someone with no account, for Instant Mix. */
@@ -328,9 +325,7 @@ async function spokenPicks(
   // An episode its server no longer has may still be where a run of its show is.
   const isGone = row === undefined && after.ref.source === 'abs';
   if (row?.kind === 'episode' || isGone || goes) {
-    const { mediaProgress } = await deps.abs.getMe();
-    // Noted, so that a run moved by the pick later goes the way it was picked.
-    keepPlayed(db, userId, 'abs', finishedIn(mediaProgress));
+    await deps.account();
     const ahead = episodesAhead(new Reads(db, userId), s, after.ref, UPCOMING_PICKS, deps.now());
     if (ahead !== null) {
       return ahead.steps.map(({ episode }) => ({ ref: { source: 'abs', id: episode } }));
@@ -349,7 +344,7 @@ async function spokenRadioPicks(
   s: SessionValue,
   seed: MediaRef,
   after: QueueEntry,
-  { spokenRadio, userId, abs }: AutoplayDeps,
+  { spokenRadio, userId, account }: AutoplayDeps,
 ): Promise<QueueEntry[]> {
   if (spokenRadio === undefined) return [];
   const { episodes, run } = await spokenRadio.next({
@@ -359,26 +354,18 @@ async function spokenRadioPicks(
     held: new Set([key(after.ref), ...held(s, 'spoken')]),
     played: s.history.map(({ ref, playedAt }) => ({ key: key(ref), at: playedAt })),
     most: UPCOMING_PICKS,
-    finished: async () => finishedIn((await abs.getMe()).mediaProgress),
+    finished: async () => (await account()).finished,
   });
   s.spokenRadio = run;
   return episodes.map((ref) => ({ ref }));
 }
 
 /** What the person's own account says of them, and what else Auralis's plays for them. */
-function knownOf(me: AbsMe, { household, madeAt, books }: AutoplayDeps): Knows {
-  const access = libraryAccessSchema.safeParse(me).data;
-  const stands = standsIn(me.mediaProgress, madeAt);
-  return {
-    plays: ({ libraryId }) =>
-      household === true ||
-      access === undefined ||
-      access.permissions.accessAllLibraries ||
-      access.librariesAccessible.includes(libraryId ?? ''),
-    books,
-    stands: ({ id }) => stands.get(id) ?? null,
-  };
-}
+const knownOf = (own: AbsAccess, { household, books }: AutoplayDeps): Knows => ({
+  plays: ({ libraryId }) => household === true || own.open(libraryId),
+  books,
+  stands: ({ id }) => own.stand(id),
+});
 
 /** What the person's listening list plays after the book `ended`; null when nothing on it is left. */
 async function listPicks(
@@ -391,13 +378,9 @@ async function listPicks(
   if (list === null) return null;
   // One a Next only moved on in is at the start of a chapter.
   await deps.read(list.items.filter(({ id }) => openRuns(db, userId, id)[0]?.ms === 0));
-  const me = await deps.abs.getMe();
-  const finished = finishedIn(me.mediaProgress);
-  const reads = new Reads(db, userId, finished);
-  const listed = listAhead(reads, s, ended, UPCOMING_PICKS, deps.now(), knownOf(me, deps));
+  const knows = knownOf(await deps.account(), deps);
+  const listed = listAhead(new Reads(db, userId), s, ended, UPCOMING_PICKS, deps.now(), knows);
   if (listed === null) return null;
-  // Noted, so that a run moved by the pick later goes the way it was picked.
-  keepPlayed(db, userId, 'abs', finished);
   if ('episodes' in listed) return listed.episodes.map((id) => ({ ref: { source: 'abs', id } }));
   const ref: MediaRef = { source: listed.book.source, id: listed.book.id };
   await deps.read([ref]);
@@ -448,10 +431,9 @@ async function nextBook(book: StoredRow, deps: AutoplayDeps): Promise<QueueEntry
   const { db, userId } = deps;
   let known: Promise<{ reads: Reads; knows: Knows }> | undefined;
   const placeOf = async (b: StoredRow) => {
-    known ??= deps.abs.getMe().then((me) => ({
-      reads: new Reads(db, userId, finishedIn(me.mediaProgress)),
-      knows: knownOf(me, deps),
-    }));
+    known ??= deps
+      .account()
+      .then((own) => ({ reads: new Reads(db, userId), knows: knownOf(own, deps) }));
     const { reads, knows } = await known;
     return placeIn(reads, b, knows);
   };

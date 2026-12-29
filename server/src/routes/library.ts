@@ -32,7 +32,6 @@ import {
   type RequestMedium,
 } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { sortEntries } from '../library/sort.js';
 import type { Creator } from '../libraryIndex/rows.js';
@@ -40,6 +39,7 @@ import { personalRows } from '../library/personal.js';
 import { type WholeAlbum, wholeAlbums } from '../library/discSets.js';
 import { type StoredRow } from '../libraryIndex/store.js';
 import { Reads } from '../queues/bookmarks.js';
+import { Kept } from '../queues/kept.js';
 import { accessOf } from '../queues/place.js';
 import { serve } from '../route.js';
 import { artOf, artUrl } from './art.js';
@@ -47,13 +47,10 @@ import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { requestsOf, type StoredRequest } from '../store/requests.js';
 import { readSettings } from '../store/settings.js';
-import { madeAt } from '../store/toldPlaces.js';
 import { channelOfFeed } from '../youtube/address.js';
-import { upstreamFor } from '../upstream/links.js';
-import { absAccess, type AbsAccess } from '../upstream/reach.js';
-import { accessCache } from './accessCache.js';
+import type { AbsAccess, Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 /** Who a list names under each title: a book's authors, a show's host, an album's artists. */
 const SUB_ROLE: Record<LibraryEntryKind, Creator['role']> = {
@@ -91,6 +88,9 @@ export const albumEntry = ({ row, title, cover }: WholeAlbum): LibraryEntry => (
 
 /** How long a list of the artists with a picture is kept. */
 const PICTURED_MS = 10 * 60_000;
+
+/** How long what a person played on Jellyfin is kept. */
+const PLAYED_KEPT_MS = 60_000;
 
 /** How many played tracks one read of Jellyfin asks for. */
 const PLAYED_PAGE_SIZE = 200;
@@ -134,59 +134,47 @@ export function libraryRoutes(
   app: FastifyInstance,
   options: {
     db: Db;
-    upstreams: UpstreamAccess | null;
+    reach: Reach;
     log: { warn: (details: Record<string, unknown>, message: string) => void };
     now: () => number;
     playedPageSize?: number;
   },
 ): void {
-  const { db, upstreams, log, now } = options;
+  const { db, reach, log, now } = options;
   const pageSize = options.playedPageSize ?? PLAYED_PAGE_SIZE;
-  const reads = accessCache();
+  const albumReads = new Kept<void>(PLAYED_KEPT_MS, now);
 
-  /** A read of what a person's upstream says, or null if it failed, which costs their list nothing. */
-  const reading = async <T>(userId: string, upstream: string, read: () => Promise<T>) => {
+  /** What a read of a person's upstream says, or null if it failed, which costs their list nothing. */
+  const reading = async <T>(userId: string, upstream: string, read: Promise<T>) => {
     try {
-      return await reads(`${userId}:${upstream}`, read);
+      return await read;
     } catch (err) {
       log.warn({ user: userId, upstream, err }, 'library read failed; listing from claims');
       return null;
     }
   };
 
-  /** The person's Audiobookshelf: how far through each book they are, and what they have begun. */
-  const readAbs = (userId: string, abs: AbsClient) =>
-    reading(userId, 'abs', async () => {
-      const access = await absAccess(abs, (id, date) => madeAt(db, userId, id, date));
-      const begun = access.begun.map((id): MediaRef => ({ source: 'abs', id }));
-      addPlayedClaims(db, userId, begun, now());
-      return access;
-    });
-
-  /** The albums the person has played on Jellyfin. */
-  const readJellyfin = (userId: string, jellyfin: JellyfinClient) =>
-    reading(userId, 'jellyfin', async () => {
+  /** Claims the albums the person has played on Jellyfin. */
+  const readJellyfin = (userId: string, jellyfin: JellyfinClient) => {
+    const read = async () => {
       const played = await playedAlbums(jellyfin, pageSize);
       const albums = played.map((id): MediaRef => ({ source: 'jellyfin', id }));
       addPlayedClaims(db, userId, albums, now());
-    });
+    };
+    return reading(userId, 'jellyfin', albumReads.get(userId, read, { retries: true }));
+  };
 
   serve(app, listLibrary, async (request, _reply, _body, { params, query }) => {
     const user = signedIn(request);
     const { kind, requests } = LISTS[params.medium];
     const { showEveryonesLibrary: everyone } = readSettings(db, user.id);
-    const household = upstreams?.household?.abs != null;
-    const clients =
-      upstreams === null ? { abs: null, jellyfin: null } : upstreamFor({ db, ...upstreams }, user);
+    const { jellyfin } = reach.own(user);
 
     let own: AbsAccess | null = null;
-    if (kind !== 'album' && clients.abs !== null) {
-      own = await readAbs(user.id, clients.abs);
-    } else if (kind === 'album' && !everyone && clients.jellyfin !== null) {
-      await readJellyfin(user.id, clients.jellyfin);
-    }
+    if (kind !== 'album') own = await reading(user.id, 'abs', reach.ownAbs(user));
+    else if (!everyone && jellyfin !== null) await readJellyfin(user.id, jellyfin);
 
-    const access = accessOf(new Reads(db, user.id), own, household);
+    const access = accessOf(new Reads(db, user.id), own, reach.household('abs') !== null);
     const rows = personalRows(db, user.id, kind);
     const items =
       kind === 'album'
@@ -214,11 +202,8 @@ export function libraryRoutes(
   const pictured = new Map<string, { at: number; artists: ArtistPicture[] }>();
   serve(app, getArtists, async (request) => {
     const user = signedIn(request);
-    const jellyfin =
-      upstreams === null
-        ? null
-        : (upstreamFor({ db, ...upstreams }, user).jellyfin ?? upstreams.household?.jellyfin);
-    if (!jellyfin) return { artists: [] };
+    const jellyfin = reach.own(user).jellyfin ?? reach.household('jellyfin');
+    if (jellyfin === null) return { artists: [] };
     const held = pictured.get(user.id);
     if (held !== undefined && now() - held.at < PICTURED_MS) return { artists: held.artists };
     const listed = await jellyfin.artistsPictured().catch(refusalFor);
@@ -233,7 +218,7 @@ export function libraryRoutes(
   serve(app, listMusicTracks, async (request) => {
     const user = signedIn(request);
     const { showEveryonesLibrary: everyone } = readSettings(db, user.id);
-    const jellyfin = upstreams === null ? null : upstreamFor({ db, ...upstreams }, user).jellyfin;
+    const { jellyfin } = reach.own(user);
     if (!everyone && jellyfin !== null) await readJellyfin(user.id, jellyfin);
     const named = (row: StoredRow, role: Creator['role']) =>
       row.creators.filter((c) => c.role === role).map((c) => c.name);

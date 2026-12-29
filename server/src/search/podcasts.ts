@@ -39,12 +39,11 @@ import { isChannelAddress } from '../adapters/youtube/client.js';
 import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js';
 import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
-import { follows } from '../library/follows.js';
+import { personalView } from '../library/personal.js';
 import { feedKey, heldShows } from '../requests/podcasts/held.js';
 import { requestStanding } from '../requests/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
-import type { AbsAccess } from '../upstream/reach.js';
 import type { Channels } from '../youtube/channels.js';
 
 const SEARCH_LIMIT_MS = 3_000;
@@ -472,15 +471,11 @@ export function holdsAny(db: Db, shows: readonly FoundShow[]): boolean {
  * The rows a person sees for the shows found, in their order; one a request cannot take is left
  * out, and so is a second one of a show the household holds, listed under two feeds.
  */
-export function showRows(
-  db: Db,
-  userId: string,
-  shows: readonly FoundShow[],
-  own: Pick<AbsAccess, 'begun'> | null,
-): SearchShow[] {
+export function showRows(db: Db, userId: string, shows: readonly FoundShow[]): SearchShow[] {
   if (shows.length === 0) return [];
   const listed = new Set<string>();
   const heldAs = heldShows(db);
+  const mine = personalView(db, userId);
   return shows.flatMap((show) => {
     const ids = idsOf(show);
     const ref = RequestRefSchema.safeParse({
@@ -510,7 +505,7 @@ export function showRows(
         art: artUrlOf(show),
         status,
         item,
-        following: item !== null && follows(db, userId, item, own),
+        following: item !== null && mine.holds(item),
         ...(show.youtubeChannelId === undefined ? {} : { youtube: true as const }),
         ...(show.subscribers === undefined ? {} : { subscribers: show.subscribers }),
       },

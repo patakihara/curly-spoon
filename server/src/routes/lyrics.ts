@@ -14,9 +14,9 @@ import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Lyrics } from '../lyrics/service.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { Reach } from '../upstream/reach.js';
+import { type Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 /** How long a person waits on LRCLIB for one track; the job, unhurried, takes the default. */
 export const LRCLIB_ROUTE_TIMEOUT_MS = 5_000;
@@ -32,10 +32,9 @@ function indexedTrack(db: Db, id: string): StoredRow {
 
 export function lyricsRoutes(
   app: FastifyInstance,
-  options: { db: Db; upstreams: UpstreamAccess | null; lyrics: Lyrics },
+  options: { db: Db; reach: Reach; lyrics: Lyrics },
 ): void {
-  const { db, upstreams, lyrics } = options;
-  const reach = new Reach(db, upstreams);
+  const { db, reach, lyrics } = options;
 
   serve(app, getLyrics, async (request, _reply, _body, { params }): Promise<LyricsBody> => {
     const user = signedIn(request);

@@ -60,15 +60,15 @@ import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
-import { type AbsAccess, Reach, standingOf } from '../upstream/reach.js';
+import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { artOf, PAGE_KINDS } from './art.js';
 import { signedIn } from './auth.js';
 import { albumEntry, entry } from './library.js';
 import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../music/index.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
-import { follows } from '../library/follows.js';
+import { refusalFor } from './play.js';
+import { personalView } from '../library/personal.js';
 import { awaitedVideo, videoNotes } from '../youtube/awaited.js';
 
 /** Pixel widths the art route asks the upstream for, by size. */
@@ -170,7 +170,7 @@ export function itemRoutes(
   app: FastifyInstance,
   options: {
     db: Db;
-    upstreams: UpstreamAccess | null;
+    reach: Reach;
     /** Whose autoplay may start from the top of a show, in the order a person chooses for it. */
     sessions: Pick<Sessions, 'reworkAutoplay'>;
     music?: Music | null;
@@ -180,8 +180,7 @@ export function itemRoutes(
     albumRequests?: boolean;
   },
 ): void {
-  const { db, upstreams } = options;
-  const reach = new Reach(db, upstreams);
+  const { db, reach } = options;
 
   /**
    * The book, show or album `key` names, or for a page an episode, if the person may open it; else
@@ -207,15 +206,15 @@ export function itemRoutes(
     if (row === undefined || !(topLevel || show?.kind === 'show')) throw notFound();
     try {
       if (row.kind === 'album') {
-        const acting = await reach.pick(user, 'jellyfin', row, !forArt);
+        const acting = await reach.pick(user, 'jellyfin', row, forArt ? 'minute' : 'now');
         if (acting === null) throw notFound();
         return { row, kind: 'album', jellyfin: acting.client, image: by ?? row.id };
       }
-      const { acting, own } = await reach.pickAbs(user, show ?? row, !forArt);
+      const { acting, own } = await reach.pickAbs(user, show ?? row, forArt ? 'minute' : 'now');
       if (acting === null) throw notFound();
       const access = accessOf(new Reads(db, user.id), own, reach.household('abs') !== null)!;
       if (show !== undefined) return { row, kind: 'episode', show, abs: acting.client, access };
-      const following = follows(db, user.id, { source: row.source, id: row.id }, own);
+      const following = personalView(db, user.id).holds({ source: row.source, id: row.id });
       return { row, kind: row.kind as 'book' | 'show', abs: acting.client, access, own, following };
     } catch (error) {
       if (error instanceof Refusal) throw error;

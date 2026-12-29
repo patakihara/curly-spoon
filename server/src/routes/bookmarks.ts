@@ -26,9 +26,9 @@ import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { dropHeldBookmark, heldBookmarks, keepBookmark } from '../store/heldBookmarks.js';
 import type { User } from '../store/users.js';
-import { Reach } from '../upstream/reach.js';
+import { type Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 /** The Audiobookshelf item a ref names; a ref anywhere else keeps no bookmarks. */
 function absItemOf(ref: MediaRef | null): string {
@@ -46,10 +46,9 @@ const asBookmark = (b: AbsBookmark): Bookmark => ({
 
 export function bookmarkRoutes(
   app: FastifyInstance,
-  options: { db: Db; upstreams: UpstreamAccess | null; now?: () => number },
+  options: { db: Db; reach: Reach; now?: () => number },
 ): void {
-  const { db, upstreams } = options;
-  const reach = new Reach(db, upstreams);
+  const { db, reach } = options;
   const now = options.now ?? Date.now;
 
   /** The caller's own Audiobookshelf client. */

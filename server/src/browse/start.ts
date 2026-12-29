@@ -9,8 +9,7 @@ import type { BrowseConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import type { Music } from '../music/index.js';
 import type { Db } from '../store/connection.js';
-import type { User } from '../store/users.js';
-import type { Upstreams } from '../upstream/links.js';
+import type { Reach } from '../upstream/reach.js';
 import { runBrowse } from './job.js';
 import { albumsBy, bookSource, type BrowseSources, musicSource, podcastSource } from './sources.js';
 
@@ -18,7 +17,7 @@ export function startBrowseJob(
   config: { browse: BrowseConfig },
   deps: {
     db: Db;
-    clients: (user: User) => Upstreams;
+    reach: Reach;
     fetch: FetchLike;
     /** Null where songs do not stream, or that medium cannot be requested: nothing is gathered then. */
     music: Pick<Music, 'radio'> | null;
@@ -29,7 +28,7 @@ export function startBrowseJob(
     log: JobLog;
   },
 ): () => void {
-  const { db, clients, fetch, music, audible, itunes, musicBrainz, log } = deps;
+  const { db, reach, fetch, music, audible, itunes, musicBrainz, log } = deps;
   const { everyMinutes } = config.browse;
   if (everyMinutes === 0) return () => undefined;
   const now = Date.now;
@@ -60,7 +59,7 @@ export function startBrowseJob(
           ...(musicBrainz === null
             ? {}
             : { albumsBy: (artist: string) => albumsBy(musicBrainz, artist) }),
-          clients,
+          reach,
           now,
           sleep,
           log,

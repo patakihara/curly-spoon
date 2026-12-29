@@ -94,6 +94,7 @@ export function accessOf(
     finished: own?.finished ?? [],
     heard: [...heard.values()],
     begun: [...new Set([...(own?.begun ?? []), ...holders])],
+    showOf: (id) => own?.showOf(id) ?? null,
     hidden: (id) => own?.hidden(id) ?? false,
     seriesHidden: (seriesId) => own?.seriesHidden(seriesId) ?? false,
   });

@@ -233,7 +233,7 @@ export function composeBrowse(
     seedsOf(db, userId, 'podcasts'),
     (_, item) => item as FoundShow,
     (items) =>
-      showRows(db, userId, items, null).flatMap((row) => {
+      showRows(db, userId, items).flatMap((row) => {
         const id = row.ref.medium === 'podcast' ? row.ref.target.ids.itunesId : undefined;
         return id === undefined || row.item !== null ? [] : [{ id, by: id, row }];
       }),

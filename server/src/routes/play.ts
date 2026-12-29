@@ -83,7 +83,7 @@ import type { Db } from '../store/connection.js';
 import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
-import { Reach, type Stand } from '../upstream/reach.js';
+import { type Reach, type Stand } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
@@ -324,7 +324,8 @@ export function playRoutes(
   app: FastifyInstance,
   options: {
     db: Db;
-    upstreams: UpstreamAccess | null;
+    /** Who acts for each person, and what their own accounts say of them. */
+    reach: Reach;
     /** This device's listening session, which every play and progress report keeps. */
     sessions: Sessions;
     /** The playback sessions held open, shared with the listening sessions that close them. */
@@ -345,7 +346,7 @@ export function playRoutes(
     now?: () => number;
   },
 ): void {
-  const { db, upstreams, sessions, listens, positions } = options;
+  const { db, reach, sessions, listens, positions } = options;
   const music = options.music ?? null;
   const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
   const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
@@ -358,8 +359,6 @@ export function playRoutes(
     clearInterval(sweeper);
     await open.closeAll();
   });
-
-  const reach = new Reach(db, upstreams);
 
   /**
    * Who acts for the caller on `ref`, after closing any play gone idle: their own account where it
@@ -788,7 +787,7 @@ export function playRoutes(
     const session = await (
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
-    const there = await sessions.ownStand(caller, body.ref, false);
+    const there = await sessions.ownStand(caller, body.ref, 'now');
     // Auralis lets go of a place their account has a newer one than.
     if (
       !household &&

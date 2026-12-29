@@ -19,13 +19,12 @@ import {
   type MediaRef,
   mediaRefKey,
 } from '@auralis/schema';
-import { AdapterError } from '../adapters/http/fetch.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
 import { artOf, artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
-import { refusalFor, type UpstreamAccess } from '../routes/play.js';
-import { addPlayedClaims, unfollowed } from '../store/claims.js';
+import { refusalFor } from '../routes/play.js';
+import { unfollowed } from '../store/claims.js';
 import { personalView } from '../library/personal.js';
 import { Reads } from '../queues/bookmarks.js';
 import { accessOf } from '../queues/place.js';
@@ -33,18 +32,10 @@ import type { Db } from '../store/connection.js';
 import * as store from '../store/lists.js';
 import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
-import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import { digestAhead } from './digests.js';
 import type { Titles } from './mixes.js';
-import { upstreamFor } from '../upstream/links.js';
-import {
-  type AbsAccess,
-  absAccess,
-  jellyfinViews,
-  standingOf,
-  withStanding,
-} from '../upstream/reach.js';
+import { type AbsAccess, type Reach, standingOf, withStanding } from '../upstream/reach.js';
 import { importOf, shownImport } from './import/state.js';
 import { newEpisodes, showFinished, subscribedShows } from './rules.js';
 
@@ -64,10 +55,10 @@ export const wrongKind = () => new Refusal(400, 'wrong_kind');
 export const fixedList = () => new Refusal(400, 'fixed_list');
 export const listFull = () => new Refusal(400, 'list_full');
 
-/** Where lists are read from: the store, each person's upstreams, and the clock. */
+/** Where lists are read from: the store, each person's own accounts, and the clock. */
 export interface ListsContext {
   db: Db;
-  upstreams: UpstreamAccess | null;
+  reach: Reach;
   now: () => number;
 }
 
@@ -84,25 +75,16 @@ export interface Reader {
   /** What their runs of shows go by, read once however many shows are asked about. */
   reads: Reads;
   now: number;
+  /** Their own Audiobookshelf turned them away, so what it knows of them is not in it. */
+  refused?: true;
   /** Read from what Auralis keeps alone (`keptReader`). */
   kept?: true;
 }
 
 /** The Jellyfin libraries `user` may open, as `Reader.views` holds them. */
-async function viewsOf(context: ListsContext, user: User): Promise<Set<string> | 'all' | null> {
-  const { db, upstreams } = context;
-  if (upstreams === null) return null;
-  if ((upstreams.household?.jellyfin ?? null) !== null) return 'all';
-  const jellyfin = upstreamFor({ db, ...upstreams }, user).jellyfin;
-  if (jellyfin === null) return null;
-  try {
-    return await jellyfinViews(jellyfin);
-  } catch (error) {
-    if (error instanceof AdapterError && (error.status === 401 || error.status === 403)) {
-      return null;
-    }
-    refusalFor(error);
-  }
+async function viewsOf({ reach }: ListsContext, user: User): Promise<Set<string> | 'all' | null> {
+  if (reach.household('jellyfin') !== null) return 'all';
+  return reach.ownViews(user, 'now').catch(refusalFor);
 }
 
 const holdsJellyfin = (db: Db, userId: string): boolean =>
@@ -124,32 +106,19 @@ export async function readerFor(
   named: readonly MediaRef[] = [],
   kind?: ListKind,
 ): Promise<Reader> {
-  const { db, upstreams } = context;
-  const abs =
-    upstreams === null || kind === 'music' ? null : upstreamFor({ db, ...upstreams }, user).abs;
-  let own: AbsAccess | null = null;
-  if (abs !== null) {
-    try {
-      own = await absAccess(abs, (id, date) => madeAt(db, user.id, id, date));
-    } catch (error) {
-      if (error instanceof Refusal) throw error;
-      refusalFor(error);
-    }
-  }
+  const { db, reach } = context;
+  const isAsked = kind !== 'music' && reach.own(user).abs !== null;
+  const own = isAsked ? await reach.ownAbs(user, 'now').catch(refusalFor) : null;
   const now = context.now();
-  if (own !== null) {
-    // What they have begun is theirs, as the library lists find it.
-    const begun = own.begun.map((id): MediaRef => ({ source: 'abs', id }));
-    addPlayedClaims(db, user.id, begun, now);
-  }
   store.ensureTheDigest(db, user.id, now);
   const asksJellyfin =
     (kind === undefined || kind === 'music') &&
     (named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id));
   const views = asksJellyfin ? await viewsOf(context, user) : null;
-  const reads = new Reads(db, user.id, own?.finished);
-  const access = accessOf(reads, own, (upstreams?.household?.abs ?? null) !== null);
-  return { db, userId: user.id, access, views, reads, now };
+  const reads = new Reads(db, user.id);
+  const access = accessOf(reads, own, reach.household('abs') !== null);
+  const isRefused = isAsked && own === null;
+  return { db, userId: user.id, access, views, reads, now, ...(isRefused && { refused: true }) };
 }
 
 /** What a reader says of one who has played nothing. */

@@ -56,6 +56,7 @@ import { spotifyTrackCache } from './store/spotifyTracks.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { getUserById, hasAdmin } from './store/users.js';
 import { Linker, type Provisioner, upstreamFor } from './upstream/links.js';
+import { Reach } from './upstream/reach.js';
 import type { ChannelsDeps } from './youtube/channels.js';
 import { youtubeChannels } from './youtube/index.js';
 
@@ -283,6 +284,7 @@ export async function assembleServer(
       : null;
 
   const setupCodeFile = join(config.dataDir, 'setup-code');
+  const upstreams = { key: secretKey, config: upstreamConfig, fetch, linker, household };
   const app = await buildApp({
     webDistDir: config.webDistDir,
     db,
@@ -294,13 +296,7 @@ export async function assembleServer(
     setupCodeFile,
     signOn,
     linker,
-    upstreams: {
-      key: secretKey,
-      config: upstreamConfig,
-      fetch,
-      linker,
-      household,
-    },
+    upstreams,
     playback: { idleMs: config.playIdleMinutes * 60_000 },
     music: streamed?.music ?? null,
     feedEpisodes,
@@ -365,8 +361,7 @@ export async function assembleServer(
   const stopIndexJob = startIndexJob(config, { db, fetch, feeds, log: app.log });
   const stopBrowseJob = startBrowseJob(config, {
     db,
-    clients: (user) =>
-      upstreamFor({ db, key: secretKey, config: upstreamConfig, fetch, linker }, user),
+    reach: new Reach(db, upstreams, Date.now),
     fetch,
     music: streamed?.music ?? null,
     audible: 'steps' in books ? books.audible : null,
