@@ -5,7 +5,7 @@
     "subtitle": "string",
     "image": "string",
     "opens": "string",
-    "trailing": "string",
+    "trailing": "string?",
     "placeholder": "boolean",
     "shape": "string",
     "progress": "number",
@@ -14,27 +14,16 @@
     "dimmed": "boolean",
     "label": "string",
     "current": "boolean",
-    "number": "number",
-    "done": "boolean",
-    "more": "slot",
+    "number": "number?",
+    "done": "boolean?",
+    "more": "slot?",
     "featured": "boolean",
-    "actions": "slot",
-    "past": "boolean",
-    "note": "boolean",
-    "move": "slot",
-    "ahead": "boolean"
+    "actions": "slot?",
+    "past": "boolean?",
+    "note": "boolean?",
+    "move": "slot?",
+    "ahead": "boolean?"
   },
-  "optional": [
-    "trailing",
-    "number",
-    "done",
-    "more",
-    "actions",
-    "past",
-    "note",
-    "move",
-    "ahead"
-  ],
   "visuals": {
     "artRadiusCircle": {
       "default": {
@@ -204,77 +193,45 @@
     }
   },
   "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      },
-      "lineHeight": {
-        "default": 10
-      },
-      "line2Height": {
-        "default": 8
-      },
-      "lineWidths": {
-        "default": [
-          70,
-          55,
-          80,
-          60,
-          75
-        ]
-      },
-      "line2Width": {
-        "default": 40
-      },
-      "barRadius": {
-        "default": {
-          "token": "radius.xs"
-        }
-      },
-      "thumbRadius": {
-        "default": {
-          "token": "radius.sm"
-        }
-      },
-      "gap": {
-        "default": {
-          "token": "space.xl"
-        }
-      },
-      "padY": {
-        "default": {
-          "token": "space.lg"
-        }
-      },
-      "padX": {
-        "default": {
-          "token": "space.xl"
-        }
-      },
-      "divider": {
-        "default": {
-          "token": "color.divider"
-        }
-      },
-      "line2Bar": {
-        "default": "bar"
-      },
-      "lineGap": {
-        "default": {
-          "token": "space.md"
-        }
-      },
-      "dividerOpacity": {
-        "default": 0.4
-      }
-    }
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
+    },
+    "lineHeight": 10,
+    "line2Height": 8,
+    "lineWidths": [
+      70,
+      55,
+      80,
+      60,
+      75
+    ],
+    "line2Width": 40,
+    "barRadius": {
+      "token": "radius.xs"
+    },
+    "thumbRadius": {
+      "token": "radius.sm"
+    },
+    "gap": {
+      "token": "space.xl"
+    },
+    "padY": {
+      "token": "space.lg"
+    },
+    "padX": {
+      "token": "space.xl"
+    },
+    "divider": {
+      "token": "color.divider"
+    },
+    "line2Bar": "bar",
+    "lineGap": {
+      "token": "space.md"
+    },
+    "dividerOpacity": 0.4
   },
   "parts": {
     "coverMarks": "coverMarks",

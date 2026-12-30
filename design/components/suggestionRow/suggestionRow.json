@@ -1,12 +1,7 @@
 {
   "extends": "listItem",
-  "variant": true,
   "props": {
     "text": "string"
-  },
-  "parts": {
-    "icon": null,
-    "text": null
   },
   "visuals": {
     "height": {
@@ -41,5 +36,9 @@
     "iconOpacity": {
       "default": 0.75
     }
+  },
+  "parts": {
+    "icon": null,
+    "text": null
   }
 }

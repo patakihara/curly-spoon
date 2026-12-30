@@ -1,4 +1,23 @@
 {
+  "extends": "interactive",
+  "props": {
+    "text": "string?",
+    "icon": "string?"
+  },
+  "variants": {
+    "emphasis": {
+      "options": [
+        "text",
+        "tonal",
+        "filled",
+        "play"
+      ],
+      "default": "text"
+    }
+  },
+  "states": [
+    "checked"
+  ],
   "visuals": {
     "radius": {
       "default": {
@@ -83,30 +102,5 @@
     "stretchAlign": {
       "default": "flex-start"
     }
-  },
-  "variants": {
-    "emphasis": {
-      "options": [
-        "text",
-        "tonal",
-        "filled",
-        "play"
-      ],
-      "default": "text"
-    }
-  },
-  "props": {
-    "text": "string",
-    "icon": "string"
-  },
-  "optional": [
-    "icon",
-    "text"
-  ],
-  "statuses": [
-    "busy",
-    "error",
-    "checked"
-  ],
-  "extends": "interactive"
+  }
 }

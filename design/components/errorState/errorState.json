@@ -1,9 +1,17 @@
 {
+  "extends": "emptyState",
   "props": {
     "text": "string"
   },
-  "extends": "emptyState",
-  "variant": true,
+  "variants": {
+    "cause": {
+      "options": [
+        "error",
+        "offline"
+      ],
+      "default": "error"
+    }
+  },
   "visuals": {
     "icon": {
       "default": {
@@ -13,15 +21,6 @@
           "offline": "cloud_off"
         }
       }
-    }
-  },
-  "variants": {
-    "cause": {
-      "options": [
-        "error",
-        "offline"
-      ],
-      "default": "error"
     }
   }
 }

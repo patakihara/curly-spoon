@@ -1,6 +1,5 @@
 {
   "extends": "menu",
-  "variant": true,
   "visuals": {
     "radius": {
       "default": {

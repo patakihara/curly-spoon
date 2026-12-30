@@ -4,20 +4,6 @@
     "text": "string",
     "action": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.snackbarAction"
-    },
-    "contentVariant": {
-      "token": "color.snackbarAction"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "visuals": {
     "fill": {
       "default": {
@@ -43,7 +29,20 @@
       }
     },
     "padding": {
-      "default": [{ "token": "space.md" }, { "token": "space.md" }, { "token": "space.md" }, { "token": "space.xl" }]
+      "default": [
+        {
+          "token": "space.md"
+        },
+        {
+          "token": "space.md"
+        },
+        {
+          "token": "space.md"
+        },
+        {
+          "token": "space.xl"
+        }
+      ]
     },
     "fontSize": {
       "default": {
@@ -76,6 +75,20 @@
           "token": "space.md"
         }
       }
+    }
+  },
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.snackbarAction"
+    },
+    "contentVariant": {
+      "token": "color.snackbarAction"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
   }
 }

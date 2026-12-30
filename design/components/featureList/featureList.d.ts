@@ -10,4 +10,4 @@ export interface FeatureListProps extends ListItemProps {
   entries: Slot;
   opens: string;
 }
-export type FeatureListState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type FeatureListState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

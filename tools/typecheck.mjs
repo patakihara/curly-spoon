@@ -23,7 +23,7 @@ function named(dts, types) {
 
 export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')) {
   const imp = p => import(pathToFileURL(dir + '/' + p).href), json = async p => uncommented(JSON.parse(await read(p)));
-  const [{ flattenTokens, resolveExtends }, { freeComponent }, { DERIVED_IDS }, { SCHEMAS, resolvedSchemas }] = await Promise.all(['design/load.js', 'core/compose.js', 'core/navigation.js', 'api/contracts.js'].map(imp));
+  const [{ flattenTokens, resolveExtends }, { freeComponent, propOf }, { DERIVED_IDS }, { SCHEMAS, resolvedSchemas }] = await Promise.all(['design/load.js', 'core/compose.js', 'core/navigation.js', 'api/contracts.js'].map(imp));
   const design = await json('design/design.json'), app = await json('app/app.json'), manifest = await json('app/composition.json');
   const raw = Object.fromEntries(await Promise.all(design.components.map(async id => [id, await json(`design/components/${id}/${id}.json`)])));
   const hires = Object.fromEntries(await Promise.all(manifest.hires.map(async id => [id, await json(`app/hires/${id}/${id}.json`)])));
@@ -42,7 +42,7 @@ export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')
   Object.entries(app.pages || {}).forEach(([k, p]) => { pages.push([`pages.${k}`, p]); app.pages[k] = ELSEWHERE; });
   ((app.session || {}).gates || []).forEach((g, i) => { pages.push([`session.gates[${i}].page`, g.page]); g.page = ELSEWHERE; });
   const stepIds = [...JSON.stringify(choreography).matchAll(/"id":"([\w-]+)"/g), ...JSON.stringify(raw).matchAll(/"id":"([\w-]+)"/g)].map(m => m[1]);
-  const slotsOf = id => Object.keys(C[id].props || {}).filter(k => C[id].props[k] === 'slot'), partsOf = id => Object.keys(C[id].parts || {});
+  const slotsOf = id => Object.keys(C[id].props || {}).filter(k => propOf(C[id].props[k]).type === 'slot'), partsOf = id => Object.keys(C[id].parts || {});
   // the pieces steps may name: a contract or component, or a slot, prop or part of one. Longer names ('backLayer.header.start': a part
   // of what the slot holds) and endings ('[]', '@before') would be too many for TypeScript, so of those only the written ones that are right
   const contracts = resolvedSchemas(SCHEMAS), pieces = new Set([...Object.keys(C), ...Object.keys(contracts), ...stepIds, 'source', 'target', 'origin']);
@@ -72,12 +72,11 @@ export type CheckedParam = ParamSpec & (
 
 // a component's own file, held to what that component has once it is resolved
 export interface Has { props: string; slots: string; events: string; states: string; sources: string; interactive: boolean; settings: object; offered: object }
-export type DefOf<H extends Has> = Omit<ComponentDef, 'picks' | 'option' | 'events' | 'visuals'> & {
-  picks?: H['settings']; option?: InteractiveName;
+export type DefOf<H extends Has> = Omit<ComponentDef, 'picks' | 'events' | 'visuals'> & {
+  picks?: H['settings'];
   visuals?: Record<string, Partial<Record<'default' | InteractionState | H['states'], VisualValue>>>;
-  events?: (H['interactive'] extends true ? FreeEventSpec : FreeEventSpec & { from: H['sources'] | H['sources'][] } | FreeEventSpec & { name: 'scroll' })[];
+  events?: { [E in H['events']]?: H['interactive'] extends true ? EventDef : E extends 'scroll' ? EventDef : EventDef & { from: H['sources'] | H['sources'][] } };
 };
-export type VariantOf<H extends Has> = DefOf<H> & { extends: ComponentName };
 export type InteractiveName = ${union(Object.keys(raw).filter(interactive))};
 
 // a hire, held to its component on one side and its contract on the other
@@ -93,13 +92,13 @@ export interface CheckedComposition { hires: HireName[]; placements: PlacementOf
 export type States = Record<InteractionState, true>;
 `;
   const settings = v => `{ ${Object.entries(v || {}).map(([k, a]) => `${JSON.stringify(k)}?: ${union(a.options || [])}`).join('; ')} }`;
-  const has = id => `{ props: ${union(Object.keys(free[id].props))}; slots: ${union(free[id].slots)}; events: ${union(free[id].events)}; states: ${union([...(C[id].states || []), ...(C[id].statuses || [])])}; `
-    + `sources: ${union([...partsOf(id).filter(p => interactive(C[id].parts[p])), ...(interactive(free[id].option) ? ['option'] : [])])}; interactive: ${interactive(id)}; settings: ${settings(C[id].variants)}; offered: ${settings(free[id].variants)} }`;
+  const has = id => `{ props: ${union(Object.keys(free[id].props))}; slots: ${union(free[id].slots)}; events: ${union(free[id].events)}; states: ${union(C[id].states || [])}; `
+    + `sources: ${union(partsOf(id).filter(p => interactive(C[id].parts[p])))}; interactive: ${interactive(id)}; settings: ${settings(C[id].variants)}; offered: ${settings(free[id].variants)} }`;
 
   // ── the files TypeScript sees: one per data file, `const it: <type> = <the JSON>`
   const files = new Map([[`/${NAMES}.d.ts`, named(source, common) + extra]]), meant = new Map();
   const put = (file, at, type, value, from = NAMES) => { const f = `/check${files.size}.ts`; files.set(f, `import type * as A from '/${from}';\nexport const it: ${type} = ${JSON.stringify(value, null, 1).replaceAll(JSON.stringify(ELSEWHERE), 'null!')};\n`); meant.set(f, { file, at }); };
-  for (const id of Object.keys(raw)) put(`design/components/${id}/${id}.json`, '', `A.${raw[id].variant ? 'VariantOf' : 'DefOf'}<${has(id)}>`, raw[id]);
+  for (const id of Object.keys(raw)) put(`design/components/${id}/${id}.json`, '', `A.DefOf<${has(id)}>`, raw[id]);
   put('design/components', '', 'Record<A.InteractiveName, A.States>', Object.fromEntries(Object.keys(raw).filter(interactive).map(id => [id, Object.fromEntries((C[id].states || []).filter(s => ['enabled', 'disabled', 'hover', 'pressed', 'focus', 'keyboardFocus'].includes(s)).map(s => [s, true]))])));
   for (const [id, h] of Object.entries(hires)) put(`app/hires/${id}/${id}.json`, '', free[h.hires] ? `A.HireDefOf<${has(h.hires)}, ${JSON.stringify(h.contract)}>` : 'A.HireDef', h);
   put('app/composition.json', '', 'A.CheckedComposition', manifest);

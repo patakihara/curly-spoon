@@ -1,4 +1,14 @@
 {
+  "extends": "interactive",
+  "props": {
+    "icon": "string",
+    "label": "string",
+    "announce": "string?",
+    "figure": "string?"
+  },
+  "states": [
+    "checked"
+  ],
   "visuals": {
     "radius": {
       "default": {
@@ -38,21 +48,9 @@
       "default": 8
     }
   },
-  "props": {
-    "icon": "string",
-    "label": "string",
-    "announce": "string",
-    "figure": "string"
+  "parts": {
+    "glyph": null
   },
-  "optional": [
-    "announce",
-    "figure"
-  ],
-  "statuses": [
-    "busy",
-    "error",
-    "checked"
-  ],
   "motion": {
     "rotation": [
       {
@@ -117,9 +115,5 @@
         "reduced": true
       }
     ]
-  },
-  "extends": "interactive",
-  "parts": {
-    "glyph": null
   }
 }

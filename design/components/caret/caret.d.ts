@@ -2,7 +2,7 @@
 import type { IconButtonProps } from '../iconButton/iconButton';
 
 /** The back layer header's disclosure control, always at the right of the header. Composition hires it for the front header's disclosure button, whose action toggles the back layer. Points down while the back layer is concealed and turns over as it expands, with the back layer's own timing. Drawn by the icon button.
- *  Variant of iconButton: drawn by its implementation. */
+ *  Only restyles iconButton, whose code draws it. */
 export interface CaretProps extends IconButtonProps {
 }
-export type CaretState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type CaretState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

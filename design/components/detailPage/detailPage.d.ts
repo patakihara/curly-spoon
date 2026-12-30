@@ -2,6 +2,6 @@
 import type { AppBarPageProps } from '../appBarPage/appBarPage';
 
 /** A page about one thing: its facts and notes stand in from the edges.
- *  Variant of appBarPage: drawn by its implementation. */
+ *  Only restyles appBarPage, whose code draws it. */
 export interface DetailPageProps extends AppBarPageProps {
 }

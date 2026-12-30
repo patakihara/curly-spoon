@@ -1,14 +1,12 @@
 {
   "extends": "listItem",
-  "variant": true,
   "props": {
     "text": "string",
     "selected": "boolean"
   },
-  "parts": {
-    "text": null,
-    "check": null
-  },
+  "states": [
+    "selected"
+  ],
   "visuals": {
     "height": {
       "default": 44
@@ -51,7 +49,8 @@
       }
     }
   },
-  "statuses": [
-    "selected"
-  ]
+  "parts": {
+    "text": null,
+    "check": null
+  }
 }

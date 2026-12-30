@@ -8,3 +8,4 @@ export interface SymbolProps {
   grade: number;
   opticalSize: number;
 }
+export type SymbolState = 'selected' | 'checked';

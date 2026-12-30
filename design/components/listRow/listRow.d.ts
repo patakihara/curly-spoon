@@ -10,7 +10,7 @@ export interface ListRowProps extends ListItemProps {
   subtitle: string;
   image: string;
   opens: string;
-  trailing: string;
+  trailing?: string;
   placeholder: boolean;
   shape: string;
   progress: number;
@@ -19,14 +19,14 @@ export interface ListRowProps extends ListItemProps {
   dimmed: boolean;
   label: string;
   current: boolean;
-  number: number;
-  done: boolean;
-  more: Slot;
+  number?: number;
+  done?: boolean;
+  more?: Slot;
   featured: boolean;
-  actions: Slot;
-  past: boolean;
-  note: boolean;
-  move: Slot;
-  ahead: boolean;
+  actions?: Slot;
+  past?: boolean;
+  note?: boolean;
+  move?: Slot;
+  ahead?: boolean;
 }
-export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

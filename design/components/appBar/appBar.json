@@ -8,18 +8,18 @@
     "progress": "number",
     "bottom": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
+  "events": {
+    "scroll": {
+      "payload": "number"
+    }
+  },
+  "variants": {
+    "form": {
+      "options": [
+        "page",
+        "layer"
+      ],
+      "default": "page"
     }
   },
   "visuals": {
@@ -253,21 +253,20 @@
       "default": "linear-gradient({color.mask},transparent)"
     }
   },
-  "variants": {
-    "form": {
-      "options": [
-        "page",
-        "layer"
-      ],
-      "default": "page"
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
   },
-  "events": [
-    {
-      "name": "scroll",
-      "payload": "number"
-    }
-  ],
   "parts": {
     "row": null,
     "wash": null,

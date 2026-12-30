@@ -16,4 +16,4 @@ export interface BackLayerProps extends SurfaceProps {
   panelActions: Slot;
   more: Slot;
 }
-export type BackLayerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type BackLayerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

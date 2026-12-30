@@ -2,7 +2,7 @@
 import type { EmptyStateProps } from '../emptyState/emptyState';
 
 /** A failed load: a short message, plus retry when the error is retryable.
- *  Variant of emptyState: drawn by its implementation. */
+ *  Extends emptyState. */
 export interface ErrorStateProps extends EmptyStateProps {
   text: string;
 }

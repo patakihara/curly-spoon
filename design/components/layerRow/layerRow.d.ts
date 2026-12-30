@@ -2,7 +2,7 @@
 import type { ListRowProps } from '../listRow/listRow';
 
 /** A row of a menu-like page (Account): it opens another place.
- *  Variant of listRow: drawn by its implementation. */
+ *  Only restyles listRow, whose code draws it. */
 export interface LayerRowProps extends ListRowProps {
 }
-export type LayerRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type LayerRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

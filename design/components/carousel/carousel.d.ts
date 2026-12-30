@@ -12,4 +12,4 @@ export interface CarouselProps extends ListItemProps {
   entries: Slot;
   opens: string;
 }
-export type CarouselState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type CarouselState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

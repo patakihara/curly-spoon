@@ -8,8 +8,8 @@ export interface DetailHeaderProps {
   subtitle: string;
   image: string;
   meta: string;
-  progress: number;
-  badge: ParamValue;
-  link: Slot;
-  heading: string;
+  progress?: number;
+  badge?: ParamValue;
+  link?: Slot;
+  heading?: string;
 }

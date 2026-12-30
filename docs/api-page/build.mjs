@@ -228,10 +228,10 @@ ${arrow('M180 148V182', 'in ours', 188, 170)}
 ${box(10, 186, 340, 52, 'data type', 'song: title, image, …')}</svg>`;
 // what a component's file holds: every field of ComponentDef, by what it is for
 const COMPONENT_FIELDS = [
-  ['it starts from', [['extends', 'another component, copied'], ['picks', 'settings of that one, fixed'], ['variant', 'only its look differs from that one']]],
-  ['it is given', [['props', 'values, and slots for other components'], ['optional', 'the props that may be left out']]],
-  ['it looks like', [['visuals', 'sizes and colours, by state'], ['variants', 'its settings, such as size'], ['states', 'hover, pressed, disabled, …'], ['stateFrom', 'the prop that says its state'], ['statuses', 'selected, busy, …'], ['placeholder', 'its look while loading'], ['provides', 'colours for what lies on it']]],
-  ['it is made of', [['parts', 'its pieces, and who draws each'], ['option', 'what each of its options is drawn as']]],
+  ['it starts from', [['extends', 'another component, copied'], ['picks', 'settings of that one, fixed']]],
+  ['it is given', [['props', 'values, and slots for other components']]],
+  ['it looks like', [['visuals', 'sizes and colours, by state'], ['variants', 'its settings, such as size'], ['states', 'hover, pressed, selected, busy, …'], ['placeholder', 'its look while loading'], ['provides', 'colours for what lies on it']]],
+  ['it is made of', [['parts', 'its pieces, and who draws each']]],
   ['it moves by', [['motion', 'its own small animations']]],
   ['it reports', [['events', 'a tap, a scroll, …']]],
 ];
@@ -251,7 +251,7 @@ function hired(hireName) {
   const hire = JSON.parse(read(`app/hires/${hireName}/${hireName}.json`)), D = specs.components[hire.hires], C = SCHEMAS[hire.contract].contract;
   if (hire.clauses.some(c => !c.event)) throw new Error('hired() draws only props of the same name and events: ' + hireName);
   const R = 19, GAP = 13, col = 226, L = [], G = [], lines = [], at = {};
-  const isSlot = t => t === 'slot', props = Object.keys(D.props).filter(k => !isSlot(D.props[k])), cp = Object.keys(C.props), cs = Object.keys(C.slots || {});
+  const isSlot = t => /^slot/.test(t), props = Object.keys(D.props).filter(k => !isSlot(D.props[k])), cp = Object.keys(C.props), cs = Object.keys(C.slots || {});
   const gets = props.filter(k => cp.includes(k)), sends = hire.clauses.map(c => [c.event, c.send]);
   let y = 8;
   const left = (h, note, rows) => { L.push(`<text class="h" x="4" y="${y + 11}">${h}</text><text class="m" x="${12 + h.length * 9.6}" y="${y + 11}">${note}</text>`); y += R; for (const [k, on] of rows) { at[h + '.' + k] = y + 9; L.push(`<text class="${on ? '' : 'm'}" x="12" y="${y + 13}">${esc(k === 'action' ? 'its own action' : k)}</text>`); y += R; } y += GAP; };
@@ -361,11 +361,12 @@ ${code(`{
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
 <section id="components"><h2>The components</h2><p>A contract says what a component is given and what it may ask for. The component itself is one JSON file in <code>design/components/</code>: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.</p>
 <p>There are ${Object.keys(specs.components).length} of them. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.</p><figure>${anatomy}</figure>
+<p>One that <code>extends</code> another starts as a copy of it. What its own file says is added to the copy, or replaces what has the same name.</p>
 <h3>One of them, connected</h3><p>The hire <code>${EXAMPLE}</code> connects the item's contract, on the left, to the component <code>${EXAMPLE}</code>, on the right. Names that match connect by themselves. What is grey, this card doesn't use.</p><figure>${hired(EXAMPLE)}</figure>
 <details><summary>The type, <code>ComponentDef</code></summary>
 ${code(notesAbove('ComponentDef'))}
 <p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
-${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'FreeEventSpec'].map(typeCode).join('\n\n'))}</details>
+${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'EventDef'].map(typeCode).join('\n\n'))}</details>
 <p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from the component's file.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}

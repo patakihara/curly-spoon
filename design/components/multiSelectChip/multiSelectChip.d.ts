@@ -5,4 +5,4 @@ import type { ChipProps } from '../chip/chip';
  *  Extends chip. */
 export interface MultiSelectChipProps extends ChipProps {
 }
-export type MultiSelectChipState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type MultiSelectChipState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked' | 'selected';

@@ -9,4 +9,4 @@ export interface DrawerProps extends SurfaceProps {
   label: string;
   page: Slot;
 }
-export type DrawerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type DrawerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

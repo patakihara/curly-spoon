@@ -9,21 +9,17 @@
     "closeLabel": "string",
     "peekPlace": "value"
   },
-  "events": [
-    {
-      "name": "open",
-      "payload": null,
+  "events": {
+    "open": {
       "from": "peek"
     },
-    {
-      "name": "close",
-      "payload": null,
+    "close": {
       "from": [
         "peek",
         "scrim"
       ]
     }
-  ],
+  },
   "visuals": {
     "surface": {
       "default": {

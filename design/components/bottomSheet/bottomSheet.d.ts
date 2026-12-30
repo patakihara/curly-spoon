@@ -9,7 +9,7 @@ export interface BottomSheetProps extends SurfaceProps {
   paramControl: Slot;
   content: Slot;
   follows: boolean;
-  away: boolean;
-  follow: Slot;
+  away?: boolean;
+  follow?: Slot;
 }
-export type BottomSheetState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type BottomSheetState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

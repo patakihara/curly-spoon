@@ -3,6 +3,9 @@
   "props": {
     "label": "string"
   },
+  "states": [
+    "selected"
+  ],
   "visuals": {
     "radius": {
       "default": {
@@ -32,9 +35,6 @@
       "default": 40
     }
   },
-  "statuses": [
-    "selected"
-  ],
   "motion": {
     "selection": [
       {

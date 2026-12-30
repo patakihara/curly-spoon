@@ -6,4 +6,4 @@ import type { ButtonProps } from '../button/button';
 export interface ChipProps extends ButtonProps {
   label: string;
 }
-export type ChipState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ChipState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked' | 'selected';

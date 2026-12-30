@@ -13,4 +13,4 @@ export interface RangeFieldProps extends InteractiveProps {
   max: number;
   step: number;
 }
-export type RangeFieldState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type RangeFieldState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

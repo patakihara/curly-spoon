@@ -6,8 +6,8 @@ export type ParamValue = string | string[] | boolean | number | [number, number]
  *  Extends interactive. */
 export interface SeekBarProps extends InteractiveProps {
   value: ParamValue;
-  options: { value: string; label: string }[];
+  options?: { value: string; label: string }[];
   durationMs: number;
   label: string;
 }
-export type SeekBarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type SeekBarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

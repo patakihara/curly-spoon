@@ -25,20 +25,23 @@ export function placementFor(composition, at) {
 }
 export const hireOf = (composition, name) => composition.hires.find(h => h.name === name) || null;
 
-// a free component's own + inherited props, slots, events, variants (offered: less the picked ones), picks, optional props and option component (design json: props of type
-// 'slot' are slots; option: the component each of its options is drawn as, the nearest up the extends chain)
+// a prop's type as design writes it: 'string?' → { type: 'string', optional: true }
+export const propOf = t => ({ type: t.replace('?', ''), optional: t.endsWith('?') });
+
+// a free component's own + inherited props, slots, events, variants (offered: less the picked ones), picks, optional props and option component
+// (props of type 'slot' are slots; option: the part of that name, the component each of its options is drawn as)
 export function freeComponent(components, id, depth = 0) {
   const d = components[id]; if (!d || depth > 8) return null;
   const parent = d.extends ? freeComponent(components, d.extends, depth + 1) : null;
-  const own = d.props || {};
-  const props = { ...(parent ? parent.props : {}), ...Object.fromEntries(Object.entries(own).filter(([, t]) => t !== 'slot')) };
-  const slots = [...(parent ? parent.slots : []), ...Object.keys(own).filter(k => own[k] === 'slot')];
-  const events = [...(parent ? parent.events : []), ...(d.events || []).map(e => e.name)];
+  const own = d.props || {}, slot = k => propOf(own[k]).type === 'slot';
+  const props = { ...(parent ? parent.props : {}), ...Object.fromEntries(Object.entries(own).filter(([k]) => !slot(k))) };
+  const slots = [...(parent ? parent.slots : []), ...Object.keys(own).filter(k => slot(k) && !(parent && parent.slots.includes(k)))];
+  const events = [...new Set([...(parent ? parent.events : []), ...Object.keys(d.events || {})])];
   const picks = { ...(parent ? parent.picks : {}), ...(d.picks || {}) };
   const variants = Object.fromEntries(Object.entries({ ...(parent ? parent.allVariants : {}), ...(d.variants || {}) }).filter(([k]) => !(k in picks)));   // offered: a picked axis is not
   const allVariants = { ...(parent ? parent.allVariants : {}), ...(d.variants || {}) };
-  const optional = [...new Set([...(parent ? parent.optional : []), ...(d.optional || [])])];
-  return { props, slots, events, variants, allVariants, picks, optional, option: d.option || (parent ? parent.option : null) };
+  const optional = [...(parent ? parent.optional : []).filter(k => !(k in own)), ...Object.keys(own).filter(k => propOf(own[k]).optional)];
+  return { props, slots, events, variants, allVariants, picks, optional, option: (d.parts || {}).option || (parent ? parent.option : null) };
 }
 
 // a size the hire drawing a place gives: its component's visual of that name, with its picks.

@@ -1,19 +1,5 @@
 {
   "extends": "surface",
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurfaceVariant"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "props": {
     "destinations": "slot",
     "visible": "boolean",
@@ -54,6 +40,20 @@
       "default": {
         "token": "size.navBar.bareMaxWidth"
       }
+    }
+  },
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurfaceVariant"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
   },
   "parts": {

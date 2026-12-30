@@ -1,23 +1,5 @@
 {
   "extends": "surface",
-  "parts": {
-    "handle": null
-  },
-  "provides": {
-    "surface": { "token": "color.surfaceRaised" },
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "visuals": {
     "handleWidth": {
       "default": 18
@@ -26,7 +8,16 @@
       "default": 72
     },
     "handleRadius": {
-      "default": [{ "token": "radius.md" }, 0, 0, { "token": "radius.md" }]
+      "default": [
+        {
+          "token": "radius.md"
+        },
+        0,
+        0,
+        {
+          "token": "radius.md"
+        }
+      ]
     },
     "handleFill": {
       "default": {
@@ -34,7 +25,9 @@
       }
     },
     "handleInk": {
-      "default": {"token": "color.onSurfaceVariant"}
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
     },
     "handleShadow": {
       "default": {
@@ -58,7 +51,9 @@
       }
     },
     "shadowBeside": {
-      "default": { "token": "shadow.sideBeside" }
+      "default": {
+        "token": "shadow.sideBeside"
+      }
     },
     "shadowOver": {
       "default": {
@@ -73,5 +68,25 @@
     "handleCursor": {
       "default": "pointer"
     }
+  },
+  "provides": {
+    "surface": {
+      "token": "color.surfaceRaised"
+    },
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
+    }
+  },
+  "parts": {
+    "handle": null
   }
 }

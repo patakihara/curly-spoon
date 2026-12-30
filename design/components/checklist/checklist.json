@@ -3,22 +3,22 @@
     "value": "value",
     "options": "options"
   },
-  "events": [
-    {
-      "name": "change",
+  "events": {
+    "change": {
       "payload": "value",
       "from": "option"
     },
-    {
-      "name": "toggle",
+    "toggle": {
       "payload": "string",
       "from": "option"
     }
-  ],
+  },
   "visuals": {
     "gap": {
       "default": 0
     }
   },
-  "option": "checkRow"
+  "parts": {
+    "option": "checkRow"
+  }
 }

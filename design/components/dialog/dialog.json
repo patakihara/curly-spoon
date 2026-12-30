@@ -6,18 +6,10 @@
     "confirm": "slot",
     "cancel": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
+  "events": {
+    "close": {
+      "payload": "value",
+      "from": "scrim"
     }
   },
   "visuals": {
@@ -90,13 +82,20 @@
       }
     }
   },
-  "events": [
-    {
-      "name": "close",
-      "payload": "value",
-      "from": "scrim"
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
-  ],
+  },
   "parts": {
     "scrim": "listItem"
   }

@@ -1,22 +1,15 @@
 {
   "extends": "iconButton",
-  "variant": true,
   "props": {
     "value": "value",
     "options": "options"
   },
   "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      }
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
     }
   }
 }

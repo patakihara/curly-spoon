@@ -1,5 +1,25 @@
 {
   "extends": "button",
+  "props": {
+    "text": "string",
+    "icon": "string"
+  },
+  "events": {
+    "press": {},
+    "reselect": {}
+  },
+  "variants": {
+    "form": {
+      "options": [
+        "bar",
+        "rail"
+      ],
+      "default": "bar"
+    }
+  },
+  "states": [
+    "selected"
+  ],
   "visuals": {
     "radius": {
       "default": {
@@ -73,32 +93,6 @@
       }
     }
   },
-  "variants": {
-    "form": {
-      "options": [
-        "bar",
-        "rail"
-      ],
-      "default": "bar"
-    }
-  },
-  "props": {
-    "text": "string",
-    "icon": "string"
-  },
-  "statuses": [
-    "selected"
-  ],
-  "events": [
-    {
-      "name": "press",
-      "payload": null
-    },
-    {
-      "name": "reselect",
-      "payload": null
-    }
-  ],
   "parts": {
     "pill": null
   }

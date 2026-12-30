@@ -2,67 +2,139 @@
   "props": {
     "value": "value",
     "label": "string",
-    "text": "string"
+    "text": "string?"
   },
-  "optional": [
-    "text"
-  ],
-  "events": [
-    {
-      "name": "change",
+  "events": {
+    "change": {
       "payload": "value",
       "from": "row"
     },
-    {
-      "name": "press",
-      "payload": null,
+    "press": {
       "from": "row"
     }
-  ],
+  },
+  "visuals": {
+    "height": {
+      "default": 44
+    },
+    "gap": {
+      "default": {
+        "token": "space.lg"
+      }
+    },
+    "padY": {
+      "default": {
+        "token": "space.sm"
+      }
+    },
+    "lineGap": {
+      "default": {
+        "token": "space.2xs"
+      }
+    },
+    "textSize": {
+      "default": {
+        "token": "font.size.2xs"
+      }
+    },
+    "textInk": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "fontSize": {
+      "default": {
+        "token": "font.size.md"
+      }
+    },
+    "padX": {
+      "default": {
+        "token": "space.md"
+      }
+    },
+    "radius": {
+      "default": {
+        "token": "radius.sm"
+      }
+    },
+    "trackWidth": {
+      "default": 40
+    },
+    "trackHeight": {
+      "default": 24
+    },
+    "trackRadius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "trackOff": {
+      "default": {
+        "token": "color.handle"
+      }
+    },
+    "trackOn": {
+      "default": {
+        "token": "color.accent"
+      }
+    },
+    "thumbSize": {
+      "default": 16
+    },
+    "thumbInset": {
+      "default": {
+        "token": "space.xs"
+      }
+    },
+    "thumbFill": {
+      "default": {
+        "token": "color.onAccent"
+      }
+    },
+    "thumbOnFill": {
+      "default": {
+        "token": "color.onAccent"
+      }
+    }
+  },
   "parts": {
     "row": "listItem",
     "track": null,
     "thumb": null
-  },
-  "visuals": {
-    "height": { "default": 44 },
-    "gap": { "default": { "token": "space.lg" } },
-    "padY": { "default": { "token": "space.sm" } },
-    "lineGap": { "default": { "token": "space.2xs" } },
-    "textSize": { "default": { "token": "font.size.2xs" } },
-    "textInk": { "default": { "token": "color.onSurfaceVariant" } },
-    "fontSize": { "default": { "token": "font.size.md" } },
-    "padX": { "default": { "token": "space.md" } },
-    "radius": { "default": { "token": "radius.sm" } },
-    "trackWidth": { "default": 40 },
-    "trackHeight": { "default": 24 },
-    "trackRadius": { "default": { "token": "radius.full" } },
-    "trackOff": { "default": { "token": "color.handle" } },
-    "trackOn": { "default": {
-      "token": "color.accent"
-    } },
-    "thumbSize": { "default": 16 },
-    "thumbInset": { "default": { "token": "space.xs" } },
-    "thumbFill": { "default": {
-      "token": "color.onAccent"
-    } },
-    "thumbOnFill": { "default": {
-      "token": "color.onAccent"
-    } }
   },
   "motion": {
     "thumb": [
       {
         "do": "tween",
         "piece": "toggleSwitch.thumb",
-        "props": { "left": {} },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+        "props": {
+          "left": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
       },
       {
         "do": "tween",
         "piece": "toggleSwitch.track",
-        "props": { "background": {} },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+        "props": {
+          "background": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
       }
     ]
   }

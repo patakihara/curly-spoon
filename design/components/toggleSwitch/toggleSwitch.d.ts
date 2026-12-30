@@ -5,5 +5,5 @@ export type ParamValue = string | string[] | boolean | number | [number, number]
 export interface ToggleSwitchProps {
   value: ParamValue;
   label: string;
-  text: string;
+  text?: string;
 }

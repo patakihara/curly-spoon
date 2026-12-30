@@ -9,6 +9,11 @@
     "max": "number",
     "step": "number"
   },
+  "events": {
+    "change": {
+      "payload": "value"
+    }
+  },
   "visuals": {
     "height": {
       "default": {
@@ -51,11 +56,5 @@
     "separatorOpacity": {
       "default": 0.8
     }
-  },
-  "events": [
-    {
-      "name": "change",
-      "payload": "value"
-    }
-  ]
+  }
 }

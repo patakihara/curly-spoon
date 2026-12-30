@@ -3,6 +3,9 @@
   "props": {
     "label": "string"
   },
+  "states": [
+    "selected"
+  ],
   "visuals": {
     "ink": {
       "default": {
@@ -39,9 +42,6 @@
       }
     }
   },
-  "statuses": [
-    "selected"
-  ],
   "motion": {
     "selection": [
       {

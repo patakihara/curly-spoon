@@ -6,20 +6,6 @@
     "subtitle": "string",
     "controls": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "visuals": {
     "fill": {
       "default": {
@@ -103,6 +89,28 @@
       }
     }
   },
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
+    }
+  },
+  "parts": {
+    "art": null,
+    "artGap": null,
+    "title": null,
+    "subtitle": null,
+    "controls": null,
+    "cover": null
+  },
   "motion": {
     "place": [
       {
@@ -138,13 +146,5 @@
         }
       }
     ]
-  },
-  "parts": {
-    "art": null,
-    "artGap": null,
-    "title": null,
-    "subtitle": null,
-    "controls": null,
-    "cover": null
   }
 }

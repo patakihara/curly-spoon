@@ -10,4 +10,4 @@ export interface NavRailProps extends SurfaceProps {
   bottom: Slot;
   expanded: boolean;
 }
-export type NavRailState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type NavRailState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

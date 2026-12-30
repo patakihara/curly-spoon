@@ -1,16 +1,23 @@
 {
   "extends": "interactive",
   "props": {
-    "value": "value",
-    "options": "options",
+    "value": "value?",
+    "options": "options?",
     "placeholder": "string",
-    "clearLabel": "string"
+    "clearLabel": "string?"
   },
-  "optional": [
-    "options",
-    "value",
-    "clearLabel"
-  ],
+  "events": {
+    "press": {},
+    "change": {
+      "payload": "value"
+    },
+    "submit": {
+      "payload": "value"
+    },
+    "edit": {
+      "payload": "value"
+    }
+  },
   "visuals": {
     "height": {
       "default": {
@@ -71,23 +78,5 @@
         "token": "size.peek.maxWidth"
       }
     }
-  },
-  "events": [
-    {
-      "name": "press",
-      "payload": null
-    },
-    {
-      "name": "change",
-      "payload": "value"
-    },
-    {
-      "name": "submit",
-      "payload": "value"
-    },
-    {
-      "name": "edit",
-      "payload": "value"
-    }
-  ]
+  }
 }

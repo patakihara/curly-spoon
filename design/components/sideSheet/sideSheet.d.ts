@@ -5,4 +5,4 @@ import type { SurfaceProps } from '../surface/surface';
  *  Extends surface. */
 export interface SideSheetProps extends SurfaceProps {
 }
-export type SideSheetState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type SideSheetState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

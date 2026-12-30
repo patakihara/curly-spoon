@@ -2,7 +2,7 @@
 import type { ListRowProps } from '../listRow/listRow';
 
 /** One line of lyrics: large words, no picture; the one being sung is larger.
- *  Variant of listRow: drawn by its implementation. */
+ *  Only restyles listRow, whose code draws it. */
 export interface LyricLineProps extends ListRowProps {
 }
-export type LyricLineState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type LyricLineState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

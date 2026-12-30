@@ -4,6 +4,15 @@
     "retry": "slot",
     "action": "slot"
   },
+  "variants": {
+    "size": {
+      "options": [
+        "md",
+        "sm"
+      ],
+      "default": "md"
+    }
+  },
   "visuals": {
     "ink": {
       "default": {
@@ -70,15 +79,6 @@
       "default": {
         "token": "color.surfaceRaised"
       }
-    }
-  },
-  "variants": {
-    "size": {
-      "options": [
-        "md",
-        "sm"
-      ],
-      "default": "md"
     }
   }
 }

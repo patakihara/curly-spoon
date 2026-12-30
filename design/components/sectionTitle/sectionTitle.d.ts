@@ -2,6 +2,6 @@
 import type { PanelRowProps } from '../panelRow/panelRow';
 
 /** The title over a part of a page.
- *  Variant of panelRow: drawn by its implementation. */
+ *  Only restyles panelRow, whose code draws it. */
 export interface SectionTitleProps extends PanelRowProps {
 }

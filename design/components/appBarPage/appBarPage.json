@@ -5,29 +5,52 @@
     "body": "slot",
     "controls": "slot"
   },
-  "events": [
-    {
-      "name": "scroll",
+  "events": {
+    "scroll": {
       "payload": "number"
     }
-  ],
+  },
   "visuals": {
     "surface": {
       "default": "frontLayer"
     },
     "bodyPadding": {
-      "default": [{ "token": "space.4xl" }, { "token": "space.3xl" }]
+      "default": [
+        {
+          "token": "space.4xl"
+        },
+        {
+          "token": "space.3xl"
+        }
+      ]
     },
-    "controlsPadding": { "default": [{ "token": "space.xl" }, { "token": "space.3xl" }] },
-    "controlsGap": { "default": { "token": "space.3xl" } },
-    "bodyAlign": { "default": "center" },
+    "controlsPadding": {
+      "default": [
+        {
+          "token": "space.xl"
+        },
+        {
+          "token": "space.3xl"
+        }
+      ]
+    },
+    "controlsGap": {
+      "default": {
+        "token": "space.3xl"
+      }
+    },
+    "bodyAlign": {
+      "default": "center"
+    },
     "bodyGap": {
       "default": {
         "token": "space.lg"
       }
     },
     "scrollThumb": {
-      "default": { "token": "color.scrollThumb" }
+      "default": {
+        "token": "color.scrollThumb"
+      }
     },
     "scrollThumbWidth": {
       "default": 4
@@ -46,7 +69,9 @@
       }
     },
     "scrollThumbHover": {
-      "default": { "token": "color.scrollThumbHover" }
+      "default": {
+        "token": "color.scrollThumbHover"
+      }
     },
     "scrollThumbHoverWidth": {
       "default": 8
@@ -112,8 +137,21 @@
       {
         "do": "tween",
         "piece": "appBarPage.thumb",
-        "props": { "opacity": { "from": "current", "to": 1 } },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } },
+        "props": {
+          "opacity": {
+            "from": "current",
+            "to": 1
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
         "reduced": true
       }
     ],
@@ -121,8 +159,20 @@
       {
         "do": "tween",
         "piece": "appBarPage.thumb",
-        "props": { "width": {}, "radius": {}, "background": {} },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+        "props": {
+          "width": {},
+          "radius": {},
+          "background": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
       }
     ]
   }

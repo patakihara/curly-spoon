@@ -12,6 +12,15 @@
     "dimmed": "boolean",
     "label": "string"
   },
+  "variants": {
+    "size": {
+      "options": [
+        "grid",
+        "carousel"
+      ],
+      "default": "grid"
+    }
+  },
   "visuals": {
     "artRadius": {
       "default": {
@@ -93,64 +102,33 @@
       "default": 2
     }
   },
-  "variants": {
-    "size": {
-      "options": [
-        "grid",
-        "carousel"
-      ],
-      "default": "grid"
-    }
-  },
   "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      },
-      "lineHeight": {
-        "default": 10
-      },
-      "line2Height": {
-        "default": 8
-      },
-      "line2Width": {
-        "default": 40
-      },
-      "barRadius": {
-        "default": {
-          "token": "radius.xs"
-        }
-      },
-      "padding": {
-        "default": {
-          "token": "space.lg"
-        }
-      },
-      "gap": {
-        "default": {
-          "token": "space.md"
-        }
-      },
-      "line2Bar": {
-        "default": "barStrong"
-      },
-      "lineWidths": {
-        "default": [
-          70,
-          55,
-          80,
-          60,
-          75
-        ]
-      }
-    }
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
+    },
+    "lineHeight": 10,
+    "line2Height": 8,
+    "line2Width": 40,
+    "barRadius": {
+      "token": "radius.xs"
+    },
+    "padding": {
+      "token": "space.lg"
+    },
+    "gap": {
+      "token": "space.md"
+    },
+    "line2Bar": "barStrong",
+    "lineWidths": [
+      70,
+      55,
+      80,
+      60,
+      75
+    ]
   },
   "parts": {
     "coverMarks": "coverMarks",

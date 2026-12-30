@@ -1,22 +1,20 @@
 {
   "extends": "chipRow",
   "props": {
-    "more": "slot"
+    "more": "slot?"
+  },
+  "events": {
+    "toggle": {
+      "payload": "string",
+      "from": "option"
+    }
   },
   "visuals": {
     "moreAfter": {
       "default": 4
     }
   },
-  "events": [
-    {
-      "name": "toggle",
-      "payload": "string",
-      "from": "option"
-    }
-  ],
-  "optional": [
-    "more"
-  ],
-  "option": "multiSelectChip"
+  "parts": {
+    "option": "multiSelectChip"
+  }
 }

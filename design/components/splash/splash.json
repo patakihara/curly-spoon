@@ -2,6 +2,10 @@
   "props": {
     "label": "string"
   },
+  "states": [
+    "entering",
+    "enabled"
+  ],
   "visuals": {
     "logo": {
       "default": {
@@ -25,10 +29,11 @@
       }
     }
   },
-  "states": [
-    "entering",
-    "enabled"
-  ],
+  "parts": {
+    "fill": null,
+    "logo": "logo",
+    "mark": null
+  },
   "motion": {
     "logoOpacity": [
       {
@@ -67,10 +72,5 @@
         }
       }
     ]
-  },
-  "parts": {
-    "fill": null,
-    "logo": "logo",
-    "mark": null
   }
 }

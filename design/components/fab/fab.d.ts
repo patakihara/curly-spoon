@@ -7,4 +7,4 @@ export interface FabProps extends InteractiveProps {
   icon: string;
   label: string;
 }
-export type FabState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type FabState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

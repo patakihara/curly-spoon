@@ -2,23 +2,11 @@
   "extends": "surface",
   "props": {
     "items": "slot",
-    "sentBy": "value"
+    "sentBy": "value?"
   },
-  "optional": [
-    "sentBy"
-  ],
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurfaceVariant"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
+  "events": {
+    "close": {
+      "payload": "value"
     }
   },
   "visuals": {
@@ -97,10 +85,18 @@
       ]
     }
   },
-  "events": [
-    {
-      "name": "close",
-      "payload": "value"
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurfaceVariant"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
-  ]
+  }
 }

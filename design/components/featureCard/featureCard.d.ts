@@ -15,4 +15,4 @@ export interface FeatureCardProps extends ListItemProps {
   more: Slot;
   actions: Slot;
 }
-export type FeatureCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type FeatureCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

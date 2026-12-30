@@ -1,4 +1,5 @@
 {
+  "extends": "interactive",
   "visuals": {
     "radius": {
       "default": {
@@ -16,6 +17,18 @@
         "role": "content"
       }
     }
+  },
+  "placeholder": {
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
+    }
+  },
+  "parts": {
+    "image": null,
+    "press": null
   },
   "motion": {
     "placeholder": [
@@ -61,24 +74,5 @@
         }
       }
     ]
-  },
-  "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      }
-    }
-  },
-  "extends": "interactive",
-  "parts": {
-    "image": null,
-    "press": null
   }
 }

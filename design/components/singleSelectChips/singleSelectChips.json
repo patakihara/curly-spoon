@@ -1,11 +1,12 @@
 {
   "extends": "chipRow",
-  "events": [
-    {
-      "name": "change",
+  "events": {
+    "change": {
       "payload": "value",
       "from": "option"
     }
-  ],
-  "option": "singleSelectChip"
+  },
+  "parts": {
+    "option": "singleSelectChip"
+  }
 }

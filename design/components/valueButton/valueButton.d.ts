@@ -2,7 +2,7 @@
 import type { ButtonProps } from '../button/button';
 
 /** A glyph or a word with a value beside it, in a row of icon buttons: the speed, the sleep timer. As tall as they are.
- *  Variant of button: drawn by its implementation. */
+ *  Only restyles button, whose code draws it. */
 export interface ValueButtonProps extends ButtonProps {
 }
-export type ValueButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ValueButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

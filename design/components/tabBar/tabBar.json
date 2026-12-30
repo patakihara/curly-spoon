@@ -3,6 +3,52 @@
     "value": "value",
     "options": "options"
   },
+  "events": {
+    "change": {
+      "payload": "value",
+      "from": "option"
+    }
+  },
+  "variants": {
+    "tone": {
+      "options": [
+        "back",
+        "surface"
+      ],
+      "default": "back"
+    }
+  },
+  "visuals": {
+    "padX": {
+      "default": {
+        "token": "space.xs"
+      }
+    },
+    "divider": {
+      "default": "transparent"
+    },
+    "indicator": {
+      "default": {
+        "token": "color.accentInk"
+      }
+    },
+    "indicatorHeight": {
+      "default": 3
+    }
+  },
+  "placeholder": {
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
+    }
+  },
+  "parts": {
+    "option": "tab",
+    "indicator": null,
+    "selected": null
+  },
   "motion": {
     "indicator": [
       {
@@ -66,58 +112,5 @@
         }
       }
     ]
-  },
-  "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      }
-    }
-  },
-  "visuals": {
-    "padX": {
-      "default": {
-        "token": "space.xs"
-      }
-    },
-    "divider": {
-      "default": "transparent"
-    },
-    "indicator": {
-      "default": {
-        "token": "color.accentInk"
-      }
-    },
-    "indicatorHeight": {
-      "default": 3
-    }
-  },
-  "variants": {
-    "tone": {
-      "options": [
-        "back",
-        "surface"
-      ],
-      "default": "back"
-    }
-  },
-  "events": [
-    {
-      "name": "change",
-      "payload": "value",
-      "from": "option"
-    }
-  ],
-  "option": "tab",
-  "parts": {
-    "indicator": null,
-    "selected": null
   }
 }

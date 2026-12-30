@@ -7,4 +7,4 @@ export interface DropdownProps extends InteractiveProps {
   label: string;
   text: string;
 }
-export type DropdownState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type DropdownState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

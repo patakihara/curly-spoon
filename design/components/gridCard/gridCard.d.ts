@@ -16,4 +16,4 @@ export interface GridCardProps extends ListItemProps {
   dimmed: boolean;
   label: string;
 }
-export type GridCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type GridCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

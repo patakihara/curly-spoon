@@ -2,7 +2,7 @@
 import type { ButtonProps } from '../button/button';
 
 /** Words you can press, flush with the text around them.
- *  Variant of button: drawn by its implementation. */
+ *  Only restyles button, whose code draws it. */
 export interface TextButtonProps extends ButtonProps {
 }
-export type TextButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type TextButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

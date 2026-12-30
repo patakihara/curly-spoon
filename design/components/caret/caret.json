@@ -1,6 +1,5 @@
 {
   "extends": "iconButton",
-  "variant": true,
   "visuals": {
     "rotation": {
       "default": {

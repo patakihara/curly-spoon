@@ -1,13 +1,14 @@
 {
+  "events": {
+    "press": {}
+  },
   "states": [
     "enabled",
     "disabled",
     "hover",
     "pressed",
     "focus",
-    "keyboardFocus"
-  ],
-  "statuses": [
+    "keyboardFocus",
     "busy",
     "error"
   ],
@@ -68,6 +69,9 @@
     "focusRingOffset": {
       "default": -2
     }
+  },
+  "parts": {
+    "ripple": null
   },
   "motion": {
     "stateLayer": [
@@ -173,14 +177,5 @@
         "reduced": true
       }
     ]
-  },
-  "events": [
-    {
-      "name": "press",
-      "payload": null
-    }
-  ],
-  "parts": {
-    "ripple": null
   }
 }

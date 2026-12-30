@@ -10,4 +10,4 @@ export interface TileGridProps extends ListItemProps {
   entries: Slot;
   opens: string;
 }
-export type TileGridState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type TileGridState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

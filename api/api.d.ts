@@ -2133,7 +2133,7 @@ export interface ContractTree extends ContractNode {   // the app's node (contra
 // ═════════════════════════════════════════════════════════════
 // N. SPECS (§15) — design-system data
 // ═════════════════════════════════════════════════════════════
-export type PropType = 'string' | 'number' | 'boolean' | 'token' | 'slot' | 'string[]' | 'value' | 'options' | 'list';   // 'slot': a hole filled from outside
+export type PropType = 'string' | 'state' | 'number' | 'boolean' | 'token' | 'slot' | 'string[]' | 'value' | 'options' | 'list';   // 'slot': a hole filled from outside · 'state': the value is the state it is drawn in (the front layer's position)
 export type TokenSet = Record<string, string | number>;
 export interface TokenRef { token: string }
 export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean';
@@ -2145,33 +2145,26 @@ export interface IfVisual { if: Condition; then: VisualValue; else: VisualValue 
 export interface VariantCases { variant: string; cases: Record<string, VisualValue> }
 export type Visuals = Record<string, Record<string, VisualValue>>;
 export interface VariantAxis { options: string[]; default: string }
-export interface PlaceholderForm { visuals?: Visuals }
 export type StatusState = 'selected' | 'checked' | 'indeterminate' | 'busy' | 'error' | 'dragged';
 export declare const STATUS_STATES: readonly StatusState[];
 export interface ComponentDef {
-  extends?: ComponentName;                 // starts as a copy of this one: its props, look, states, motion, parts and settings; what is written here is added, or wins
-  variant?: true;                          // a restyled version of the one it extends, which that one's code draws, unless it has slots or parts of its own
-  picks?: VariantPicks;                    // fixes a setting it inherits, which is then no longer offered
-  states?: string[];                       // what its look can differ by: enabled, disabled, hover, pressed, focus, … (inherited, unless listed here)
-  stateFrom?: PropName;                    // the prop whose value is its state (the front layer's position)
-  props?: Record<string, PropType>;        // what it is given; a slot is a hole for other components
-  variants?: Record<string, VariantAxis>;  // its settings, each with its options (gridCard's size: grid or carousel); a hire picks one
-  statuses?: StatusState[];                // what can be true of it beside its state: selected, checked, busy, …
-  motion?: Record<string, Step[]>;         // its own small animations, each a list of steps, by the visual that changes or a trigger
-  parts?: PartMap;                         // the pieces it draws, and the component that draws each (null: it does so itself); motion and events name them
-  placeholder?: PlaceholderForm;           // its look while the content loads
-  provides?: Record<string, VisualValue>;  // as a surface: the colours for what lies on it, by role
-  visuals?: Visuals;                       // its look: each value by state or status, else its default
-  optional?: string[];                     // props that may be left out
-  events?: FreeEventSpec[];                // what it reports, such as a tap or a scroll; a hire turns each into an intent
-  option?: ComponentName;                  // the component each of its options is drawn as (tabBar: tab)
+  extends?: ComponentName;                       // it starts as a copy of this one; everything below is added to the copy, or replaces what has the same name
+  picks?: VariantPicks;                          // settings of that one, fixed: no longer offered
+  props?: Record<string, PropType | `${PropType}?`>;   // what it is given; '?' may be left out, 'slot' is a hole for other components, 'state' is the state it is in
+  events?: Record<string, EventDef>;             // what it reports, such as a press or a scroll; a hire turns each into an intent
+  variants?: Record<string, VariantAxis>;        // its settings, each with its options (gridCard's size: grid or carousel); a hire picks one
+  states?: string[];                             // what its look can differ by: hover, pressed, selected, busy, …
+  visuals?: Visuals;                             // its look: each value by state, else its default
+  placeholder?: Record<string, VisualValue>;     // its look while the content loads
+  provides?: Record<string, VisualValue>;        // the colours for what lies on it, by role
+  parts?: PartMap;                               // the pieces it draws, and the component that draws each (null: it does so itself); 'option': each of its options
+  motion?: Record<string, Step[]>;               // its own small animations, each a list of steps, by the visual that changes or a trigger
 }
 export type PartName = string;
 export type PartDrawer = ComponentName | null;            // the component that draws a part; null: a plain piece the component draws itself (text, image, glyph)
 export interface PartMap { [part: string]: PartDrawer }   // OPEN: keyed by part name
-export type EventSource = PartName | 'option';            // 'option': the repeated children drawn as the component's `option`
-export type EventFrom = EventSource | EventSource[];      // one source, or several (a dialog's confirm and cancel)
-export interface FreeEventSpec { name: string; payload: PropType | null; from?: EventFrom }   // 18.0: the part (or option) the event comes from; required unless the component is interactive (scroll events excepted)
+export type EventFrom = PartName | PartName[];            // one part, or several (a dialog's confirm and cancel)
+export interface EventDef { payload?: PropType; from?: EventFrom }   // payload: what it carries, if anything · from: the part it comes from; required unless the component is interactive (scroll events excepted)
 export type ComponentRegistry = Record<ComponentName, ComponentDef>;
 /** The state change a rule is for: the field, and any of these to narrow it. The first rule that fits is played. */
 export interface ChoreoPattern {
@@ -2271,8 +2264,8 @@ export interface Specs {
   choreography: Choreography;
 }
 export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: AnyPageState | null; status?: StatusState[] }
-export interface PlatformManifest { platform: string; implements: ComponentName[] }
-// Rules: every component composition hires is registered and implemented by every platform (variants count where their parent is);
+export interface PlatformManifest { platform: string; implements: ComponentName[]; parentDraws?: ComponentName[] }   // parentDraws: components with slots or parts of their own that their parent's code draws
+// Rules: every component composition hires is registered and implemented by every platform (one that adds no slots or parts counts where its parent is);
 // tools/typecheck.mjs checks every data file against these types, with the names there are (components, tokens, pieces, texts, params);
 // composition rules (api/composition-rules.js) check that every slot, prop and object is taken care of; texts parse; data components
 // declare placeholders; anchors name steps;

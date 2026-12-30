@@ -2,7 +2,7 @@
 import type { ListRowProps } from '../listRow/listRow';
 
 /** A song in a `rowShelf`: a list row with less room around it and no line under it.
- *  Variant of listRow: drawn by its implementation. */
+ *  Only restyles listRow, whose code draws it. */
 export interface ShelfRowProps extends ListRowProps {
 }
-export type ShelfRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ShelfRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

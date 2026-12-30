@@ -1,12 +1,9 @@
 {
   "extends": "iconButton",
-  "variant": true,
   "props": {
-    "playing": "boolean"
+    "playing": "boolean",
+    "icon": "string?"
   },
-  "optional": [
-    "icon"
-  ],
   "visuals": {
     "unit": {
       "default": {
@@ -45,6 +42,9 @@
       "default": null,
       "disabled": null
     }
+  },
+  "parts": {
+    "bars": null
   },
   "motion": {
     "levels": [
@@ -119,8 +119,5 @@
         }
       }
     ]
-  },
-  "parts": {
-    "bars": null
   }
 }

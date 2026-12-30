@@ -1,20 +1,16 @@
 {
   "extends": "surface",
-  "provides": {
-    "surface": {
-      "token": "color.surfaceRaised"
-    },
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
+  "props": {
+    "expanded": "boolean",
+    "paramControl": "slot",
+    "content": "slot",
+    "follows": "boolean",
+    "away": "boolean?",
+    "follow": "slot?"
+  },
+  "events": {
+    "follow": {
+      "payload": "boolean"
     }
   },
   "visuals": {
@@ -99,24 +95,23 @@
       "default": null
     }
   },
-  "props": {
-    "expanded": "boolean",
-    "paramControl": "slot",
-    "content": "slot",
-    "follows": "boolean",
-    "away": "boolean",
-    "follow": "slot"
-  },
-  "optional": [
-    "away",
-    "follow"
-  ],
-  "events": [
-    {
-      "name": "follow",
-      "payload": "boolean"
+  "provides": {
+    "surface": {
+      "token": "color.surfaceRaised"
+    },
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
-  ],
+  },
   "parts": {
     "content": null
   }

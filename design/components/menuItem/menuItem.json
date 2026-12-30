@@ -1,18 +1,9 @@
 {
   "extends": "listItem",
-  "variant": true,
   "props": {
     "text": "string",
-    "icon": "string",
-    "checked": "boolean"
-  },
-  "optional": [
-    "icon",
-    "checked"
-  ],
-  "parts": {
-    "icon": null,
-    "label": null
+    "icon": "string?",
+    "checked": "boolean?"
   },
   "visuals": {
     "height": {
@@ -55,5 +46,9 @@
         "role": "contentVariant"
       }
     }
+  },
+  "parts": {
+    "icon": null,
+    "label": null
   }
 }

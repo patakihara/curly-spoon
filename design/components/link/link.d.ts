@@ -2,7 +2,7 @@
 import type { TextButtonProps } from '../textButton/textButton';
 
 /** Words that go somewhere, in the accent, no taller than their line.
- *  Variant of textButton: drawn by its implementation. */
+ *  Only restyles textButton, whose code draws it. */
 export interface LinkProps extends TextButtonProps {
 }
-export type LinkState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type LinkState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

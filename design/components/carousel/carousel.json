@@ -86,51 +86,29 @@
     }
   },
   "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      },
-      "lineHeight": {
-        "default": 10
-      },
-      "line2Height": {
-        "default": 8
-      },
-      "lineWidths": {
-        "default": [
-          45,
-          35,
-          55,
-          40,
-          50
-        ]
-      },
-      "line2Width": {
-        "default": 22
-      },
-      "entryLineWidth": {
-        "default": 70
-      },
-      "entries": {
-        "default": 3
-      },
-      "barRadius": {
-        "default": {
-          "token": "radius.xs"
-        }
-      },
-      "gap": {
-        "default": {
-          "token": "space.md"
-        }
-      }
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
+    },
+    "lineHeight": 10,
+    "line2Height": 8,
+    "lineWidths": [
+      45,
+      35,
+      55,
+      40,
+      50
+    ],
+    "line2Width": 22,
+    "entryLineWidth": 70,
+    "entries": 3,
+    "barRadius": {
+      "token": "radius.xs"
+    },
+    "gap": {
+      "token": "space.md"
     }
   },
   "parts": {

@@ -7,6 +7,6 @@ export type ParamValue = string | string[] | boolean | number | [number, number]
  *  Extends surface. */
 export interface MenuProps extends SurfaceProps {
   items: Slot;
-  sentBy: ParamValue;
+  sentBy?: ParamValue;
 }
-export type MenuState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type MenuState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

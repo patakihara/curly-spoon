@@ -6,4 +6,4 @@ import type { ButtonProps } from '../button/button';
 export interface TabProps extends ButtonProps {
   label: string;
 }
-export type TabState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type TabState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked' | 'selected';

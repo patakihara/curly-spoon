@@ -6,6 +6,7 @@
 import { drawingOn, DEVICES, PHONE_H } from './context.js';
 import { walk } from '../../core/contracts.js';
 import { dcOf, extendsOf } from './draw.js';
+export { STATUS_STATES as STATUSES } from '../../core/interaction.js';
 
 const nothing = () => {};
 

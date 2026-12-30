@@ -2,13 +2,15 @@
   "extends": "interactive",
   "props": {
     "value": "value",
-    "options": "options",
+    "options": "options?",
     "durationMs": "number",
     "label": "string"
   },
-  "optional": [
-    "options"
-  ],
+  "events": {
+    "change": {
+      "payload": "value"
+    }
+  },
   "visuals": {
     "direction": {
       "default": "ltr"
@@ -19,7 +21,9 @@
       }
     },
     "fill": {
-      "default": {"token": "color.play"}
+      "default": {
+        "token": "color.play"
+      }
     },
     "thumb": {
       "default": 12
@@ -42,11 +46,5 @@
     "trackHeight": {
       "default": 4
     }
-  },
-  "events": [
-    {
-      "name": "change",
-      "payload": "value"
-    }
-  ]
+  }
 }

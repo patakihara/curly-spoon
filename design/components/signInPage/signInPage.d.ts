@@ -8,4 +8,4 @@ export interface SignInPageProps extends SurfaceProps {
   header: Slot;
   body: Slot;
 }
-export type SignInPageState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type SignInPageState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

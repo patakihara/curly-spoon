@@ -4,23 +4,11 @@
     "title": "string",
     "subtitle": "string"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "visuals": {
     "fill": {
-      "default": {"token": "color.miniPlayer"}
+      "default": {
+        "token": "color.miniPlayer"
+      }
     },
     "radius": {
       "default": {
@@ -51,6 +39,20 @@
     "cursor": {
       "default": "pointer",
       "disabled": "default"
+    }
+  },
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
   }
 }

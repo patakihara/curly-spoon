@@ -2,7 +2,7 @@
 import type { IconButtonProps } from '../iconButton/iconButton';
 
 /** An icon button that stays on: quiet while off, in the accent while on (shuffle, repeat).
- *  Variant of iconButton: drawn by its implementation. */
+ *  Only restyles iconButton, whose code draws it. */
 export interface ToggleButtonProps extends IconButtonProps {
 }
-export type ToggleButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ToggleButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

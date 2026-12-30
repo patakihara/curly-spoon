@@ -1,6 +1,5 @@
 {
   "extends": "textButton",
-  "variant": true,
   "visuals": {
     "ink": {
       "default": {

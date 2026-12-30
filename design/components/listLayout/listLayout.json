@@ -1,4 +1,12 @@
 {
+  "props": {
+    "groups": "list",
+    "index": "boolean",
+    "items": "slot",
+    "state": "slot",
+    "banner": "slot",
+    "groupActions": "slot"
+  },
   "visuals": {
     "divider": {
       "default": {
@@ -15,14 +23,6 @@
         "token": "space.xl"
       }
     }
-  },
-  "props": {
-    "groups": "list",
-    "index": "boolean",
-    "items": "slot",
-    "state": "slot",
-    "banner": "slot",
-    "groupActions": "slot"
   },
   "parts": {
     "groupHeader": "groupHeader"

@@ -10,4 +10,4 @@ export interface FrontLayerProps extends SurfaceProps {
   header: Slot;
   content: Slot;
 }
-export type FrontLayerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'expanded' | 'partial' | 'full';
+export type FrontLayerState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'expanded' | 'partial' | 'full';

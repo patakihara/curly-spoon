@@ -10,4 +10,4 @@ export interface NowPlayingProps extends SurfaceProps {
   subtitle: string;
   controls: Slot;
 }
-export type NowPlayingState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type NowPlayingState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

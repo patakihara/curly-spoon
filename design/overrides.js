@@ -17,6 +17,9 @@ export function savePatch(p) {
   window.dispatchEvent(new Event('design-edit'));
 }
 
+// a loading look has no states: its values as visuals, each the default, so that they are edited the same way
+export const looks = placeholder => Object.fromEntries(Object.entries(placeholder || {}).map(([k, v]) => [k, { default: v }]));
+
 // what changed between two sets of visuals, and a set of changes over visuals ('$unset' takes a value away)
 function diffVisuals(a, b) {
   const vis = {};
@@ -77,7 +80,7 @@ export function diffSpecs(file, s) {
   const components = {};
   for (const id in s.components) {
     const C = s.components[id], F = file.components[id] || {}, out = {};
-    const vis = diffVisuals(C.visuals || {}, F.visuals || {}), ph = diffVisuals((C.placeholder || {}).visuals || {}, (F.placeholder || {}).visuals || {});
+    const vis = diffVisuals(C.visuals || {}, F.visuals || {}), ph = diffVisuals(looks(C.placeholder), looks(F.placeholder));
     if (Object.keys(vis).length) out.visuals = vis;
     if (Object.keys(ph).length) out.placeholder = ph;
     if (Object.keys(out).length) components[id] = out;
@@ -104,7 +107,7 @@ export function applySpecs(file, p) {
     const C = s.components[id], P = p.components[id];
     if (!C) continue;
     if (P.visuals) C.visuals = applyVisuals(C.visuals || {}, P.visuals);
-    if (P.placeholder && C.placeholder) C.placeholder.visuals = applyVisuals(C.placeholder.visuals || {}, P.placeholder);
+    if (P.placeholder && C.placeholder) C.placeholder = Object.fromEntries(Object.entries(applyVisuals(looks(C.placeholder), P.placeholder)).map(([k, row]) => [k, row.default]));
   }
   const ch = p.choreography || {};
   s.choreography.rules.forEach(r => { const t = (ch.rules || {})[ruleKey(r)]; if (Array.isArray(t)) r.steps = clone(t); });

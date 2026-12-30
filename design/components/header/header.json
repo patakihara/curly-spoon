@@ -7,6 +7,11 @@
     "progress": "number",
     "middle": "slot"
   },
+  "events": {
+    "scroll": {
+      "payload": "number"
+    }
+  },
   "visuals": {
     "height": {
       "default": 64
@@ -107,12 +112,6 @@
     "middle": null,
     "wash": null
   },
-  "events": [
-    {
-      "name": "scroll",
-      "payload": "number"
-    }
-  ],
   "motion": {
     "itemWidth": [
       {

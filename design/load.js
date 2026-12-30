@@ -21,8 +21,8 @@ export async function loadDesignRaw(read) {
   return { contractVersion: man.contractVersion, tokens: flattenTokens(tokens), themes: tokens.$themes || {}, textSizes: man.textSizes || [], components: Object.fromEntries(man.components.map((id, i) => [id, comps[i]])), choreography };
 }
 
-// extends: a child inherits its parent's optional props and statuses (union), props, variants and picks (merged), states (unless it lists its own)
-// and visuals (merged per visual and state); the child's own values win. `extends` / `variant` stay on the result.
+// extends: a component starts as a copy of its parent; what it says itself is added, or wins by name (visuals: by visual and state).
+// `extends` stays on the result.
 export function resolveExtends(raw) {
   const done = {}, J = v => JSON.parse(JSON.stringify(v));
   const res = (id, chain) => {
@@ -34,19 +34,17 @@ export function resolveExtends(raw) {
     const P = res(C.extends, [...chain, id]), m = J(C);
     const props = { ...(P.props || {}), ...(C.props || {}) };
     if (Object.keys(props).length) m.props = props;
-    if (!C.states && P.states) m.states = J(P.states);
-    if (!C.stateFrom && P.stateFrom) m.stateFrom = P.stateFrom;
-    const opt = [...new Set([...(P.optional || []), ...(C.optional || [])])];
-    if (opt.length) m.optional = opt;
-    const sts = [...new Set([...(P.statuses || []), ...(C.statuses || [])])];
-    if (sts.length) m.statuses = sts;
+    const states = [...new Set([...(P.states || []), ...(C.states || [])])];
+    if (states.length) m.states = states;
+    const events = { ...J(P.events || {}), ...J(C.events || {}) };
+    if (Object.keys(events).length) m.events = events;
     const vis = J(P.visuals || {});
     for (const v in C.visuals || {}) vis[v] = { ...(vis[v] || {}), ...C.visuals[v] };
     if (Object.keys(vis).length) m.visuals = vis;
     const mo = { ...J(P.motion || {}), ...J(C.motion || {}) };
     if (Object.keys(mo).length) m.motion = mo;
-    if (!C.placeholder && P.placeholder) m.placeholder = J(P.placeholder);
-    const parts = { ...(P.parts || {}), ...(C.parts || {}) };   // 17.0: inherited; 18.0: a map part → drawer
+    for (const k of ['placeholder', 'provides']) if (P[k]) m[k] = { ...J(P[k]), ...J(C[k] || {}) };
+    const parts = { ...(P.parts || {}), ...(C.parts || {}) };
     if (Object.keys(parts).length) m.parts = parts;
     const va = { ...J(P.variants || {}), ...J(C.variants || {}) };
     if (Object.keys(va).length) m.variants = va;   // every axis (cases resolve by them); a picked one is not offered (core/compose.js freeComponent)
@@ -56,6 +54,9 @@ export function resolveExtends(raw) {
   };
   return { ...raw, components: Object.fromEntries(Object.keys(raw.components).map(id => [id, res(id, [])])) };
 }
+
+// a component that only restyles its parent: no props, parts or events of its own. Its parent's code draws it.
+export const restyles = C => !!C.extends && !C.props && !C.parts && !C.events;
 
 // the design as the preferences want it: the theme's colours over the tokens ('system': the device's, dark or light) and
 // the text size, which the resolved sizes in textSizes are multiplied by (core/layout.js resolveVisuals)

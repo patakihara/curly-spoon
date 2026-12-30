@@ -1,4 +1,11 @@
 {
+  "props": {
+    "groups": "list",
+    "index": "boolean",
+    "items": "slot",
+    "state": "slot",
+    "banner": "slot"
+  },
   "visuals": {
     "gap": {
       "default": {
@@ -30,12 +37,5 @@
         "token": "space.2xl"
       }
     }
-  },
-  "props": {
-    "groups": "list",
-    "index": "boolean",
-    "items": "slot",
-    "state": "slot",
-    "banner": "slot"
   }
 }

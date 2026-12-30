@@ -2,6 +2,6 @@
 import type { HeaderProps } from '../header/header';
 
 /** The header of a back layer: filled round buttons, in from the edges.
- *  Variant of header: drawn by its implementation. */
+ *  Only restyles header, whose code draws it. */
 export interface BackHeaderProps extends HeaderProps {
 }

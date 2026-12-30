@@ -2,6 +2,6 @@
 import type { PanelRowProps } from '../panelRow/panelRow';
 
 /** A paragraph about the thing a page shows.
- *  Variant of panelRow: drawn by its implementation. */
+ *  Only restyles panelRow, whose code draws it. */
 export interface NotesTextProps extends PanelRowProps {
 }

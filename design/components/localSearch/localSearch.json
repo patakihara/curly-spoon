@@ -1,6 +1,8 @@
 {
   "extends": "searchField",
-  "variant": true,
+  "props": {
+    "end": "slot"
+  },
   "visuals": {
     "radius": {
       "default": {
@@ -65,9 +67,6 @@
     "maxWidth": {
       "default": 0
     }
-  },
-  "props": {
-    "end": "slot"
   },
   "provides": {
     "onContent": {

@@ -4,10 +4,10 @@
     "subtitle": "string",
     "image": "string",
     "meta": "string",
-    "progress": "number",
-    "badge": "value",
-    "link": "slot",
-    "heading": "string"
+    "progress": "number?",
+    "badge": "value?",
+    "link": "slot?",
+    "heading": "string?"
   },
   "variants": {
     "shape": {
@@ -760,11 +760,5 @@
   "parts": {
     "image": null,
     "badge": "badge"
-  },
-  "optional": [
-    "link",
-    "progress",
-    "badge",
-    "heading"
-  ]
+  }
 }

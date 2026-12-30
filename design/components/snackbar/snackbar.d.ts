@@ -8,4 +8,4 @@ export interface SnackbarProps extends SurfaceProps {
   text: string;
   action: Slot;
 }
-export type SnackbarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type SnackbarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

@@ -1,6 +1,5 @@
 {
   "extends": "panelRow",
-  "variant": true,
   "visuals": {
     "fontSize": {
       "default": {

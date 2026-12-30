@@ -1,4 +1,3 @@
 {
-  "extends": "chip",
-  "variant": true
+  "extends": "chip"
 }

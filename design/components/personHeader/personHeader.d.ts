@@ -2,6 +2,6 @@
 import type { BackHeaderProps } from '../backHeader/backHeader';
 
 /** A back-layer header with the opened person large under it, on a wash of their picture.
- *  Variant of backHeader: drawn by its implementation. */
+ *  Only restyles backHeader, whose code draws it. */
 export interface PersonHeaderProps extends BackHeaderProps {
 }

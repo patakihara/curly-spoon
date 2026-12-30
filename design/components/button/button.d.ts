@@ -4,7 +4,7 @@ import type { InteractiveProps } from '../interactive/interactive';
 /** Text action: confirm, dismiss, retry. Pill-shaped.
  *  Extends interactive. */
 export interface ButtonProps extends InteractiveProps {
-  text: string;
-  icon: string;
+  text?: string;
+  icon?: string;
 }
-export type ButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

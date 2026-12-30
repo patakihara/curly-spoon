@@ -9,4 +9,4 @@ export interface NavBarProps extends SurfaceProps {
   visible: boolean;
   labelsHidden: boolean;
 }
-export type NavBarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type NavBarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

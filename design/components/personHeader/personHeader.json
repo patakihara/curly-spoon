@@ -1,6 +1,5 @@
 {
   "extends": "backHeader",
-  "variant": true,
   "visuals": {
     "expandedHeight": {
       "default": {

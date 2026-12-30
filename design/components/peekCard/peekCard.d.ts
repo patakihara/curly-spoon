@@ -7,4 +7,4 @@ export interface PeekCardProps extends SurfaceProps {
   title: string;
   subtitle: string;
 }
-export type PeekCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type PeekCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

@@ -3315,24 +3315,16 @@ Drawing: What a component's file holds; what it is given and what it reports is 
 - another component, copied
 - picks
 - settings of that one, fixed
-- variant
-- only its look differs from that one
 - it is given
 - props
 - values, and slots for other components
-- optional
-- the props that may be left out
 - it looks like
 - visuals
 - sizes and colours, by state
 - variants
 - its settings, such as size
 - states
-- hover, pressed, disabled, …
-- stateFrom
-- the prop that says its state
-- statuses
-- selected, busy, …
+- hover, pressed, selected, busy, …
 - placeholder
 - its look while loading
 - provides
@@ -3340,14 +3332,14 @@ Drawing: What a component's file holds; what it is given and what it reports is 
 - it is made of
 - parts
 - its pieces, and who draws each
-- option
-- what each of its options is drawn as
 - it moves by
 - motion
 - its own small animations
 - it reports
 - events
 - a tap, a scroll, …
+
+One that `extends` another starts as a copy of it. What its own file says is added to the copy, or replaces what has the same name.
 
 ### One of them, connected
 
@@ -3357,45 +3349,34 @@ The type, `ComponentDef`:
 
 ```ts
 interface ComponentDef {
-  // starts as a copy of this one: its props, look, states, motion, parts
-  // and settings; what is written here is added, or wins
+  // it starts as a copy of this one; everything below is added to the
+  // copy, or replaces what has the same name
   extends?: ComponentName
-  // a restyled version of the one it extends, which that one's code
-  // draws, unless it has slots or parts of its own
-  variant?: true
-  // fixes a setting it inherits, which is then no longer offered
+  // settings of that one, fixed: no longer offered
   picks?: VariantPicks
-  // what its look can differ by: enabled, disabled, hover, pressed,
-  // focus, … (inherited, unless listed here)
-  states?: string[]
-  // the prop whose value is its state (the front layer's position)
-  stateFrom?: PropName
-  // what it is given; a slot is a hole for other components
-  props?: Record<string, PropType>
+  // what it is given; '?' may be left out, 'slot' is a hole for other
+  // components, 'state' is the state it is in
+  props?: Record<string, PropType | `${PropType}?`>
+  // what it reports, such as a press or a scroll; a hire turns each into
+  // an intent
+  events?: Record<string, EventDef>
   // its settings, each with its options (gridCard's size: grid or
   // carousel); a hire picks one
   variants?: Record<string, VariantAxis>
-  // what can be true of it beside its state: selected, checked, busy, …
-  statuses?: StatusState[]
+  // what its look can differ by: hover, pressed, selected, busy, …
+  states?: string[]
+  // its look: each value by state, else its default
+  visuals?: Visuals
+  // its look while the content loads
+  placeholder?: Record<string, VisualValue>
+  // the colours for what lies on it, by role
+  provides?: Record<string, VisualValue>
+  // the pieces it draws, and the component that draws each (null: it
+  // does so itself); 'option': each of its options
+  parts?: PartMap
   // its own small animations, each a list of steps, by the visual that
   // changes or a trigger
   motion?: Record<string, Step[]>
-  // the pieces it draws, and the component that draws each (null: it
-  // does so itself); motion and events name them
-  parts?: PartMap
-  // its look while the content loads
-  placeholder?: PlaceholderForm
-  // as a surface: the colours for what lies on it, by role
-  provides?: Record<string, VisualValue>
-  // its look: each value by state or status, else its default
-  visuals?: Visuals
-  // props that may be left out
-  optional?: string[]
-  // what it reports, such as a tap or a scroll; a hire turns each into
-  // an intent
-  events?: FreeEventSpec[]
-  // the component each of its options is drawn as (tabBar: tab)
-  option?: ComponentName
 }
 ```
 
@@ -3434,9 +3415,8 @@ interface PartMap {
   [part: string]: PartDrawer
 }
 
-interface FreeEventSpec {
-  name: string
-  payload: PropType | null
+interface EventDef {
+  payload?: PropType
   from?: EventFrom
 }
 ```

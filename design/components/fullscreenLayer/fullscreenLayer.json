@@ -4,8 +4,17 @@
     "label": "string",
     "page": "slot"
   },
+  "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.surface"
+      }
+    }
+  },
   "provides": {
-    "surface": { "token": "color.surface" },
+    "surface": {
+      "token": "color.surface"
+    },
     "onContent": {
       "token": "color.surfaceRaised"
     },
@@ -17,13 +26,6 @@
     },
     "focusRing": {
       "token": "color.onSurface"
-    }
-  },
-  "visuals": {
-    "fill": {
-      "default": {
-        "token": "color.surface"
-      }
     }
   }
 }

@@ -2,6 +2,8 @@
 //   buildCss(specs)            → generated/web/tokens.css
 //   buildKotlin(specs)         → generated/android/DesignTokens.kt
 //   buildDts(id, raw, resolved, note) → design/components/<id>/<id>.d.ts   (own props from <id>.json; extends → interface extends)
+import { propOf } from '../core/compose.js';
+import { restyles } from './load.js';
 
 const kebab = s => s.replace(/\./g, '-');
 const pascal = s => s.split(/[.\-_]/).map(p => p[0].toUpperCase() + p.slice(1)).join('');
@@ -62,16 +64,16 @@ export function buildKotlin(specs) {
   return L.join('\n') + '\n';
 }
 
-const TS = { string: 'string', number: 'number', boolean: 'boolean', token: 'string', slot: 'Slot', 'string[]': 'string[]', value: 'ParamValue', options: '{ value: string; label: string }[]' };
-export function buildDts(id, raw, C, note = '') {
-  const own = raw.props || {}, parent = raw.extends;
+const TS = { string: 'string', state: 'string', number: 'number', boolean: 'boolean', token: 'string', slot: 'Slot', 'string[]': 'string[]', value: 'ParamValue', options: '{ value: string; label: string }[]' };
+export function buildDts(id, raw, C, note = '', parentProps = null) {
+  const own = raw.props || {}, parent = raw.extends, again = Object.keys(own).filter(k => parentProps && k in parentProps && propOf(parentProps[k]).optional !== propOf(own[k]).optional);   // again: a parent's prop it makes optional
   const L = [`// Generated from ${id}.json by design/build.js — edit the .json, not this file.`];
   if (parent) L.push(`import type { ${pascal(parent)}Props } from '../${parent}/${parent}';`);
-  if (Object.values(own).includes('slot')) L.push(`export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)`);
-  if (Object.values(own).includes('value')) L.push(`export type ParamValue = string | string[] | boolean | number | [number, number] | [string, string] | null;   // api.d.ts §1`);
-  const tags = [parent ? (raw.variant ? 'Variant of ' + parent + ': drawn by its implementation.' : 'Extends ' + parent + '.') : ''].filter(Boolean);
-  L.push('', `/** ${note || id}${tags.map(t => '\n *  ' + t).join('')} */`, `export interface ${pascal(id)}Props${parent ? ' extends ' + pascal(parent) + 'Props' : ''} {`);
-  for (const [k, t] of Object.entries(own)) L.push(`  ${k}: ${TS[t] || 'unknown'};`);
+  if (Object.values(own).some(t => propOf(t).type === 'slot')) L.push(`export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)`);
+  if (Object.values(own).some(t => propOf(t).type === 'value')) L.push(`export type ParamValue = string | string[] | boolean | number | [number, number] | [string, string] | null;   // api.d.ts §1`);
+  const tags = [parent ? (restyles(raw) ? 'Only restyles ' + parent + ', whose code draws it.' : 'Extends ' + parent + '.') : ''].filter(Boolean);
+  L.push('', `/** ${note || id}${tags.map(t => '\n *  ' + t).join('')} */`, `export interface ${pascal(id)}Props${parent ? ' extends ' + (again.length ? `Omit<${pascal(parent)}Props, ${again.map(k => `'${k}'`).join(' | ')}>` : pascal(parent) + 'Props') : ''} {`);
+  for (const [k, t] of Object.entries(own)) L.push(`  ${k}${propOf(t).optional ? '?' : ''}: ${TS[propOf(t).type] || 'unknown'};`);
   L.push('}');
   if (C.states) L.push(`export type ${pascal(id)}State = ${C.states.map(s => `'${s}'`).join(' | ')};`);
   return L.join('\n') + '\n';
@@ -153,7 +155,7 @@ export function buildTokenTree(rawTokens, raw, specs, hires) {
   const hiresOf = id => hires.filter(h => h.hires === id);
   const owners = [];
   const node = id => {
-    const n = { name: id, is: comps[id].variant ? 'child' : 'free', ...(comps[id].extends ? { extends: comps[id].extends } : {}), source: 'design/components/' + id + '/' + id + '.json', list: ownerTokens(id) };
+    const n = { name: id, is: restyles(comps[id]) ? 'child' : 'free', ...(comps[id].extends ? { extends: comps[id].extends } : {}), source: 'design/components/' + id + '/' + id + '.json', list: ownerTokens(id) };
     owners.push(n);
     n.children = kids(id).map(node);
     n.hires = hiresOf(id).map(h => { const o = { name: h.name, is: 'hire', contract: h.contract, uses: h.hires, ...(h.picks ? { picks: h.picks } : {}), source: 'app/hires/' + h.name + '/' + h.name + '.json', list: hireTokens(h) }; owners.push(o); return o; });

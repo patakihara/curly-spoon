@@ -1,13 +1,9 @@
 {
   "props": {
-    "text": "string",
+    "text": "string?",
     "content": "slot",
-    "actions": "slot"
+    "actions": "slot?"
   },
-  "optional": [
-    "text",
-    "actions"
-  ],
   "variants": {
     "place": {
       "options": [

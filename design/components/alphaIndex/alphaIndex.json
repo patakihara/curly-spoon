@@ -22,7 +22,12 @@
       }
     },
     "keyPad": {
-      "default": [0, { "token": "space.xs" }]
+      "default": [
+        0,
+        {
+          "token": "space.xs"
+        }
+      ]
     },
     "gap": {
       "default": {

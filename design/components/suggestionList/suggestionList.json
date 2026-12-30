@@ -4,13 +4,12 @@
     "options": "options",
     "emptyText": "string"
   },
-  "events": [
-    {
-      "name": "pick",
+  "events": {
+    "pick": {
       "payload": "string",
       "from": "option"
     }
-  ],
+  },
   "visuals": {
     "gap": {
       "default": {
@@ -33,5 +32,7 @@
       }
     }
   },
-  "option": "suggestionRow"
+  "parts": {
+    "option": "suggestionRow"
+  }
 }

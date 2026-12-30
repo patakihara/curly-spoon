@@ -2,8 +2,8 @@
 import type { ListItemProps } from '../listItem/listItem';
 
 /** One suggestion in a panel (search predictions, popular searches): a search icon and the text; activating it runs its action (usually setParams on the query).
- *  Variant of listItem: drawn by its implementation. */
+ *  Extends listItem. */
 export interface SuggestionRowProps extends ListItemProps {
   text: string;
 }
-export type SuggestionRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type SuggestionRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

@@ -4,20 +4,6 @@
     "header": "slot",
     "body": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.surfaceRaised"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
-    }
-  },
   "visuals": {
     "logo": {
       "default": {
@@ -79,6 +65,20 @@
     },
     "textMaxWidth": {
       "default": 260
+    }
+  },
+  "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
   },
   "parts": {

@@ -6,7 +6,7 @@ import type { InteractiveProps } from '../interactive/interactive';
 export interface IconButtonProps extends InteractiveProps {
   icon: string;
   label: string;
-  announce: string;
-  figure: string;
+  announce?: string;
+  figure?: string;
 }
-export type IconButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type IconButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';

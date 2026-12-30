@@ -10,4 +10,4 @@ export interface DialogProps extends SurfaceProps {
   confirm: Slot;
   cancel: Slot;
 }
-export type DialogState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type DialogState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

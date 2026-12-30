@@ -90,6 +90,9 @@
       }
     }
   },
+  "parts": {
+    "glyph": null
+  },
   "motion": {
     "icon": [
       {
@@ -136,8 +139,5 @@
         "reduced": true
       }
     ]
-  },
-  "parts": {
-    "glyph": null
   }
 }

@@ -12,18 +12,9 @@
     "panelActions": "slot",
     "more": "slot"
   },
-  "provides": {
-    "onContent": {
-      "token": "color.backLayer"
-    },
-    "content": {
-      "token": "color.onSurface"
-    },
-    "contentVariant": {
-      "token": "color.onSurface"
-    },
-    "focusRing": {
-      "token": "color.onSurface"
+  "events": {
+    "scroll": {
+      "payload": "number"
     }
   },
   "visuals": {
@@ -38,16 +29,46 @@
       }
     },
     "basicPadding": {
-      "default": [0, { "token": "space.xl" }, { "token": "space.lg" }]
+      "default": [
+        0,
+        {
+          "token": "space.xl"
+        },
+        {
+          "token": "space.lg"
+        }
+      ]
     },
     "panelPadding": {
-      "default": [{ "token": "space.lg" }, { "token": "space.xl" }, { "token": "space.xl" }]
+      "default": [
+        {
+          "token": "space.lg"
+        },
+        {
+          "token": "space.xl"
+        },
+        {
+          "token": "space.xl"
+        }
+      ]
     },
     "panelDivider": {
-      "default": {"token": "color.divider"}
+      "default": {
+        "token": "color.divider"
+      }
     },
     "morePadding": {
-      "default": [{ "token": "space.md" }, { "token": "space.xl" }, { "token": "space.xl" }]
+      "default": [
+        {
+          "token": "space.md"
+        },
+        {
+          "token": "space.xl"
+        },
+        {
+          "token": "space.xl"
+        }
+      ]
     },
     "moreDivider": {
       "default": "transparent"
@@ -64,10 +85,18 @@
       "default": 56
     }
   },
-  "events": [
-    {
-      "name": "scroll",
-      "payload": "number"
+  "provides": {
+    "onContent": {
+      "token": "color.backLayer"
+    },
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.onSurface"
     }
-  ]
+  }
 }

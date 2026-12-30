@@ -1,6 +1,5 @@
 {
   "extends": "listRow",
-  "variant": true,
   "visuals": {
     "thumb": {
       "default": 36

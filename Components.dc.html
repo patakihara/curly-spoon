@@ -354,7 +354,7 @@ class Component extends DCLogic {
     this.save(p);
   }
   // where a card's values live: a component's visuals, or its look while loading
-  place(cardId) { const loading = cardId.startsWith('placeholder:'); return { id: loading ? cardId.slice(12) : cardId, key: loading ? 'placeholder' : 'visuals', of: C => (loading ? (C || {}).placeholder || {} : C || {}).visuals || {} }; }
+  place(cardId) { const loading = cardId.startsWith('placeholder:'); return { id: loading ? cardId.slice(12) : cardId, key: loading ? 'placeholder' : 'visuals', of: C => loading ? this.O.looks((C || {}).placeholder) : (C || {}).visuals || {} }; }
   setLeaf(cardId, vis, st, path, value) {
     const { id, key, of } = this.place(cardId), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), p = this.O.readPatch();
     const comps = p.components = { ...(p.components || {}) }, C = comps[id] = { ...(comps[id] || {}) }, all = C[key] = { ...(C[key] || {}) }, row = all[vis] = { ...(all[vis] || {}) };
@@ -446,7 +446,7 @@ class Component extends DCLogic {
     const chosen = e => (view(e).status || []).some(x => x === 'selected' || x === 'checked') || e.props.checked === true;
     const real = list.find(e => view(e).enabled && !chosen(e)) || list[0], mark = SELECTED[list[0].id];
     const cell = (e, st, name, status) => this.shot(e, name, { props: this.held(e, cardId, st, status), live: false });
-    const cells = (sp.components[list[0].id].states || []).map(st => cell(real, st, st));
+    const cells = (sp.components[list[0].id].states || []).filter(st => !this.X.STATUSES.includes(st)).map(st => cell(real, st, st));
     if (mark) { const on = list.find(chosen); cells.push(cell(on || real, 'enabled', mark, on ? undefined : mark)); }
     return { sets: [{ cls: 'cp-set', items: shots.slice(0, 1) }, { cls: 'cp-set' + (real.box.w > 170 ? '' : ' cp-cells'), items: cells }, { cls: 'cp-set', items: shots.slice(1) }], none: '' };
   }
@@ -495,7 +495,7 @@ class Component extends DCLogic {
     const S = this.state, CS = S.specs.components, up = [], contracts = [...(S.hired[id] || [])];
     for (let a = (CS[id] || {}).extends; a; a = (CS[a] || {}).extends) up.push(a);
     for (let i = 0; i < contracts.length; i++) { const c = ((S.contracts || {})[contracts[i]] || {}).extends; if (c && !contracts.includes(c)) contracts.push(c); }
-    return [...up.length ? [{ word: CS[id].variant ? 'variant, extends' : 'extends', names: up.join(' → ') }] : [], ...contracts.length ? [{ word: 'implements', names: contracts.join(', ') }] : []];
+    return [...up.length ? [{ word: 'extends', names: up.join(' → ') }] : [], ...contracts.length ? [{ word: 'implements', names: contracts.join(', ') }] : []];
   }
   // what an opened card adds: its rows, and how it is built
   opened(cardId) {

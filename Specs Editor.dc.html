@@ -164,7 +164,7 @@ class Component extends DCLogic {
       };
       return {
         id, hasProps: !!r.props, props: r.props ? Object.keys(r.props).join(', ') : '',
-        lineage: c.extends ? (c.variant ? 'variant of ' : 'extends ') + c.extends : '',
+        lineage: c.extends ? 'extends ' + c.extends : '',
         hasVisuals: !!r.visuals, cols,
         rows: r.visuals ? Object.keys(r.visuals).map(vn => ({ name: vn, cells: cols.map(st => {
           const own = ((c.visuals || {})[vn] || {})[st], key = [id, vn, st].join('/'), draft = this.state.draft;

@@ -12,4 +12,4 @@ export interface TileProps extends ListItemProps {
   dimmed: boolean;
   label: string;
 }
-export type TileState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type TileState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

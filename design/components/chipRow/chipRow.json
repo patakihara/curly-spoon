@@ -3,18 +3,27 @@
     "value": "value",
     "options": "options"
   },
-  "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
+  "visuals": {
+    "height": {
+      "default": 48
+    },
+    "gap": {
+      "default": {
+        "token": "space.sm"
       }
+    },
+    "inset": {
+      "default": {
+        "token": "space.xl"
+      }
+    }
+  },
+  "placeholder": {
+    "bar": {
+      "token": "color.placeholder"
+    },
+    "barStrong": {
+      "token": "color.placeholderStrong"
     }
   },
   "motion": {
@@ -61,20 +70,5 @@
         }
       }
     ]
-  },
-  "visuals": {
-    "height": {
-      "default": 48
-    },
-    "gap": {
-      "default": {
-        "token": "space.sm"
-      }
-    },
-    "inset": {
-      "default": {
-        "token": "space.xl"
-      }
-    }
   }
 }

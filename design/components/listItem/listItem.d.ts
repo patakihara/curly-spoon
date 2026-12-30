@@ -5,4 +5,4 @@ import type { InteractiveProps } from '../interactive/interactive';
  *  Extends interactive. */
 export interface ListItemProps extends InteractiveProps {
 }
-export type ListItemState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type ListItemState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

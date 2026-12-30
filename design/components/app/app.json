@@ -12,7 +12,9 @@
   },
   "visuals": {
     "ink": {
-      "default": { "token": "color.onSurface" }
+      "default": {
+        "token": "color.onSurface"
+      }
     },
     "fontSize": {
       "default": {
@@ -36,7 +38,9 @@
       "default": 6
     },
     "scheme": {
-      "default": { "token": "scheme" }
+      "default": {
+        "token": "scheme"
+      }
     }
   }
 }

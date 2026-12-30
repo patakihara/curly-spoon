@@ -7,7 +7,7 @@
 //   event the node maps) · slots (each slot's nodes, drawn the same way) · motions (its design motions, by name)
 //   · partVisuals and partMotions (those of each part another component draws) · stateVisuals (its visuals in each state design declares) · itemId (an item node's) · placeholderVisuals (a
 //     placeholder item's) · symbolVisuals and symbolMotions (the symbol component's visuals on its surface, and its motions) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
-// A component whose options design draws as another component (ComponentDef.option: tabBar → tab) also gets optionProps:
+// A component whose options design draws as another component (its part 'option': tabBar → tab) also gets optionProps:
 // one per option, the option component's interaction (pressing it sends the node's option event — toggle, change or pick,
 // whichever the node maps — with the option's value) and its visuals for the option's status.
 // Platform context every DC gets too: transition (the timing of the engine's latest change: { surface, content, both, ms,
@@ -23,6 +23,7 @@
 // node with no such ancestor sits on the one its own design names (visual surface), else on itself.
 // The shell supplies the context: how to resolve visuals, interaction and events. Nothing here has values of its own.
 
+import { STATUS_STATES } from '../../core/interaction.js';
 const pascal = id => id[0].toUpperCase() + id.slice(1);
 
 // The controls intents were sent from, by node key (an intent's sentBy): sent(key, el) notes one as it sends, rectOf(key, frame)
@@ -77,8 +78,7 @@ export function dcOf(specs, id, implemented) {
 }
 
 export function optionOf(specs, id) {
-  for (let c = id; c; c = (specs.components[c] || {}).extends) if ((specs.components[c] || {}).option) return specs.components[c].option;
-  return null;
+  return ((specs.components[id] || {}).parts || {}).option || null;
 }
 
 export function extendsOf(specs, id, base) {
@@ -86,17 +86,17 @@ export function extendsOf(specs, id, base) {
   return false;
 }
 
-// an item component's placeholder form (design: placeholder.visuals), tokens resolved
-const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((specs.components[id] || {}).placeholder || {}).visuals || {})
-  .map(([k, x]) => { const d = x && x.default; return [k, d && d.token ? specs.tokens[d.token] : d]; }));
+// an item component's placeholder form (design: placeholder), tokens resolved
+const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries((specs.components[id] || {}).placeholder || {})
+  .map(([k, v]) => [k, v && v.token ? specs.tokens[v.token] : v]));
 
 // ctx: { specs, implemented (the manifest's component ids), visuals(node, surface, extra?) → resolved visuals,
 //   ix(node, surface, piece?) → interaction props (piece: { key, event, payload, component, variant, label } for a piece of the node),
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
 //   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el, to?), offset() },
 //   reorder(handle, visuals) → { down(event), key(event) }, reduced }
-// the state a node is drawn in, where design names the prop that says it (stateFrom: the front layer's position)
-const stateOf = (specs, n) => { const f = (specs.components[n.component] || {}).stateFrom; return f && n.props[f] ? { state: n.props[f] } : undefined; };
+// the state a node is drawn in, where one of its props says it (type 'state': the front layer's position)
+const stateOf = (specs, n) => { const f = Object.entries((specs.components[n.component] || {}).props || {}).find(([, t]) => t === 'state')?.[0]; return f && n.props[f] ? { state: n.props[f] } : undefined; };
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
@@ -105,7 +105,7 @@ export function drawNode(n, ctx, surface) {
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), own = surface || ctx.visuals(n).surface, on = own || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : own;
   const props = { ...n.props, nodeKey: n.key, component: n.component, visuals: ctx.visuals(n, on, stateOf(ctx.specs, n)) };
   const states = (ctx.specs.components[n.component] || {}).states;
-  if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, on, { state: st })]));
+  if (states) props.stateVisuals = Object.fromEntries(states.filter(st => !STATUS_STATES.includes(st)).map(st => [st, ctx.visuals(n, on, { state: st })]));
   if (n.contract === 'item') props.itemId = n.entity.data.id;
   if (n.props.placeholder) props.placeholderVisuals = placeholderVisuals(ctx.specs, n.component);
   // parts another component draws (design parts: part → drawer), for the DC that places that component's DC itself

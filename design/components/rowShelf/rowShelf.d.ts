@@ -10,4 +10,4 @@ export interface RowShelfProps extends ListItemProps {
   entries: Slot;
   opens: string;
 }
-export type RowShelfState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type RowShelfState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

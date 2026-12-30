@@ -4,13 +4,11 @@
     "title": "slot",
     "end": "slot"
   },
-  "events": [
-    {
-      "name": "press",
-      "payload": null,
+  "events": {
+    "press": {
       "from": "row"
     }
-  ],
+  },
   "visuals": {
     "height": {
       "default": {
@@ -18,7 +16,16 @@
       }
     },
     "padding": {
-      "default": [0, { "token": "space.xl" }, 0, { "token": "space.xs" }]
+      "default": [
+        0,
+        {
+          "token": "space.xl"
+        },
+        0,
+        {
+          "token": "space.xs"
+        }
+      ]
     },
     "fill": {
       "default": "transparent"

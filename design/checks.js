@@ -24,6 +24,7 @@ const written = (kind, x) => kind === 'shadow' ? x !== 'none' && typeof x !== 'b
 const plain = v => Array.isArray(v) ? v.flatMap(plain) : !v || typeof v !== 'object' ? [v]
   : 'token' in v || 'role' in v ? [] : 'cases' in v ? Object.values(v.cases).flatMap(plain) : 'if' in v ? [...plain(v.then), ...plain(v.else)] : Object.values(v).flatMap(plain);
 
+const asVisuals = look => Object.fromEntries(Object.entries(look || {}).map(([k, v]) => [k, { default: v }]));   // a loading look, which has no states
 function byHand(file, visuals, motion, parent) {
   const out = [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [name, row] of Object.entries(visuals)) for (const [state, v] of Object.entries(row)) {
@@ -53,7 +54,7 @@ export function checkDesign(specs, hires = []) {
   add('no colour, shadow, text size or weight, spacing, corner or timing is written by hand (design/tokens.json)', [
     ...Object.entries(C).flatMap(([id, c]) => {
       const P = C[c.extends] || {}, file = 'design/components/' + id + '/' + id + '.json';
-      return [...byHand(file, c.visuals || {}, c.motion || {}, P), ...byHand(file + ' (while loading)', (c.placeholder || {}).visuals || {}, {}, P.placeholder || {})];
+      return [...byHand(file, c.visuals || {}, c.motion || {}, P), ...byHand(file + ' (while loading)', asVisuals(c.placeholder), {}, { visuals: asVisuals(P.placeholder) })];
     }),
     ...hires.flatMap(h => byHand('app/hires/' + h.name + '/' + h.name + '.json', h.visuals || {}, {}, {}))
   ]);

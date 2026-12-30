@@ -18,6 +18,10 @@
       "default": "lg"
     }
   },
+  "states": [
+    "selected",
+    "checked"
+  ],
   "visuals": {
     "font": {
       "default": "Material Symbols Rounded"
@@ -74,10 +78,9 @@
       "default": 30
     }
   },
-  "statuses": [
-    "selected",
-    "checked"
-  ],
+  "parts": {
+    "glyph": null
+  },
   "motion": {
     "icon": [
       {
@@ -143,8 +146,5 @@
         "reduced": true
       }
     ]
-  },
-  "parts": {
-    "glyph": null
   }
 }

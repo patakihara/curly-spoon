@@ -1,18 +1,18 @@
 {
   "extends": "navItem",
-  "variant": true,
   "props": {
     "text": "string",
     "icon": "string"
   },
-  "parts": {
-    "icon": null,
-    "label": null
+  "variants": {
+    "size": {
+      "options": [
+        "drawer",
+        "rail"
+      ],
+      "default": "drawer"
+    }
   },
-  "statuses": [
-    "selected",
-    "checked"
-  ],
   "visuals": {
     "width": {
       "default": "100%"
@@ -97,14 +97,9 @@
       "default": 200
     }
   },
-  "variants": {
-    "size": {
-      "options": [
-        "drawer",
-        "rail"
-      ],
-      "default": "drawer"
-    }
+  "parts": {
+    "icon": null,
+    "label": null
   },
   "motion": {
     "width": [

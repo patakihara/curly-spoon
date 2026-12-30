@@ -1,6 +1,5 @@
 {
   "extends": "button",
-  "variant": true,
   "picks": {
     "emphasis": "text"
   },

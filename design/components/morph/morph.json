@@ -21,6 +21,11 @@
       }
     }
   },
+  "parts": {
+    "box": null,
+    "icon": null,
+    "field": null
+  },
   "motion": {
     "morphed": [
       {
@@ -103,10 +108,5 @@
         "reduced": true
       }
     ]
-  },
-  "parts": {
-    "box": null,
-    "icon": null,
-    "field": null
   }
 }

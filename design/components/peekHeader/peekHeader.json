@@ -1,6 +1,5 @@
 {
   "extends": "header",
-  "variant": true,
   "visuals": {
     "height": {
       "default": {

@@ -557,19 +557,18 @@ export const INVARIANTS = [
     const fields = ['app.launch', 'deck.stack', 'layer.stack', 'app.activeDeck', 'backLayer.expanded', 'pageSheet.expanded', 'backLayer.headerHidden', 'backLayer.openMore', 'page.params', 'layer.open', 'app.overlays', 'app.session', 'player.queue'];
     fields.forEach(t => assert(sp.choreography.rules.some(r => r.on.changed === t), 'no rule for ' + t));
   }],
-  ['every free component composition hires is implemented by every platform (variants via their parent)', f => {
+  ['every free component composition hires is implemented by every platform (via its parent, if it adds no slots or parts or the manifest says the parent draws them)', f => {
     const reg = need(f.specs && f.specs.components, 'no specs'), plats = need(f.platforms && f.platforms.length && f.platforms, 'no platform manifests');
     const K = need(f.composition, 'no composition'), used = new Set(K.hires.map(h => h.hires));
-    const built = (P, id) => P.implements.includes(id) || (!!reg[id] && !!reg[id].variant && !!reg[id].extends && built(P, reg[id].extends));
+    const holes = c => [...Object.keys(c.props || {}).filter(k => /^slot/.test(c.props[k])), '|', ...Object.keys(c.parts || {})].sort().join();
+    const built = (P, id) => P.implements.includes(id) || (!!reg[id] && !!reg[id].extends && (holes(reg[id]) === holes(reg[reg[id].extends]) || (P.parentDraws || []).includes(id)) && built(P, reg[id].extends));
     plats.forEach(P => used.forEach(id => assert(built(P, id), id + ' is hired by composition but not implemented on ' + P.platform)));
   }],
-  ['a child (variant) with its parent\'s slots and parts has no DC of its own: its parent\'s draws it (decision 52)', f => {
+  ['a component that only restyles its parent (no props, parts or events of its own) has no DC of its own: its parent\'s draws it (decision 52)', f => {
     const reg = need(f.specs && f.specs.components, 'no specs'), plats = need(f.platforms && f.platforms.length && f.platforms, 'no platform manifests');
-    const slots = c => Object.keys(c.props || {}).filter(k => c.props[k] === 'slot').sort().join(), parts = c => Object.keys(c.parts || {}).sort().join();
-    const errs = [];
-    plats.forEach(P => Object.entries(reg).filter(([id, c]) => c.variant && c.extends && P.implements.includes(id)).forEach(([id, c]) => {
-      const p = reg[c.extends]; if (p && slots(c) === slots(p) && parts(c) === parts(p)) errs.push(id + ' (' + P.platform + ': same slots and parts as ' + c.extends + ')');
-    }));
+    const drawn = (P, id) => !!id && id !== 'interactive' && (P.implements.includes(id) || drawn(P, reg[id].extends));   // interactive: behaviour, no drawing
+    const own = c => ['props', 'parts', 'events'].map(k => Object.keys(c[k] || {}).sort().join()).join('|'), errs = [];
+    plats.forEach(P => Object.entries(reg).filter(([id, c]) => c.extends && P.implements.includes(id) && own(c) === own(reg[c.extends]) && drawn(P, c.extends)).forEach(([id, c]) => errs.push(id + ' (' + P.platform + ': only restyles ' + c.extends + ')')));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
   ['component inheritance: children keep their parent\'s props and visuals', f => {
@@ -766,7 +765,7 @@ export const INVARIANTS = [
     const choice = new Set(K.placements.filter(p => p.contract === 'input' && p.param && (p.param.type === 'choice' || p.param.type === 'choices')).map(p => p.hire));
     const subj = [...new Set(K.hires.filter(h => h.contract === 'item' || h.contract === 'switch' || choice.has(h.name)).map(h => h.hires))];
     need(subj.length, 'no data components');
-    subj.forEach(id => assert(reg[id] && reg[id].placeholder && reg[id].placeholder.visuals, id + ' has no placeholder'));
+    subj.forEach(id => assert(reg[id] && reg[id].placeholder, id + ' has no placeholder'));
   }],
 
   // ── 4.0: input in the URL, search history, header hiding, disclosure, panels

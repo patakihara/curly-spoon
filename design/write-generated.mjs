@@ -15,7 +15,7 @@ write(root + 'generated/web/tokens.css', buildCss(specs));
 write(root + 'generated/android/DesignTokens.kt', buildKotlin(specs));
 for (const id of Object.keys(resolved.components)) {
   const note = (notes[id] || '').split(/\n\s*\n/)[0].replace(/\s*\n\s*/g, ' ').replace(/\*\//g, '* /');
-  write(dir + 'components/' + id + '/' + id + '.d.ts', buildDts(id, raw.components[id], resolved.components[id], note));
+  write(dir + 'components/' + id + '/' + id + '.d.ts', buildDts(id, raw.components[id], resolved.components[id], note, (resolved.components[raw.components[id].extends] || {}).props));
 }
 // hires (app/hires): each one's props are its component's; its type carries the hire's note, contract and picks
 const pascal = x => x[0].toUpperCase() + x.slice(1);

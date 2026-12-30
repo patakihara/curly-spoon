@@ -1,6 +1,5 @@
 {
   "extends": "appBarPage",
-  "variant": true,
   "visuals": {
     "bodyPadding": {
       "default": [

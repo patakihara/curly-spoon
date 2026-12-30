@@ -6,4 +6,4 @@ import type { RangeFieldProps } from '../rangeField/rangeField';
 export interface DateFieldProps extends RangeFieldProps {
   label: string;
 }
-export type DateFieldState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type DateFieldState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

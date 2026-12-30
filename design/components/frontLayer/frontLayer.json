@@ -1,17 +1,21 @@
 {
   "extends": "surface",
+  "props": {
+    "position": "state",
+    "top": "number",
+    "header": "slot",
+    "content": "slot"
+  },
+  "events": {
+    "scroll": {
+      "payload": "number"
+    }
+  },
   "states": [
-    "enabled",
-    "disabled",
-    "hover",
-    "pressed",
-    "focus",
-    "keyboardFocus",
     "expanded",
     "partial",
     "full"
   ],
-  "stateFrom": "position",
   "visuals": {
     "divider": {
       "default": {
@@ -113,18 +117,6 @@
       "token": "color.onSurface"
     }
   },
-  "props": {
-    "position": "string",
-    "top": "number",
-    "header": "slot",
-    "content": "slot"
-  },
-  "events": [
-    {
-      "name": "scroll",
-      "payload": "number"
-    }
-  ],
   "parts": {
     "index": "alphaIndex",
     "scrim": "washScrim",

@@ -2,8 +2,9 @@
 import type { IconButtonProps } from '../iconButton/iconButton';
 
 /** The app mark; opens Dedede. Compact layouts only — on wide layouts the rail has its own entry.
- *  Variant of iconButton: drawn by its implementation. */
-export interface LogoProps extends IconButtonProps {
+ *  Extends iconButton. */
+export interface LogoProps extends Omit<IconButtonProps, 'icon'> {
   playing: boolean;
+  icon?: string;
 }
-export type LogoState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';
+export type LogoState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error' | 'checked';
