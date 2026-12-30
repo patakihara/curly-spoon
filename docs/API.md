@@ -12,7 +12,7 @@ Contract version: 18.0.0 · rules: 99 invariants (api/invariants.js) + 13 compos
 > - `CHANGELOG.md` — versions + compatibility policy
 > - `api/invariants.js` — 99 rules (property-based; skip when a config lacks a subject)
 > - `core/navigation.js` · `core/player.js` · `core/layout.js` · `core/compose.js` (placements, hires, the look) · `core/contracts.js` (the contract tree) — reference core (pure JS)
-> - `app/app.json` — the app (AppConfig, plain JSON) · `app/composition.json` — the hire names and placements · `app/hires/<name>/` — each hire (which component fills a contract, wired how)
+> - `app/app-config.json` — the app (AppConfig, plain JSON) · `app/composition.json` — the hire names and placements · `app/hires/<name>/` — each hire (which component fills a contract, wired how)
 > - `design/` — the design system (tokens, choreography, one folder per component); `design/load.js` assembles the Specs object (§15); `generated/` — per-platform tokens · `Components.dc.html` — generated preview
 > - `platforms/web.json` — what the web shell implements (each platform publishes one; checked by the rules)
 > - `app/fake-backend.js` — fake backend data + test fixtures (`bind(config)`)

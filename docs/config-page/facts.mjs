@@ -7,14 +7,14 @@ import * as W from './words.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8'), json = p => JSON.parse(read(p));
 const missing = [], word = (table, key, where) => { if (Object.hasOwn(table, key)) return table[key]; missing.push(where + ': ' + key); return key; };
-export const app = json('app/app.json'), texts = json('app/texts/en.json'), composition = json('app/composition.json'), choreography = json('design/choreography.json');
+export const app = json('app/app-config.json'), texts = json('app/texts/en.json'), composition = json('app/composition.json'), choreography = json('design/choreography.json');
 export const specs = await loadDesign(async f => read('design/' + f));
 const human = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
 // ── words of the config: a label or title as the app shows it
 export const say = v => typeof v === 'string' ? texts[v] || v : !v ? '' : v.text ? (texts[v.text] || v.text) : v.from === 'item' ? 'the item’s own title' : v.if ? [...new Set([say(v.then), say(v.else)])].join(' or ') : '';
 const size = v => Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : null;
-// texts are put in as the app loads: one of app.json's parts, though not in the file
+// texts are put in as the app loads: one of app-config.json's parts, though not in the file
 const COUNTED = ['decks', 'pages', 'layers', 'dataTypes', 'dataHandshakes', 'buttons', 'prefs', 'shortcuts'];
 const has = k => k === 'texts' ? size(texts) : k === 'locales' ? app.locales.supported.length : k in app ? COUNTED.includes(k) ? size(app[k]) : null : undefined;
 export const keys = W.KEYS.map(([name, what, ks]) => ({ name, what, keys: Object.entries(ks).filter(([k]) => has(k) !== undefined).map(([k, w]) => ({ key: k, what: w, count: has(k) })) }));
@@ -57,7 +57,7 @@ export const real = handshakes.filter(h => h.paths.every(p => p.startsWith('/api
 const every = []; walk([app.decks, app.pages, app.layers], x => { if (!Array.isArray(x)) every.push(x); });
 export const values = W.VALUES.map(([key, what]) => {
   const all = every.filter(x => key in x && (key === 'if' ? 'then' in x && 'else' in x : key === 'bind' ? /^\$|^params/.test(x.bind) && Object.keys(x).length === 1 : key === 'derived' ? !('equals' in x) : typeof x.text === 'string' && !x.kind));
-  if (!all.length) missing.push('VALUES: app.json no longer has a ' + key);
+  if (!all.length) missing.push('VALUES: app-config.json no longer has a ' + key);
   // the first where a reader knows what it is about: a rule between two words, a value of the tapped item
   const example = (key === 'if' ? all.find(x => x.then && x.then.text && x.else && x.else.text) : key === 'bind' ? all.find(x => /^\$item\.\w+$/.test(x.bind)) : null) || all[0];
   return { key, what, example, reads: key === 'text' && example ? say(example) : null, count: all.length };

@@ -20,7 +20,7 @@ What can exist and what shape it has. No app in it, no colours, no code that run
 
 Which pages there are, what is on them, and which component draws each thing.
 
-- `app.json`: the app-config: pages, items, the buttons that are the same everywhere, state policies, data types, data handshakes
+- `app-config.json`: the app-config: pages, items, the buttons that are the same everywhere, state policies, data types, data handshakes
 - `hires/`: one folder per hire: a component, and the contract it fills
 - `composition.json`: which hire goes where
 - `texts/`: every word, per language
@@ -69,7 +69,7 @@ Core sits in the middle. The app-config and the backend tell it what there is, a
 Drawing: The app-config and the backend feed core; core and a component meet at the contract; design gives the component its look.
 
 - app-config
-- app/app.json
+- app/app-config.json
 - the backend
 - songs, albums, options
 - pages, state policies
@@ -119,7 +119,7 @@ Drawing: A schema holds needs, an entity and a contract.
 
 Every prop and slot in a contract says where it comes from, as a path into the same schema: `From<'state.expanded'>`. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.
 
-A slot's button is a field of the same name in the config, such as `disclosure` or `retry`. One that is the same everywhere may be left out there: core then puts in app.json's one from `buttons` when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.
+A slot's button is a field of the same name in the config, such as `disclosure` or `retry`. One that is the same everywhere may be left out there: core then puts in app-config.json's one from `buttons` when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.
 
 What a slot passes on may depend on what is in it. A path ending in `$bind` reads the entry that the held thing's own `bind` names: a control bound to `genre` is handed `needs.params.specs.genre`. Where a slot offers two such paths, the one whose key the held thing has is read.
 
@@ -358,7 +358,7 @@ interface BackLayerStatePolicy {
 }
 ```
 
-In app.json: Library's back layer, with its state policy:
+In app-config.json: Library's back layer, with its state policy:
 
 ```ts
 back: {
@@ -816,7 +816,7 @@ The schema:
 
 ```ts
 // ── frontHeader
-// every front header has a disclosure button (app.json buttons.disclosure)
+// every front header has a disclosure button (app-config.json buttons.disclosure)
 // toggleExpanded: the row was pressed
 export interface FrontHeaderNeeds {
   params: PageParams;
@@ -858,11 +858,11 @@ The types in it:
 interface FrontHeaderConfig {
   title: PropValue<string>
   items: HeaderItemConfig[]
-  disclosure?: ButtonConfig  // left out = app.json buttons.disclosure
+  disclosure?: ButtonConfig  // left out = app-config.json buttons.disclosure
 }
 ```
 
-In app.json: Library's front header:
+In app-config.json: Library's front header:
 
 ```ts
 {
@@ -1113,7 +1113,7 @@ interface ButtonConfig {
 }
 ```
 
-In app.json: a button:
+In app-config.json: a button:
 
 ```ts
 {
@@ -1186,7 +1186,7 @@ interface LogoConfig {
 }
 ```
 
-In app.json: the logo:
+In app-config.json: the logo:
 
 ```ts
 {
@@ -1293,7 +1293,7 @@ interface SwitchConfig {
 }
 ```
 
-In app.json: a switch:
+In app-config.json: a switch:
 
 ```ts
 {
@@ -1371,12 +1371,12 @@ interface FindConfig {
   param: ParamName                // a local search over the content; open / closed is engine state (FindState)
   placeholder: PropValue<string>  // a local search over the content; open / closed is engine state (FindState)
   when?: Condition                // a local search over the content; open / closed is engine state (FindState)
-  openFind?: ButtonConfig         // left out = app.json buttons.openFind
-  closeFind?: ButtonConfig        // left out = app.json buttons.closeFind
+  openFind?: ButtonConfig         // left out = app-config.json buttons.openFind
+  closeFind?: ButtonConfig        // left out = app-config.json buttons.closeFind
 }
 ```
 
-In app.json: a find:
+In app-config.json: a find:
 
 ```ts
 {
@@ -1452,7 +1452,7 @@ interface DetailConfig {
 }
 ```
 
-In app.json: a detail:
+In app-config.json: a detail:
 
 ```ts
 {
@@ -1522,7 +1522,7 @@ interface SeekConfig {
 }
 ```
 
-In app.json: the seek bar:
+In app-config.json: the seek bar:
 
 ```ts
 {
@@ -1617,7 +1617,7 @@ interface ParamControlShared {
   options?: Source<ParamOption[]>  // the choices this control shows; default: the param's own (search suggestions, a popular subset)
   when?: Condition                 // shown only while this holds
   more?: ParamControlMoreConfig    // offers "More"; at most one control per page param has one
-  openMore?: ButtonConfig          // the button that offers it; left out = app.json buttons.openMore
+  openMore?: ButtonConfig          // the button that offers it; left out = app-config.json buttons.openMore
   action?: Action                  // what else choosing a value does ('$value': the chosen one)
 }
 
@@ -1632,7 +1632,7 @@ interface ParamPrefConfig extends ParamControlShared {
 }
 ```
 
-In app.json: Library's params, which its controls point at:
+In app-config.json: Library's params, which its controls point at:
 
 ```ts
 {
@@ -1835,8 +1835,8 @@ The types in it:
 interface ParamControlRowConfig {
   controls: ParamControlConfig[]  // one or more on this line, in order
   when?: Condition                // the whole line shows only while this holds
-  apply?: ButtonConfig            // while a value waits; left out = app.json buttons.applyParams
-  cancel?: ButtonConfig           // while a value waits; left out = app.json buttons.discardParams
+  apply?: ButtonConfig            // while a value waits; left out = app-config.json buttons.applyParams
+  cancel?: ButtonConfig           // while a value waits; left out = app-config.json buttons.discardParams
 }
 ```
 
@@ -1889,7 +1889,7 @@ The types in it:
 ```ts
 interface ParamControlMoreConfig {
   rows?: ParamControlRowConfig[]  // what the More shows; default: one row, a control for the same param with all its options
-  close?: ButtonConfig            // left out = app.json buttons.closeMore
+  close?: ButtonConfig            // left out = app-config.json buttons.closeMore
 }
 ```
 
@@ -1977,9 +1977,9 @@ interface ContentConfig {
   presentations: PresentationConfig[]
   empty?: TextRef                     // what it says when it has nothing to show; default: design's words
   emptyAction?: ButtonConfig          // what it offers to do then
-  retry?: ButtonConfig                // where loading again is offered; left out = app.json buttons.retry
-  more?: ButtonConfig                 // each row's menu; left out = app.json buttons.more
-  move?: ButtonConfig                 // a movable row's handle; its action is the presentation's onMove; left out = app.json buttons.move
+  retry?: ButtonConfig                // where loading again is offered; left out = app-config.json buttons.retry
+  more?: ButtonConfig                 // each row's menu; left out = app-config.json buttons.more
+  move?: ButtonConfig                 // a movable row's handle; its action is the presentation's onMove; left out = app-config.json buttons.move
   rowActions?: ButtonConfig[]         // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 ```
@@ -1994,7 +1994,7 @@ interface ContentData {
 }
 ```
 
-In app.json: what Library lists:
+In app-config.json: what Library lists:
 
 ```ts
 {
@@ -2497,7 +2497,7 @@ interface PageSheetStatePolicy {
 }
 ```
 
-In app.json: the sheet in Now playing:
+In app-config.json: the sheet in Now playing:
 
 ```ts
 {
@@ -3128,7 +3128,7 @@ interface NavigationStatePolicy {
 }
 ```
 
-In app.json: the buttons beside the decks:
+In app-config.json: the buttons beside the decks:
 
 ```ts
 {

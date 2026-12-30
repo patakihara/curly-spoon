@@ -68,7 +68,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(DIR + 'version.json', JSON.stringify({ repository: 'patakihara/curly-spoon', branch: 'main', commit, date: git('show', '-s', '--format=%cs', commit), release: release ? release.replace('^{}', '') : null, sha256: sha(text) }, null, 2) + '\n');
     console.log('Auralis is now ' + (release ? release.replace('^{}', '') : commit.slice(0, 7)) + '. Run: node tools/rules.mjs .');
   } else {
-    const old = JSON.parse(readFileSync(DIR + 'openapi.json', 'utf8')), app = JSON.parse(readFileSync(ROOT + 'app/app.json', 'utf8'));
+    const old = JSON.parse(readFileSync(DIR + 'openapi.json', 'utf8')), app = JSON.parse(readFileSync(ROOT + 'app/app-config.json', 'utf8'));
     console.log('pinned ' + (pin.release || pin.commit.slice(0, 7)) + ' · newest ' + newest + (sha(text) === pin.sha256 ? ' · the API is the same' : ' · the API has changed'));
     const used = [...new Set(Object.values(app.dataHandshakes).flatMap(h => [].concat(h.path)).filter(p => p.startsWith('/api/')))];
     // an answer of ours, with everything it is made of

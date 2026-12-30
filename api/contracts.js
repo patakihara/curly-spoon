@@ -4,8 +4,8 @@
 // running; api/gen-contracts.js writes the same as TypeScript into api/api.d.ts (section M2), where the paths are type-checked.
 //
 //   needs      what the holder's slot must give it: name → type ('?' at the end of the name: may be left out)
-//   entity     config (written in app/app.json) · data (from the backend) · state (core keeps it) · statePolicy (how the state
-//              behaves; written in app/app.json) · computed (core works it out, from what is written nowhere: name → type).
+//   entity     config (written in app/app-config.json) · data (from the backend) · state (core keeps it) · statePolicy (how the state
+//              behaves; written in app/app-config.json) · computed (core works it out, from what is written nowhere: name → type).
 //              Only the parts it has.
 //   contract   props: what the component is given, name → where it comes from (a path into needs or the entity). A written
 //              value may be a rule (text, bind, derived, if): a path to one hands over its answer, and null where none is written
@@ -17,7 +17,7 @@
 // written nowhere: neither config nor data.
 //
 // Whatever is pressed and drawn as a button is a button in a slot, and every one is written in the config of the object
-// that has the slot. A shared one (SHARED_BUTTONS) may be left out there: it is then app.json's buttons one, which core puts
+// that has the slot. A shared one (SHARED_BUTTONS) may be left out there: it is then app-config.json's buttons one, which core puts
 // in when it takes the config. In a button's binds, $here is where it sits: page · dataSource · param · params · placeholder.
 
 // A base schema (base: true) is never drawn itself: nothing hires it and no node has it. It holds what the schemas that
@@ -35,7 +35,7 @@ const maybe = (s, when) => ({ ...s, optional: true, ...(when ? { while: when } :
 const PARAM = ['needs.params.specs.$bind', 'needs.params.prefs.$pref'];
 const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.' + n]));
 
-// The shared buttons: schema → the field (and slot) of its config → the app.json button it takes when left out
+// The shared buttons: schema → the field (and slot) of its config → the app-config.json button it takes when left out
 export const SHARED_BUTTONS = {
   frontHeader: { disclosure: 'disclosure' },
   find: { openFind: 'openFind', closeFind: 'closeFind' },
@@ -269,7 +269,7 @@ export const SCHEMAS = {
     },
   },
   frontHeader: {
-    note: "every front header has a disclosure button (app.json buttons.disclosure) · toggleExpanded: the row was pressed",
+    note: "every front header has a disclosure button (app-config.json buttons.disclosure) · toggleExpanded: the row was pressed",
     needs: { params: 'PageParams', 'findOpen?': 'boolean | null' },
     entity: {
       config: 'FrontHeaderConfig',

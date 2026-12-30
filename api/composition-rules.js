@@ -1,5 +1,5 @@
 // Backdrop Nav — COMPOSITION RULES (18.0)
-// Check composition (app/composition.json) against the schemas (api/contracts.js), the config (app/app.json) and design's free
+// Check composition (app/composition.json) against the schemas (api/contracts.js), the config (app/app-config.json) and design's free
 // components. That every name in it exists (components, contracts, tokens, texts, settings) TypeScript checks: tools/typecheck.mjs.
 //
 // runCompositionRules(f) → [{ name, ok, skipped?, error? }]

@@ -1,5 +1,5 @@
-// Backdrop Nav — FAKE BACKEND + TEST FIXTURES for app/app.json
-// The app itself is app/app.json (AppConfig, plain JSON). This file only fakes the backend: a small media catalog (app/catalog.js)
+// Backdrop Nav — FAKE BACKEND + TEST FIXTURES for app/app-config.json
+// The app itself is app/app-config.json (AppConfig, plain JSON). This file only fakes the backend: a small media catalog (app/catalog.js)
 // (music, audiobooks, podcasts), the data sources the config names, and the pages items open. bind(config) → { config, data, fixtures }
 
 import * as CAT from './catalog.js';

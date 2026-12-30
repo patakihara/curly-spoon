@@ -460,8 +460,8 @@ export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<str
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
 export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue<string>; when?: Condition }   // steps a choice param to its next option
 export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue<string>; when?: Condition;   // a local search over the content; open / closed is engine state (FindState)
-  openFind?: ButtonConfig;                        // left out = app.json buttons.openFind
-  closeFind?: ButtonConfig;                       // left out = app.json buttons.closeFind
+  openFind?: ButtonConfig;                        // left out = app-config.json buttons.openFind
+  closeFind?: ButtonConfig;                       // left out = app-config.json buttons.closeFind
 }
 export interface DetailConfig {          // one item shown large: the opened item, the current track, the account, its facts
   title: PropValue<string>;              // empty: no title line
@@ -475,7 +475,7 @@ export interface DetailConfig {          // one item shown large: the opened ite
 }
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
-// app.json's buttons one of that name, in a header; a find switch may say its own words
+// app-config.json's buttons one of that name, in a header; a find switch may say its own words
 export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons; placeholder?: PropValue<string> }
 export interface ParamItemConfig { kind: 'paramControl'; name: ItemName; bind: ParamName; when?: Condition }   // a control for a page param in the header itself (Search's field)
 export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | ParamItemConfig | SharedButtonConfig;
@@ -494,7 +494,7 @@ export interface ParamControlShared {
   options?: Source<ParamOption[]>;       // the choices this control shows; default: the param's own (search suggestions, a popular subset)
   when?: Condition;                      // shown only while this holds
   more?: ParamControlMoreConfig;         // offers "More"; at most one control per page param has one
-  openMore?: ButtonConfig;               // the button that offers it; left out = app.json buttons.openMore
+  openMore?: ButtonConfig;               // the button that offers it; left out = app-config.json buttons.openMore
   action?: Action;                       // what else choosing a value does ('$value': the chosen one)
 }
 export interface ParamBindConfig extends ParamControlShared {
@@ -509,12 +509,12 @@ export type ParamControlConfig = ParamBindConfig | ParamPrefConfig;
 export interface ParamControlRowConfig {
   controls: ParamControlConfig[];        // one or more on this line, in order
   when?: Condition;                      // the whole line shows only while this holds
-  apply?: ButtonConfig;                  // while a value waits; left out = app.json buttons.applyParams
-  cancel?: ButtonConfig;                 // while a value waits; left out = app.json buttons.discardParams
+  apply?: ButtonConfig;                  // while a value waits; left out = app-config.json buttons.applyParams
+  cancel?: ButtonConfig;                 // while a value waits; left out = app-config.json buttons.discardParams
 }
 export interface ParamControlMoreConfig {
   rows?: ParamControlRowConfig[];       // what the More shows; default: one row, a control for the same param with all its options
-  close?: ButtonConfig;                 // left out = app.json buttons.closeMore
+  close?: ButtonConfig;                 // left out = app-config.json buttons.closeMore
 }
 
 // ── Content. A shelf is an item holding entries (Browse's "Artists to know"). Data decides which shelves and entries exist;
@@ -544,9 +544,9 @@ export interface ContentConfig {
   presentations: PresentationConfig[];
   empty?: TextRef;                       // what it says when it has nothing to show; default: design's words
   emptyAction?: ButtonConfig;            // what it offers to do then
-  retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
-  more?: ButtonConfig;                   // each row's menu; left out = app.json buttons.more
-  move?: ButtonConfig;                   // a movable row's handle; its action is the presentation's onMove; left out = app.json buttons.move
+  retry?: ButtonConfig;                  // where loading again is offered; left out = app-config.json buttons.retry
+  more?: ButtonConfig;                   // each row's menu; left out = app-config.json buttons.more
+  move?: ButtonConfig;                   // a movable row's handle; its action is the presentation's onMove; left out = app-config.json buttons.move
   rowActions?: ButtonConfig[];           // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 
@@ -573,7 +573,7 @@ export interface FromIntent { use: string }              // the value of that fi
 /** When `on` happens, the field becomes `set`: a value, its default, the opposite (booleans), or a field of the intent.
  *  side (in a layer's `open` policy): only while the layer has that side mode. */
 export interface Reaction<T> { on: LifecycleEvent | IntentMatch; set: T | 'default' | 'toggle' | FromIntent; side?: SideMode }
-/** How one state field behaves. Written in app/app.json. scope: one value per value of that path ('params.tab'). */
+/** How one state field behaves. Written in app/app-config.json. scope: one value per value of that path ('params.tab'). */
 export interface StatePolicy<T> {
   default: T;
   reactions: Reaction<T>[];
@@ -609,7 +609,7 @@ export interface BackLayerConfig {
 export interface FrontHeaderConfig {
   title: PropValue<string>;
   items: HeaderItemConfig[];
-  disclosure?: ButtonConfig;             // left out = app.json buttons.disclosure
+  disclosure?: ButtonConfig;             // left out = app-config.json buttons.disclosure
 }
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: PropValue<FrontCollapse>; content: ContentConfig }
@@ -705,7 +705,7 @@ export interface RouteTable {
 //   /<deck>/<page>…?<name>=<value>&… · /<layer>/<page>… · /<gate>. Segments: slugs of item ids (lowercase; runs of anything
 //   but letters, digits and '.' → '-'). Values: choice(s) → option slugs · text lowercased, '+' for spaces · flag 1|0 ·
 //   range 'from..to'. Only values off the state policy default. Invariant: navigateUrl(url(state)) reproduces the destination.
-// ── Data (§16): what the app gets from its backend, both sides written in app/app.json
+// ── Data (§16): what the app gets from its backend, both sides written in app/app-config.json
 //   A data type names a kind of thing and its fields; the API knows none of them by name. A data handshake connects one source
 //   of the backend to one data type. A dataSource anywhere in the config is the name of a handshake.
 export type DataTypeName = string;       // 'song', 'person', 'option'
@@ -914,8 +914,8 @@ export interface FrontLayerContext { measured?: Record<string, number> }
 // ═════════════════════════════════════════════════════════════
 // M2. SCHEMAS (18.0) — every drawn object, whole. The single source is api/contracts.js; this block is written from it.
 //   needs      what whoever holds it must give it
-//   entity     the thing itself: config (written in app/app.json) · data (from the backend) · state (core keeps it) ·
-//              statePolicy (how its state behaves; written in app/app.json) · computed (core works it out)
+//   entity     the thing itself: config (written in app/app-config.json) · data (from the backend) · state (core keeps it) ·
+//              statePolicy (how its state behaves; written in app/app-config.json) · computed (core works it out)
 //   contract   the only part that crosses between core and a component: props and slots it is given, intents it may send
 //   Each schema is written the same way: its parts (XNeeds, XComputed), XEntity, its parts (XProps, XSlots, XIntents),
 //   XContract, XSchema, and XGiven, what its component is given. A schema that extends another writes only what it adds or
@@ -1587,7 +1587,7 @@ export interface BackLayerSchema {
 export interface BackLayerGiven extends GivenOf<BackLayerSchema> {}
 
 // ── frontHeader
-// every front header has a disclosure button (app.json buttons.disclosure)
+// every front header has a disclosure button (app-config.json buttons.disclosure)
 // toggleExpanded: the row was pressed
 export interface FrontHeaderNeeds {
   params: PageParams;

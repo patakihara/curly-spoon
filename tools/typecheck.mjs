@@ -24,7 +24,7 @@ function named(dts, types) {
 export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')) {
   const imp = p => import(pathToFileURL(dir + '/' + p).href), json = async p => uncommented(JSON.parse(await read(p)));
   const [{ flattenTokens, resolveExtends }, { freeComponent, propOf }, { DERIVED_IDS }, { SCHEMAS, resolvedSchemas }] = await Promise.all(['design/load.js', 'core/compose.js', 'core/navigation.js', 'api/contracts.js'].map(imp));
-  const design = await json('design/design.json'), app = await json('app/app.json'), manifest = await json('app/composition.json');
+  const design = await json('design/design.json'), app = await json('app/app-config.json'), manifest = await json('app/composition.json');
   const raw = Object.fromEntries(await Promise.all(design.components.map(async id => [id, await json(`design/components/${id}/${id}.json`)])));
   const hires = Object.fromEntries(await Promise.all(manifest.hires.map(async id => [id, await json(`app/hires/${id}/${id}.json`)])));
   const tokenFile = JSON.parse(await read('design/' + design.tokens)), tokens = flattenTokens(tokenFile), choreography = await json('design/' + design.choreography);
@@ -35,7 +35,7 @@ export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')
   const interactive = id => !!raw[id] && (id === 'interactive' || interactive(raw[id].extends));
 
   // ── the names there are
-  const pages = [];   // [where in app.json, the page, its type]
+  const pages = [];   // [where in app-config.json, the page, its type]
   const typeOf = p => p.kind === 'backdrop' ? 'BackdropPageConfig' : p.sheet ? 'PlayerPageConfig' : 'AppBarPageConfig';
   app.decks.forEach((d, i) => { pages.push([`decks[${i}].page`, d.page]); d.page = ELSEWHERE; });
   app.layers.forEach((l, i) => l.pages.set.forEach((p, k) => { pages.push([`layers[${i}].pages.set[${k}]`, p]); l.pages.set[k] = ELSEWHERE; }));
@@ -116,7 +116,7 @@ export type States = Record<InteractionState, true>;
   put('design/' + design.choreography, '', 'A.Choreography', choreography);
   put('design/' + design.tokens, '$themes', 'Partial<Record<A.Theme, Partial<Record<A.TokenName, string | number>>>>', tokenFile.$themes || {});
   for (const l of locales) put(`design/texts/${l}.json + app/texts/${l}.json`, '', 'Record<A.TextId, string>', texts[l]);
-  put('app/app.json', '', `Omit<A.AppConfig, 'texts'>`, app);
+  put('app/app-config.json', '', `Omit<A.AppConfig, 'texts'>`, app);
   // each page again on its own, with the params and the state paths of that page; an intent may name another page's param
   const paths = (o, at = []) => !o || typeof o !== 'object' ? [] : 'reactions' in o ? [at.join('.')] : Object.entries(o).flatMap(([k, x]) => paths(x, [...at, k]));
   for (const [at, page] of pages) {
@@ -124,7 +124,7 @@ export type States = Record<InteractionState, true>;
     const intents = source.replace(/^export interface \w+Intent extends .*$/gm, l => l.replace(/\bParamName\b/g, 'string'))
       .replaceAll('params?: ParamStatePolicies', params.length ? 'params: ParamStatePolicies' : 'params?: ParamStatePolicies');   // a page with params says how each behaves
     files.set(`/${from}.d.ts`, named(intents, { ...common, PieceRef: 'string', ParamName: union(params), StatePath: `\`$\${string}\` | ${own.map(p => `'${p}' | \`${p}.\${string}\``).join(' | ')}` }) + extra);
-    put('app/app.json', at, 'A.' + typeOf(page), page, from);
+    put('app/app-config.json', at, 'A.' + typeOf(page), page, from);
   }
 
   // ── run it: nothing is written to disk

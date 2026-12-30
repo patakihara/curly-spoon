@@ -13,7 +13,7 @@
 - Type style (api.d.ts): every object shape is a named type; unions list named members (`type A = B | C`); no anonymous `{ }` in fields; every type is defined before it is used (recursive cycles: one marked forward reference). A config type's state, policy and contract types take its full name: `XConfig` · `XState` · `XStatePolicy` · `XContract` (BackLayerConfig → BackLayerState, not BackState).
 
 ## Before claiming or building anything
-- Look it up first, in this order: api/api.d.ts + api/contracts.js (shapes, schemas and their slots) → app/app.json + app/composition.json + app/hires/ (which pages and items exist, which component each contract hires) → design/components/<id>/ + design/design.json (what is registered, its visuals and .md) → docs/NOTES.md + CHANGELOG.md (why it is so). Quote what you found; if it isn't there, say "not defined" — never fill the gap from the DOM or from memory.
+- Look it up first, in this order: api/api.d.ts + api/contracts.js (shapes, schemas and their slots) → app/app-config.json + app/composition.json + app/hires/ (which pages and items exist, which component each contract hires) → design/components/<id>/ + design/design.json (what is registered, its visuals and .md) → docs/NOTES.md + CHANGELOG.md (why it is so). Quote what you found; if it isn't there, say "not defined" — never fill the gap from the DOM or from memory.
 - What a thing is, which parts it has and what uses it come from those files, never from how a .dc.html happens to be nested.
 - Before converting or refactoring anything, take stock first: read all of it and list everything it does itself (draws, lays out, decides, picks components, reads design for others, writes texts, fakes data, runs motion). Record the list (the shell's is docs/NOTES.md, "Shell conversion list"), then convert in the order it gives, ticking items as they go.
 
@@ -24,7 +24,7 @@
 - Never move shell markup into files mechanically and call them components. A DC's header comment names its real design component; if there is none, the file is wrong.
 
 ## No mockup-only changes
-- Never make a change only in the mockup / platform code. Every look-and-feel value (sizes, paddings, fonts, colours, radii, timings) lives in design (tokens, component visuals, motions); every arrangement, text or behaviour choice lives in config (app/app.json, texts); anything else needs an API change (propose first). The platform only reads them and draws.
+- Never make a change only in the mockup / platform code. Every look-and-feel value (sizes, paddings, fonts, colours, radii, timings) lives in design (tokens, component visuals, motions); every arrangement, text or behaviour choice lives in config (app/app-config.json, texts); anything else needs an API change (propose first). The platform only reads them and draws.
 - If a fix seems to need only shell code, first find the design value or config field it should come from (add one if missing), then make the shell read it.
 - Never describe a change as "mockup-only" — if that is what it is, it is in the wrong place.
 - The motion player (platforms/web/steps.js) defines nothing of its own: every value, keyframe position, ordering and choice of which pieces move / fade / stay comes from the choreography steps. Only mechanics stay in the player: layering, keyframe sampling resolution, waiting for a render. A missing param is an error, never a silent 0 / linear.
@@ -39,14 +39,14 @@
 
 ## Division of powers (test before adding anything to the API)
 - API = contracts + state + behaviour. Something is in the API only if the engine's behaviour depends on it.
-- App config (`app/`) = which pages and items, arrangement, policies, texts (app.json); which component fills each contract (composition.json lists the hires and places them; each hire is app/hires/<name>/).
+- App config (`app/`) = which pages and items, arrangement, policies, texts (app-config.json); which component fills each contract (composition.json lists the hires and places them; each hire is app/hires/<name>/).
 - Design (`design/`) = what components look like and how things move (tokens, components, motions, choreography, design texts).
 - Core (`core/`) = one implementation of the API: navigation, layout, interaction, player (optional).
 - Platform = draws; publishes a manifest (`platforms/<name>.json`) of the components it implements.
 - If a look-and-feel tweak would need an API release, that's a sign it's in the wrong layer.
 
 ## How it works (as of 18.0.0)
-- **State + config.** The engine (core) holds state; config (app/app.json) says what exists as plain data: pages, decks, layers, policies, params and items (button · logo · text · switch · find · detail · seek). Config names no components, slots, sides or sizes. Intents change state; queries and Layout read state + config + design and give the platform what to draw.
+- **State + config.** The engine (core) holds state; config (app/app-config.json) says what exists as plain data: pages, decks, layers, policies, params and items (button · logo · text · switch · find · detail · seek). Config names no components, slots, sides or sizes. Intents change state; queries and Layout read state + config + design and give the platform what to draw.
 - **Contracts.** A contract (api/contracts.js, the single source; api/gen-contracts.js writes its TS block into api.d.ts) is what a drawn config object meets, by its schema: what its holder gives it (needs), the thing the engine builds from that (entity: config, data, state, statePolicy, computed), the props and slots it offers and the intents it can send. A path into config hands over the answer of the rule written there; computed is only for what is written nowhere.
 - **Composition** (app/composition.json + app/hires/<name>/<name>.json) hires one component (free, or a child) per contract; a hire is shaped like a child (`picks`, `visuals` over its component's): clauses feed its props (from the node's needs and entity, design tokens, design texts), send its events as intents or the item's action, and fill its slots from the node's slots. Placements pick the hire by contract, nearest ancestor, kind / name, param, presentation, state, overlay and layout class; page exceptions (by template) come first. core/contracts.js builds the contract tree: one node per drawn object with its hire, props, slots and events; its keys identify instances. Items whose `when` fails stay in the tree, hidden.
 - **Config vs state naming.** Config says how far something may go (`front.collapse`); state says where it is now (`frontPosition`).
@@ -60,7 +60,7 @@
 ```
 api/        api.d.ts (contract) · contracts.js (contracts as data, single source) · gen-contracts.js (contracts.js → api.d.ts block) · invariants.js (rules) · composition-rules.js (composition against contracts + design)
 core/       navigation.js · layout.js · interaction.js · player.js · compose.js (placements, hires, the look) · contracts.js (the contract tree)
-app/        app.json · composition.json (hire names, placements) · hires/<name>/{.json,.md,.d.ts} · texts/<locale>.json · load-app.js (loadApp, loadComposition) · fake-backend.js
+app/        app-config.json · composition.json (hire names, placements) · hires/<name>/{.json,.md,.d.ts} · texts/<locale>.json · load-app.js (loadApp, loadComposition) · fake-backend.js
 design/     design.json · tokens.json · choreography.json (rules → steps, sequences) · components/<id>/{.json,.md,.d.ts} · texts/ · load.js · build.js · write-generated.mjs (writes generated/ + component .d.ts) · overrides.js · checks.js
 platforms/  web.json (manifest) · web/steps.js (motion player) · web/build-artifact.mjs (packs the site into one index.html for the artifact; always update the artifact with that file alone, since the Claude app's frame can't load separate files) · lint-web.js (web lint: no look-and-feel literals in the shell or a component DC, no motion code in the shell)
 generated/  per-platform tokens (build.js output) · tokens.json (every token of every level)

@@ -1,6 +1,6 @@
 // The page's words. Everything else on it is read from the files by facts.mjs, which stops when something there has no words here.
 
-// ── app/app.json: its top-level parts, in groups
+// ── app/app-config.json: its top-level parts, in groups
 export const KEYS = [
   ['The places', 'where you can be', {
     decks: 'the main pages, each with a button in the bar',
@@ -160,9 +160,9 @@ export const MOTIONS = {
 
 // ── where to change what: [what you want, the file, where in it]
 export const CHANGES = [
-  ['What is on a page, and in what order', 'app/app.json', 'the page, under decks, pages or layers'],
-  ['What a tap does', 'app/app.json', 'the button’s action'],
-  ['When something opens, hides or resets', 'app/app.json', 'the page’s statePolicy'],
+  ['What is on a page, and in what order', 'app/app-config.json', 'the page, under decks, pages or layers'],
+  ['What a tap does', 'app/app-config.json', 'the button’s action'],
+  ['When something opens, hides or resets', 'app/app-config.json', 'the page’s statePolicy'],
   ['A word', 'app/texts/', 'one file per language'],
   ['Which component draws something', 'app/composition.json', 'its placement'],
   ['A size or a colour', 'design/components/', 'the component’s visuals, or the token it names'],
@@ -171,6 +171,6 @@ export const CHANGES = [
   ['A ripple, a glide, a pulse', 'design/components/', 'the component’s motion'],
 ];
 
-// ── the pages an item opens, by their name in app.json, and the kinds of layer
+// ── the pages an item opens, by their name in app-config.json, and the kinds of layer
 export const OPENED = { shelfPage: 'a whole shelf', person: 'an artist or author', collection: 'an album, book or show', episode: 'an episode' };
 export const LAYER_KINDS = { sheet: 'a sheet from below', drawer: 'slides in from the side', fullscreen: 'covers everything' };

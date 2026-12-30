@@ -58,7 +58,7 @@ Known open questions with this sketch (not answered):
 3. **What `state` is:** State, Layout output (positions such as `FrontLayerView`), or both?
 4. **Whole Config or not:** does a component get all of its Config type, or only the fields it draws?
 5. **Rules:** `api/invariants.js` is JavaScript and can't read TypeScript. How are the contracts made available to the rules without a second hand-kept copy?
-6. **What replaces** refs / roles / roleProps / roleIntent, and what happens to app.json's current component trees (refs with slots)?
+6. **What replaces** refs / roles / roleProps / roleIntent, and what happens to app-config.json's current component trees (refs with slots)?
 
 ## How to proceed
 

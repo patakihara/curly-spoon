@@ -1,5 +1,5 @@
 // Builds the API page from the code, and api.md beside this file from the page. node docs/api-page/build.mjs <out.html>
-// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples), design/ (the animations). The words: words.mjs.
+// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app-config.json (the examples), design/ (the animations). The words: words.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
 import { GROUPS, OBJECTS, SHARED, FILES, ACTIONS, PLAYER_INTENTS } from './words.mjs';
@@ -8,7 +8,7 @@ import { stepsFor } from '../../core/layout.js';
 import { markdown } from './markdown.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
-const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
+const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app-config.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pascal = s => s[0].toUpperCase() + s.slice(1);
 
@@ -176,7 +176,7 @@ ${EX[id] ? `<details><summary>${esc(EX[id][0])}</summary>${code(EX[id][1], 'js')
 }
 function EXAMPLES() {
   const lib = app.decks.find(d => d.id.toLowerCase() === 'library') || app.decks[1], P = lib.page, items = P.front.header.items, sheet = app.layers.find(l => l.kind === 'sheet');
-  const cfg = x => 'In app.json: ' + x, some = (l, k) => l.find(i => i.kind === k), J = v => json(v);
+  const cfg = x => 'In app-config.json: ' + x, some = (l, k) => l.find(i => i.kind === k), J = v => json(v);
   const player = sheet.pages.set.find(p => p.sheet), all = []; JSON.stringify(app, (k, v) => { if (v && v.kind && v.name) all.push(v); return v; });
   const out = {
     backLayer: [cfg('Library\'s back layer, with its state policy'), `back: ${J(P.back)},\n\nstatePolicy: {\n  back: ${json(P.statePolicy.back, 1)}\n}`],
@@ -195,7 +195,7 @@ function EXAMPLES() {
 const box = (x, y, w, h, t, sub, cls = '') => `<rect class="box ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/><text class="bt" x="${x + w / 2}" y="${y + (sub ? h / 2 - 3 - (Array.isArray(sub) ? 8 : 0) : h / 2 + 5)}">${t}</text>${sub ? [].concat(sub).map((l, i) => `<text class="bs" x="${x + w / 2}" y="${y + h / 2 + 13 - (Array.isArray(sub) ? 8 : 0) + i * 15}">${l}</text>`).join('') : ''}`;
 const arrow = (d, t, x, y, cls = '') => `<path class="ar ${cls}" d="${d}" marker-end="url(#ar)"/>${t ? `<text class="al ${cls}" x="${x}" y="${y}">${t}</text>` : ''}`;
 const connect = `<svg class="big" viewBox="0 0 360 466" role="img" aria-label="The app-config and the backend feed core; core and a component meet at the contract; design gives the component its look">
-${box(10, 10, 150, 56, 'app-config', 'app/app.json')}${box(200, 10, 150, 56, 'the backend', 'songs, albums, options')}
+${box(10, 10, 150, 56, 'app-config', 'app/app-config.json')}${box(200, 10, 150, 56, 'the backend', 'songs, albums, options')}
 ${arrow('M85 66V136', 'pages, state policies', 93, 92)}${arrow('M275 66V136', 'a data handshake', 268, 108, 'e')}
 ${box(10, 140, 340, 62, 'core', 'keeps the state, answers intents', 'dark')}
 ${arrow('M110 202V262', 'props and slots', 104, 236, 'e')}${arrow('M250 262V206', 'intents', 257, 236)}
@@ -324,7 +324,7 @@ const page = `<!DOCTYPE html>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another. A hire has no look of its own: every size and colour is in the component.</p></section>
 <section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses. Things that share parts extend one schema: each then writes only what it adds or narrows.</p><figure>${shape}</figure>
 <p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
-<p>A slot's button is a field of the same name in the config, such as <code>disclosure</code> or <code>retry</code>. One that is the same everywhere may be left out there: core then puts in app.json's one from <code>buttons</code> when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.</p>
+<p>A slot's button is a field of the same name in the config, such as <code>disclosure</code> or <code>retry</code>. One that is the same everywhere may be left out there: core then puts in app-config.json's one from <code>buttons</code> when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.</p>
 <p>What a slot passes on may depend on what is in it. A path ending in <code>$bind</code> reads the entry that the held thing's own <code>bind</code> names: a control bound to <code>genre</code> is handed <code>needs.params.specs.genre</code>. Where a slot offers two such paths, the one whose key the held thing has is read.</p>
 <p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, such as <code>From&lt;'config.label'&gt;</code> or <code>From&lt;'needs.param.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
 <section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>

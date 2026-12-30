@@ -1,6 +1,6 @@
 // Backdrop Nav — SHARED BUTTONS (18.0)
 // Pure. A config object that has a shared button may say its own (contracts.js SHARED_BUTTONS); where it is left out,
-// app.json's buttons one is put in. createModel takes its config through here, so nothing later asks which it was.
+// app-config.json's buttons one is put in. createModel takes its config through here, so nothing later asks which it was.
 
 import { SHARED_BUTTONS } from '../api/contracts.js';
 
@@ -16,7 +16,7 @@ export function filledRows(rows, buttons) {
 
 export function filledConfig(config) {
   const B = config.buttons, rows = r => filledRows(r, B);
-  // a shared item: the app.json one, with what the header says of its own
+  // a shared item: the app-config.json one, with what the header says of its own
   const shared = ({ kind, name, ...own }) => ({ ...B[name], ...own });
   const items = list => list.map(i => i.kind === 'shared' ? shared(i) : i).map(i => i.kind === 'find' ? fill('find', i, B) : i);
   const header = h => through(h, { items }), content = c => fill('content', c, B);
