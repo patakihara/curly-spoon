@@ -4,21 +4,14 @@ This list says where the repo doesn't yet do what `docs/api-page/api.md` says it
 
 Counts are from December 30, 2026. "Undecided" means Sofia hasn't chosen yet.
 
-## The sketches still decide things
+## Drawing files decide things about the app
 
-The `.dc.html` files should only draw what they are told. Today they are the only place where these are written:
+A component has two halves: its JSON, and the file that draws it, which on the web is its `.dc.html`. The second half holds how the component is arranged and how it behaves by itself, such as a menu that opens above its button when there is no room below. What is about the app belongs in the app-config. Today these are only in the drawing files:
 
-- **How a component is arranged.** That a card's title stands under its image is only in `GridCard.dc.html`. What lies on top of what in the whole app is only in `App.dc.html`. The page calls its list "all a component's file can hold", but that list (`ComponentDef` in `api/api.d.ts`) has no field for arrangement. Of the 104 parts that components name, 65 are `null`: the drawing code draws them itself. Undecided: where arrangement should be written.
-- **Much of how things behave.** A few examples:
-  - Tapping Now playing's title closes it on a phone.
-  - The floating player closes the player if it is already open.
-  - Up next opens at the current song.
-  - A progress bar takes the subtitle's place on a card that is begun.
-  - A menu opens above its button when there is no room below.
-  - A grid works out its own number of columns.
-  - A number outside a range field's limits is corrected when you leave the field.
-
-  `ComponentDef` has no field for this either. Undecided: where it should be written.
+- **What some taps, and the mouse, do to the app.** The change itself goes through an intent, but what sets it off is written nowhere else:
+  - Tapping Now playing's title closes it, on a phone.
+  - Tapping the wide screen's floating player opens the player, or closes it if it is already open.
+  - The wide screen's hidden player opens when the mouse is over its handle, and closes when the mouse leaves it.
 - **Which component draws a thing, a second time.** `app/composition.json` should decide this alone. Today several drawing files have a fixed list of what they can hold, or always draw the same component. The two can disagree: for the Undo button in a message, composition picks `menuItem`, and `Snackbar.dc.html` draws a `button` anyway.
 
 ## Hires do more than connect
@@ -51,3 +44,4 @@ The page itself describes today, not the goal, where it says "There is no server
 - **`design/` knows this app.** It should know nothing of it. Today `tokens.json` has icons named `browse`, `library`, `album` and `book`, `choreography.json` has a rule for the layer `Dedede`, and the component `detailHeader` has layouts called `player` and `person`.
 - **`api/` names this app once.** It should have no app in it. Today a check in `invariants.js` uses the menu button on Browse as its example.
 - **The web's drawing files are in the wrong place.** The page says the web draws from `platforms/web/`. Today the 71 files that draw components are in the repo's top folder.
+- **The page is behind on the drawing files.** It calls them sketches that only draw what they are told. Sofia chose the two halves described at the top on December 30.
