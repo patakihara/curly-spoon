@@ -1,7 +1,7 @@
 // Generated from listItem.json by design/build.js — edit the .json, not this file.
 import type { InteractiveProps } from '../interactive/interactive';
 
-/** A generic tappable surface: the sheet peek, the floating card, the front-layer header.
+/** An area that can be pressed, with its ripple and nothing else to see: no title, no image. Rows, tiles, switches and headings lay it over themselves. Its name misleads: it is no list item.
  *  Extends interactive. */
 export interface ListItemProps extends InteractiveProps {
 }

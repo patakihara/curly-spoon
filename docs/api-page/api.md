@@ -13,6 +13,8 @@ What can exist and what shape it has. No app in it, no colours, no code that run
 - `contracts.js`: every schema
 - `api.d.ts`: the same in TypeScript, with every other type
 - `invariants.js`: checks any app must pass
+- `composition-rules.js`: checks that the hires fit the app and the contracts
+- `gen-contracts.js`: writes the schemas into api.d.ts
 
 ### `app/` This app
 
@@ -22,6 +24,8 @@ Which pages there are, what is on them, and which component draws each thing.
 - `hires/`: one folder per hire: a component, and the contract it fills
 - `composition.json`: which hire goes where
 - `texts/`: every word, per language
+- `load-app.js`: loads all of these
+- `fake-backend.js`: the made-up backend, with catalog.js, auralis/ and art/ behind it
 
 ### `core/` The engine
 
@@ -31,14 +35,24 @@ Reads the app-config, keeps the state, answers intents, fills the contracts. It 
 - `contracts.js`: fills every contract
 - `layout.js`: works out sizes and places
 - `player.js`: the queue, speed and sleep timer
+- `compose.js`: finds the hire that draws a thing
+- `interaction.js`: hover, press, focus and busy
+- `buttons.js`: puts in the buttons that are the same everywhere
 
 ### `design/` The look and the motion
 
 The components, as data. It knows nothing of this app.
 
+- `design.json`: what there is to load: the name of every component, where the tokens and the animations are, and which sizes grow with larger text
 - `tokens.json`: colours, sizes, times
 - `components/`: one folder per component
 - `choreography.json`: which change plays which animation
+- `texts/`: the words components bring themselves, per language
+- `assets/`: the fonts and the logo
+- `load.js`: loads all of these
+- `build.js`: writes the tokens for each platform, and the types; write-generated.mjs runs it
+- `checks.js`: checks that no colour or size is written by hand
+- `overrides.js`: the edits you make on the Components, Tokens and Specs pages
 
 ### `platforms/` What makes it run somewhere
 
@@ -46,6 +60,7 @@ Only the web so far.
 
 - `web/`: draws the components in a browser, and plays the animations
 - `web.json`: which components the web has
+- `lint-web.js`: checks that the web code holds no colour or size of its own
 
 ## How they connect
 
@@ -3305,7 +3320,7 @@ interface SplashConfig {
 
 A contract says what a component is given and what it may ask for. The component itself is one JSON file in `design/components/`: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.
 
-There are 100 of them. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.
+There are 100 of them, named in `design/design.json`: one that isn't named there isn't loaded. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.
 
 Drawing: What a component's file holds; what it is given and what it reports is where a hire connects it.
 
