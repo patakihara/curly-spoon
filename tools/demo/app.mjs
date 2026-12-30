@@ -1,7 +1,7 @@
 // The built site (tools/build.sh) as a web app a phone can install: webApp(html, version, root) → { file name: its content }, the files server.py serves.
 import { readFileSync } from 'node:fs';
-const NAME = 'Backdrop Nav', TOP = '#080808', BACK = '#212121';   // until the page is there and says its own (client.js)
-const manifest = { id: '/', name: NAME, short_name: NAME, start_url: '/', scope: '/', display: 'standalone', background_color: BACK, theme_color: TOP,
+const NAME = 'Backdrop Nav', TOP = '#080808', BACK = '#212121';   // the status bar's, until the page says its own (client.js), and the gesture bar's: an installed app's is always the manifest's theme_color
+const manifest = { id: '/', name: NAME, short_name: NAME, start_url: '/', scope: '/', display: 'standalone', background_color: BACK, theme_color: BACK,
   icons: [192, 512].map(n => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })) };
 // The page from the network whenever there is one, else as it was last had. Only the app itself is kept: not a redirect to the sign-in, nor its page.
 const worker = `const KEPT = 'app';
