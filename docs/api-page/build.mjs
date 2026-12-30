@@ -300,7 +300,7 @@ const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><co
 const notesAbove = name => `interface ${name} {\n${members(name).map(m => (m.note ? wrap(m.note).map(l => '  // ' + l + '\n').join('') : '') + `  ${m.name}${m.optional ? '?' : ''}: ${m.type}`).join('\n')}\n}`;
 const wrap = t => t.split(' ').reduce((L, w) => { const last = L[L.length - 1]; if (last && (last + ' ' + w).length <= 68) L[L.length - 1] = last + ' ' + w; else L.push(w); return L; }, []);
 const typeLine = name => { const m = new RegExp(`export (type ${name} = [^;]+);`).exec(dts); if (!m) throw new Error('no type ' + name); return m[1]; };
-const EXAMPLE = 'gridCard', example = JSON.parse(read(`design/components/${EXAMPLE}/${EXAMPLE}.json`));
+const EXAMPLE = 'gridCard';
 
 const n = Object.keys(S).length;
 const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
@@ -366,9 +366,7 @@ ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}
 ${code(notesAbove('ComponentDef'))}
 <p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
 ${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'FreeEventSpec'].map(typeCode).join('\n\n'))}</details>
-<details><summary>The whole file of <code>${EXAMPLE}</code></summary><p>What it does not write, such as how it looks when pressed, comes from <code>${example.extends}</code>.</p>
-${code(json(example), 'js')}
-<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from this file.</p></details></section>
+<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from the component's file.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
