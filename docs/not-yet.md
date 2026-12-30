@@ -19,7 +19,7 @@ A component has two halves: its JSON, and the file that draws it, which on the w
 A hire should only say which name goes with which.
 
 - **Hires carry looks.** 52 of the 149 hires name an icon, and 33 fix settings of their component, such as its size, in `picks`. One names a color (`backLayer`), which no drawing code reads.
-  - Agreed: a button's icon belongs on the button in the app-config, next to its label. Today `ButtonConfig` has no icon, and 47 button hires name one. Five of those choose it by the button's `state`, and the comment on that field says composition picks tokens by it.
+  - Undecided: where a button's icon goes. It could stand on the button in the app-config, next to its label, but Sofia isn't sure icons belong in the config at all. Today `ButtonConfig` has no icon, and 47 button hires name one. Five of those choose it by the button's `state`, and the comment on that field says composition picks tokens by it.
   - Undecided: where the other icons go, such as those of Browse, Library and Search, and where the settings in `picks` go.
 - **Hires arrange.** Nine hires choose which items go in which place, such as the start or end of a header. Agreed: that belongs in `app/composition.json`, which can't say it today.
 - **The format of placements is undecided.** A placement in `app/composition.json` has eight optional fields for saying where it applies. Sofia dislikes this format, and stopped a rewrite of it.
