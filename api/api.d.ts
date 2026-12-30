@@ -2144,22 +2144,22 @@ export interface PlaceholderForm { visuals?: Visuals }
 export type StatusState = 'selected' | 'checked' | 'indeterminate' | 'busy' | 'error' | 'dragged';
 export declare const STATUS_STATES: readonly StatusState[];
 export interface ComponentDef {
-  extends?: ComponentName;               // starts from this one: gets its props, states, look, motion, parts and settings (design/load.js resolveExtends); what is written here is added, or wins
-  variant?: true;                        // a version of the one it extends: that one's code draws it, with another look (link, a textButton), unless it has other slots or parts (menuItem, a listItem)
-  picks?: VariantPicks;                  // 18.0: fixes options of settings it inherits (a child); those are no longer offered to hires or children
-  states?: string[];                     // the conditions its look may differ in (enabled, disabled, hover, pressed, focus…): a visual may give a value for each, else its default; inherited, unless it lists its own
-  stateFrom?: PropName;                  // 18.0: the prop whose value is the state it is drawn in (the front layer's position); inherited
-  props?: Record<string, PropType>;
-  variants?: Record<string, VariantAxis>;
-  statuses?: StatusState[];
-  motion?: Record<string, Step[]>;       // 17.0: component motion as steps (key: a visual or a trigger name)
-  parts?: PartMap;                       // 17.0: pieces the component draws that motion may name ('<component>.<part>'); 18.0: each maps to the component that draws it (null: a plain piece)
-  placeholder?: PlaceholderForm;
-  provides?: Record<string, VisualValue>;
-  visuals?: Visuals;
-  optional?: string[];                   // props a hire may leave unfed (a button's icon); inherited (union)
-  events?: FreeEventSpec[];              // 18.0: what it emits (composition maps each to an intent)
-  option?: ComponentName;                  // 18.0: the component each of its options is drawn as (tabBar → tab); inherited; registered, interactive
+  extends?: ComponentName;                 // starts as a copy of this one: its props, look, states, motion, parts and settings; what is written here is added, or wins
+  variant?: true;                          // a restyled version of the one it extends, which that one's code draws, unless it has slots or parts of its own
+  picks?: VariantPicks;                    // fixes a setting it inherits, which is then no longer offered
+  states?: string[];                       // what its look can differ by: enabled, disabled, hover, pressed, focus, … (inherited, unless listed here)
+  stateFrom?: PropName;                    // the prop whose value is its state (the front layer's position)
+  props?: Record<string, PropType>;        // what it is given; a slot is a hole for other components
+  variants?: Record<string, VariantAxis>;  // its settings, each with its options (gridCard's size: grid or carousel); a hire picks one
+  statuses?: StatusState[];                // what can be true of it beside its state: selected, checked, busy, …
+  motion?: Record<string, Step[]>;         // its own small animations, each a list of steps, by the visual that changes or a trigger
+  parts?: PartMap;                         // the pieces it draws, and the component that draws each (null: it does so itself); motion and events name them
+  placeholder?: PlaceholderForm;           // its look while the content loads
+  provides?: Record<string, VisualValue>;  // as a surface: the colours for what lies on it, by role
+  visuals?: Visuals;                       // its look: each value by state or status, else its default
+  optional?: string[];                     // props that may be left out
+  events?: FreeEventSpec[];                // what it reports, such as a tap or a scroll; a hire turns each into an intent
+  option?: ComponentName;                  // the component each of its options is drawn as (tabBar: tab)
 }
 export type PartName = string;
 export type PartDrawer = ComponentName | null;            // the component that draws a part; null: a plain piece the component draws itself (text, image, glyph)

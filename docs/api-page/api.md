@@ -3301,6 +3301,192 @@ interface SplashConfig {
 }
 ```
 
+## The components
+
+A contract says what a component is given and what it may ask for. The component itself is one JSON file in `design/components/`: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.
+
+There are 100 of them, and each is a `ComponentDef` that has only the parts it uses:
+
+```ts
+interface ComponentDef {
+  // starts as a copy of this one: its props, look, states, motion, parts
+  // and settings; what is written here is added, or wins
+  extends?: ComponentName
+  // a restyled version of the one it extends, which that one's code
+  // draws, unless it has slots or parts of its own
+  variant?: true
+  // fixes a setting it inherits, which is then no longer offered
+  picks?: VariantPicks
+  // what its look can differ by: enabled, disabled, hover, pressed,
+  // focus, … (inherited, unless listed here)
+  states?: string[]
+  // the prop whose value is its state (the front layer's position)
+  stateFrom?: PropName
+  // what it is given; a slot is a hole for other components
+  props?: Record<string, PropType>
+  // its settings, each with its options (gridCard's size: grid or
+  // carousel); a hire picks one
+  variants?: Record<string, VariantAxis>
+  // what can be true of it beside its state: selected, checked, busy, …
+  statuses?: StatusState[]
+  // its own small animations, each a list of steps, by the visual that
+  // changes or a trigger
+  motion?: Record<string, Step[]>
+  // the pieces it draws, and the component that draws each (null: it
+  // does so itself); motion and events name them
+  parts?: PartMap
+  // its look while the content loads
+  placeholder?: PlaceholderForm
+  // as a surface: the colours for what lies on it, by role
+  provides?: Record<string, VisualValue>
+  // its look: each value by state or status, else its default
+  visuals?: Visuals
+  // props that may be left out
+  optional?: string[]
+  // what it reports, such as a tap or a scroll; a hire turns each into
+  // an intent
+  events?: FreeEventSpec[]
+  // the component each of its options is drawn as (tabBar: tab)
+  option?: ComponentName
+}
+```
+
+A value of its look is a token, a plain number or word, or a choice between values: by a setting (`variant` and `cases`), by a condition (`if`), or by the surface it lies on (`role`).
+
+```ts
+type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual | BoxSides
+type Visuals = Record<string, Record<string, VisualValue>>
+type BoxSides = (TokenRef | 0)[]
+
+interface TokenRef {
+  token: string
+}
+
+interface SurfaceRole {
+  role: string
+}
+
+interface VariantCases {
+  variant: string
+  cases: Record<string, VisualValue>
+}
+
+interface IfVisual {
+  if: Condition
+  then: VisualValue
+  else: VisualValue
+}
+
+interface VariantAxis {
+  options: string[]
+  default: string
+}
+
+interface PartMap {
+  [part: string]: PartDrawer
+}
+
+interface FreeEventSpec {
+  name: string
+  payload: PropType | null
+  from?: EventFrom
+}
+```
+
+This is a whole one, `gridCard`. What it does not write, such as how it looks when pressed, comes from `listItem`.
+
+```ts
+{
+  extends: 'listItem',
+  props: {
+    title: 'string',
+    subtitle: 'string',
+    image: 'string',
+    placeholder: 'boolean',
+    shape: 'string',
+    progress: 'number',
+    badge: 'value',
+    dot: 'string',
+    dimmed: 'boolean',
+    label: 'string'
+  },
+  visuals: {
+    artRadius: { default: { token: 'radius.md' } },
+    artRadiusCircle: { default: { token: 'radius.full' } },
+    width: {
+      default: {
+        variant: 'size',
+        cases: {
+          grid: '100%',
+          carousel: { token: 'grid.column.max' }
+        }
+      }
+    },
+    artInsetCircle: {
+      default: [
+        { token: 'space.lg' },
+        { token: 'space.lg' },
+        0
+      ]
+    },
+    artFill: {
+      default: { token: 'color.placeholder' }
+    },
+    textAlignCircle: { default: 'center' },
+    bodyPad: {
+      default: [
+        { token: 'space.md' },
+        0,
+        { token: 'space.md' }
+      ]
+    },
+    bodyGap: { default: { token: 'space.sm' } },
+    titleSize: { default: { token: 'font.size.sm' } },
+    titleWeight: {
+      default: { token: 'font.weight.semibold' }
+    },
+    subSize: { default: { token: 'font.size.2xs' } },
+    subColor: {
+      default: { token: 'color.onSurfaceVariant' }
+    },
+    titleLines: { default: 2 }
+  },
+  variants: {
+    size: {
+      options: ['grid', 'carousel'],
+      default: 'grid'
+    }
+  },
+  placeholder: {
+    visuals: {
+      bar: {
+        default: { token: 'color.placeholder' }
+      },
+      barStrong: {
+        default: { token: 'color.placeholderStrong' }
+      },
+      lineHeight: { default: 10 },
+      line2Height: { default: 8 },
+      line2Width: { default: 40 },
+      barRadius: { default: { token: 'radius.xs' } },
+      padding: { default: { token: 'space.lg' } },
+      gap: { default: { token: 'space.md' } },
+      line2Bar: { default: 'barStrong' },
+      lineWidths: { default: [70, 55, 80, 60, 75] }
+    }
+  },
+  parts: {
+    coverMarks: 'coverMarks',
+    badge: 'badge',
+    progressBar: 'progressBar',
+    image: null,
+    press: null
+  }
+}
+```
+
+The code that draws it is the platform's own. On the web that is `GridCard.dc.html`, which takes every size and colour from this file.
+
 ## Data
 
 The API doesn't know what a song is. The app-config says so, and says how to get one.

@@ -252,6 +252,12 @@ const playerIntents = (() => {
 })();
 const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><code>${d}/</code> ${esc(t)}</h3><p>${esc(w)}</p><ul>${fs.map(([f, n]) => `<li><code>${f}</code><span>${esc(n)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 
+// the components: their type, each field's note on a line of its own above it, and one of them whole
+const notesAbove = name => `interface ${name} {\n${members(name).map(m => (m.note ? wrap(m.note).map(l => '  // ' + l + '\n').join('') : '') + `  ${m.name}${m.optional ? '?' : ''}: ${m.type}`).join('\n')}\n}`;
+const wrap = t => t.split(' ').reduce((L, w) => { const last = L[L.length - 1]; if (last && (last + ' ' + w).length <= 68) L[L.length - 1] = last + ' ' + w; else L.push(w); return L; }, []);
+const typeLine = name => { const m = new RegExp(`export (type ${name} = [^;]+);`).exec(dts); if (!m) throw new Error('no type ' + name); return m[1]; };
+const EXAMPLE = 'gridCard', example = JSON.parse(read(`design/components/${EXAMPLE}/${EXAMPLE}.json`));
+
 const n = Object.keys(S).length;
 const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
 const fields = {}; intentsAll.forEach(t => changesOf(t).forEach(f => (fields[f] = fields[f] || []).push(t)));
@@ -259,7 +265,7 @@ const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'col
 for (const id of Object.keys(SCHEMAS)) if (SCHEMAS[id].base && !SHARED[id]) throw new Error('words.mjs has nothing on ' + id);
 for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
 
-const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['judge', 'To judge']];
+const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['components', 'The components'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['judge', 'To judge']];
 const page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backdrop Nav: the API</title>
 <meta name="claude:search" content="A drawn guide to the Backdrop Nav API: what each folder does, how core, the app-config, design and the web connect, and every object's schema with a diagram of where its props and slots come from.">
@@ -309,6 +315,14 @@ ${code(`{
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
+<section id="components"><h2>The components</h2><p>A contract says what a component is given and what it may ask for. The component itself is one JSON file in <code>design/components/</code>: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.</p>
+<p>There are ${Object.keys(specs.components).length} of them, and each is a <code>ComponentDef</code> that has only the parts it uses:</p>
+${code(notesAbove('ComponentDef'))}
+<p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
+${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'FreeEventSpec'].map(typeCode).join('\n\n'))}
+<p>This is a whole one, <code>${EXAMPLE}</code>. What it does not write, such as how it looks when pressed, comes from <code>${example.extends}</code>.</p>
+${code(json(example), 'js')}
+<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from this file.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
