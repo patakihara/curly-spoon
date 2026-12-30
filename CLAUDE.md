@@ -64,6 +64,7 @@ app/        app.json · composition.json (hire names, placements) · hires/<name
 design/     design.json · tokens.json · choreography.json (rules → steps, sequences) · components/<id>/{.json,.md,.d.ts} · texts/ · load.js · build.js · write-generated.mjs (writes generated/ + component .d.ts) · overrides.js · checks.js
 platforms/  web.json (manifest) · web/steps.js (motion player) · web/build-artifact.mjs (packs the site into one index.html for the artifact; always update the artifact with that file alone, since the Claude app's frame can't load separate files) · lint-web.js (web lint: no look-and-feel literals in the shell or a component DC, no motion code in the shell)
 generated/  per-platform tokens (build.js output) · tokens.json (every token of every level)
+tools/      typecheck.mjs (every data file against api.d.ts) · rules.mjs (runs the rules) · the rest: README.md
 docs/       API.md · CHANGELOG.md · NOTES.md · RUST.md
 *.dc.html   Backdrop Nav Skeleton (mockup) · component DCs (IconButton … Splash) · Specs Editor · Components · Tokens · Invariants
 Backdrop Nav.html   the artifact's front page: a side table of contents of the pages above

@@ -203,18 +203,11 @@ export const INVARIANTS = [
     if (T) { const t = f.mk(dev.any(f)); t.dispatch({ type: 'switchDeck', deck: T.D.id }); const e = change(t.dispatch({ type: 'setParams', values: { [T.k]: 'zz' }, apply: true }), 'page.params'); assert(e && e.details.direction === 0 && e.details.motion === (T.P.motion || 'default'), 'non-axis param carries a direction'); }
   }],
 
-  ['param motions are design names: every param\'s motion has a page.params rule; a direction-taking motion follows the direction', f => {
-    const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout'), m = f.mk(dev.any(f));
-    const names = new Set(sp.choreography.rules.filter(x => x.on.changed === 'page.params').map(x => x.on.motion || '*'));
-    let n = 0;
-    pagesOf(f, m).forEach(p => Object.entries(p.params || {}).forEach(([k, S]) => { n++; const mo = S.motion || 'default'; assert(names.has(mo) || names.has('*'), p.id + '.' + k + ': motion ' + mo + ' has no page.params rule'); if (S.motion) assert(names.has(S.motion), p.id + '.' + k + ': motion ' + S.motion + ' is not declared by the choreography'); }));
-    need(n, 'no params');
-    const X = paramDeck(f, S => S.axis && S.motion);
-    if (X) {
-      const moved = direction => P.stepsFor({ changed: 'page.params', details: { name: X.k, motion: X.P.motion, direction } }, sp, { reducedMotion: false }).find(s => s.axis);
-      const fwd = moved(1), back = moved(-1);
-      if (fwd) assert(fwd.axis.direction === 1 && back.axis.direction === -1, X.k + ': motion ignores direction');
-    }
+  ['a direction-taking param motion follows the direction', f => {
+    const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout'), X = need(paramDeck(f, S => S.axis && S.motion), 'no axis param');
+    const moved = direction => P.stepsFor({ changed: 'page.params', details: { name: X.k, motion: X.P.motion, direction } }, sp, { reducedMotion: false }).find(s => s.axis);
+    const fwd = moved(1), back = moved(-1);
+    if (fwd) assert(fwd.axis.direction === 1 && back.axis.direction === -1, X.k + ': motion ignores direction');
   }],
 
   ['popping back to a page resets exactly the fields whose policy resets on return', f => {
@@ -579,34 +572,11 @@ export const INVARIANTS = [
     }));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
-  ['a component that is not interactive says where each event comes from: a part (or the option) whose component is interactive; scroll events are exempt', f => {
-    const reg = need(f.specs && f.specs.components, 'no specs'), EXEMPT = ['scroll'];
-    const chain = id => { const out = []; for (let c = id; c && reg[c] && !out.includes(c); c = reg[c].extends) out.push(c); return out; };
-    const ext = (id, b) => chain(id).includes(b);
-    const errs = [];
-    Object.keys(reg).filter(id => !ext(id, 'interactive')).forEach(id => {
-      const ev = {}; chain(id).reverse().forEach(c => (reg[c].events || []).forEach(e => { ev[e.name] = e; }));   // events are inherited (core/compose.js), the nearest wins
-      const parts = reg[id].parts || {}, option = chain(id).map(c => reg[c].option).find(Boolean);
-      Object.values(ev).filter(e => !EXEMPT.includes(e.name)).forEach(e => {
-        if (e.from === undefined) return errs.push(id + '.' + e.name + ': no from');
-        [].concat(e.from).forEach(src => {
-          if (src === 'option') { if (!option) errs.push(id + '.' + e.name + ': from option, but ' + id + ' has no option'); else if (!ext(option, 'interactive')) errs.push(id + '.' + e.name + ': option ' + option + ' is not interactive'); }
-          else if (!(src in parts)) errs.push(id + '.' + e.name + ': from ' + src + ', which is not a part of ' + id);
-          else if (!parts[src] || !reg[parts[src]]) errs.push(id + '.' + e.name + ': part ' + src + ' has no drawing component');
-          else if (!ext(parts[src], 'interactive')) errs.push(id + '.' + e.name + ': part ' + src + ' (' + parts[src] + ') is not interactive');
-        });
-      });
-    });
-    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['component inheritance: parents exist, chains end, children keep their parent\'s props and visuals', f => {
+  ['component inheritance: children keep their parent\'s props and visuals', f => {
     const reg = need(f.specs && f.specs.components, 'no specs');
     const kids = Object.entries(reg).filter(([, C]) => C.extends);
     need(kids.length, 'no component extends another');
-    Object.entries(reg).forEach(([id, C]) => assert(!C.variant || C.extends, id + ' is a variant without a parent'));
     kids.forEach(([id, C]) => {
-      const seen = new Set([id]); let p = C.extends;
-      while (p) { assert(reg[p], id + ' extends unknown ' + p); assert(!seen.has(p), 'extends cycle at ' + p); seen.add(p); p = reg[p].extends; }
       const P = reg[C.extends];
       Object.keys(P.props || {}).forEach(k => assert(C.props && k in C.props, id + ' lost prop ' + k));
       Object.keys(P.visuals || {}).forEach(v => assert(C.visuals && v in C.visuals, id + ' lost visual ' + v));
@@ -655,12 +625,9 @@ export const INVARIANTS = [
   }],
 
   // ── data (§16)
-  ['every dataSource names a data handshake, its gives names data types, and the items it returns have a given type\'s non-optional fields', f => {
-    const cfg = f.config, names = [];
-    (function walk(o) { if (!o || typeof o !== 'object') return; if (typeof o.dataSource === 'string') names.push(o.dataSource); Object.values(o).forEach(walk); })(cfg);
-    need(names.length, 'no data sources');
+  ['the items a data source returns have the non-optional fields of a type its handshake gives', f => {
+    const cfg = f.config;
     const typesOf = ref => [].concat(cfg.dataHandshakes[ref].gives);
-    names.forEach(ref => { assert(cfg.dataHandshakes[ref], ref + ' names no handshake'); typesOf(ref).forEach(t => assert(cfg.dataTypes[t], ref + ' gives an unknown data type ' + t)); });
     const required = t => Object.entries(cfg.dataTypes[t]).filter(([, F]) => !(F && F.optional)).map(([k]) => k);
     // every source a page asks while the app is walked: each deck under each choice, the pages its items open, each layer page
     const asked = new Map(), data = { get: (ref, params) => { const d = f.data.get(ref, params); d.items.forEach(i => asked.set(i, ref)); return d; } };
@@ -753,34 +720,6 @@ export const INVARIANTS = [
   }],
 
   // ── component references (§1 Header)
-  ['conditions and bindings address policy-declared page fields (or the pending value of a declared param), known derived values and known env keys', f => {
-    const m = f.mk(dev.any(f)), page0 = m.query.underPage(S(m));
-    const conds = c => !c ? [] : 'not' in c ? conds(c.not) : 'all' in c ? c.all.flatMap(conds) : 'any' in c ? c.any.flatMap(conds) : [c];
-    const atoms = v => v && typeof v === 'object' ? ('if' in v ? [...conds(v.if), ...atoms(v.then), ...atoms(v.else)] : 'text' in v ? Object.values(v.args || {}).flatMap(atoms) : [v]) : [];
-    const inPolicy = (policy, path) => path.split('.').some((_, k, a) => { const n = rp(policy, a.slice(0, k + 1).join('.')); return n && typeof n === 'object' && 'reactions' in n; });
-    // 18.0: every item of every page (header items, back actions, body), its when and its values
-    const itemsOf = p => p.kind === 'backdrop' ? [...p.back.header.items, ...(p.back.actions || []), ...(p.back.panelActions || []), ...p.front.header.items] : [...p.header.items, ...(p.body || [])];
-    // param controls: rows and controls (their when, their own options' source params) and the params' words
-    const controlsOf = p => [...(p.kind === 'backdrop' ? rowsDeep(backRowsOf(p.back)).flatMap(r => [{ name: 'row', when: r.when }, ...r.controls]) : p.sheet && p.sheet.paramControl ? [p.sheet.paramControl] : [])
-      .map(x => ({ name: x.name || x.bind, when: x.when, source: x.options && !Array.isArray(x.options) ? Object.values(x.options.params || {}) : [] })),
-      ...Object.entries(p.params || {}).map(([k, P]) => ({ name: k, label: P.label, placeholder: P.placeholder }))];
-    let n = 0;
-    pagesOf(f, m).forEach(page => [...itemsOf(page), ...controlsOf(page)].forEach(x => {
-      [...conds(x.when), ...['label', 'text', 'checked', 'state', 'placeholder'].flatMap(k => atoms(x[k])), ...(x.source || []).flatMap(atoms)].forEach(a => {
-        n++;
-        const path = a.path || a.bind;
-        if (path && path[0] === '$') return;   // $opener / $player / $content
-        if (path && path.startsWith('pending.')) return assert((page.params || {})[path.slice(8)], x.name + ': ' + path + ' names no param of ' + page.id);   // a param's pending value
-        if (path) assert(inPolicy(page.statePolicy, path), x.name + ': ' + path + ' not in ' + page.id + "'s policy");
-        else if ('env' in a) assert(a.env === 'layout' || a.env === 'touch', 'unknown env ' + a.env);
-        else if ('layer' in a && 'open' in a) assert(f.config.layers.some(L => L.id === a.layer), 'unknown layer ' + a.layer);
-        else if ('player' in a) assert(['status', 'queue', 'shuffle', 'repeat', 'speed', 'sleep'].includes(a.player), 'unknown player field ' + a.player);
-        else if ('derived' in a) assert(m.query.derived(S(m), m.config, a.derived, page0) !== undefined, 'unknown derived value ' + a.derived);
-        else assert(false, 'unknown condition/value ' + JSON.stringify(a));
-      });
-    }));
-    need(n, 'no conditions or bindings');
-  }],
   ['toggleExpanded flips its field; up without a target pops the focused stack', f => {
     const m = f.mk(dev.any(f)), start = f.config.startDeck;
     const ex0 = m.query.underPage(S(m)).back.expanded;
@@ -808,16 +747,9 @@ export const INVARIANTS = [
     assert(m.dispatch({ type: 'launched' }).filter(e => e.changed === 'app.launch').length === 1 && S(m).launch === 'ready', 'launched');
     assert(!change(m.dispatch({ type: 'launched' }), 'app.launch'), 'launched twice');
   }],
-  ['every text id used exists in the default locale; every locale has every id; every message parses', f => {
-    const T = need(f.config.texts, 'no texts'), Lc = need(f.config.locales, 'no locales'), def = T[Lc.default] || {};
-    const m = f.mk(dev.any(f)), used = new Set(), walk = (o, isProps) => { if (Array.isArray(o)) return o.forEach(x => walk(x)); if (!o || typeof o !== 'object') return; if (isProps) return Object.values(o).forEach(x => walk(x)); if (typeof o.text === 'string' && Object.keys(o).every(k => k === 'text' || k === 'args')) used.add(o.text); Object.entries(o).forEach(([k, x]) => walk(x, k === 'props')); };
-    walk({ ...f.config, texts: null }); pagesOf(f, m).forEach(walk);
-    used.forEach(id => assert(id in def, 'text ' + id + ' missing in ' + Lc.default));
-    Lc.supported.forEach(({ id: l, dir }) => {
-      assert(dir === 'ltr' || dir === 'rtl', l + ' has no direction');
-      Object.keys(def).forEach(k => assert(T[l] && k in T[l], k + ' missing in ' + l));
-      Object.entries(T[l] || {}).forEach(([k, msg]) => { try { need(f.formatMessage, 'no formatter')(msg, { count: 2, query: 'q', tag: 't', tab: 'A', page: 'P' }, l); } catch (e) { if (e instanceof Skip) throw e; assert(false, l + '.' + k + ': ' + e.message); } });
-    });
+  ['every message of every locale parses', f => {
+    const T = need(f.config.texts, 'no texts'), Lc = need(f.config.locales, 'no locales'), format = need(f.formatMessage, 'no formatter');
+    Lc.supported.forEach(({ id: l }) => Object.entries(T[l] || {}).forEach(([k, msg]) => { try { format(msg, { count: 2, query: 'q', tag: 't', tab: 'A', page: 'P' }, l); } catch (e) { assert(false, l + '.' + k + ': ' + e.message); } }));
   }],
   ['texts follow the locale (plurals, fallback, direction)', f => {
     const Lc = need(f.config.locales, 'no locales'), m = f.mk(dev.any(f)), q = m.query;
@@ -997,8 +929,8 @@ export const INVARIANTS = [
   // ── roles
 
   // ── params (§1)
-  ['params: every bind names a page param; every param has a policy, options when it picks, and a valid default', f => {
-    const reg = need(f.specs && f.specs.components, 'no specs'), m = f.mk(dev.any(f)), T = ['choice', 'choices', 'text', 'flag', 'number', 'date'];
+  ['every param\'s default is a value it can have', f => {
+    const m = f.mk(dev.any(f));
     const valid = (P, v) => v === null || (P.type === 'choice' ? typeof v === 'string' && (!Array.isArray(P.options) || optVals(P).includes(v))
       : P.type === 'choices' ? Array.isArray(v) && v.every(x => !Array.isArray(P.options) || optVals(P).includes(x))
       : P.type === 'text' ? typeof v === 'string' : P.type === 'flag' ? typeof v === 'boolean'
@@ -1008,18 +940,8 @@ export const INVARIANTS = [
       const D = p.params || {}, pol = (p.statePolicy && p.statePolicy.params) || {};
       Object.entries(D).forEach(([k, P]) => {
         n++;
-        assert(T.includes(P.type), p.id + '.' + k + ': unknown type ' + P.type);
-        assert(pol[k], p.id + '.' + k + ': no policy');
-        if (P.type === 'choice' || P.type === 'choices') assert(P.options, p.id + '.' + k + ': no options');
-        assert(!P.axis || P.type === 'choice', p.id + '.' + k + ': axis on a ' + P.type);
-        assert(!P.range || P.type === 'number' || P.type === 'date', p.id + '.' + k + ': range on a ' + P.type);
         assert(valid(P, pol[k].default), p.id + '.' + k + ': invalid default ' + JSON.stringify(pol[k].default));
       });
-      Object.keys(pol).forEach(k => assert(D[k], p.id + ': policy for undeclared param ' + k));
-      // 18.0: binds are param controls (the back layer's rows, a sheet's), find and switch items
-      const binds = p.kind === 'backdrop' ? rowsDeep(backRowsOf(p.back)).flatMap(r => r.controls.map(x => x.bind)) : [p.sheet && p.sheet.paramControl && p.sheet.paramControl.bind];
-      const items = p.kind === 'backdrop' ? [...p.back.header.items, ...p.front.header.items] : p.header.items;
-      [...binds.filter(Boolean), ...items.filter(x => x.param).map(x => x.param)].forEach(k => assert(D[k], p.id + ': binds undeclared param ' + k));
     });
     need(n, 'no params');
   }],
@@ -1106,13 +1028,6 @@ export const INVARIANTS = [
   }],
 
   // ── interactive components (§20)
-  ['interactive components declare all six interaction states', f => {
-    const reg = need(f.specs && f.specs.components, 'no specs');
-    const ext = (id, b) => { for (let c = id; c; c = (reg[c] || {}).extends) if (c === b) return true; return false; }, ids = Object.keys(reg).filter(k => ext(k, 'interactive'));
-    need(ids.length, 'no interactive components');
-    const all = ['enabled', 'disabled', 'hover', 'pressed', 'focus', 'keyboardFocus'];
-    ids.forEach(id => all.forEach(st => assert((reg[id].states || []).includes(st), id + ' missing state ' + st)));
-  }],
   ['a null action is disabled whatever the input', f => {
     const X = need(f.interaction, 'no interaction module'), m = f.mk(dev.pointer(f) || dev.any(f));
     const v = X.resolveInteraction(null, { hovered: true, pressed: true, focused: true, focusVisible: true }, { model: m });
@@ -1165,17 +1080,6 @@ export const INVARIANTS = [
     assert(X.resolveInteraction(a, {}, env, { checked: 'mixed' }).status.includes('indeterminate'), 'indeterminate');
     assert(X.resolveInteraction(a, { dragging: true }, env).status.includes('dragged'), 'dragged');
     assert(!X.resolveInteraction(null, { dragging: true }, env).status.includes('dragged'), 'disabled control dragged');
-  }],
-  ['components key visuals only on interaction states and the statuses they declare', f => {
-    const reg = need(f.specs && f.specs.components, 'no specs');
-    const states = new Set(['default', 'enabled', 'disabled', 'hover', 'pressed', 'focus', 'keyboardFocus']), ST = new Set(['selected', 'checked', 'indeterminate', 'busy', 'error', 'dragged']);
-    Object.entries(reg).forEach(([id, C]) => {
-      (C.statuses || []).forEach(s => assert(ST.has(s), id + ' declares unknown status ' + s));
-      Object.entries(C.visuals || {}).forEach(([v, row]) => Object.keys(row).forEach(k => {
-        if (states.has(k) || (C.states || []).includes(k)) return;
-        assert((C.statuses || []).includes(k), id + '.' + v + ' keys on undeclared status ' + k);
-      }));
-    });
   }],
   ['shell actions are enabled iff the shell implements them', f => {
     const X = need(f.interaction, 'no interaction module'), m = f.mk(dev.any(f));
@@ -1317,34 +1221,19 @@ export const INVARIANTS = [
   }],
 
   // ── 17.0: motion as steps
-  ['motion steps: every piece a step names is declared (contract slot / prop, component part, source / target, a step of the rule); every anchor names a step of the rule; every use names a sequence and gives its params', f => {
-    const sp = need(f.specs, 'no specs'), roles = resolvedSchemas(need(f.contractDefs, 'no schemas')), reg = sp.components;   // 18.0: pieces name contracts (their slots / props) or components (their parts)
-    const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in R.contract.slots || x in R.contract.props); };
-    const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin') return true; if (ids.has(h) && !x) return true;
-      const C = reg[h]; return (!!roles[h] && roleOk(h, x)) || (!!C && (!x || x in (C.parts || {}) || (C.props || {})[x] === 'slot')); };
+  ['motion steps: every anchor names a step of its own rule; every use gives its sequence\'s params', f => {
+    const sp = need(f.specs, 'no specs'), seqs = sp.choreography.sequences || {};
+    // the ids a rule's steps can name: its own and those of the sequences it uses
+    const idsOf = list => (list || []).flatMap(s => s.do === 'use' ? idsOf((seqs[s.sequence] || {}).steps) : s.id ? [s.id] : []);
     const checkList = (steps, where) => {
-      // the ids a rule's steps can name: its own and those of the sequences it uses
-      const idsOf = list => (list || []).flatMap(s => s.do === 'use' ? idsOf(((sp.choreography.sequences || {})[s.sequence] || {}).steps) : s.id ? [s.id] : []);
-      const ids = new Set(idsOf(steps)), pieces = [], anchors = [];
-      const walk = v => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return;
-        if ('step' in v && 'point' in v) anchors.push(v.step);
-        for (const k of ['rect', 'edge', 'centreOn', 'into', 'join', 'under', 'fromRect', 'toRect', 'shown']) if (typeof v[k] === 'string') pieces.push(v[k]);
-        if (Array.isArray(v.distance)) pieces.push(...v.distance);
-        Object.values(v).forEach(walk); };
-      (steps || []).forEach(s => {
-        if (s.do === 'use') { const Q = (sp.choreography.sequences || {})[s.sequence]; assert(Q, where + ': unknown sequence ' + s.sequence); Object.keys(Q.params || {}).forEach(k => assert(s.with && k in s.with, where + ': ' + s.sequence + ' needs ' + k)); return; }
-        if (typeof s.piece === 'string') pieces.push(s.piece);
-        if (typeof s.to === 'string') pieces.push(s.to);
-        [...(s.out || []), ...(s.in || []), ...(s.cutBy || [])].forEach(p => pieces.push(p));
-        walk(s);
-      });
-      pieces.forEach(p => assert(pieceOk(p, ids), where + ': piece ' + p + ' is not declared'));
-      anchors.forEach(a => assert(ids.has(a), where + ': anchor names unknown step ' + a));
+      const ids = new Set(idsOf(steps));
+      const walk = v => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return; if ('step' in v && 'point' in v) assert(ids.has(v.step), where + ': anchor names unknown step ' + v.step); Object.values(v).forEach(walk); };
+      (steps || []).forEach(s => s.do === 'use' ? Object.keys((seqs[s.sequence] || {}).params || {}).forEach(k => assert(s.with && k in s.with, where + ': ' + s.sequence + ' needs ' + k)) : walk(s));
     };
     sp.choreography.rules.forEach(r => { checkList(r.steps, 'rule ' + JSON.stringify(r.on)); checkList(r.reduced, 'rule ' + JSON.stringify(r.on) + ' reduced'); });
     checkList(sp.choreography.reduced, 'reduced');
-    Object.entries(sp.choreography.sequences || {}).forEach(([k, Q]) => checkList(Q.steps, 'sequence ' + k));
-    Object.entries(reg).forEach(([id, C]) => Object.entries(C.motion || {}).forEach(([k, t]) => checkList(t, id + '.motion.' + k)));
+    Object.entries(seqs).forEach(([k, Q]) => checkList(Q.steps, 'sequence ' + k));
+    Object.entries(sp.components).forEach(([id, C]) => Object.entries(C.motion || {}).forEach(([k, t]) => checkList(t, id + '.motion.' + k)));
   }],
   ['a choreography pattern matches only events whose fields all agree (queued position picks its rule)', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout');

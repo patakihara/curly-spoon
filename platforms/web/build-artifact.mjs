@@ -80,7 +80,7 @@ const PAGE_RULES = {
   Invariants: [
     { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
     { from: IMPORT_LOAD_APP, to: "__bn.load('./app/load-app.js')", n: 1 },
-    { from: FETCH_FILE, to: toRead, n: 8 }
+    { from: FETCH_FILE, to: toRead, n: 6 }
   ],
   Logo: [
     { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },

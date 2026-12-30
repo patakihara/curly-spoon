@@ -2,7 +2,7 @@
 
 The mockup itself needs nothing but a browser. Building it into one page, and trying it in a headless browser, needs Node 22, Python 3 and
 Chromium. `sh tools/setup.sh` puts what is missing into `tools/` (esbuild, Playwright and its Chromium, the React files `support.js`
-names, fonttools and brotli for the icon font, pillow), all ignored by git.
+names, TypeScript, fonttools and brotli for the icon font, pillow), all ignored by git.
 
 On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does the same without downloading a browser.
 
@@ -12,6 +12,7 @@ On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does t
 | Write the generated files after a change in `design/` or `app/hires/` | `node design/write-generated.mjs` |
 | Write the contracts' types after a change in `api/contracts.js` | `node api/gen-contracts.js` |
 | Run the rules: invariants, composition, design | `node tools/rules.mjs .` (3 skips are known) |
+| Check every data file against the types in `api/api.d.ts` (3 s; `--full` for TypeScript's whole messages; a file may show more once its first errors are fixed) | `node tools/typecheck.mjs` |
 | Is there a newer Auralis API, and does it change what we use? | `node tools/auralis.mjs` |
 | Move to a version of Auralis (then run the rules) | `node tools/auralis.mjs <commit, branch or tag>` |
 | Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |

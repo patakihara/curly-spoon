@@ -2267,8 +2267,9 @@ export interface Specs {
 export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: AnyPageState | null; status?: StatusState[] }
 export interface PlatformManifest { platform: string; implements: ComponentName[] }
 // Rules: every component composition hires is registered and implemented by every platform (variants count where their parent is);
-// composition rules (api/composition-rules.js) check hires, clauses, placements and tokens against the contracts and design;
-// texts exist in every locale and parse; data components declare placeholders; every piece a step names is declared; anchors name steps;
+// tools/typecheck.mjs checks every data file against these types, with the names there are (components, tokens, pieces, texts, params);
+// composition rules (api/composition-rules.js) check that every slot, prop and object is taken care of; texts parse; data components
+// declare placeholders; anchors name steps;
 // every state change a shell animates has a choreography rule; every param motion has a page.params rule.
 
 export interface Layout {

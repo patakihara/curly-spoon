@@ -1058,7 +1058,8 @@ Nothing remains. What was moved:
 - **API page** (artifact BZE7Ng5nGaMXJWhFrXYZVL): built from the code by `node docs/api-page/build.mjs <out.html>`; the
   words are in docs/api-page/words.mjs, the look in page.css. Rebuild and update it after every change to api/ or
   app/app.json.
-- Add no more rules to api/invariants.js: the API's types should say these things themselves.
+- Add no more rules to api/invariants.js: the API's types should say these things themselves. `node tools/typecheck.mjs` holds every
+  data file to them, names included (2026-12-30, with Sofia's yes; it replaced 14 rules and parts of 6).
 - **Open**: renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say
   what a kind needs, instead of lists of allowed kinds (parked) · `needs` makes things pass on what they don't use.
 87. Core says what an intent would change before it changes it (2026-12-26): `Model.preview(intent)`, the events of

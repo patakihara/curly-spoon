@@ -3,7 +3,7 @@
 # setup-cloud.sh [<another checkout>…]: links what this one has into those (worktrees)
 set -e; T="$(cd "$(dirname "$0")" && pwd)"; cd "$T"
 if [ ! -d .react ]; then
-  D="$(mktemp -d)"; (cd "$D" && npm init -y >/dev/null && npm install --no-audit --no-fund esbuild react@18.3.1 react-dom@18.3.1 >/dev/null)
+  D="$(mktemp -d)"; (cd "$D" && npm init -y >/dev/null && npm install --no-audit --no-fund esbuild typescript@6.0.3 react@18.3.1 react-dom@18.3.1 >/dev/null)
   rm -rf node_modules; mv "$D/node_modules" node_modules
   P="$(dirname "$(node -e "console.log(require.resolve('playwright'))")")"
   ln -sfn "$P" node_modules/playwright; ln -sfn "$(dirname "$P")/playwright-core" node_modules/playwright-core

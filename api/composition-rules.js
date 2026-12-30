@@ -1,9 +1,9 @@
 // Backdrop Nav — COMPOSITION RULES (18.0)
-// Check composition (app/composition.json) against the schemas (api/contracts.js), the config (app/app.json) and
-// design's free components, tokens and texts.
+// Check composition (app/composition.json) against the schemas (api/contracts.js), the config (app/app.json) and design's free
+// components. That every name in it exists (components, contracts, tokens, texts, settings) TypeScript checks: tools/typecheck.mjs.
 //
 // runCompositionRules(f) → [{ name, ok, skipped?, error? }]
-// f = { schemas, unions, config, composition, components: { <id>: raw design json }, tokens: design tokens.json, designTexts: { <locale>: design/texts/<locale>.json } }
+// f = { schemas, unions, config, composition, components: { <id>: raw design json } }
 
 import { placementFor, hireOf as findHire, freeComponent } from '../core/compose.js';
 import { filledConfig, filledRows } from '../core/buttons.js';
@@ -13,7 +13,6 @@ const assert = (c, msg) => { if (!c) throw new Error(msg); };
 class Skip extends Error {}
 const skip = msg => { throw new Skip(msg); };
 
-const tokenExists = (tokens, name) => { let n = tokens; for (const k of name.split('.')) { if (!n || typeof n !== 'object' || !(k in n)) return false; n = n[k]; } return !!n && typeof n === 'object' && '$value' in n; };
 const hireOf = (f, name) => findHire(f.composition, name);
 
 // ── the drawn objects of the config: one 'place' per contract instance, with what placement may match on
@@ -100,47 +99,8 @@ const sameHire = (a, b) => a.hires === b.hires && a.contract === b.contract && J
   && JSON.stringify(a.picks || {}) === JSON.stringify(b.picks || {});
 
 export const COMPOSITION_RULES = [
-  ['every hire wraps a registered free component and meets a declared contract', f => {
-    f.composition.hires.forEach(h => {
-      assert(f.components[h.hires], h.name + ': free component ' + h.hires + ' is not registered in design');
-      assert(f.schemas[h.contract], h.name + ': contract ' + h.contract + ' is not declared');
-    });
-  }],
   ['hire names are unique', f => {
     const seen = new Set(); f.composition.hires.forEach(h => { assert(!seen.has(h.name), 'two hires named ' + h.name); seen.add(h.name); });
-  }],
-  ['every placement names a hire for its own contract (or null)', f => {
-    [...f.composition.placements, ...(f.composition.pages || []).flatMap(p => p.placements)].forEach(p => {
-      if (p.hire === null) return;
-      const h = hireOf(f, p.hire); assert(h, 'placement for ' + p.contract + ' names unknown hire ' + p.hire);
-      assert(h.contract === p.contract, 'placement for ' + p.contract + ' names ' + p.hire + ', a hire for ' + h.contract);
-    });
-  }],
-  ['every clause names a prop, event or slot the free component declares', f => {
-    const errs = [];
-    f.composition.hires.forEach(h => {
-      const c = freeComponent(f.components, h.hires); if (!c) return;
-      h.clauses.forEach(cl => {
-        if ('slot' in cl && !c.slots.includes(cl.slot)) errs.push(h.name + ': ' + h.hires + ' has no slot ' + cl.slot);
-        if ('prop' in cl && !(cl.prop in c.props)) errs.push(h.name + ': ' + h.hires + ' has no prop ' + cl.prop);
-        if ('event' in cl && !c.events.includes(cl.event)) errs.push(h.name + ': ' + h.hires + ' has no event ' + cl.event);
-      });
-    });
-    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['every clause names a prop, intent or slot its contract offers', f => {
-    f.composition.hires.forEach(h => {
-      const C = (f.schemas[h.contract] || {}).contract; if (!C) return;
-      h.clauses.forEach(cl => {
-        if ('from' in cl) assert(cl.from in C.props, h.name + ': contract ' + h.contract + ' has no prop ' + cl.from);
-        if ('send' in cl) assert(C.intents.includes(cl.send), h.name + ': contract ' + h.contract + ' does not send ' + cl.send);
-        if ('apply' in cl) assert(cl.send === 'setParams', h.name + ': apply on ' + cl.send + ' (only setParams applies)');
-        if ('fill' in cl) cl.fill.forEach(s => {
-          if ('from' in s) assert(C.slots[s.from], h.name + ': contract ' + h.contract + ' has no slot ' + s.from);
-          if ('hire' in s) { const o = hireOf(f, s.hire); assert(o, h.name + ': unknown hire ' + s.hire); assert(o.contract === h.contract, h.name + ': ' + s.hire + ' meets ' + o.contract + ', not ' + h.contract); }
-        });
-      });
-    });
   }],
   ['every slot of a contract reaches a slot of its component (written or implied by name), or of a hire on the same node: required ones in every placed hire, optional ones in at least one', f => {
     const nested = new Set(f.composition.hires.flatMap(h => h.clauses.filter(cl => 'fill' in cl).flatMap(cl => cl.fill.filter(s => 'hire' in s).map(s => s.hire))));
@@ -152,26 +112,6 @@ export const COMPOSITION_RULES = [
       else hs.forEach(h => { if (!draws(h, k)) errs.push(h.name + ': slot ' + k + ' (' + h.hires + ' has no slot ' + k + ')'); });
     }));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['every token a clause names is a design token', f => {
-    const errs = [], toks = v => !v || typeof v !== 'object' ? [] : Array.isArray(v) ? v.flatMap(toks) : 'token' in v ? [v.token] : Object.values(v).flatMap(toks);
-    f.composition.hires.forEach(h => h.clauses.forEach(cl => toks(cl.token ? { token: cl.token } : {}).concat(toks(cl.cases || [])).forEach(t => { if (!tokenExists(f.tokens, t)) errs.push(h.name + ': ' + t + ' is not a design token'); })));
-    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['a hire has no look of its own: what is drawn differently is a component, or a setting of one', f => {
-    const errs = f.composition.hires.filter(h => h.visuals).map(h => h.name + ' (' + Object.keys(h.visuals).join(', ') + ')');
-    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['every design text a clause names exists in every locale', f => {
-    const errs = [];
-    f.composition.hires.forEach(h => h.clauses.forEach(cl => { if ('text' in cl) Object.entries(f.designTexts || {}).forEach(([loc, T]) => { if (!(cl.text in T)) errs.push(h.name + ': ' + cl.text + ' (' + loc + ')'); }); }));
-    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
-  }],
-  ['a hire\'s picks name a setting its component still offers (not picked by a child) and one of its options', f => {
-    f.composition.hires.forEach(h => {
-      const c = freeComponent(f.components, h.hires); if (!c) return;
-      Object.entries(h.picks || {}).forEach(([axis, option]) => { const ax = c.variants[axis]; assert(ax && ax.options.includes(option), h.name + ': ' + h.hires + ' offers no setting ' + axis + ' = ' + option); });
-    });
   }],
   ['two hires are never the same (same free component, contract, clauses and picks)', f => {
     const errs = [];
