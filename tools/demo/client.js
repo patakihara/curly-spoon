@@ -4,7 +4,19 @@
 {
   const root = document.documentElement, $ = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* no room */ } };
-  document.querySelector('.bn-full-on').click();
+  root.requestFullscreen = null; document.querySelector('.bn-full-on').click();   // it fills its window, and never asks for the whole screen
+  // The phone's own bars stay, and look like a part of the app: they take the colours of what is at the top and the bottom of it. Where the
+  // browser lets the app lie under them (viewport-fit=cover), it keeps clear of them itself; where not, they are coloured as the page says.
+  const shell = document.querySelector('.shell'), strip = $('div'), theme = document.querySelector('meta[name="theme-color"]'), inset = {};
+  for (const side of ['top', 'bottom']) { inset[side] = $('div'); inset[side].style.cssText = `position:fixed;top:0;width:0;visibility:hidden;height:env(safe-area-inset-${side},0px)`; }
+  strip.style.cssText = 'position:fixed;top:0;left:0;right:0;pointer-events:none'; document.body.append(inset.top, inset.bottom, strip);
+  const clear = () => { const t = inset.top.offsetHeight, b = inset.bottom.offsetHeight; shell.style.paddingTop = strip.style.height = t + 'px'; window.__bn.safeBottom = b; dispatchEvent(new Event('bn-safe')); };
+  const colourAt = y => { for (let e = document.elementsFromPoint(innerWidth / 2, y).find(e => e.closest('.bn-main')); e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (/^rgb\(/.test(c)) return c; } return null; };
+  const colour = () => { if (document.hidden) return; const t = colourAt(inset.top.offsetHeight + 2), b = colourAt(innerHeight - 2);
+    if (t && theme.content !== t) strip.style.backgroundColor = theme.content = t;
+    if (b && root.style.backgroundColor !== b) root.style.backgroundColor = document.body.style.backgroundColor = b; };
+  const edges = new ResizeObserver(clear); edges.observe(inset.top); edges.observe(inset.bottom); clear(); setInterval(colour, 150);
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
   // ── asking the server ──
@@ -50,7 +62,7 @@
 #bn-c .list{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;max-height:60vh}
 #bn-c .one{border-top:1px solid #dcdce6;padding-top:10px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}#bn-c .one.done .said{color:#6a6a76;text-decoration:line-through}
 #bn-c .small{font-size:13px;color:#5b5b68}#bn-c .reply{background:#eaf0ff;border-radius:8px;padding:6px 10px}#bn-c .said,#bn-c .reply{white-space:pre-wrap}
-body,.shell,.bn-main,.bn-main [data-harness="frame"]{background:#000}
+.shell{box-sizing:border-box}.shell,.bn-main,.bn-main [data-harness="frame"]{background:none}
 .bn-full-off,.bn-nav{display:none!important}`;
   document.head.append($('style', { textContent: css }));
   const ui = $('div', { id: 'bn-c' }), stage = $('div'), button = (text, onclick, props) => $('button', { type: 'button', textContent: text, onclick, ...props });
@@ -61,7 +73,7 @@ body,.shell,.bn-main,.bn-main [data-harness="frame"]{background:#000}
 
   let busy = false, sheet = null, low = true;   // low: the sheet is at the bottom
   const close = () => { busy = false; sheet = null; stage.replaceChildren(); openButton.hidden = false; openButton.style.display = ''; };
-  const settle = () => { if (!sheet) return; const v = window.visualViewport, under = v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0; Object.assign(sheet.style, low ? { bottom: 12 + under + 'px', top: '' } : { top: 12 + (v ? v.offsetTop : 0) + 'px', bottom: '' }); };
+  const settle = () => { if (!sheet) return; const v = window.visualViewport, under = v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0; Object.assign(sheet.style, low ? { bottom: 12 + Math.max(under, window.__bn.safeBottom || 0) + 'px', top: '' } : { top: 12 + inset.top.offsetHeight + (v ? v.offsetTop : 0) + 'px', bottom: '' }); };
   if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, settle);
   const show = (...kids) => { busy = true; openButton.style.display = 'none'; stage.replaceChildren(...kids.filter(Boolean)); settle(); };
 
