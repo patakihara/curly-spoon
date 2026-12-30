@@ -10,6 +10,97 @@ This page says how things should be. `docs/not-yet.md` lists where the repo isn'
 
 Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.
 
+## Draft: a simpler shape
+
+**A draft, not built. Sofia hasn't agreed to it yet.** Everything below this section still describes what the repo has. The draft is in `docs/draft/`, with the checks that tried it on the real app.
+
+### The idea
+
+There are four questions, and each has one place that answers it.
+
+- **What is there?** The app-config.
+- **What can be shown of it, and what can be asked for?** Its contract.
+- **What draws it, and what goes where?** The composition.
+- **What does it look like, and how does it move?** The component.
+
+Before writing anything, ask which question it answers. It goes in that place, once, under a name. Everywhere else only uses the name.
+
+What is always so isn't written in the app at all. Every dialog has two buttons, so an app writes only what they say and do.
+
+To see whether something is in the right place: with another look, the app-config stays the same. In another app, the components do.
+
+### The app-config
+
+A page says what each of its things is, once. Its layers then only list names. This is Library's back layer, all of it:
+
+```ts
+"back": {
+  "header": ["menu", "search", "tabName", "account"],
+  "controls": ["tab"],
+  "panel": ["kind", "from", "view", "sort", "genre", "year", "years", "published", "downloaded", "clearFilters"],
+  "toggledBy": "tab"
+}
+```
+
+And this is one of those names, `sort`:
+
+```ts
+"sort": {
+  "label": "panel.sort",
+  "options": { "name": "sort.name", "year": "sort.year", "added": "sort.added" },
+  "default": "name",
+  "per": "tab",
+  "when": { "not": { "tab": "requests" } }
+}
+```
+
+It has its value to begin with, that each tab keeps its own, and when it shows. Today those are in three places. Library goes from 307 lines to 65, and says exactly the same.
+
+### A contract
+
+It has only names. Each must be something the thing itself has, and the type check sees to that. The arrow of a front header is always there, so it isn't in the contract: the component draws it, and asks for `toggleExpanded`.
+
+```ts
+type FrontHeaderContract = Contract<FrontHeader, {
+  props: 'title' | 'expanded'
+  children: 'items'
+  intents: 'toggleExpanded'
+}>
+```
+
+Any thing with a name can be one of the `items`. There is no list of which kinds may.
+
+### The composition
+
+It is written as the app nests, and only where something differs. To find what draws a thing, start where it is and look outwards. The first answer counts, and a name counts before what sort of thing it is.
+
+```ts
+"overlay": { "but": { "dialog": "dialog", "menu": "menu", "rowMenu, menuSleep": "menuSheet", "snackbar": "snackbar" }, "inside": {
+  "button": { "as": "menuItem", "but": { "confirm": "filledButton", "cancel, dismiss, viewRequests": "plainButton" } }
+} }
+```
+
+So a button in an overlay is a `menuItem`, but `confirm` is a `filledButton`. Where a header's things go is written here too:
+
+```ts
+"backLayer": { "as": "backLayer", "inside": {
+  "header": { "as": "backHeader", "place": { "start": ["menu"], "middle": ["search"], "title": ["tabName"], "end": "rest" } }
+} }
+```
+
+One list gives each name its icon, such as `"filter": "filter"`.
+
+### A hire
+
+It says which name is which, and nothing else. There is one for each component and the contract it fills. A look is never in it: a tonal button is a component of its own, `tonalButton`, which extends `button`.
+
+### What was tried
+
+- **The composition** was tried on 58 screens. For all 9,794 things drawn in them, it picks the same component, settings, icon and places as today. It has 130 lines. Today's composition and hires have 4,371.
+- **Library's app-config**, written out in full, is the same as today's.
+- **Not tried yet:** the other pages, the contracts apart from this one, and the hires. By count, 149 hires become 82. The draft also needs about 30 small components like `tonalButton`.
+- **Still in the draft's composition:** the buttons that are always there, such as `confirm`. They go once their components draw them.
+
 ## The files
 
 Five folders, each with one job.

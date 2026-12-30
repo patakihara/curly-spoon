@@ -1,0 +1,130 @@
+{
+  "icons": {
+    "browse": "browse", "library": "library", "search": "search",
+    "menu": "menu", "menuClose": "menuClose", "up": "up", "close, closeFind, closeMore, cancelRequest": "close", "more": "more",
+    "filter": "filter", "openFind": "find", "disclosure": "expand", "move": "move", "settings": "settings", "listenNow": "listenNow",
+    "account": { "close": "close", "otherwise": "account" },
+    "collapse": [{ "when": { "layout": "wide" }, "icon": "close" }, "collapse"],
+    "playNow, playTop": "playNow", "playNext, queueNext": "playNext", "playLast": "playLast",
+    "playPause": { "pause": "pause", "playNow": "playNow" },
+    "previous": "previous", "next": "next", "back": "seekBack", "forward": "seekForward",
+    "shuffle": "shuffle", "repeat": { "repeat": "repeat", "repeatOne": "repeatOne" }, "sleep, sleepMenu": "sleep",
+    "subscribe": { "on": "subscribed", "off": "subscribe" }, "orderNewest, orderOldest": "sort",
+    "speedPreset, sleepFor, sleepTrackEnd, sleepOff, choice": { "checked": "check" },
+    "recent": "recent", "saved": "saved", "removeQueued, removeRequest": "remove", "retryRequest": "retry", "copyLink": "link",
+    "goAlbum": "album", "goArtist, goAuthor": "person", "goBook": "book", "goSeries": "series", "goShow": "show"
+  },
+  "draws": {
+    "app": "app",
+    "splash": "splash",
+    "navigation": [
+      { "when": { "layout": "narrow" }, "as": "navBar", "inside": { "destination": "navItem" } },
+      { "as": "navRail", "place": { "top": ["menu", "menuClose"], "bottom": "rest" },
+        "inside": {
+          "destination": [{ "when": { "navigation": "expanded" }, "as": "railItem" }, "railIcon"],
+          "button": { "as": "iconButton", "but": { "settings, account": "railItem" } }
+        } }
+    ],
+
+    "backdropPage": { "as": "backdropPage", "but": {
+      "library": { "inside": { "paramControl": { "but": { "sort": "dropdown" } } } },
+      "shelfPage": { "inside": { "backLayer": { "inside": { "header": { "as": "backHeader", "place": { "start": ["up"], "title": "pageTitle", "end": "rest" } } } } } },
+      "person": { "inside": { "backLayer": { "inside": {
+        "header": { "as": "personHeader", "place": { "start": ["menu", "up"], "title": "pageTitle", "end": "rest" } },
+        "detail": "personDetail"
+      } } } }
+    } },
+    "backLayer": { "as": "backLayer", "inside": {
+      "header": { "as": "backHeader", "place": { "start": ["menu"], "middle": ["search"], "title": ["tabName"], "end": "rest" } },
+      "paramControlRow": { "as": "panelRow", "but": { "controls": "controlsRow" } },
+      "text": "headerTitle"
+    } },
+    "frontLayer": { "as": "frontLayer", "inside": {
+      "content": { "but": { "default": { "as": "scrollerLayout", "inside": {
+        "item": { "as": "carousel", "inside": { "item": "carouselCard" }, "but": {
+          "rows": { "as": "rowShelf", "inside": { "item": "shelfRow" } },
+          "features": { "as": "featureList", "inside": { "item": "featureCard" } },
+          "tiles": { "as": "tileGrid", "inside": { "item": "tile" } }
+        } }
+      } } } }
+    } },
+    "frontHeader": { "as": "frontHeader", "place": { "title": "frontTitle", "end": "rest" }, "inside": { "text": "label" } },
+
+    "appBarPage": { "as": "appBarPage", "inside": {
+        "header": { "as": "appBar", "place": { "start": ["up", "close", "collapse"], "title": "pageTitle", "end": ["find", "more", "rest"] } },
+        "paramControlRow": "plainRow",
+        "paramControl": { "but": { "choice, number": "settingRow" } },
+        "text": "panelRow",
+        "detail": "roundDetail"
+      }, "but": {
+        "gate/signIn, gate/onboarding": "signInPage",
+        "collection, episode": { "as": "detailPage", "inside": {
+          "header": { "as": "appBar",
+            "place": { "start": ["close"], "title": "pageTitle", "end": ["more"], "bottom": ["find", "playNow", "playNext", "playLast", "rest"] },
+            "inside": {
+              "button": { "but": { "playNow": "playButton", "playNext, playLast, subscribe": "tonalButton" } },
+              "detail": "coverDetail"
+            } },
+          "detail": { "as": "coverDetail", "but": { "facts": "factsDetail" } },
+          "text": { "but": { "notes, notesFull": "notesText", "notesTitle, moreTitle": "sectionTitle" } },
+          "button": { "but": { "link, seeMore, seeLess": "link", "orderNewest, orderOldest": "textButton" } },
+          "find": { "as": "rowMorph", "place": { "to": "findField" } },
+          "content": { "as": "listLayout", "inside": { "item": "trackRow" } }
+        } }
+      } },
+    "playerPage": { "as": "playerPage", "inside": {
+      "detail": { "but": { "track": "playerDetail", "about": "cardDetail" } }
+    } },
+    "pageSheet": { "as": "bottomSheet", "inside": {
+      "paramControl": "sheetTabs",
+      "content": { "but": { "queue": { "as": "listLayout", "inside": { "item": "queueRow" } }, "lyrics": { "as": "listLayout", "inside": { "item": "lyricLine" } } } },
+      "contentState": { "but": { "empty": "smallEmptyState" } }
+    } },
+
+    "sheetLayer": { "as": "sheetLayer", "inside": {
+      "header": { "as": "peekHeader", "place": { "end": "rest" }, "inside": { "button": "iconButton", "detail": "peekDetail" } }
+    } },
+    "drawerLayer": "drawer",
+    "fullscreenLayer": "fullscreenLayer",
+    "layer": { "inside": { "appBarPage": { "inside": {
+      "header": { "as": "layerAppBar", "place": { "start": ["up", "close", "collapse", "logo"], "title": "pageTitle", "end": ["find", "more", "rest"] } },
+      "content": { "but": { "default": { "as": "listLayout", "inside": { "item": "layerRow" } } } }
+    } } } },
+
+    "overlay": { "but": { "dialog": "dialog", "menu": "menu", "rowMenu, menuSleep": "menuSheet", "snackbar": "snackbar" }, "inside": {
+      "button": { "as": "menuItem", "but": { "confirm": "filledButton", "cancel, dismiss, viewRequests": "plainButton" } }
+    } },
+
+    "paramControlRow": "panelRow",
+    "paramControlMore": { "as": "morePanel", "inside": { "paramControlRow": "plainRow", "paramControl": { "but": { "choice, choices": "checklist" } } } },
+    "paramControl": { "but": {
+      "tabs": "tabBar", "choice": "singleSelectChips", "choices": "multiSelectChips", "flag": "switchRow", "number": "rangeField",
+      "date": "dateField", "text": "searchField", "suggestions": "suggestionList"
+    } },
+
+    "content": { "but": {
+      "grid, collections, related": { "as": "gridLayout", "inside": { "item": "gridCard" } },
+      "list, tracks, default": { "as": "listLayout", "inside": { "item": "listRow" } }
+    } },
+    "contentState": { "but": { "empty": "emptyState", "error": "errorState", "offline": "offlineState", "offlineStale": "staleBanner" } },
+
+    "button": { "as": "iconButton", "but": {
+      "search": "searchField", "disclosure": "caret", "openMore": "singleSelectChip", "playPause": "playFab",
+      "shuffle, repeat": "toggleButton", "speed, sleep": "valueButton",
+      "settings, account, listenNow": "drawerItem",
+      "aboutLink, clearUpNext, seeAll": "link",
+      "gateAction, followSong, request": "filledButton",
+      "playNow, playTop": "playButton",
+      "playNext, playLast, subscribe, retry, retryRequest, goSearch, clearKind, clearFilters, applyParams, signOut, removeDownloads": "tonalButton",
+      "discardParams": "plainButton"
+    } },
+    "header": { "inside": { "button": { "but": { "account": "iconButton" } } } },
+    "item": { "inside": { "button": { "but": { "request, subscribe, keep": "rowButton" } } } },
+    "detail": "detailHeader",
+    "text": "label",
+    "logo": [{ "when": { "layout": "narrow" }, "as": "logoButton" }, "logo"],
+    "seek": "seekBar",
+    "switch": "viewSwitch",
+    "find": { "as": "morph", "place": { "to": "findField" } }
+  }
+}

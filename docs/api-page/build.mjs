@@ -6,6 +6,7 @@ import { GROUPS, OBJECTS, SHARED, FILES, ACTIONS, PLAYER_INTENTS } from './words
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
 import { markdown } from './markdown.mjs';
+import { draftSection } from '../draft/words.mjs';
 import { configSection, dataFields, CONFIG_PARTS } from './config-words.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
@@ -354,7 +355,7 @@ const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'col
 for (const id of Object.keys(SCHEMAS)) if (SCHEMAS[id].base && !SHARED[id]) throw new Error('words.mjs has nothing on ' + id);
 for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
 
-const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['config', 'The app-config'], ['objects', 'The objects'], ['components', 'The components'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['types', 'Other types'], ['judge', 'To judge']];
+const nav = [['draft', 'Draft: a simpler shape'], ['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['config', 'The app-config'], ['objects', 'The objects'], ['components', 'The components'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['types', 'Other types'], ['judge', 'To judge']];
 let page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backdrop Nav: the API</title>
 <meta name="claude:search" content="A drawn guide to the Backdrop Nav API: what each folder does, how core, the app-config, design and the web connect, and every object's schema with a diagram of where its props and slots come from.">
@@ -368,6 +369,7 @@ let page = `<!DOCTYPE html>
 <p>Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
 <nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : i === 'config' ? `<div>${CONFIG_PARTS.map(([id, w]) => `<a href="#${id}">${esc(w)}</a>`).join('')}</div>` : ''}`).join('')}</nav>
 <main>
+${draftSection(code)}
 <section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
 <section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components. So the app or the look can be swapped without the other noticing.</p><figure>${connect}</figure>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another. A hire has no look of its own: every size and colour is in the component.</p></section>

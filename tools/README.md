@@ -20,6 +20,7 @@ On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does t
 | Move to a version of Auralis (then run the rules) | `node tools/auralis.mjs <commit, branch or tag>` |
 | Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |
 | Build the API page, and `docs/api-page/api.md`, the same as Markdown | `node docs/api-page/build.mjs .out/api.html` |
+| Check the draft of a simpler API (`docs/draft/`) against the app: its composition, and Library's config | `node docs/draft/check-composition.mjs`, `node docs/draft/check-library.mjs` |
 | Build the page on the app config and the animations | `node docs/config-page/build.mjs` (into `.out/config.html`) |
 | Send the mockup to the phone app, and read the comments made there | see `tools/demo/README.md` |
 | Click through the whole mockup (2 min) | `cd tools/try && node tour.mjs <label> <index.html> phone-en` (also `phone-he`, `wide-en`) |
