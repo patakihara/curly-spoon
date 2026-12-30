@@ -36,7 +36,7 @@ figure{margin:18px 0;padding:14px;background:var(--surface);border:1px solid var
 figure svg{display:block;width:100%;height:auto;margin:auto}.flow{max-width:520px}.big{max-width:440px}
 .tree{display:grid;gap:12px;margin-top:16px;border-left:2px solid var(--line);padding-left:16px}.tree section{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .tree section::before{content:"";position:absolute;left:-17px;top:28px;width:16px;border-top:2px solid var(--line)}.tree h3{font-size:19px}.tree h3 code{color:var(--accent)}.tree p{margin:4px 0 8px;font-size:15px}
-ul{padding:0;list-style:none;margin:8px 0}.tree li,.asks li{display:grid;grid-template-columns:minmax(0,8.8em) minmax(0,1fr);gap:2px 12px;padding:5px 0;border-top:1px solid var(--line);font-size:14.5px}.tree li span,.asks span{color:var(--muted)}.asks span code{color:var(--ink)}
+ul{padding:0;list-style:none;margin:8px 0}.tree li,.asks li{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:2px 12px;padding:5px 0;border-top:1px solid var(--line);font-size:14.5px}.tree li span,.asks span{color:var(--muted)}.asks span code{color:var(--ink)}
 .asks.two li{grid-template-columns:minmax(0,13em) minmax(0,1fr)}
 text{fill:var(--ink);font:12px var(--mono)}.flow .h,.bt{font:600 13px var(--sans)}.flow .m{fill:var(--muted)}.flow .h+.m,.bs,.al{font:11.5px var(--sans);fill:var(--muted)}
 .bt,.bs{text-anchor:middle}.l{text-anchor:start}.bs.e{text-anchor:end}.bs.in{fill:var(--ink)}.al.e{text-anchor:end}.al.c{text-anchor:middle}.mono{font:12.5px var(--mono)}
