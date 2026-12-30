@@ -230,6 +230,29 @@ interface MessageAction {
 }
 ```
 
+The types around them:
+
+```ts
+// a list runs in order (e.g. play, then open Now playing); available
+// iff every member is
+type Actions = Action | Action[]
+
+// null = not implemented
+type Action = NavAction | PlayerAction | ShellAction | DataAction | MessageAction | null
+
+// origin left out: where the button is
+type Written<I> = I extends { origin: Origin } ?
+    WrittenFields<Omit<I, 'origin'>> & { origin?: Origin } : I extends
+    unknown ? WrittenFields<I> : never
+
+type WrittenFields<I> = { [K in keyof I]: K extends 'type' |
+    'overlay' | 'sentBy' ? I[K] : WrittenValue<I[K]> }
+
+type WrittenValue<T> = T | Bind | (T extends readonly (infer U)[] ?
+    (U | Bind)[] : T extends Record<string, ParamValue> ? Record<string,
+    ParamValue | Bind> : never)
+```
+
 `DataAction` is how the app asks the backend for something. This is “Remove” on a failed request: it asks, and then shows a message with Undo.
 
 ```ts
@@ -242,6 +265,1352 @@ interface MessageAction {
   failed: { message: { text: 'common.actionFailed' } }
 }
 ```
+
+## The app-config
+
+One file, `app/app-config.json`, says what is in this app. This is everything that can be written in it. The examples are Library’s where it has one.
+
+### What is in it
+
+- `contractVersion`: the version of this API it was written for
+- `decks`: the main places of the app: Browse, Library, Search. Each starts at one page
+- `layers`: what opens over the whole app: Now playing, the menu, Settings, Account
+- `startDeck`: the deck the app starts on
+- `breakpoints`: when a screen counts as wide
+- `routes`: the address of each deck and layer in the browser
+- `persist`: what is kept when the app is closed
+- `session`: the pages that come first: signing in, getting started
+- `shortcuts`: keys on a keyboard
+- `launch`: how long the splash stays, at the least
+- `locales`: the languages, and which way each is read
+- `prefs`: the settings a person can change
+- `texts`: every word, per language. It has files of its own, in app/texts/
+- `dataTypes`: the kinds of things the backend has: song, person, album
+- `dataHandshakes`: where the backend has them, and what to ask
+- `navigation`: the buttons beside the decks, and how the bar and the rail behave
+- `buttons`: the buttons that are the same everywhere, each written once
+- `statePolicies`: the state policies most pages share
+- `messages`: how long a short message stays
+- `pages`: the pages that are opened from something in a list, such as an album. Each is written once and used for every album
+
+The type of the whole file:
+
+```ts
+interface AppConfig {
+  contractVersion: SemVer
+  decks: DeckConfig[]
+  layers: AnyLayerConfig[]
+  startDeck: DeckId
+  breakpoints: Breakpoints
+  routes?: RouteTable
+  persist?: PersistPolicy
+  session?: SessionConfig
+  shortcuts?: Shortcut[]
+  launch?: SplashConfig
+  locales: LocaleConfig
+  prefs: PrefSpecs
+  texts: Record<LocaleId, Record<TextId, string>>  // still Records
+  dataTypes: Record<DataTypeName, DataTypeConfig>
+  dataHandshakes: Record<SourceRef, DataHandshakeConfig>
+  navigation: NavigationConfig
+  buttons: AppButtons
+  statePolicies: SharedStatePolicies
+  messages: MessageTimes
+  // still a Record · the opened page's id = parent id + '/' + item id
+  pages?: Record<PageTemplateId, AnyPageConfig>
+}
+```
+
+### What a thing is: kind
+
+Each item, page, layer and overlay says which of the objects it is, in its `kind`. That decides what else can be written in it, and which contract it gets. Library’s search bar is a button:
+
+```ts
+{
+  kind: 'button',
+  name: 'search',
+  label: { text: 'deck.search' },
+  action: {
+    nav: {
+      type: 'switchDeck',
+      deck: 'search',
+      focus: 'q'
+    }
+  },
+  when: {
+    path: 'back.expanded',
+    equals: false
+  }
+}
+```
+
+- items: each is the object of that name: `button`, `text`, `logo`, `switch`, `find`, `detail`, `seek`, `paramControl`
+- pages: `backdrop`: backdrop page, `appBar`: app-bar page
+- layers: `sheet`: sheet layer, `drawer`: drawer layer, `fullscreen`: fullscreen layer
+- overlays: `dialog`, `menu` and `snackbar` are all an overlay; a snackbar is a short message at the bottom
+
+An `appBar` page that has a sheet inside is a player page.
+
+`shared` is no object. `{ kind: 'shared', name: 'menu' }` stands for the button called `menu` under `buttons`. What is written beside it replaces what that button says itself.
+
+An item’s `name` tells it apart from the others in its list. Composition may use it to choose a hire for just that one.
+
+The types:
+
+```ts
+type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig |
+    SwitchConfig | FindConfig | ParamItemConfig | SharedButtonConfig
+
+type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig |
+    SeekConfig | SharedButtonConfig
+
+interface SharedButtonConfig {
+  kind: 'shared'
+  name: keyof AppButtons
+  placeholder?: PropValue<string>
+  label?: PropValue<string>
+  text?: PropValue<string>
+  checked?: PropValue<boolean>
+  when?: Condition
+}
+
+// a control for a page param in the header itself (Search's field)
+interface ParamItemConfig {
+  kind: 'paramControl'
+  name: ItemName
+  bind: ParamName
+  when?: Condition
+}
+
+interface DetailItemConfig {
+  kind: 'detail'
+  name: ItemName
+  detail: DetailConfig
+  when?: Condition
+}
+
+interface AppButtons {
+  // a content's empty, failed or offline state, where loading again is
+  // offered
+  retry: ButtonConfig
+  // the menu of one thing: a list's row ('$item' its item), a page's
+  // header ('$item' what opened it)
+  more: ButtonConfig
+  // the handle of a list's movable row ('$item' its item); its action is
+  // the list's onMove
+  move: ButtonConfig
+  disclosure: ButtonConfig     // every front header's
+  // a header's local search over the page's content
+  find: FindConfig
+  openFind: ButtonConfig       // a local search, closed
+  closeFind: ButtonConfig      // and its field
+  // a param control with a More (the param: $here.param)
+  openMore: ButtonConfig
+  closeMore: ButtonConfig      // the open More
+  // a param-control row holding a pending value (the params:
+  // $here.params)
+  applyParams: ButtonConfig
+  discardParams: ButtonConfig  // and its cancel
+  dismiss: ButtonConfig        // a message that offers nothing else
+  back: ButtonConfig           // a page's, back to the one before
+  close: ButtonConfig          // the same as an ✕
+  menu: ButtonConfig           // opens the menu, on a compact screen
+  // opens the account; closes the back layer while that is revealed
+  account: ButtonConfig
+  playPause: ButtonConfig
+  next: ButtonConfig
+  forward: ButtonConfig        // some seconds on, in something spoken
+  // an opened page's: what opened it. Where it shows, the page says
+  // (when)
+  playNow: ButtonConfig
+  playNext: ButtonConfig
+  playLast: ButtonConfig
+  request: ButtonConfig        // asks for something that isn't there yet
+  sleepTimes: ButtonConfig[]   // the sleep timer's choices
+}
+
+type OverlayKind = 'dialog' | 'menu' | 'snackbar'
+
+type OverlayHistory = 'transient' | 'ignore'
+
+interface DialogTexts {
+  title?: PropValue<string>
+  body?: PropValue<string>
+}
+
+interface SnackbarTexts {
+  text?: PropValue<string>
+}
+```
+
+### A value that can change: bind, text, derived, if
+
+Most values can be written plainly, or as a rule that core answers again and again. There are four rules.
+
+**text** names words from `app/texts/`, so that they can be in any language. `args` are what is filled into them. This is the title of Library’s front layer, “Your albums (24)” for example:
+
+```ts
+{
+  text: 'library.header',
+  args: {
+    tab: { bind: 'params.tab' },
+    kind: { bind: 'params.kind' },
+    count: { derived: 'total' }
+  }
+}
+```
+
+**bind** takes the value from somewhere, such as `{ bind: 'params.tab' }`: whichever tab is chosen. The words after it are a path:
+
+- `params.tab`: a param of the page: which tab is chosen
+- `pending.q`: the same, but with what is typed and not applied yet
+- `back.expanded`: a state field of the page: whether its back layer is revealed
+- `$item.title`: the item it is about, such as the row whose menu is open
+- `$opener.id`: the item that opened this page, such as the album
+- `$player.current.title`: the player: the song that is playing
+- `$prefs.skipSeconds`: a setting
+- `$content.empty`: the page’s list: whether it has nothing in it
+- `$marks.subscribed`: a set of items the person keeps
+- `$navigation.expanded`: the rail: whether it shows its labels
+- `$value`: the value just chosen in a control
+- `$here.page`: where a shared button sits: its page, its param
+
+**derived** is something core works out. `of` says of what, where it needs to know:
+
+- `deckName`: the name of the open deck
+- `pageTitle`: the title of the page
+- `contentSummary`: how many items are listed, in words
+- `total`: how many items are listed, as a number
+- `count`: how long a list is
+- `summary`: the chosen option of a param, in words: “Music”
+- `changed`: whether a param differs from its default
+- `filters`: how many filters are on
+- `scrolled`: whether the page is scrolled down
+
+**if** chooses between two values by a condition. This is what the filter for the year is called:
+
+```ts
+{
+  if: { path: 'params.tab', equals: 'music' },
+  then: { text: 'library.year' },
+  else: { text: 'library.when' }
+}
+```
+
+The types:
+
+```ts
+type PropValue<T = string | number | boolean | null> = T | Bind |
+    Derived | (string extends T ? TextRef : never) | IfValue<T>
+
+interface Bind {
+  bind: StatePath
+}
+
+// ICU MessageFormat subset
+interface TextRef {
+  text: TextId
+  args?: Record<string, PropValue>
+}
+
+interface Derived {
+  derived: DerivedId
+  of?: StatePath
+}
+
+interface IfValue<T = string | number | boolean | null> {
+  if: Condition
+  then: PropValue<T>
+  else: PropValue<T>
+}
+
+interface IfActions {
+  if: Condition
+  then: Actions
+  else: Actions
+}
+
+type Title = string | TitleFromItem | TextRef
+
+// a template's title: the opening item's field (default 'title')
+interface TitleFromItem {
+  from: 'item'
+  field?: string
+}
+```
+
+### When something shows: conditions
+
+A condition is a test on something in the app. `when` says that a thing shows only while its condition holds. This is Library’s “Sort by”, which shows unless the tab is Requests:
+
+```ts
+{
+  controls: [
+    { bind: 'sort' }
+  ],
+  when: {
+    not: {
+      path: 'params.tab',
+      equals: 'requests'
+    }
+  }
+}
+```
+
+And its genres, which need three things at once:
+
+```ts
+{
+  controls: [
+    { bind: 'genre', more: {} }
+  ],
+  when: {
+    all: [
+      {
+        not: {
+          path: 'params.tab',
+          equals: 'requests'
+        }
+      },
+      {
+        not: {
+          path: 'params.kind',
+          equals: 'playlists'
+        }
+      },
+      {
+        not: {
+          path: 'params.kind',
+          equals: 'series'
+        }
+      }
+    ]
+  }
+}
+```
+
+These are the tests there are:
+
+- `{ path: 'params.tab', equals: 'requests' }`: what is at a path is this value
+- `{ path: '$marks.subscribed', includes: { bind: '$item.id' } }`: the list at a path has this in it
+- `{ derived: 'changed', of: 'params.genre', equals: true }`: something core works out is this
+- `{ env: 'layout', equals: 'wide' }`: the device or the screen is like this
+- `{ player: 'status', equals: 'idle' }`: the player is like this
+- `{ player: 'queue', of: '$opener.tracks', equals: 'contains' }`: the queue has all of these songs (contains), lacks some (absent) or is empty (empty)
+- `{ layer: 'nowPlaying', open: true }`: a layer is open, or not
+- `{ not: … }`: the condition in it does not hold
+- `{ all: [ … ] }`: every condition in it holds
+- `{ any: [ … ] }`: at least one of them holds
+
+An item whose `when` doesn’t hold is hidden but still there, so it can fade in and out.
+
+The types:
+
+```ts
+type Condition = PathEquals | PathIncludes | EnvEquals |
+    DerivedEquals | PlayerIs | LayerOpen | Not | All | Any
+
+// deep equality; page paths must lie in a field the state policy
+// declares
+interface PathEquals {
+  path: StatePath
+  equals: unknown
+}
+
+// the list at path contains the value
+interface PathIncludes {
+  path: StatePath
+  includes: unknown
+}
+
+interface DerivedEquals {
+  derived: DerivedId
+  of?: StatePath
+  equals: unknown
+}
+
+// 'compact' | 'wide' · boolean · 'none' | 'beside' | 'over' ·
+// Direction
+interface EnvEquals {
+  env: 'layout' | 'touch' | 'sheet' | 'dir'
+  equals: unknown
+}
+
+// queue: QueueRelation of the tracks at `of`
+interface PlayerIs {
+  player: 'status' | 'queue' | 'shuffle' | 'repeat' | 'speed' | 'sleep' | 'sleepMs'
+  of?: StatePath
+  equals: unknown
+}
+
+// is the layer open (e.g. the rail hamburger toggles)
+interface LayerOpen {
+  layer: LayerId
+  open: boolean
+}
+
+interface Not {
+  not: Condition
+}
+
+interface All {
+  all: Condition[]
+}
+
+interface Any {
+  any: Condition[]
+}
+```
+
+### What you can set on a page: params
+
+A **param** is one thing you can set on a page: the chosen tab, the genres, the sort order, what you typed. It is written in three places, each with its own job:
+
+- the page’s `params`: what it is: its type, its options, what it is called
+- its state policy: its value to begin with, and what changes it
+- a param control: where on the page you set it. It names the param: `{ bind: 'sort' }`
+
+The value itself is in the page’s state. This is the sort order in Library, in all three:
+
+```ts
+params: {
+  sort: {
+    type: 'choice',
+    options: [
+      {
+        value: 'name',
+        label: { text: 'sort.name' }
+      },
+      {
+        value: 'year',
+        label: { text: 'sort.year' }
+      },
+      {
+        value: 'added',
+        label: { text: 'sort.added' }
+      }
+    ],
+    url: true,
+    motion: 'swap',
+    label: { text: 'panel.sort' }
+  }
+},
+
+statePolicy: {
+  params: {
+    sort: {
+      default: 'name',
+      scope: 'params.tab'
+    }
+  }
+},
+
+back: {
+  panel: [
+    {
+      controls: [
+        { bind: 'sort' }
+      ],
+      when: {
+        not: {
+          path: 'params.tab',
+          equals: 'requests'
+        }
+      }
+    }
+  ]
+}
+```
+
+A param is one of these types:
+
+- `choice`: one of its options: a tab, the sort order
+- `choices`: any number of its options: genres
+- `text`: words you type: a search
+- `flag`: on or off: only what is downloaded
+- `number`: a number, or from one to another: years
+- `date`: a day, or from one to another
+
+When a param changes, core asks the backend for the list again with the new values. One with `data: false` is only about the look, such as grid or list, and isn’t sent.
+
+With `scope: 'params.tab'`, as above, each tab keeps a value of its own: Music can be sorted by name and Podcasts by year.
+
+With `apply: 'onApply'` a new value waits until it is applied. Until then it is **pending**. Library’s range of years waits for its Apply button, and Search waits until you have finished typing.
+
+Options are either written out, or asked from the backend: `{ dataSource: 'options:library.genre' }`.
+
+Everything a param can say:
+
+```ts
+interface ParamSpec {
+  type: ParamType
+  // what the param is called ("Genre"); may switch by state · design
+  // decides whether a control draws it
+  label?: PropValue<string>
+  placeholder?: PropValue<string>  // a hint while it is empty ("Search anything")
+  apply?: ParamApply              // default 'immediate'
+  options?: Source<ParamOption[]>  // choice / choices, in order
+  // ordered siblings → its change carries a direction
+  axis?: boolean
+  motion?: ParamMotion            // default 'default'
+  range?: boolean                 // number / date: [from, to]
+  min?: number
+  max?: number
+  step?: number
+  url?: boolean                   // default false
+  // pushFirst: leaving the default adds a history entry; back returns to
+  // the default
+  history?: 'replace' | 'pushFirst'
+  // passed to the content dataSource; default true
+  data?: boolean
+  // narrows what is shown: counted by the derived 'filters' while off
+  // its default
+  filter?: boolean
+  // a line saying what it does, under a switch's label
+  description?: PropValue<string>
+  // while its value is null (its policy's default), that preference's
+  // value
+  defaultPref?: PrefName
+}
+
+interface ParamOption {
+  value: string
+  label: TextRef | string
+  // offered only while it holds; chosen and then gone, the default
+  // counts
+  when?: Condition
+}
+
+type ParamType = 'choice' | 'choices' | 'text' | 'flag' | 'number' | 'date'
+
+type ParamValue = string | string[] | boolean | number | NumberRange | DateRange | null
+
+type NumberRange = [number, number]
+
+type DateRange = [string, string]
+
+type ParamApply =
+  | 'immediate'                          // a change applies at once
+  | 'onApply'   // a change waits in the page's pending values until applyParams (search while typing; an Apply button)
+
+// picks a page.params choreography rule by its motion: 'slide',
+// 'swap', 'default'
+type ParamMotion = string
+
+type Params = Record<ParamName, ParamSpec>
+
+type Source<T> = T | DataSourceRef
+
+interface DataSourceRef {
+  dataSource: SourceRef
+  params?: Record<string, PropValue>
+}
+```
+
+### Settings: prefs
+
+A **pref** is a setting of the whole app, such as the theme or how fast books play. It is written as a param is, with its `default` beside it:
+
+```ts
+prefs: {
+  libraryView: {
+    type: 'choice',
+    label: { text: 'pref.libraryView' },
+    options: [
+      {
+        value: 'grid',
+        label: { text: 'view.gridShort' }
+      },
+      {
+        value: 'list',
+        label: { text: 'view.listShort' }
+      }
+    ],
+    default: 'grid'
+  }
+}
+```
+
+A control shows one with `{ pref: 'theme' }`, where one for a param says `bind`. Any value can read one: `{ bind: '$prefs.skipSeconds' }`. And a param can start from one: Library’s `view` has `defaultPref: 'libraryView'`.
+
+Four of them every app has, because core uses them itself: `theme`, `textScale`, `locale` and `reducedMotion`.
+
+The types:
+
+```ts
+interface PrefSpecs {
+  reducedMotion: PrefSpec
+  theme: PrefSpec
+  textScale: PrefSpec
+  locale: PrefSpec
+  [name: string]: PrefSpec  // the app's own
+}
+
+interface PrefSpec extends ParamSpec {
+  default: ParamValue
+}
+
+interface Prefs {
+  reducedMotion: boolean
+  theme: Theme
+  // multiplies every font size and line height; what holds text grows
+  // with it
+  textScale: number
+  locale: LocaleId
+  [name: string]: ParamValue  // the app's own (AppConfig.prefs)
+}
+
+// system: what the device asks for
+type Theme = 'light' | 'dark' | 'system'
+```
+
+### What changes a state field: state policies
+
+How something changes says what a state policy is: a default, and reactions. A reaction waits for one of two things. The first is an intent, which someone sent. It can be narrowed by what is in it, such as `{ type: 'scroll', surface: 'panel' }`. The second is something that happened:
+
+- `return`: you came back to the page
+- `reselect`: the open deck was pressed again, at its first page
+- `scrollTop`: the list is back at its top
+- `scrollDown`: the list was scrolled down
+- `scrollUp`: the list was scrolled up
+- `conceal`: the back layer was covered again
+- `paramChange`: a param changed. With a name: only that one
+- `paramReselect`: the option already chosen was pressed again
+- `paramPending`: something was typed or picked that waits to be applied
+- `baseSwitch`: another deck or a layer was opened
+- `deckSwitch`: another deck was opened
+- `layerOpen`: a layer was opened
+
+Then `set` says what the field becomes: a value, `'default'`, `'toggle'` for the opposite, or something the intent brought. This keeps how far Library’s panel is scrolled:
+
+```ts
+{
+  default: 0,
+  reactions: [
+    {
+      on: { type: 'conceal' },
+      set: 'default'
+    },
+    {
+      on: { type: 'scroll', surface: 'panel' },
+      set: { use: 'top' }
+    }
+  ]
+}
+```
+
+A stack of pages has a policy too. All it can do is go back to its first page.
+
+The types:
+
+```ts
+interface StatePolicy<T> {
+  default: T
+  // left out: nothing changes it but its own intents
+  reactions?: Reaction<T>[]
+  scope?: StatePath | null
+}
+
+interface Reaction<T> {
+  on: LifecycleEvent | IntentMatch
+  set: T | 'default' | 'toggle' | FromIntent
+  side?: SideMode
+}
+
+interface LifecycleEvent {
+  type:
+    | 'return'
+    | 'reselect'                         // the active deck's nav item, at its base page
+    | 'scrollTop'                        // the content scrolled back to 0
+    | 'scrollDown' | 'scrollUp'          // the content scrolled that way
+    | 'conceal'                          // the back layer was concealed, however that came about
+    | 'paramChange' | 'paramReselect'    // name: only this param's
+    | 'paramPending'                     // a value was typed or picked that waits to be applied; name: only this param's
+    | 'baseSwitch'                       // either of the next two
+    | 'deckSwitch' | 'layerOpen';
+  name?: ParamName;
+}
+
+type IntentMatch = { [T in Intent['type']]: { type: T } &
+    Partial<Omit<Extract<Intent, { type: T }>, 'type' | 'sentBy'>>
+    }[Intent['type']]
+
+// the value of that field of the intent
+interface FromIntent {
+  use: string
+}
+
+interface StackPolicy {
+  reactions: StackReaction[]
+}
+
+interface StackReaction {
+  on: LifecycleEvent | IntentMatch
+  set: 'default'
+}
+
+interface SharedStatePolicies {
+  back: BackLayerStatePolicy     // a back layer's
+  front: FrontLayerStatePolicy   // a front layer's
+  appBar: AppBarPageStatePolicy  // an app-bar page's
+  find: FindStatePolicy          // a page's whose header has a find
+}
+
+// what every page's state policy may hold
+interface PageStatePolicy {
+  params?: ParamStatePolicies
+}
+
+interface BackdropPageOwnPolicy extends PageStatePolicy {
+  back?: Partial<BackLayerStatePolicy>
+  front?: Partial<FrontLayerStatePolicy>
+}
+
+type AppBarPageOwnPolicy = Partial<AppBarPageStatePolicy>
+
+interface PlayerPageOwnPolicy extends PageStatePolicy, Partial<AppBarPageStatePolicy> {
+  sheet: PageSheetStatePolicy
+}
+
+// still a Record
+type ParamStatePolicies = Record<ParamName, StatePolicy<ParamValue>>
+
+// mirrors FindState (e.g. both go back to their default on scrollTop)
+interface FindStatePolicy {
+  opened: StatePolicy<boolean>
+  closed: StatePolicy<boolean>
+}
+
+// left out: its stack stays as it is
+interface DeckStatePolicy {
+  stack: StackPolicy
+}
+
+type SideMode = 'beside' | 'modal' | 'auto'
+```
+
+### What can be asked for: intents
+
+A button’s `nav` is one of these. So is what a component sends, and what a shortcut does.
+
+- `open`: open an item’s page
+- `openLayerPage`: open a page inside a layer, such as Playback in Settings
+- `back`: go back, as the phone’s own back does
+- `up`: the back arrow in the app: leave this page for the one under it
+- `switchDeck`: go to another deck
+- `reselectDeck`: the deck you are on was pressed again
+- `setParams`: give params a value
+- `toggleParam`: add or take away one option of a param
+- `resetParams`: put params back to their default
+- `applyParams`: apply the values that wait
+- `discardParams`: drop the values that wait
+- `editParam`: the text cursor came into a field, or left it
+- `setExpanded`: reveal or cover the back layer, or open or close a page’s sheet
+- `toggleExpanded`: the same, but the opposite of how it is now
+- `scroll`: something was scrolled to here
+- `toggleNavigation`: show or hide the rail’s labels
+- `openLayer`: open a layer
+- `closeLayer`: close a layer
+- `focus`: this deck or layer is the one in use now
+- `setDevice`: the screen changed: its size, or touch
+- `setPrefs`: change settings
+- `openOverlay`: show a dialog, a menu or a message
+- `retry`: load a list again
+- `closeOverlay`: close a dialog, a menu or a message
+- `session`: signed in, signed out, or done with getting started
+- `navigateUrl`: go to an address
+- `restore`: put back what was kept when the app was closed
+- `launched`: the app has started: the splash can go
+- `openFind`: open the search within a page
+- `closeFind`: close the search within a page
+- `openMore`: show all options of a control
+- `closeMore`: close the list of all options
+- `toggleMark`: add an item to a set the person keeps, or take it out
+- `setFollow`: let the lyrics follow the song again, or stop
+
+The player has intents of its own.
+
+What each of them holds:
+
+```ts
+type Intent =
+  | OpenIntent | OpenLayerPageIntent | BackIntent | UpIntent | SwitchDeckIntent | ReselectDeckIntent
+  | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | EditParamIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
+  | ToggleNavigationIntent | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
+  | OpenOverlayIntent | RetryIntent | CloseOverlayIntent | SessionIntent | NavigateUrlIntent | RestoreIntent | LaunchedIntent
+  | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent | SetFollowIntent
+
+// origin: which stack the page goes on (not who sent it: sentBy)
+interface OpenIntent {
+  type: 'open'
+  item: ItemData
+  origin: Origin
+}
+
+interface OpenLayerPageIntent {
+  type: 'openLayerPage'
+  layer: LayerId
+  page: PageId
+}
+
+// dismiss (Escape): what is open closes first; a touch device with
+// nothing open does nothing
+interface BackIntent {
+  type: 'back'
+  dismiss?: boolean
+}
+
+interface UpIntent {
+  type: 'up'
+  target?: Origin
+}
+
+// focus: the control of this param on the deck's own page takes the
+// keyboard
+interface SwitchDeckIntent {
+  type: 'switchDeck'
+  deck: DeckId
+  focus?: ParamName
+}
+
+interface ReselectDeckIntent {
+  type: 'reselectDeck'
+  deck: DeckId
+  focus?: ParamName
+}
+
+// an 'onApply' param's value goes to pending, unless apply (picking a
+// suggestion)
+interface SetParamsIntent {
+  type: 'setParams'
+  values: Record<ParamName, ParamValue>
+  page?: PageId
+  apply?: true
+}
+
+interface ToggleParamIntent {
+  type: 'toggleParam'
+  name: ParamName
+  option: string
+  page?: PageId
+}
+
+interface ResetParamsIntent {
+  type: 'resetParams'
+  names?: ParamName[]
+  page?: PageId
+}
+
+// pending → params (default: every pending one); the content refetches
+interface ApplyParamsIntent {
+  type: 'applyParams'
+  names?: ParamName[]
+  page?: PageId
+}
+
+// drop pending values (default: all)
+interface DiscardParamsIntent {
+  type: 'discardParams'
+  names?: ParamName[]
+  page?: PageId
+}
+
+interface EditParamIntent {
+  type: 'editParam'
+  name: ParamName
+  editing: boolean
+  page?: PageId
+}
+
+// the focused app-bar page's sheet if it has one, else the back layer
+// under the focus
+interface SetExpandedIntent {
+  type: 'setExpanded'
+  expanded: boolean
+}
+
+interface ToggleExpandedIntent {
+  type: 'toggleExpanded'
+}
+
+// top: the collapse-first offset; surface default 'content'
+interface ScrollIntent {
+  type: 'scroll'
+  top: number
+  surface?: ScrollSurface
+}
+
+// the rail's labels, shown or not
+interface ToggleNavigationIntent {
+  type: 'toggleNavigation'
+}
+
+// closing it returns focus to sentBy
+interface OpenLayerIntent {
+  type: 'openLayer'
+  layer: LayerId
+}
+
+interface CloseLayerIntent {
+  type: 'closeLayer'
+  layer: LayerId
+}
+
+interface FocusIntent {
+  type: 'focus'
+  target: DeckId | LayerId
+}
+
+interface SetDeviceIntent {
+  type: 'setDevice'
+  device: Device
+}
+
+interface SetPrefsIntent {
+  type: 'setPrefs'
+  prefs: Partial<Prefs>
+}
+
+// sentBy: what it opens from, and where focus returns
+interface OpenOverlayIntent {
+  type: 'openOverlay'
+  overlay: AnyOverlayConfig
+}
+
+// loads again the content with that source on the page (default: the
+// current page's own content)
+interface RetryIntent {
+  type: 'retry'
+  dataSource?: SourceRef
+  page?: PageId
+}
+
+interface CloseOverlayIntent {
+  type: 'closeOverlay'
+  id?: string
+  result?: unknown
+}
+
+interface SessionIntent {
+  type: 'session'
+  event: SessionEvent
+}
+
+interface NavigateUrlIntent {
+  type: 'navigateUrl'
+  url: string
+}
+
+interface RestoreIntent {
+  type: 'restore'
+  snapshot: Snapshot
+}
+
+interface LaunchedIntent {
+  type: 'launched'
+}
+
+// the current page's find: opened = true, closed = false
+interface OpenFindIntent {
+  type: 'openFind'
+}
+
+// its text = '', opened = false, closed = true
+interface CloseFindIntent {
+  type: 'closeFind'
+}
+
+// opens the More of the control bound to name
+// (BackLayerState.openMore); also expands the back layer
+interface OpenMoreIntent {
+  type: 'openMore'
+  name: ParamName
+  page?: PageId
+}
+
+// closes the newest open More
+interface CloseMoreIntent {
+  type: 'closeMore'
+  page?: PageId
+}
+
+// puts an item in a named set the person keeps (subscribed, saved), or
+// takes it out
+interface ToggleMarkIntent {
+  type: 'toggleMark'
+  mark: string
+  id: ItemId
+}
+
+// a sheet's list follows its current item again, or no more; page left
+// out: the one it is on
+interface SetFollowIntent {
+  type: 'setFollow'
+  follow: boolean
+  page?: PageId
+}
+```
+
+### Pages, decks and layers
+
+A **deck** starts at one page. What you open from it goes on top, in a stack, and going back takes it off again. A **layer** has a stack too, but all its pages are written in it: `set` has them, and `base` says which is first.
+
+The pages under `pages` are templates. An album in a list says `opens: { kind: 'page', template: 'collection' }`, and core makes a page from that template. `title: { from: 'item' }` gives it the album’s name, and `$opener` is the album.
+
+This is the account layer, without its pages:
+
+```ts
+{
+  id: 'account',
+  name: 'layer.account',
+  kind: 'fullscreen',
+  history: 'record',
+  statePolicy: {
+    stack: {
+      reactions: [
+        {
+          on: { type: 'layerOpen' },
+          set: 'default'
+        }
+      ]
+    },
+    open: {
+      default: false,
+      reactions: [
+        {
+          on: { type: 'deckSwitch' },
+          set: 'default'
+        },
+        {
+          on: { type: 'reselectDeck' },
+          set: 'default'
+        },
+        {
+          on: { type: 'openLayer', layer: 'Dedede' },
+          set: 'default'
+        }
+      ]
+    }
+  }
+}
+```
+
+- `history`: whether going back closes it (`record`) or passes it by (`ignore`). It may differ between a narrow and a wide screen
+- `linkTarget`: which deck a page goes on that is opened from here. Left out: the open one. From Now playing it is Browse
+- `peek`: what a sheet shows while closed: the little player
+- `compact`: on a narrow screen, whether the open sheet hides the bottom bar
+- `collapse`: how far a front layer goes down when the back layer is revealed: `partial` or `full`
+
+The types:
+
+```ts
+type AnyPageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig
+
+interface PageConfig {
+  id: PageId
+  kind: 'backdrop' | 'appBar'
+  title: Title
+  params?: Params
+  // only what is its own: the rest is app-config.json's statePolicies
+  statePolicy?: PageStatePolicy
+}
+
+type AnyLayerConfig = SheetLayerConfig | DrawerLayerConfig | FullscreenLayerConfig
+
+interface LayerConfig {
+  id: LayerId
+  name: string
+  pages: LayerPages
+  linkTarget?: LinkTarget
+  history: HistoryMode | HistoryByLayout
+  statePolicy: LayerStatePolicy
+}
+
+interface LayerPages {
+  base: PageId          // the id of the page a stack starts at
+  set: AnyPageConfig[]  // a page is found by its id
+}
+
+interface PeekConfig {
+  header: HeaderConfig
+}
+
+interface BottomSheetForm {
+  hidesNavWhenOpen: boolean
+}
+
+type HistoryMode = 'record' | 'ignore'
+
+interface HistoryByLayout {
+  compact: HistoryMode
+  wide: HistoryMode
+}
+
+type LinkTarget = 'activeDeck' | DeckTarget
+
+interface DeckTarget {
+  deck: DeckId
+}
+
+interface LayerTarget {
+  layer: LayerId
+}
+
+type Origin = DeckTarget | LayerTarget
+
+type FrontCollapse = 'partial' | 'full'
+
+type ItemLink = PageLink | LayerPageSpec
+
+interface PageLink {
+  kind: 'page'
+  template: PageTemplateId
+}
+
+interface LayerPageSpec {
+  kind: 'layerPage'
+  page: PageId
+}
+```
+
+### How a list is shown: presentations
+
+A list, which is a content, has one or more **presentations**, such as grid and list. `view` names the param that picks one, by its `key`. One whose `when` holds is used whatever that param says. This is Library’s grid:
+
+```ts
+{
+  key: 'grid',
+  groups: [
+    {
+      by: '$item.title',
+      key: 'initial',
+      when: { path: 'params.sort', equals: 'name' },
+      index: true
+    },
+    {
+      by: '$item.year',
+      key: 'decade',
+      when: { path: 'params.sort', equals: 'year' }
+    }
+  ],
+  itemAction: {
+    player: {
+      type: 'playQueue',
+      tracks: [
+        { bind: '$item.track' }
+      ]
+    }
+  }
+}
+```
+
+**groups** put the items under headings, by what is at `by`: its first letter (`initial`), its ten years (`decade`) or as it is (`value`). The first whose `when` holds is used. `index` adds the alphabet at the side. `itemAction` is what a tap does on an item that opens nothing.
+
+The types:
+
+```ts
+interface PresentationConfig {
+  key: PresentationKey
+  // it is used whatever the view param says, while this holds
+  when?: Condition
+  groups?: GroupConfig[]
+  // what activating an item that does not open does (a track plays)
+  itemAction?: Actions
+  // its movable rows can be moved, and this is what a move does: '$item'
+  // the row, '$move' { id, from, to, over } its places in the list and
+  // the item whose place it takes
+  onMove?: Actions
+  // in a page's sheet: the list keeps its current item in view; scrolled
+  // by hand, this button takes it back
+  follow?: ButtonConfig
+}
+
+interface GroupConfig {
+  by: StatePath
+  key: GroupKey
+  when?: Condition
+  index?: boolean  // a fast-scroll index over the keys
+  // a button in each group's header, where its when holds for '$item',
+  // the group's first item
+  action?: ButtonConfig
+}
+
+type GroupKey = 'initial' | 'value' | 'decade'
+
+interface ContentParam {
+  name: string
+  value: PropValue
+}
+
+type PresentationKey = string
+```
+
+### The small ones
+
+**routes**: the address of each deck, layer and gate. Library is at `/library`. `params: 'top'` adds the params of the page on top.
+
+```ts
+{
+  base: '/',
+  deck: {
+    browse: 'browse',
+    library: 'library',
+    search: 'search'
+  },
+  layer: {
+    Dedede: 'settings',
+    account: 'account'
+  },
+  params: 'top',
+  gate: {
+    signIn: 'sign-in',
+    onboarding: 'welcome'
+  }
+}
+```
+
+**session**: what must be done before the app opens. Each **gate** is a page that shows while its `when` holds: signed out, not done with getting started, or a permission that is missing.
+
+The types of routes and session:
+
+```ts
+interface RouteTable {
+  base: string
+  deck: Record<DeckId, string>
+  layer?: Partial<Record<LayerId, string>>  // a layer without one has no address
+  gate?: Record<GateId, string>
+  params?: 'none' | 'top'
+}
+
+interface SessionConfig {
+  initial?: SessionInitial
+  gates: Gate[]
+}
+
+interface Gate {
+  id: GateId
+  when: SessionPredicate
+  page: AnyPageConfig
+}
+
+type SessionPredicate = 'signedOut' | 'onboardingPending' | PermissionMissing
+
+interface PermissionMissing {
+  permissionMissing: string
+}
+
+type SessionInitial = Partial<SessionState>
+
+interface SessionState {
+  signedIn: boolean
+  onboarded: boolean
+  permissions: Record<string, PermissionStatus>
+}
+
+type PermissionStatus = 'granted' | 'denied' | 'unknown'
+
+type SessionEvent = SignedIn | SignedOut | Onboarded | PermissionChanged
+
+interface SignedIn {
+  type: 'signedIn'
+}
+
+interface SignedOut {
+  type: 'signedOut'
+}
+
+interface Onboarded {
+  type: 'onboarded'
+}
+
+interface PermissionChanged {
+  type: 'permission'
+  name: string
+  status: 'granted' | 'denied'
+}
+```
+
+**shortcuts**: keys, and the intent they send. `Mod` is Ctrl, or Command on a Mac.
+
+```ts
+{
+  keys: 'Mod+2',
+  intent: { type: 'switchDeck', deck: 'library' }
+}
+```
+
+**persist**: what is kept when the app is closed. Here: every deck’s stack, each page’s params and how far it was scrolled, and the open layers that have `history: 'record'`.
+
+```ts
+{
+  stacks: 'all',
+  pageFields: ['params', 'front.scroll', 'scroll'],
+  layers: 'recordedOnly'
+}
+```
+
+**messages**: how many milliseconds a message stays: a plain one, and one that has a button of its own.
+
+```ts
+{ ms: 3000, withButtonMs: 6000 }
+```
+
+**locales**: each language and its direction, `ltr` for left to right.
+
+```ts
+[
+  { id: 'en', dir: 'ltr' },
+  { id: 'he', dir: 'rtl' }
+]
+```
+
+**breakpoints**: below `compactMax` pixels a screen counts as narrow. `minContent` is how much room a page must keep for Now playing to stand beside it.
+
+```ts
+{ compactMax: 600, minContent: 600 }
+```
+
+The types of the others:
+
+```ts
+interface Shortcut {
+  keys: string
+  intent: Intent
+  when?: 'pointer' | 'always'
+}
+
+interface PersistPolicy {
+  stacks: 'all' | 'activeDeck' | 'none'
+  pageFields: StatePath[]
+  layers: 'none' | 'recordedOnly' | 'all'
+}
+
+// how long a message stays (MessageAction)
+interface MessageTimes {
+  ms: number
+  withButtonMs: number
+}
+
+interface LocaleConfig {
+  default: LocaleId
+  supported: SupportedLocale[]
+}
+
+interface SupportedLocale {
+  id: LocaleId
+  dir: Direction
+}
+
+type Direction = 'ltr' | 'rtl'
+
+// the rail's width: design (navigation hire)
+interface Breakpoints {
+  compactMax: number
+  minContent: number
+}
+```
+
+What is under `dataTypes` and `dataHandshakes` is in Data.
 
 ## The objects
 
@@ -3421,6 +4790,73 @@ dataHandshakes: {
 }
 ```
 
+Each field of a data type says what is in it:
+
+- `text`: words
+- `number`: a number
+- `flag`: yes or no
+- `image`: a picture
+- `link`: what it opens: a page
+- `track`: something the player can play
+- `tracks`: several of those
+- `items`: other items inside it: what is on a shelf
+
+One that isn’t always there says so: `{ kind: 'link', optional: true }`.
+
+A handshake says where the backend has something (`path`), what to send along (`asks`) and which data types come back (`gives`). Where the backend has another name for a field, `fields` says which.
+
+The types:
+
+```ts
+type DataTypeConfig = Record<DataFieldName, DataFieldKind | DataFieldConfig>
+
+// link: what it opens (ItemLink) · items: a shelf's entries
+type DataFieldKind = 'text' | 'number' | 'flag' | 'image' | 'link' |
+    'track' | 'tracks' | 'items'
+
+interface DataFieldConfig {
+  kind: DataFieldKind
+  optional?: true
+}
+
+interface DataHandshakeConfig {
+  // where the backend has it: '/api/items/{ref}'; more than one: the
+  // answer is put together from them
+  path: string | string[]
+  asks?: Record<string, 'string' | 'number'>  // what it takes
+  gives: DataTypeName | DataTypeName[]  // a list of these comes back
+  fields?: Record<DataFieldName, string>  // our name → the backend's, where they differ
+}
+```
+
+What an item’s own fields can hold:
+
+```ts
+type ItemText = string | TextRef
+
+// a picture, or several the cover is made of (four cells; fewer than
+// four: the first)
+type ImageRef = string | string[]
+
+// people draw circular, collections square (ItemData.shape)
+type ItemShape = 'circle' | 'square'
+
+type ItemLayout =
+  | 'row'                                // a shelf's entries in a row (default)
+  | 'rows'                               // as list rows, a few to a column: songs
+  | 'features'                           // as large cards, with what each is about
+  | 'tiles'   // small tiles in columns
+
+interface ItemBadge {
+  tone: BadgeTone
+  icon: string     // a symbol's name
+  label: TextRef   // what it says
+  short?: TextRef  // the words where there is no room for label
+}
+
+type BadgeTone = 'busy' | 'error' | 'absent'
+```
+
 A list or a filter then names the handshake as its `dataSource`. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.
 
 Whatever stands behind the app, a server or made-up data, is one object with these methods:
@@ -3471,6 +4907,146 @@ It has its own intents. A button sends one through a `PlayerAction`.
 - `setRepeat`, `cycleRepeat`: repeat nothing, everything or one track
 - `setShuffle`, `toggleShuffle`: play in a mixed order
 
+What each of them holds:
+
+```ts
+type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle |
+    PlayIndex | MoveInQueue | PlayNextInQueue | RemoveFromQueue |
+    ClearUpNext | UndoRemove | Seek | SeekBy | SetSpeed | SetSleep |
+    SetRepeat | SetShuffle | Reported
+
+// start: which track, positionMs: where in it
+interface PlayQueue {
+  type: 'playQueue'
+  tracks: Track[]
+  start?: number
+  positionMs?: number
+}
+
+interface Enqueue {
+  type: 'enqueue'
+  tracks: Track[]
+  next?: boolean
+}
+
+interface Transport {
+  type: 'play' | 'pause' | 'toggle' | 'next' | 'previous'
+}
+
+// cycleRepeat: off → all → one → off
+interface PlayerToggle {
+  type: 'toggleShuffle' | 'cycleRepeat'
+}
+
+// jump to a queue entry
+interface PlayIndex {
+  type: 'playIndex'
+  index: number
+}
+
+// the entry at from takes the play place of the one at to (queue
+// indices; the current track keeps playing)
+interface MoveInQueue {
+  type: 'move'
+  from: number
+  to: number
+}
+
+// that entry plays right after the current one
+interface PlayNextInQueue {
+  type: 'moveNext'
+  index: number
+}
+
+// the current one: the next takes over
+interface RemoveFromQueue {
+  type: 'remove'
+  index: number
+}
+
+// takes out all that is to come
+interface ClearUpNext {
+  type: 'clearNext'
+}
+
+// puts back what the last remove / clearNext took out
+interface UndoRemove {
+  type: 'undoRemove'
+}
+
+interface Seek {
+  type: 'seek'
+  positionMs: number
+}
+
+interface SeekBy {
+  type: 'seekBy'
+  ms: number      // from where it is; negative: back
+  times?: number  // ms is taken that many times
+}
+
+interface SetSpeed {
+  type: 'setSpeed'
+  speed: number
+}
+
+// neither: off
+interface SetSleep {
+  type: 'setSleep'
+  ms?: number
+  atTrackEnd?: boolean
+}
+
+interface SetRepeat {
+  type: 'setRepeat'
+  repeat: RepeatMode
+}
+
+interface SetShuffle {
+  type: 'setShuffle'
+  shuffle: boolean
+}
+
+interface Reported {
+  type: 'reported'
+  fact: PlayerFact
+}
+
+type PlayerFact = PositionFact | ErrorFact | SimpleFact
+
+interface PositionFact {
+  kind: 'position'
+  ms: number
+}
+
+interface ErrorFact {
+  kind: 'error'
+  message: string
+}
+
+// time: the clock has moved (the sleep timer)
+interface SimpleFact {
+  kind: 'ended' | 'buffering' | 'ready' | 'time'
+}
+
+interface Track {
+  id: ItemId
+  title: string
+  durationMs?: number
+  source: SourceRef
+  // speech, not music: it plays at the player's speed
+  spoken?: boolean
+  [field: string]: unknown  // extra fields: content for components
+}
+
+type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
+
+type RepeatMode = 'off' | 'all' | 'one'
+
+// trackEnd: it stops where the track in use ends
+type SleepMode = 'off' | 'timer' | 'trackEnd'
+```
+
 ## Animations
 
 Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. `design/choreography.json` has a rule for the changes that move something.
@@ -3518,6 +5094,142 @@ A step names a **piece**: a contract's slot, or a part that a component says it 
 A component's own small animations, such as a button's ripple or the line under a tab, are steps too. They sit in the component's file in `design/components/`.
 
 The web has one player for all of this, `platforms/web/steps.js`. Another platform needs its own player, and can use the same rules.
+
+## Other types
+
+The types above mention these too. Most are core’s own: what it keeps while the app runs.
+
+These are plain text, a name or an id: `DeckId`, `LayerId`, `PageId`, `PageTemplateId`, `ItemId`, `SourceRef`, `GateId`, `LocaleId`, `TextId`, `ShellActionId`, `StatePath`, `DerivedId`, `ParamName`, `PrefName`, `ItemName`, `DataTypeName`, `DataFieldName` and `NodeKey`.
+
+The rest of them:
+
+```ts
+type SemVer = `${number}.${number}.${number}`
+
+// without a height, layout takes app's frameHeight; safeBottom: px at
+// the bottom edge kept free under the bottom bar (the phone's own
+// gesture line)
+interface Device {
+  width: number
+  height?: number
+  touch: boolean
+  safeBottom?: number
+}
+
+interface PageSnapshot {
+  id: PageId
+  fields: Record<string, unknown>
+}
+
+interface DeckSnapshot {
+  pages: PageSnapshot[]
+}
+
+// named sets of items the person keeps; read as '$marks.<name>'
+type Marks = Record<string, ItemId[]>
+
+interface Snapshot {
+  version: number
+  contractVersion?: SemVer
+  activeDeck: DeckId
+  decks: Record<DeckId, DeckSnapshot>
+  layers?: Record<LayerId, PageId[]>
+  prefs?: Prefs
+  marks?: Marks
+  navigation?: NavigationState
+}
+
+type StateField =
+  | FieldsOf<'app', AppState> | FieldsOf<'deck', DeckState> | FieldsOf<'layer', LayerState>
+  | FieldsOf<'page', PageState<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
+  | FieldsOf<'appBarPage', Pick<AppBarPageState, 'scroll' | 'find'>> | FieldsOf<'pageSheet', PageSheetState>
+  | FieldsOf<'navigation', NavigationState> | FieldsOf<'player', PlayerState> | 'app.marks'
+
+interface AsksToChange<Changes extends StateField> {
+  // the drawn thing it came from; absent when no component sent it (a
+  // shortcut, a URL)
+  sentBy?: NodeKey
+}
+
+type ScrollSurface =
+  | 'content'                            // the deck's top page: the front layer's content, or an app-bar page
+  | 'panel'   // the back layer's panel (BackLayerState.scroll)
+
+// opened: the find button was pressed · closed: ✕ was pressed
+interface FindState {
+  opened: boolean
+  closed: boolean
+}
+
+// a field with a state policy scope is stored per scope key
+type Scoped<T> = T | Record<string, T>
+
+interface PageState<C> {
+  config: C
+  // an opened page: the item that opened it ($opener)
+  opener?: ItemData
+  // an opened page: its template (composition's page exceptions name it)
+  template?: PageTemplateId
+  // applied values: what the content fetches with
+  params: Record<ParamName, Scoped<ParamValue>>
+  // set but not applied ('onApply' params); the path 'pending.<name>'
+  // reads it, else the applied value
+  pending?: Record<ParamName, ParamValue>
+}
+
+type AnyPageState = BackdropPageState | AppBarPageState | PlayerPageState
+
+// openedFrom: the item the page was opened from (not who sent the
+// intent)
+interface StackEntry {
+  page: AnyPageState
+  openedFrom: ItemId | null
+}
+
+interface DeckState {
+  stack: StackEntry[]
+}
+
+interface NavSurface {
+  kind: 'nav'
+}
+
+interface DeckSurface {
+  kind: 'backLayer' | 'frontLayer' | 'appBarPage'
+  deck: DeckId
+}
+
+interface LayerSurface {
+  kind: 'layer'
+  layer: LayerId
+}
+
+interface OverlaySurface {
+  kind: 'overlay'
+  id: string
+}
+
+type Surface = NavSurface | DeckSurface | LayerSurface | OverlaySurface
+
+// element: the drawn thing that sent the open
+interface FocusReturn {
+  opened: Surface
+  surface: Surface
+  element: NodeKey | null
+}
+
+interface NavRecord {
+  kind: 'push' | 'deckSwitch' | 'layerOpen' | 'layerPush' | 'expand' | 'overlay' | 'param'
+  deck?: DeckId
+  prevDeck?: DeckId
+  from?: DeckId
+  to?: DeckId
+  layer?: LayerId
+  id?: string
+  param?: ParamName
+  page?: PageId
+}
+```
 
 ## To judge
 

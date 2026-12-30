@@ -1,11 +1,12 @@
 // Builds the API page from the code, and api.md beside this file from the page. node docs/api-page/build.mjs <out.html>
-// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app-config.json (the examples), design/ (the animations). The words: words.mjs.
+// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app-config.json (the examples), design/ (the animations). The words: words.mjs, and config-words.mjs for the app-config.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
 import { GROUPS, OBJECTS, SHARED, FILES, ACTIONS, PLAYER_INTENTS } from './words.mjs';
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
 import { markdown } from './markdown.mjs';
+import { configSection, dataFields, CONFIG_PARTS } from './config-words.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
 const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app-config.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
@@ -19,7 +20,7 @@ function bodyOf(name) {
   while (d && i < dts.length) { if (dts[i] === '{') d++; if (dts[i] === '}') d--; i++; }
   return { ext: m[1], body: dts.slice(a, i - 1) };
 }
-function members(name) {
+function members(name, inherit = true) {
   const B = bodyOf(name); if (!B) return [];
   const out = []; let depth = 0, cur = '';
   const push = note => { const t = /^(\[?[\w: ]+\]?)(\?)?:\s*([\s\S]+)$/.exec(cur.trim()); if (t) out.push({ name: t[1], optional: !!t[2], type: t[3].trim(), note: note || '' }); cur = ''; };
@@ -28,6 +29,7 @@ function members(name) {
     for (const ch of code) { if ('{[(<'.includes(ch)) depth++; if ('}])>'.includes(ch)) depth--; if (ch === ';' && !depth) push(note); else cur += ch; }
     if (!depth && cur.trim()) push(note);
   }
+  if (!inherit) return out;
   const parent = B.ext && /^(\w+)/.exec(B.ext)[1];
   const base = parent && !/^(AsksToChange|ContractOf|Pick|Record)$/.test(parent) ? members(parent) : [];
   return [...base.filter(b => !out.some(o => o.name === b.name)), ...out];
@@ -302,6 +304,49 @@ const wrap = t => t.split(' ').reduce((L, w) => { const last = L[L.length - 1]; 
 const typeLine = name => { const m = new RegExp(`export (type ${name} = [^;]+);`).exec(dts); if (!m) throw new Error('no type ' + name); return m[1]; };
 const EXAMPLE = 'gridCard';
 
+// ── any type of api.d.ts by its name, written out, with its note above it
+function declared(name) {
+  const m = new RegExp(`^export (interface|type) ${name}\\b`, 'm').exec(dts); if (!m) throw new Error('no type ' + name);
+  let i = m.index, depth = 0;
+  for (; i < dts.length; i++) {
+    const two = dts.slice(i, i + 2), ch = dts[i];
+    if (two === '//') { i = dts.indexOf('\n', i); continue; }
+    if (two === '=>') { i++; continue; }
+    if (ch === "'") { i = dts.indexOf("'", i + 1); continue; }
+    if ('{[(<'.includes(ch)) depth++;
+    if ('}])>'.includes(ch) && !--depth && ch === '}' && m[1] === 'interface') { i++; break; }
+    if (ch === ';' && !depth) break;
+  }
+  const after = /^;?[ \t]*\/\/([^\n]*)/.exec(dts.slice(i));
+  return { interface: m[1] === 'interface', text: dts.slice(m.index + 7, i), note: after ? after[1].trim() : '' };
+}
+const plain = t => t.replace(/ ?\(§[^)]*\)/g, '').replace(/^OPEN: /, '');
+function typeText(name) {
+  const D = declared(name), above = (t, ind = '') => t ? wrap(plain(t)).map(l => ind + '// ' + l + '\n').join('') : '';
+  if (D.text.includes('\n') && (!D.interface || /:\s*\n/.test(D.text))) return D.text + (D.note ? '   // ' + plain(D.note) : '');
+  if (!D.interface) return above(D.note) + (D.text.length > 90 ? wrap(D.text).join('\n    ') : D.text);
+  const ms = members(name, false), head = /^interface [^{]+/.exec(D.text)[0].replace(/ extends AsksToChange<[\s\S]*$/, '').trim();
+  if (!ms.length) return above(D.note) + head + ' {}';
+  const row = m => `${m.name}${m.optional ? '?' : ''}: ${m.type}`, short = ms.filter(m => m.note && plain(m.note).length <= 44), w = Math.min(30, Math.max(0, ...short.map(m => row(m).length)));
+  return above(D.note) + `${head} {\n${ms.map(m => short.includes(m) ? '  ' + row(m).padEnd(w) + '  // ' + plain(m.note) : above(m.note, '  ') + '  ' + row(m)).join('\n')}\n}`;
+}
+const types = (title, names, open) => `<details${open ? ' open' : ''}><summary>${esc(title)}</summary>${code(names.map(typeText).join('\n\n'))}</details>`;
+// the values of `type` in a union of messages, or in one interface; with asTypes, the union's interfaces instead
+const namesOf = (name, asTypes) => { const text = declared(name).text, parts = declared(name).interface ? [name] : text.slice(text.indexOf('=') + 1).split('|').map(x => x.trim()).filter(Boolean); return asTypes ? parts : parts.flatMap(p => [...declared(p).text.replace(/\/\/[^\n]*/g, '').matchAll(/'(\w+)'/g)].map(x => x[1]).slice(0, declared(name).interface ? undefined : 0).concat(declared(name).interface ? [] : [...members(p, false).find(m => m.name === 'type').type.matchAll(/'(\w+)'/g)].map(x => x[1]))); };
+const silent = (what, names) => names.length && console.log(`config-words.mjs says nothing on, in ${what}: ${names.join(', ')}`);
+const HELP = { app, code, json, types, esc, link, members, namesOf, silent };
+// every type the app-config can lead to that the page doesn't show, so that none is missing
+function otherTypes(html) {
+  const all = new Set([...dts.matchAll(/^export (?:interface|type) (\w+)/gm)].map(m => m[1])), found = [], next = ['AppConfig'];
+  while (next.length) { const t = next.shift(); if (found.includes(t)) continue; found.push(t); const text = declared(t).text.replace(/\/\/[^\n]*/g, '').replace(/'[^'\n]*'/g, ''); for (const [w] of text.matchAll(/\b[A-Z]\w+/g)) if (all.has(w)) next.push(w); }
+  const shown = html.replace(/<pre>/g, '\n').replace(/<[^>]+>/g, ''), left = found.filter(t => !new RegExp(`^(?:export )?(?:interface|type) ${t}\\b`, 'm').test(shown)).sort((a, b) => dts.search(new RegExp(`^export (?:interface|type) ${a}\\b`, 'm')) - dts.search(new RegExp(`^export (?:interface|type) ${b}\\b`, 'm')));
+  const names = left.filter(t => /^type \w+ = string$/.test(declared(t).text)), rest = left.filter(t => !names.includes(t));
+  console.log(found.length + ' types from the app-config, ' + left.length + ' of them under Other types');
+  return `<section id="types"><h2>Other types</h2><p>The types above mention these too. Most are core\u2019s own: what it keeps while the app runs.</p>
+<p>These are plain text, a name or an id: ${list(names.map(t => `<code>${t}</code>`))}.</p>
+${types('The rest of them', rest)}</section>`;
+}
+
 const n = Object.keys(S).length;
 const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
 const fields = {}; intentsAll.forEach(t => changesOf(t).forEach(f => (fields[f] = fields[f] || []).push(t)));
@@ -309,8 +354,8 @@ const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'col
 for (const id of Object.keys(SCHEMAS)) if (SCHEMAS[id].base && !SHARED[id]) throw new Error('words.mjs has nothing on ' + id);
 for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
 
-const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['components', 'The components'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['judge', 'To judge']];
-const page = `<!DOCTYPE html>
+const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['config', 'The app-config'], ['objects', 'The objects'], ['components', 'The components'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['types', 'Other types'], ['judge', 'To judge']];
+let page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backdrop Nav: the API</title>
 <meta name="claude:search" content="A drawn guide to the Backdrop Nav API: what each folder does, how core, the app-config, design and the web connect, and every object's schema with a diagram of where its props and slots come from.">
 <style>${style}</style></head><body>
@@ -321,7 +366,7 @@ const page = `<!DOCTYPE html>
 <p>The <code>.dc.html</code> files are sketches, to be replaced one day. Each is the half of a component that draws it on the web.</p>
 <p>This page says how things should be. <code>docs/not-yet.md</code> lists where the repo isn't there yet.</p>
 <p>Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
-<nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : ''}`).join('')}</nav>
+<nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : i === 'config' ? `<div>${CONFIG_PARTS.map(([id, w]) => `<a href="#${id}">${esc(w)}</a>`).join('')}</div>` : ''}`).join('')}</nav>
 <main>
 <section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
 <section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components. So the app or the look can be swapped without the other noticing.</p><figure>${connect}</figure>
@@ -348,6 +393,7 @@ ${code(`expanded: {
 <h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul>
 <h3>What a button can do</h3><p>A button's <code>action</code> is one of these, or a list of them that runs in order. <code>Written</code> means that any value in the intent may be a bind, such as <code>{ bind: '$item.index' }</code>, which is read when the button is pressed.</p>
 ${code(ACTIONS.map(([t, w]) => '// ' + w + '\n' + typeCode(t)).join('\n\n'))}
+${types('The types around them', ['Actions', 'Action', 'Written', 'WrittenFields', 'WrittenValue'])}
 <p><code>DataAction</code> is how the app asks the backend for something. This is \u201cRemove\u201d on a failed request: it asks, and then shows a message with Undo.</p>
 ${code(`{
   data: 'removeRequest',
@@ -357,6 +403,7 @@ ${code(`{
   // "That did not work"
   failed: { message: { text: 'common.actionFailed' } }
 }`, 'js')}</section>
+${configSection(HELP)}
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
@@ -373,13 +420,16 @@ ${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' 
 <p>Whatever changes something in the app is an intent, and <code>app/</code> says what sets it off.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
+${dataFields(HELP)}
+${types('What an item\u2019s own fields can hold', ['ItemText', 'ImageRef', 'ItemShape', 'ItemLayout', 'ItemBadge', 'BadgeTone'])}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
 <p>Whatever stands behind the app, a server or made-up data, is one object with these methods:</p>
 ${code(`interface DataSource {${bodyOf('DataSource').body}}`)}</section>
 <section id="player"><h2>The player</h2><p>Core decides what plays and keeps the queue. The platform makes the sound, and tells core how far it is. This is its state:</p>
 ${code(typeCode('PlayerState'))}
 <p>It has its own intents. A button sends one through a <code>PlayerAction</code>.</p>
-<ul class="asks two">${playerIntents.map(([ns, w]) => `<li><div>${ns.map(t => `<code>${t}</code>`).join('<br>')}</div><span>${esc(w)}</span></li>`).join('')}</ul></section>
+<ul class="asks two">${playerIntents.map(([ns, w]) => `<li><div>${ns.map(t => `<code>${t}</code>`).join('<br>')}</div><span>${esc(w)}</span></li>`).join('')}</ul>
+${types('What each of them holds', ['PlayerIntent', ...namesOf('PlayerIntent', true), 'PlayerFact', 'PositionFact', 'ErrorFact', 'SimpleFact', 'Track', 'PlayerStatus', 'RepeatMode', 'SleepMode'])}</section>
 <section id="motion"><h2>Animations</h2><p>Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. <code>design/choreography.json</code> has a rule for the changes that move something.</p>
 <ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li><li><b>Keep</b>a thing looks as it did until another step gets somewhere</li></ul>
 <p>Every animation is made of these five. A rule is a list of them, called steps. These are the main steps of the rule for opening an album:</p><figure>${timeline}</figure>
@@ -388,10 +438,12 @@ ${code(json(frontStep, 0), 'js')}
 <p><code>top</code> is empty on purpose. With no start given, a piece moves from where it is on screen. With no end, it goes to where the change puts it. So one step works both ways, and a move that gets cut short carries on from there.</p>
 <p>A component's own small animations, such as a button's ripple or the line under a tab, are steps too. They sit in the component's file in <code>design/components/</code>.</p>
 <p>The web has one player for all of this, <code>platforms/web/steps.js</code>. Another platform needs its own player, and can use the same rules.</p></section>
+OTHER_TYPES
 <section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
 <li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
 <li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
 </main></div></body></html>`;
+page = page.replace('OTHER_TYPES', () => otherTypes(page));
 writeFileSync(process.argv[2], page);
 writeFileSync(at('docs/api-page/api.md'), markdown(page));   // the same page as Markdown, for a Claude's context
 console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');

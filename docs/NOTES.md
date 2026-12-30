@@ -1056,7 +1056,7 @@ Nothing remains. What was moved:
   handshake. The mockup has no server: it makes up its data and nothing reads the handshakes' paths or field names.
 - **Empty text**: a list may name its own (`empty: { text }`); left out, it is the design's.
 - **API page** (artifact BZE7Ng5nGaMXJWhFrXYZVL): built from the code by `node docs/api-page/build.mjs <out.html>`; the
-  words are in docs/api-page/words.mjs, the look in page.css. Rebuild and update it after every change to api/ or
+  words are in docs/api-page/words.mjs (the app-config: config-words.mjs), the look in page.css. Rebuild and update it after every change to api/ or
   app/app-config.json.
 - Add no more rules to api/invariants.js: the API's types should say these things themselves. `node tools/typecheck.mjs` holds every
   data file to them, names included (2026-12-30, with Sofia's yes; it replaced 14 rules and parts of 6).

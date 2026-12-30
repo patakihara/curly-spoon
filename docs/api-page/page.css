@@ -54,3 +54,4 @@ pre{overflow-x:auto;margin:14px 0;padding:13px 14px;background:var(--surface);bo
 :root[data-theme="dark"] .k{color:#CFA2E6}:root[data-theme="dark"] .t{color:#E5A777}:root[data-theme="dark"] .s{color:#A9C587}
 .blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.blocks li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px}.blocks b{display:block}.judge li{padding:12px 0;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#config h3{margin-top:44px;scroll-margin-top:16px}
