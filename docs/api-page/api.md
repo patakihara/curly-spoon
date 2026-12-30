@@ -52,7 +52,7 @@ The components, as data. It knows nothing of this app.
 - `load.js`: loads all of these
 - `build.js`: writes the tokens for each platform, and the types; write-generated.mjs runs it
 - `checks.js`: checks that no colour or size is written by hand
-- `overrides.js`: only for the artifacts, where you can edit the design
+- `overrides.js`: part of the mockup artifact: saves what you change on its Components, Tokens and Specs pages, until Claude writes it into the files above
 
 ### `platforms/` What makes it run somewhere
 
