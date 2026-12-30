@@ -14,6 +14,9 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- The app-config says once what is the same in many places (NOTES decision 192). Additive: `AppConfig.statePolicies` (`SharedStatePolicies`; a page's own `statePolicy` holds only what
+  differs, and is optional), `AppConfig.messages`, `MessageAction` (`{ message, button }`), more `AppButtons`, `SharedButtonConfig` in bodies, menus, a list's rowActions and a back layer's
+  actions, with `label`, `text`, `checked` and `when` of its own. `StatePolicy.reactions`, `LayerStatePolicy.stack` and a deck's `statePolicy` may be left out. core/buttons.js is now core/config.js.
 - app/app.json is now app/app-config.json (breaking for what reads the file by its path; NOTES decision 191).
 - `ComponentDef` made simpler, 16 fields to 11 (breaking; NOTES decision 189). Gone: `variant` (what it adds says it), `optional` (a prop's type ends in `?`),
   `stateFrom` (a prop of type `'state'`), `statuses` (in `states`), `option` (the part `option`). `events` is a map, `EventDef` replaces `FreeEventSpec`; `placeholder` holds

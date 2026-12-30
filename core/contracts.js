@@ -17,7 +17,7 @@
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
 import { moreControls, backRows, newPageState, deckPageKey, overlayKey, slotKey, buttonKey } from './navigation.js';
-import { filledRows } from './buttons.js';
+import { filledRows } from './config.js';
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();

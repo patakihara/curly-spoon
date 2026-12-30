@@ -20,7 +20,7 @@ What can exist and what shape it has. No app in it, no colours, no code that run
 
 Which pages there are, what is on them, and which component draws each thing.
 
-- `app-config.json`: the app-config: pages, items, the buttons that are the same everywhere, state policies, data types, data handshakes
+- `app-config.json`: the app-config: pages, items, the buttons and state policies that are the same everywhere, data types, data handshakes
 - `hires/`: one folder per hire: a component, and the contract it fills
 - `composition.json`: which hire goes where
 - `texts/`: every word, per language
@@ -37,7 +37,7 @@ Reads the app-config, keeps the state, answers intents, fills the contracts. It 
 - `player.js`: the queue, speed and sleep timer
 - `compose.js`: finds the hire that draws a thing
 - `interaction.js`: hover, press, focus and busy
-- `buttons.js`: puts in the buttons that are the same everywhere
+- `config.js`: puts back what app-config.json says only once, such as the buttons that are the same everywhere
 
 ### `design/` The look and the motion
 
@@ -119,7 +119,7 @@ Drawing: A schema holds needs, an entity and a contract.
 
 Every prop and slot in a contract says where it comes from, as a path into the same schema: `From<'state.expanded'>`. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.
 
-A slot's button is a field of the same name in the config, such as `disclosure` or `retry`. One that is the same everywhere may be left out there: core then puts in app-config.json's one from `buttons` when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.
+A slot's button is a field of the same name in the config, such as `disclosure` or `retry`. One that is the same everywhere may be left out there: core then puts in app-config.json's one from `buttons` when it reads the config, so the slot always has its button. Anywhere else, `{ kind: 'shared', name: 'back' }` stands for the one of that name. Where a button is offered only sometimes, its slot says while what.
 
 What a slot passes on may depend on what is in it. A path ending in `$bind` reads the entry that the held thing's own `bind` names: a control bound to `genre` is handed `needs.params.specs.genre`. Where a slot offers two such paths, the one whose key the held thing has is read.
 
@@ -162,6 +162,8 @@ expanded: {
   ]
 }
 ```
+
+Most pages behave alike, so the policies they share stand once in the app-config, under `statePolicies`. A page writes only what is its own: Library says that pressing the open tab reveals its back layer, and leaves out the rest. Core puts the rest there when the app loads.
 
 ### Which intents change which state
 
@@ -208,22 +210,24 @@ interface DataAction {
   done?: Actions                      // run when it has been done; shown lists are read again
   failed?: Actions                    // run when it could not be
 }
+
+// say something at the bottom of the screen for a moment
+interface MessageAction {
+  message: PropValue<string>
+  button?: ButtonConfig
+}
 ```
 
-The last one is how the app asks the backend for something. This is “Remove” on a failed request: it asks, and then shows a message with Undo.
+`DataAction` is how the app asks the backend for something. This is “Remove” on a failed request: it asks, and then shows a message with Undo.
 
 ```ts
 {
   data: 'removeRequest',
   params: { id: { bind: '$item.id' } },
-  done: [
-    // a message: "Request removed", with Undo
-    { nav: { type: 'openOverlay', overlay: { … } } }
-  ],
-  failed: [
-    // a message: "That did not work"
-    { nav: { type: 'openOverlay', overlay: { … } } }
-  ]
+  // "Request removed", with Undo
+  done: { message: { text: 'menu.requestRemoved' }, button: { … } },
+  // "That did not work"
+  failed: { message: { text: 'common.actionFailed' } }
 }
 ```
 
@@ -333,7 +337,7 @@ The types in it:
 ```ts
 interface BackLayerConfig {
   header: HeaderConfig
-  actions?: ButtonConfig[]
+  actions?: (ButtonConfig | SharedButtonConfig)[]
   controls?: ParamControlRowConfig[]  // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[]     // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
   panelActions?: ButtonConfig[]       // buttons under the panel's rows
@@ -364,23 +368,7 @@ In app-config.json: Library's back layer, with its state policy:
 back: {
   header: {
     items: [
-      {
-        kind: 'button',
-        name: 'menu',
-        label: { text: 'drawer.open' },
-        action: {
-          nav: { type: 'openLayer', layer: 'menu' }
-        },
-        when: {
-          all: [
-            { env: 'layout', equals: 'compact' },
-            {
-              path: 'back.expanded',
-              equals: false
-            }
-          ]
-        }
-      },
+      { kind: 'shared', name: 'menu' },
       {
         kind: 'button',
         name: 'search',
@@ -406,27 +394,7 @@ back: {
         },
         when: { path: 'back.expanded', equals: true }
       },
-      {
-        kind: 'button',
-        name: 'account',
-        label: {
-          if: { path: 'back.expanded', equals: true },
-          then: { text: 'action.close' },
-          else: { text: 'account.open' }
-        },
-        action: {
-          if: { path: 'back.expanded', equals: true },
-          then: { nav: { type: 'toggleExpanded' } },
-          else: {
-            nav: { type: 'openLayer', layer: 'account' }
-          }
-        },
-        state: {
-          if: { path: 'back.expanded', equals: true },
-          then: 'close',
-          else: 'account'
-        }
-      }
+      { kind: 'shared', name: 'account' }
     ]
   },
   controls: [
@@ -677,46 +645,7 @@ statePolicy: {
           on: { type: 'toggleExpanded' },
           set: 'toggle'
         }
-      ],
-      scope: null
-    },
-    headerHidden: {
-      default: false,
-      reactions: [
-        {
-          on: { type: 'return' },
-          set: 'default'
-        },
-        {
-          on: { type: 'paramChange' },
-          set: 'default'
-        }
-      ],
-      scope: null
-    },
-    openMore: {
-      default: [],
-      reactions: [
-        {
-          on: { type: 'conceal' },
-          set: 'default'
-        }
-      ],
-      scope: null
-    },
-    scroll: {
-      default: 0,
-      reactions: [
-        {
-          on: { type: 'conceal' },
-          set: 'default'
-        },
-        {
-          on: { type: 'scroll', surface: 'panel' },
-          set: { use: 'top' }
-        }
-      ],
-      scope: null
+      ]
     }
   }
 }
@@ -967,7 +896,7 @@ interface BackdropPageConfig {
   params: Params
   back: BackLayerConfig
   front: FrontLayerConfig
-  statePolicy: BackdropPageStatePolicy  // engine only: no contract reads it
+  statePolicy?: BackdropPageOwnPolicy  // engine only: no contract reads it
 }
 ```
 
@@ -1118,19 +1047,18 @@ In app-config.json: a button:
 ```ts
 {
   kind: 'button',
-  name: 'menu',
-  label: { text: 'drawer.open' },
+  name: 'search',
+  label: { text: 'deck.search' },
   action: {
-    nav: { type: 'openLayer', layer: 'menu' }
+    nav: {
+      type: 'switchDeck',
+      deck: 'search',
+      focus: 'q'
+    }
   },
   when: {
-    all: [
-      { env: 'layout', equals: 'compact' },
-      {
-        path: 'back.expanded',
-        equals: false
-      }
-    ]
+    path: 'back.expanded',
+    equals: false
   }
 }
 ```
@@ -1980,7 +1908,7 @@ interface ContentConfig {
   retry?: ButtonConfig                // where loading again is offered; left out = app-config.json buttons.retry
   more?: ButtonConfig                 // each row's menu; left out = app-config.json buttons.more
   move?: ButtonConfig                 // a movable row's handle; its action is the presentation's onMove; left out = app-config.json buttons.move
-  rowActions?: ButtonConfig[]         // buttons a row may carry beside its menu, each where its when holds for '$item'
+  rowActions?: (ButtonConfig | SharedButtonConfig)[]  // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 ```
 
@@ -2322,7 +2250,7 @@ interface AppBarPageConfig {
   content?: ContentConfig             // scrolling content (neither this nor a body: the page is its header)
   body?: BodyItemConfig[]             // items: alone a fixed body, on a deck page with content they scroll above it
   controls?: ParamControlRowConfig[]  // param-control rows under the header, scrolling (a settings page)
-  statePolicy: AppBarPageStatePolicy
+  statePolicy?: AppBarPageOwnPolicy
 }
 ```
 
@@ -2394,7 +2322,7 @@ interface PlayerPageConfig {
   body?: BodyItemConfig[]             // items: alone a fixed body, on a deck page with content they scroll above it
   controls?: ParamControlRowConfig[]  // param-control rows under the header, scrolling (a settings page)
   sheet: PageSheetConfig
-  statePolicy: PlayerPageStatePolicy
+  statePolicy: PlayerPageOwnPolicy
 }
 ```
 
@@ -2523,29 +2451,12 @@ In app-config.json: the sheet in Now playing:
               action: [
                 { player: { type: 'clearNext' } },
                 {
-                  nav: { type: 'closeOverlay', id: 'toast' }
-                },
-                {
-                  nav: {
-                    type: 'openOverlay',
-                    overlay: {
-                      id: 'toast',
-                      kind: 'snackbar',
-                      texts: { text: { text: 'menu.queueCleared' } },
-                      blocking: false,
-                      timeoutMs: 6000,
-                      action: {
-                        kind: 'button',
-                        name: 'undo',
-                        label: { text: 'common.undo' },
-                        action: [
-                          { player: { type: 'undoRemove' } },
-                          {
-                            nav: { type: 'closeOverlay', id: 'toast' }
-                          }
-                        ]
-                      }
-                    }
+                  message: { text: 'menu.queueCleared' },
+                  button: {
+                    kind: 'button',
+                    name: 'undo',
+                    label: { text: 'common.undo' },
+                    action: { player: { type: 'undoRemove' } }
                   }
                 }
               ],
@@ -2754,7 +2665,7 @@ interface LayerState {
 
 ```ts
 interface LayerStatePolicy {
-  stack: StackPolicy
+  stack?: StackPolicy
   open: StatePolicy<boolean>
 }
 ```
@@ -2815,7 +2726,7 @@ interface LayerState {
 
 ```ts
 interface LayerStatePolicy {
-  stack: StackPolicy
+  stack?: StackPolicy
   open: StatePolicy<boolean>
 }
 ```
@@ -2866,7 +2777,7 @@ interface LayerState {
 
 ```ts
 interface LayerStatePolicy {
-  stack: StackPolicy
+  stack?: StackPolicy
   open: StatePolicy<boolean>
 }
 ```
@@ -2941,8 +2852,8 @@ interface DialogConfig extends OverlayConfig {
 
 interface MenuConfig extends OverlayConfig {
   kind: 'menu'
-  item?: Bind | ItemData  // what the menu is about: its items read it as '$item'
-  items: ButtonConfig[]
+  item?: Bind | ItemData              // what the menu is about: its items read it as '$item'
+  items: (ButtonConfig | SharedButtonConfig)[]
 }
 
 interface SnackbarConfig extends OverlayConfig {
@@ -3035,6 +2946,8 @@ interface AppConfig {
   dataHandshakes: Record<SourceRef, DataHandshakeConfig>
   navigation: NavigationConfig
   buttons: AppButtons
+  statePolicies: SharedStatePolicies
+  messages: MessageTimes
   pages?: Record<PageTemplateId, AnyPageConfig>  // OPEN: still a Record · the opened page's id = parent id + '/' + item id
 }
 ```
@@ -3283,7 +3196,7 @@ interface DeckConfig {
   label: PropValue<string>
   page: BackdropPageConfig
   linkTarget?: LinkTarget
-  statePolicy: DeckStatePolicy
+  statePolicy?: DeckStatePolicy
 }
 ```
 

@@ -1140,7 +1140,7 @@ Nothing remains. What was moved:
 103. No path leaves the thing's own schema (Sofia, 2026-12-27: `app.buttons.…` was "the only kind of path that reaches
      outside the thing's own schema", which is odd). Each object with a shared button has a field for it in its config,
      named as the slot; contracts.js `SHARED_BUTTONS` says which app-config.json button each takes when left out, and createModel
-     fills them in once (core/buttons.js), app-config.json staying as short as it was. The types hold core's config as `Filled<…>`,
+     fills them in once (core/config.js), app-config.json staying as short as it was. The types hold core's config as `Filled<…>`,
      so the slot's path is never null. A button offered only sometimes comes from config like the others, and its slot
      says while what (`maybe(slot, path)`): `config.more`, `computed.pending`, `needs.offersRetry`. The control's slot
      `more` is `openMore`, since `more` is its config's More itself. A param's `label` and `placeholder` are words.
@@ -1382,3 +1382,4 @@ Nothing remains. What was moved:
 189. A component's file has one way to say each thing (Sofia, 2026-12-30: make the component def make sense). `variant: true` and `variants` were two meanings of one word: the first is gone, since a component that adds no props, parts or events plainly only restyles its parent. States and statuses are one list; what may be left out, and which prop says the state, are written in the prop's own type; what an option is drawn as is a part; events are a map, as props are. One rule for `extends`: everything written is added to the parent's. `picks` stays, as in a hire (52).
 190. A component must use all of the contract it is hired for: every prop, slot and intent, itself or through a hire it fills a slot with (Sofia, 2026-12-30). The type check holds each hire to it (`AllOf`). 107 of 146 hires, 51 components, leave something out; the contracts are still to be put right.
 191. app/app.json is now app/app-config.json (Sofia, 2026-12-30). Older notes were given the new name too; the changelog's older entries keep the old one.
+192. app-config.json went from 8,927 lines to about 2,900 (Sofia, 2026-12-30: "this is gigantic", "yes i want you to shrink it"). A value that fits on a line stands on one (tools/format-data.mjs, width 120; run it after an edit), and what was repeated stands once: shared buttons, statePolicies, messages. core/config.js writtenOut puts all of it back as the app loads, so core, the rules and the contracts see the same config as before. Checked by comparing the two: only two things differ. A message's own button now closes the message before it acts (Undo did it after), and nine layer pages without a search lost the `find` param they never used.

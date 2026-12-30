@@ -13,6 +13,8 @@ export const KEYS = [
     dataHandshakes: 'where each list comes from, what it takes and what it gives' }],
   ['Shared by all of it', 'written once, used everywhere', {
     buttons: 'buttons that are the same everywhere, such as each row’s menu and Retry',
+    statePolicies: 'how a page’s state behaves, where the page says nothing of its own',
+    messages: 'how long a message at the bottom stays',
     prefs: 'the settings: their type, choices and default',
     texts: 'every word, per language: kept in app/texts, put in here when the app loads',
     locales: 'the languages, and which way each is read' }],

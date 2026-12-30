@@ -3,11 +3,13 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
+import { writtenOut } from '../../core/config.js';
 import * as W from './words.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8'), json = p => JSON.parse(read(p));
 const missing = [], word = (table, key, where) => { if (Object.hasOwn(table, key)) return table[key]; missing.push(where + ': ' + key); return key; };
-export const app = json('app/app-config.json'), texts = json('app/texts/en.json'), composition = json('app/composition.json'), choreography = json('design/choreography.json');
+// what the file says once is put back in its places, as the app does when it loads (core/config.js)
+export const app = writtenOut(json('app/app-config.json')), texts = json('app/texts/en.json'), composition = json('app/composition.json'), choreography = json('design/choreography.json');
 export const specs = await loadDesign(async f => read('design/' + f));
 const human = s => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 

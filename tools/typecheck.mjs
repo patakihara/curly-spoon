@@ -23,8 +23,9 @@ function named(dts, types) {
 
 export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')) {
   const imp = p => import(pathToFileURL(dir + '/' + p).href), json = async p => uncommented(JSON.parse(await read(p)));
-  const [{ flattenTokens, resolveExtends }, { freeComponent, propOf }, { DERIVED_IDS }, { SCHEMAS, resolvedSchemas }] = await Promise.all(['design/load.js', 'core/compose.js', 'core/navigation.js', 'api/contracts.js'].map(imp));
+  const [{ flattenTokens, resolveExtends }, { freeComponent, propOf }, { DERIVED_IDS }, { SCHEMAS, resolvedSchemas }, { writtenOut }] = await Promise.all(['design/load.js', 'core/compose.js', 'core/navigation.js', 'api/contracts.js', 'core/config.js'].map(imp));
   const design = await json('design/design.json'), app = await json('app/app-config.json'), manifest = await json('app/composition.json');
+  const loaded = writtenOut(app);   // with what the pages leave out
   const raw = Object.fromEntries(await Promise.all(design.components.map(async id => [id, await json(`design/components/${id}/${id}.json`)])));
   const hires = Object.fromEntries(await Promise.all(manifest.hires.map(async id => [id, await json(`app/hires/${id}/${id}.json`)])));
   const tokenFile = JSON.parse(await read('design/' + design.tokens)), tokens = flattenTokens(tokenFile), choreography = await json('design/' + design.choreography);
@@ -35,12 +36,12 @@ export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')
   const interactive = id => !!raw[id] && (id === 'interactive' || interactive(raw[id].extends));
 
   // ── the names there are
-  const pages = [];   // [where in app-config.json, the page, its type]
+  const pages = [];   // [where in app-config.json, the page, the page with what it leaves out]
   const typeOf = p => p.kind === 'backdrop' ? 'BackdropPageConfig' : p.sheet ? 'PlayerPageConfig' : 'AppBarPageConfig';
-  app.decks.forEach((d, i) => { pages.push([`decks[${i}].page`, d.page]); d.page = ELSEWHERE; });
-  app.layers.forEach((l, i) => l.pages.set.forEach((p, k) => { pages.push([`layers[${i}].pages.set[${k}]`, p]); l.pages.set[k] = ELSEWHERE; }));
-  Object.entries(app.pages || {}).forEach(([k, p]) => { pages.push([`pages.${k}`, p]); app.pages[k] = ELSEWHERE; });
-  ((app.session || {}).gates || []).forEach((g, i) => { pages.push([`session.gates[${i}].page`, g.page]); g.page = ELSEWHERE; });
+  app.decks.forEach((d, i) => { pages.push([`decks[${i}].page`, d.page, loaded.decks[i].page]); d.page = ELSEWHERE; });
+  app.layers.forEach((l, i) => l.pages.set.forEach((p, k) => { pages.push([`layers[${i}].pages.set[${k}]`, p, loaded.layers[i].pages.set[k]]); l.pages.set[k] = ELSEWHERE; }));
+  Object.entries(app.pages || {}).forEach(([k, p]) => { pages.push([`pages.${k}`, p, loaded.pages[k]]); app.pages[k] = ELSEWHERE; });
+  ((app.session || {}).gates || []).forEach((g, i) => { pages.push([`session.gates[${i}].page`, g.page, loaded.session.gates[i].page]); g.page = ELSEWHERE; });
   const stepIds = [...JSON.stringify(choreography).matchAll(/"id":"([\w-]+)"/g), ...JSON.stringify(raw).matchAll(/"id":"([\w-]+)"/g)].map(m => m[1]);
   const slotsOf = id => Object.keys(C[id].props || {}).filter(k => propOf(C[id].props[k]).type === 'slot'), partsOf = id => Object.keys(C[id].parts || {});
   // the pieces steps may name: a contract or component, or a slot, prop or part of one. Longer names ('backLayer.header.start': a part
@@ -119,8 +120,8 @@ export type States = Record<InteractionState, true>;
   put('app/app-config.json', '', `Omit<A.AppConfig, 'texts'>`, app);
   // each page again on its own, with the params and the state paths of that page; an intent may name another page's param
   const paths = (o, at = []) => !o || typeof o !== 'object' ? [] : 'reactions' in o ? [at.join('.')] : Object.entries(o).flatMap(([k, x]) => paths(x, [...at, k]));
-  for (const [at, page] of pages) {
-    const from = 'page' + files.size, params = Object.keys(page.params || {}), own = [...paths(page.statePolicy), ...params.map(p => 'pending.' + p)];
+  for (const [at, page, whole] of pages) {
+    const from = 'page' + files.size, params = Object.keys(page.params || {}), own = [...paths(whole.statePolicy), ...params.map(p => 'pending.' + p)];
     const intents = source.replace(/^export interface \w+Intent extends .*$/gm, l => l.replace(/\bParamName\b/g, 'string'))
       .replaceAll('params?: ParamStatePolicies', params.length ? 'params: ParamStatePolicies' : 'params?: ParamStatePolicies');   // a page with params says how each behaves
     files.set(`/${from}.d.ts`, named(intents, { ...common, PieceRef: 'string', ParamName: union(params), StatePath: `\`$\${string}\` | ${own.map(p => `'${p}' | \`${p}.\${string}\``).join(' | ')}` }) + extra);

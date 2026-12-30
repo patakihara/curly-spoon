@@ -2,7 +2,7 @@
 // Pure: no DOM, no animation state. createModel(config, device, data) → Model
 // `data` = { get(dataSource, params) → ContentData } (only needed by queries that resolve items)
 
-import { filledConfig } from './buttons.js';
+import { filledConfig } from './config.js';
 export const CONTRACT_VERSION = '18.0.0';
 // ICU MessageFormat subset: {name}, {name, plural, =0 {…} one {…} other {…}} with #, {name, select, a {…} other {…}}
 export function formatMessage(msg, args = {}, locale = 'en') {

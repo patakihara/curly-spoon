@@ -273,7 +273,7 @@ export interface DialogConfig extends OverlayConfig {
 export interface MenuConfig extends OverlayConfig {
   kind: 'menu';
   item?: Bind | ItemData;                // what the menu is about: its items read it as '$item'
-  items: ButtonConfig[];
+  items: (ButtonConfig | SharedButtonConfig)[];
 }
 export interface SnackbarConfig extends OverlayConfig {
   kind: 'snackbar';
@@ -419,7 +419,10 @@ export interface DataAction {
   done?: Actions;                        // run when it has been done; shown lists are read again
   failed?: Actions;                      // run when it could not be
 }
-export type Action = NavAction | PlayerAction | ShellAction | DataAction | null;   // null = not implemented
+// a short message at the bottom, in place of the one there. button: what it offers; pressing it closes the message too. Left out:
+// app-config.json buttons.dismiss. It stays for messages.ms, with a button of its own for messages.withButtonMs
+export interface MessageAction { message: PropValue<string>; button?: ButtonConfig }
+export type Action = NavAction | PlayerAction | ShellAction | DataAction | MessageAction | null;   // null = not implemented
 export type Actions = Action | Action[];  // a list runs in order (e.g. play, then open Now playing); available iff every member is
 
 // ═════════════════════════════════════════════════════════════
@@ -455,6 +458,19 @@ export interface AppButtons {
   closeMore: ButtonConfig;               // the open More
   applyParams: ButtonConfig;             // a param-control row holding a pending value (the params: $here.params)
   discardParams: ButtonConfig;           // and its cancel
+  dismiss: ButtonConfig;                 // a message that offers nothing else
+  back: ButtonConfig;                    // a page's, back to the one before
+  close: ButtonConfig;                   // the same as an ✕
+  menu: ButtonConfig;                    // opens the menu, on a compact screen
+  account: ButtonConfig;                 // opens the account; closes the back layer while that is revealed
+  playPause: ButtonConfig;
+  next: ButtonConfig;
+  forward: ButtonConfig;                 // some seconds on, in something spoken
+  playNow: ButtonConfig;                 // an opened page's: what opened it. Where it shows, the page says (when)
+  playNext: ButtonConfig;
+  playLast: ButtonConfig;
+  request: ButtonConfig;                 // asks for something that isn't there yet
+  sleepTimes: ButtonConfig[];            // the sleep timer's choices
 }
 export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
@@ -475,11 +491,11 @@ export interface DetailConfig {          // one item shown large: the opened ite
 }
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
-// app-config.json's buttons one of that name, in a header; a find switch may say its own words
-export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons; placeholder?: PropValue<string> }
+// app-config.json's buttons one of that name, here (a list there: all of it). What is said here too replaces its own
+export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons; placeholder?: PropValue<string>; label?: PropValue<string>; text?: PropValue<string>; checked?: PropValue<boolean>; when?: Condition }
 export interface ParamItemConfig { kind: 'paramControl'; name: ItemName; bind: ParamName; when?: Condition }   // a control for a page param in the header itself (Search's field)
 export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | ParamItemConfig | SharedButtonConfig;
-export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
+export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig | SharedButtonConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.
 
 // ── Headers: the back layer's, an app-bar page's and the peek's. Their title is the page's title (none on the peek).
@@ -547,7 +563,7 @@ export interface ContentConfig {
   retry?: ButtonConfig;                  // where loading again is offered; left out = app-config.json buttons.retry
   more?: ButtonConfig;                   // each row's menu; left out = app-config.json buttons.more
   move?: ButtonConfig;                   // a movable row's handle; its action is the presentation's onMove; left out = app-config.json buttons.move
-  rowActions?: ButtonConfig[];           // buttons a row may carry beside its menu, each where its when holds for '$item'
+  rowActions?: (ButtonConfig | SharedButtonConfig)[];           // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -576,7 +592,7 @@ export interface Reaction<T> { on: LifecycleEvent | IntentMatch; set: T | 'defau
 /** How one state field behaves. Written in app/app-config.json. scope: one value per value of that path ('params.tab'). */
 export interface StatePolicy<T> {
   default: T;
-  reactions: Reaction<T>[];
+  reactions?: Reaction<T>[];             // left out: nothing changes it but its own intents
   scope?: StatePath | null;
 }
 export type ParamStatePolicies = Record<ParamName, StatePolicy<ParamValue>>;   // OPEN: still a Record
@@ -593,6 +609,17 @@ export interface BackLayerStatePolicy {   // mirrors BackLayerState
 export interface FrontLayerStatePolicy { scroll: StatePolicy<number>; find?: FindStatePolicy }   // find: required when the front header holds a find item
 export interface PageStatePolicy { params?: ParamStatePolicies }   // what every page's state policy may hold
 export interface BackdropPageStatePolicy extends PageStatePolicy { params: ParamStatePolicies; back: BackLayerStatePolicy; front: FrontLayerStatePolicy }
+// The policies most pages share, each written once (app-config.json statePolicies). A page writes only what is its own; core puts
+// the rest there when the app is loaded (core/config.js), so the state's contracts always have all of it.
+export interface SharedStatePolicies {
+  back: BackLayerStatePolicy;            // a back layer's
+  front: FrontLayerStatePolicy;          // a front layer's
+  appBar: AppBarPageStatePolicy;         // an app-bar page's
+  find: FindStatePolicy;                 // a page's whose header has a find
+}
+export interface BackdropPageOwnPolicy extends PageStatePolicy { back?: Partial<BackLayerStatePolicy>; front?: Partial<FrontLayerStatePolicy> }
+export type AppBarPageOwnPolicy = Partial<AppBarPageStatePolicy>;
+export interface PlayerPageOwnPolicy extends PageStatePolicy, Partial<AppBarPageStatePolicy> { sheet: PageSheetStatePolicy }
 export interface PageSheetStatePolicy { expanded: StatePolicy<boolean> }
 export interface AppBarPageStatePolicy extends PageStatePolicy { scroll: StatePolicy<number>; find?: FindStatePolicy }
 export interface PlayerPageStatePolicy extends AppBarPageStatePolicy { sheet: PageSheetStatePolicy }   // sheet mirrors PageSheetState
@@ -601,7 +628,7 @@ export interface PlayerPageStatePolicy extends AppBarPageStatePolicy { sheet: Pa
 //   header, actions and controls show concealed and revealed; panel shows only revealed, and scrolls when it doesn't fit.
 export interface BackLayerConfig {
   header: HeaderConfig;
-  actions?: ButtonConfig[];
+  actions?: (ButtonConfig | SharedButtonConfig)[];
   controls?: ParamControlRowConfig[];    // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
   panelActions?: ButtonConfig[];         // buttons under the panel's rows
@@ -618,14 +645,14 @@ export interface PageConfig {         // what every page's config has
   kind: 'backdrop' | 'appBar';
   title: Title;
   params?: Params;
-  statePolicy: PageStatePolicy;
+  statePolicy?: PageStatePolicy;         // only what is its own: the rest is app-config.json's statePolicies
 }
 export interface BackdropPageConfig extends PageConfig {
   kind: 'backdrop';
   params: Params;
   back: BackLayerConfig;
   front: FrontLayerConfig;
-  statePolicy: BackdropPageStatePolicy;            // engine only: no contract reads it
+  statePolicy?: BackdropPageOwnPolicy;   // engine only: no contract reads it
 }
 // ── App-bar page: a header over content or a body. A player page is one with an inner sheet too (Now playing: Up next / Lyrics / Related)
 export interface PageSheetConfig { paramControl?: ParamControlConfig; content: ContentConfig }   // paramControl: the tabs in its header
@@ -635,19 +662,19 @@ export interface AppBarPageConfig extends PageConfig {
   content?: ContentConfig;               // scrolling content (neither this nor a body: the page is its header)
   body?: BodyItemConfig[];               // items: alone a fixed body, on a deck page with content they scroll above it
   controls?: ParamControlRowConfig[];    // param-control rows under the header, scrolling (a settings page)
-  statePolicy: AppBarPageStatePolicy;
+  statePolicy?: AppBarPageOwnPolicy;
 }
 export interface PlayerPageConfig extends AppBarPageConfig {   // kind 'appBar' too: the engine treats it as an app-bar page; its sheet tells it apart
   sheet: PageSheetConfig;
-  statePolicy: PlayerPageStatePolicy;
+  statePolicy: PlayerPageOwnPolicy;
 }
 export type AnyPageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig;
 
 /** A stack goes back to its default, its base page, when a reaction hears its event or intent. */
 export interface StackReaction { on: LifecycleEvent | IntentMatch; set: 'default' }
 export interface StackPolicy { reactions: StackReaction[] }
-export interface DeckStatePolicy { stack: StackPolicy }
-export interface DeckConfig { id: DeckId; label: PropValue<string>; page: BackdropPageConfig; linkTarget?: LinkTarget; statePolicy: DeckStatePolicy }   // its icon: composition (a token per deck)
+export interface DeckStatePolicy { stack: StackPolicy }   // left out: its stack stays as it is
+export interface DeckConfig { id: DeckId; label: PropValue<string>; page: BackdropPageConfig; linkTarget?: LinkTarget; statePolicy?: DeckStatePolicy }   // its icon: composition (a token per deck)
 export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
 export interface PeekConfig { header: HeaderConfig }
@@ -656,7 +683,7 @@ export interface LayerPages {
   base: PageId;                          // the id of the page a stack starts at
   set: AnyPageConfig[];                  // a page is found by its id
 }
-export interface LayerStatePolicy { stack: StackPolicy; open: StatePolicy<boolean> }   // open: starts at its default
+export interface LayerStatePolicy { stack?: StackPolicy; open: StatePolicy<boolean> }   // open: starts at its default
 export interface LayerConfig {           // what every kind of layer has
   id: LayerId;
   name: string;
@@ -719,6 +746,7 @@ export interface DataHandshakeConfig {
   gives: DataTypeName | DataTypeName[];            // a list of these comes back
   fields?: Record<DataFieldName, string>;          // our name → the backend's, where they differ
 }
+export interface MessageTimes { ms: number; withButtonMs: number }   // how long a message stays (MessageAction)
 export interface AppConfig {
   contractVersion: SemVer;
   decks: DeckConfig[];
@@ -737,6 +765,8 @@ export interface AppConfig {
   dataHandshakes: Record<SourceRef, DataHandshakeConfig>;
   navigation: NavigationConfig;
   buttons: AppButtons;
+  statePolicies: SharedStatePolicies;
+  messages: MessageTimes;
   pages?: Record<PageTemplateId, AnyPageConfig>;   // OPEN: still a Record · the opened page's id = parent id + '/' + item id
 }
 

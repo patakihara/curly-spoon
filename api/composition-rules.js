@@ -6,7 +6,7 @@
 // f = { schemas, unions, config, composition, components: { <id>: raw design json } }
 
 import { placementFor, hireOf as findHire, freeComponent } from '../core/compose.js';
-import { filledConfig, filledRows } from '../core/buttons.js';
+import { filledConfig, filledRows } from '../core/config.js';
 import { resolvedSchemas } from './contracts.js';
 
 const assert = (c, msg) => { if (!c) throw new Error(msg); };

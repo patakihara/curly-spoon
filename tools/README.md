@@ -14,6 +14,7 @@ On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does t
 | Run the rules: invariants, composition, design | `node tools/rules.mjs .` (3 skips are known) |
 | Check every data file against the types in `api/api.d.ts` (3 s; `--full` for TypeScript's whole messages; a file may show more once its first errors are fixed) | `node tools/typecheck.mjs` |
 | The same, only what hires leave out of their contracts (107 hires do since the check was added, 2026-12-30: not fixed yet) | `node tools/typecheck.mjs \| grep 'leaves out'` |
+| Write app-config.json the short way again after an edit | `node tools/format-data.mjs app/app-config.json` |
 | Is there a newer Auralis API, and does it change what we use? | `node tools/auralis.mjs` |
 | Move to a version of Auralis (then run the rules) | `node tools/auralis.mjs <commit, branch or tag>` |
 | Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |

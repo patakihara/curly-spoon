@@ -1,4 +1,6 @@
-// Loads the app config and merges its texts: app/texts/<locale>.json + design/texts/<locale>.json → config.texts; and the composition (loadComposition, below).
+import { writtenOut } from '../core/config.js';
+
+// Loads the app config and merges its texts: app/texts/<locale>.json + design/texts/<locale>.json → config.texts, and what it says once is put back everywhere (core/config.js); and the composition (loadComposition, below).
 // read(path) → Promise<string>, path relative to the project root.
 export async function loadApp(read) {
   const config = JSON.parse(await read('app/app-config.json'));
@@ -8,7 +10,7 @@ export async function loadApp(read) {
     const [d, a] = await Promise.all([get('design/texts/' + id + '.json'), get('app/texts/' + id + '.json')]);
     texts[id] = { ...d, ...a };
   }));
-  return { ...config, texts };
+  return { ...writtenOut(config), texts };
 }
 
 // Loads the composition: app/composition.json (the hire names, placements and page exceptions) + each hire's own file,

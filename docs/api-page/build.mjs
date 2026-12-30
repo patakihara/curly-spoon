@@ -324,7 +324,7 @@ const page = `<!DOCTYPE html>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another. A hire has no look of its own: every size and colour is in the component.</p></section>
 <section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses. Things that share parts extend one schema: each then writes only what it adds or narrows.</p><figure>${shape}</figure>
 <p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
-<p>A slot's button is a field of the same name in the config, such as <code>disclosure</code> or <code>retry</code>. One that is the same everywhere may be left out there: core then puts in app-config.json's one from <code>buttons</code> when it reads the config, so the slot always has its button. Where a button is offered only sometimes, its slot says while what.</p>
+<p>A slot's button is a field of the same name in the config, such as <code>disclosure</code> or <code>retry</code>. One that is the same everywhere may be left out there: core then puts in app-config.json's one from <code>buttons</code> when it reads the config, so the slot always has its button. Anywhere else, <code>{ kind: 'shared', name: 'back' }</code> stands for the one of that name. Where a button is offered only sometimes, its slot says while what.</p>
 <p>What a slot passes on may depend on what is in it. A path ending in <code>$bind</code> reads the entry that the held thing's own <code>bind</code> names: a control bound to <code>genre</code> is handed <code>needs.params.specs.genre</code>. Where a slot offers two such paths, the one whose key the held thing has is read.</p>
 <p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, such as <code>From&lt;'config.label'&gt;</code> or <code>From&lt;'needs.param.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
 <section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>
@@ -340,21 +340,18 @@ ${code(`expanded: {
     { on: { type: 'deckSwitch' }, set: 'default' }
   ]
 }`, 'js')}
+<p>Most pages behave alike, so the policies they share stand once in the app-config, under <code>statePolicies</code>. A page writes only what is its own: Library says that pressing the open tab reveals its back layer, and leaves out the rest. Core puts the rest there when the app loads.</p>
 <h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul>
 <h3>What a button can do</h3><p>A button's <code>action</code> is one of these, or a list of them that runs in order. <code>Written</code> means that any value in the intent may be a bind, such as <code>{ bind: '$item.index' }</code>, which is read when the button is pressed.</p>
 ${code(ACTIONS.map(([t, w]) => '// ' + w + '\n' + typeCode(t)).join('\n\n'))}
-<p>The last one is how the app asks the backend for something. This is \u201cRemove\u201d on a failed request: it asks, and then shows a message with Undo.</p>
+<p><code>DataAction</code> is how the app asks the backend for something. This is \u201cRemove\u201d on a failed request: it asks, and then shows a message with Undo.</p>
 ${code(`{
   data: 'removeRequest',
   params: { id: { bind: '$item.id' } },
-  done: [
-    // a message: "Request removed", with Undo
-    { nav: { type: 'openOverlay', overlay: { … } } }
-  ],
-  failed: [
-    // a message: "That did not work"
-    { nav: { type: 'openOverlay', overlay: { … } } }
-  ]
+  // "Request removed", with Undo
+  done: { message: { text: 'menu.requestRemoved' }, button: { … } },
+  // "That did not work"
+  failed: { message: { text: 'common.actionFailed' } }
 }`, 'js')}</section>
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
