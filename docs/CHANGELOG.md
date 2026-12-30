@@ -14,6 +14,9 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- What the data files already did, now in the types (additive; `tools/typecheck.mjs` finds no errors): `Written` / `WrittenValue`, an intent in the
+  config with binds in it (`NavAction`, `PlayerAction`); `VisualValue` takes true / false and a list of numbers; `PlayerIs` reads `sleepMs`;
+  `ChoreoPattern.direction`; `ByEvent` picks a travel's end; `SetFollowIntent.page` and a layer's route may be left out.
 - `ItemLayout` gains `rows` and `features`; `ItemData.description` and `reason`, as props of `item`; a shelf's entries get the list's menu and row buttons (additive). New
   components `rowShelf`, `shelfRow`, `featureList`, `featureCard`.
 - `ItemLayout` loses `detailed`: every carousel shows its entries' subtitles. New component `progressBar`; `carousel` loses its prop `layout`.

@@ -78,7 +78,7 @@ export interface PathIncludes { path: StatePath; includes: unknown } // the list
 export interface EnvEquals { env: 'layout' | 'touch' | 'sheet' | 'dir'; equals: unknown }   // 'compact' | 'wide' · boolean · 'none' | 'beside' | 'over' · Direction
 export interface DerivedEquals { derived: DerivedId; of?: StatePath; equals: unknown }
 export interface LayerOpen { layer: LayerId; open: boolean }      // is the layer open (e.g. the rail hamburger toggles)
-export interface PlayerIs { player: 'status' | 'queue' | 'shuffle' | 'repeat' | 'speed' | 'sleep'; of?: StatePath; equals: unknown }   // queue: QueueRelation of the tracks at `of`
+export interface PlayerIs { player: 'status' | 'queue' | 'shuffle' | 'repeat' | 'speed' | 'sleep' | 'sleepMs'; of?: StatePath; equals: unknown }   // queue: QueueRelation of the tracks at `of`
 // recursive: refers to Not, All, Any (defined below)
 export type Condition = PathEquals | PathIncludes | EnvEquals | DerivedEquals | PlayerIs | LayerOpen | Not | All | Any;
 export interface All { all: Condition[] }
@@ -370,7 +370,7 @@ export interface DiscardParamsIntent extends AsksToChange<'page.pending'> { type
 export interface EditParamIntent extends AsksToChange<'page.params'> { type: 'editParam'; name: ParamName; editing: boolean; page?: PageId }
 export interface SetExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'setExpanded'; expanded: boolean }   // the focused app-bar page's sheet if it has one, else the back layer under the focus
 export interface ToggleExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'toggleExpanded' }
-export interface SetFollowIntent extends AsksToChange<'pageSheet.away'> { type: 'setFollow'; follow: boolean; page: PageId }   // a sheet's list follows its current item again, or no more
+export interface SetFollowIntent extends AsksToChange<'pageSheet.away'> { type: 'setFollow'; follow: boolean; page?: PageId }   // a sheet's list follows its current item again, or no more; page left out: the one it is on
 export type ScrollSurface =
   | 'content'                            // the deck's top page: the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
@@ -401,8 +401,13 @@ export type Intent =
 export type IntentType = Intent['type'];
 export declare const INTENT_TYPES: readonly IntentType[];
 
-export interface NavAction { nav: Intent }
-export interface PlayerAction { player: PlayerIntent }
+// an intent as the config writes it: any of its values may be a bind, read when it is sent ({ type: 'playIndex', index: { bind: '$item.index' } }),
+// and so may each entry of a list or of `values`. What an overlay holds has types of its own
+export type Written<I> = I extends { origin: Origin } ? WrittenFields<Omit<I, 'origin'>> & { origin?: Origin } : I extends unknown ? WrittenFields<I> : never;   // origin left out: where the button is
+export type WrittenFields<I> = { [K in keyof I]: K extends 'type' | 'overlay' | 'sentBy' ? I[K] : WrittenValue<I[K]> };
+export type WrittenValue<T> = T | Bind | (T extends readonly (infer U)[] ? (U | Bind)[] : T extends Record<string, ParamValue> ? Record<string, ParamValue | Bind> : never);
+export interface NavAction { nav: Written<Intent> }
+export interface PlayerAction { player: Written<PlayerIntent> }
 export interface ShellAction {
   shell: ShellActionId;
   done?: Actions;                        // run when the shell has done it
@@ -693,7 +698,7 @@ export interface SessionConfig { initial?: SessionInitial; gates: Gate[] }
 export interface RouteTable {
   base: string;
   deck: Record<DeckId, string>;
-  layer?: Record<LayerId, string>;
+  layer?: Partial<Record<LayerId, string>>;   // a layer without one has no address
   gate?: Record<GateId, string>;
   params?: 'none' | 'top';
 }
@@ -2135,7 +2140,7 @@ export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boo
 export interface SurfaceRole { role: string }
 // recursive: refers to VariantCases, IfVisual (defined below)
 export type BoxSides = (TokenRef | 0)[];   // 1 to 4 sides of a padding, margin or corner, joined as CSS; a string may name a token as {name}
-export type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual | BoxSides;
+export type VisualValue = TokenRef | string | number | boolean | null | SurfaceRole | VariantCases | IfVisual | BoxSides | number[];   // number[]: one after the other (the widths of loading lines)
 export interface IfVisual { if: Condition; then: VisualValue; else: VisualValue }
 export interface VariantCases { variant: string; cases: Record<string, VisualValue> }
 export type Visuals = Record<string, Record<string, VisualValue>>;
@@ -2176,6 +2181,7 @@ export interface ChoreoPattern {
   grew?: boolean;                        // a stack or a list: something was added (true) or taken away (false)
   page?: AnyPageConfig['kind'];
   motion?: ParamMotion;
+  direction?: -1 | 0 | 1;                // page.params: to an option before or after the last one; 0: neither
   reveals?: true;
   position?: QueuePosition;
 }
@@ -2190,7 +2196,7 @@ export type PieceRef = string;
 //   = one of them · '@before' / '@after' = the piece as it was before / is after the change (a swap of one piece's content)
 export type StepId = string;
 export type SequenceId = string;
-export interface ByEvent { by: string; cases: Record<string, MotionValue> }        // an event field picks ('position', 'direction')
+export interface ByEvent<T = MotionValue> { by: string; cases: Record<string, T> }        // an event field picks ('position', 'direction')
 export interface RectOf { rect: PieceRef; dx?: MotionValue; dy?: MotionValue }
 export interface EdgeOf { edge: PieceRef; side: 'top' | 'bottom' | 'start' | 'end' }
 export interface DistanceOf { distance: PieceRef[]; axis: 'x' | 'y' }            // [from, to], start edge to start edge (y: top to top)
@@ -2228,7 +2234,7 @@ export interface FallPath { over: MotionValue; minFall: MotionValue; speed: numb
 export interface CornerPath { first: 'x' | 'y'; radius: MotionValue }
 export type TravelPath = 'straight' | FallPath | CornerPath;
 export interface JoinEnd { join: PieceRef; under?: PieceRef }                     // becomes part of that piece (rides its motion)
-export type TravelEnd = 'vanish' | JoinEnd | ByEvent;
+export type TravelEnd = 'vanish' | JoinEnd | ByEvent<'vanish' | JoinEnd>;
 export interface TravelStep {
   do: 'travel'; id?: StepId; piece: PieceRef | PieceRef[]; to: PieceRef | PieceRef[] | Measure | ByEvent;   // a list: the first that is there (piece: before the change · to: after it)
   path: TravelPath; end: TravelEnd; clock: Clock;

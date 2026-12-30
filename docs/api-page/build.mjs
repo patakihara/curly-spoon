@@ -341,7 +341,7 @@ ${code(`expanded: {
   ]
 }`, 'js')}
 <h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul>
-<h3>What a button can do</h3><p>A button's <code>action</code> is one of these, or a list of them that runs in order.</p>
+<h3>What a button can do</h3><p>A button's <code>action</code> is one of these, or a list of them that runs in order. <code>Written</code> means that any value in the intent may be a bind, such as <code>{ bind: '$item.index' }</code>, which is read when the button is pressed.</p>
 ${code(ACTIONS.map(([t, w]) => '// ' + w + '\n' + typeCode(t)).join('\n\n'))}
 <p>The last one is how the app asks the backend for something. This is \u201cRemove\u201d on a failed request: it asks, and then shows a message with Undo.</p>
 ${code(`{

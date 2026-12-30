@@ -1683,8 +1683,8 @@
           "do": "travel",
           "piece": "sheetLayer.peek.nowPlaying.art",
           "to": [
-            "playerPage.nowPlaying.art",
-            "playerPage.detailHeader.image"
+            "playerPage.row.art",
+            "playerPage.body.detailHeader.image"
           ],
           "path": "straight",
           "from": "visible",
@@ -1870,8 +1870,8 @@
         {
           "do": "travel",
           "piece": [
-            "playerPage.nowPlaying.art",
-            "playerPage.detailHeader.image"
+            "playerPage.row.art",
+            "playerPage.body.detailHeader.image"
           ],
           "to": "sheetLayer.peek.nowPlaying.art",
           "path": "straight",

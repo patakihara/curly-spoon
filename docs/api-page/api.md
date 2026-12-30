@@ -166,17 +166,17 @@ expanded: {
 
 ### What a button can do
 
-A button's `action` is one of these, or a list of them that runs in order.
+A button's `action` is one of these, or a list of them that runs in order. `Written` means that any value in the intent may be a bind, such as `{ bind: '$item.index' }`, which is read when the button is pressed.
 
 ```ts
 // change something in the app: open a page, switch tabs, show a menu
 interface NavAction {
-  nav: Intent
+  nav: Written<Intent>
 }
 
 // ask the player: play, skip, add to the queue
 interface PlayerAction {
-  player: PlayerIntent
+  player: Written<PlayerIntent>
 }
 
 // ask the phone or browser: copy a link
@@ -3402,7 +3402,7 @@ interface ComponentDef {
 A value of its look is a token, a plain number or word, or a choice between values: by a setting (`variant` and `cases`), by a condition (`if`), or by the surface it lies on (`role`).
 
 ```ts
-type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual | BoxSides
+type VisualValue = TokenRef | string | number | boolean | null | SurfaceRole | VariantCases | IfVisual | BoxSides | number[]
 type Visuals = Record<string, Record<string, VisualValue>>
 type BoxSides = (TokenRef | 0)[]
 

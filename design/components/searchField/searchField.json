@@ -74,7 +74,8 @@
   },
   "events": [
     {
-      "name": "press"
+      "name": "press",
+      "payload": null
     },
     {
       "name": "change",
