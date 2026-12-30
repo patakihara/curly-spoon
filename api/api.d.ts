@@ -2144,10 +2144,10 @@ export interface PlaceholderForm { visuals?: Visuals }
 export type StatusState = 'selected' | 'checked' | 'indeterminate' | 'busy' | 'error' | 'dragged';
 export declare const STATUS_STATES: readonly StatusState[];
 export interface ComponentDef {
-  extends?: ComponentName;
-  variant?: true;
+  extends?: ComponentName;               // starts from this one: gets its props, states, look, motion, parts and settings (design/load.js resolveExtends); what is written here is added, or wins
+  variant?: true;                        // the same drawing code as the one it extends, with another look (link, a textButton); without it, it has drawing code of its own (gridCard, a listItem)
   picks?: VariantPicks;                  // 18.0: fixes options of settings it inherits (a child); those are no longer offered to hires or children
-  states?: string[];
+  states?: string[];                     // the conditions its look may differ in (enabled, disabled, hover, pressed, focus…): a visual may give a value for each, else its default; inherited, unless it lists its own
   stateFrom?: PropName;                  // 18.0: the prop whose value is the state it is drawn in (the front layer's position); inherited
   props?: Record<string, PropType>;
   variants?: Record<string, VariantAxis>;
