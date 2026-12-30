@@ -87,6 +87,8 @@ export type ClauseOf<H extends Has, K extends ContractName> =
   | { slot: H['slots']; fill: ({ from: SlotOf<K>; pick?: ItemSelector[] } | { hire: HireOf<K> })[] };
 export interface HireDefOf<H extends Has, K extends ContractName> { hires: ComponentName; contract: K; picks?: H['offered']; clauses: ClauseOf<H, K>[] }
 export type PlacementOf = { [K in ContractName]: Omit<Placement, 'contract' | 'hire'> & { contract: K; hire: HireOf<K> | null } }[ContractName];
+// all of a contract: every prop taken, every slot filled in, every intent sent, by the hire or one it fills a slot with
+export interface AllOf<K extends ContractName> { props: Record<PropOf<K>, true>; slots: Record<SlotOf<K>, true>; intents: Record<IntentOf<K>, true> }
 export interface HireContracts { ${Object.entries(hires).map(([k, h]) => `${JSON.stringify(k)}: ${JSON.stringify(h.contract)}`).join('; ')} }
 export interface CheckedComposition { hires: HireName[]; placements: PlacementOf[]; pages: { page: PageId; placements: PlacementOf[] }[] }
 export type States = Record<InteractionState, true>;
@@ -101,6 +103,15 @@ export type States = Record<InteractionState, true>;
   for (const id of Object.keys(raw)) put(`design/components/${id}/${id}.json`, '', `A.DefOf<${has(id)}>`, raw[id]);
   put('design/components', '', 'Record<A.InteractiveName, A.States>', Object.fromEntries(Object.keys(raw).filter(interactive).map(id => [id, Object.fromEntries((C[id].states || []).filter(s => ['enabled', 'disabled', 'hover', 'pressed', 'focus', 'keyboardFocus'].includes(s)).map(s => [s, true]))])));
   for (const [id, h] of Object.entries(hires)) put(`app/hires/${id}/${id}.json`, '', free[h.hires] ? `A.HireDefOf<${has(h.hires)}, ${JSON.stringify(h.contract)}>` : 'A.HireDef', h);
+  // what a hire takes of its contract, with what the hires inside it take; those are not held to it on their own
+  const inside = h => h.clauses.flatMap(c => (c.fill || []).flatMap(x => x.hire && hires[x.hire] ? [x.hire] : [])), within = new Set(Object.values(hires).flatMap(inside));
+  const takes = id => {
+    const h = hires[id], f = free[h.hires], K = (contracts[h.contract] || {}).contract || {}, by = (key, k) => h.clauses.find(c => c[key] === k), more = inside(h).map(takes);
+    const got = { props: Object.keys(f.props).flatMap(k => { const c = by('prop', k); return c ? c.from || [] : k; }), slots: f.slots.flatMap(k => { const c = by('slot', k); return c ? c.fill.flatMap(x => x.from || []) : k; }), intents: h.clauses.flatMap(c => c.send || []) };
+    const has = { props: K.props, slots: K.slots, intents: Array.isArray(K.intents) ? Object.fromEntries(K.intents.map(k => [k, 1])) : K.intents };
+    return Object.fromEntries(Object.entries(got).map(([part, l]) => [part, { ...Object.fromEntries(l.filter(k => k in (has[part] || {})).map(k => [k, true])), ...Object.assign({}, ...more.map(m => m[part])) }]));
+  };
+  for (const id of Object.keys(hires)) if (!within.has(id) && free[hires[id].hires]) put(`app/hires/${id}/${id}.json`, 'leaves out', `A.AllOf<${JSON.stringify(hires[id].contract)}>`, takes(id));
   put('app/composition.json', '', 'A.CheckedComposition', manifest);
   put('design/' + design.choreography, '', 'A.Choreography', choreography);
   put('design/' + design.tokens, '$themes', 'Partial<Record<A.Theme, Partial<Record<A.TokenName, string | number>>>>', tokenFile.$themes || {});
