@@ -4,7 +4,7 @@ This repo holds a music app, written down once and completely: what it has, how 
 
 The finished app is meant to run directly on these files. The app and its look both matter, though either could in principle be swapped. For another device, such as Android, almost the only new code is the code that draws. The rest is what only the device can do, such as making the sound.
 
-The `.dc.html` files are sketches, to be replaced one day. They only draw what they are told.
+The `.dc.html` files are sketches, to be replaced one day. Each is the half of a component that draws it on the web.
 
 This page says how things should be. `docs/not-yet.md` lists where the repo isn't there yet.
 
@@ -72,9 +72,9 @@ Only the web so far.
 
 ## How they connect
 
-Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components.
+Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components. So the app or the look can be swapped without the other noticing.
 
-Drawing: The app-config and the backend feed core; core and a component meet at the contract; design gives the component its look.
+Drawing: The app-config and the backend feed core; core and a component meet at the contract; a component is its JSON and the code that draws it.
 
 - app-config
 - app/app-config.json
@@ -83,15 +83,19 @@ Drawing: The app-config and the backend feed core; core and a component meet at 
 - pages, state policies
 - a data handshake
 - core
-- keeps the state, answers intents
+- keeps the state, decides what an intent does
 - props and slots
 - intents
 - the contract
 - the only thing that crosses
-- a hire connects them
+- a hire: which name is which
+- composition: which hire goes where
 - a component
-- Its look and motion come from design/.
-- The web draws it, from platforms/web/.
+- its JSON
+- look and pieces
+- its drawing code
+- arrangement,
+- own behaviour
 
 A **hire** is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another. A hire has no look of its own: every size and colour is in the component.
 
@@ -3251,9 +3255,9 @@ interface SplashConfig {
 
 ## The components
 
-A contract says what a component is given and what it may ask for. The component itself is one JSON file in `design/components/`: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.
+A contract says what a component is given and what it may ask for. The component itself has two halves. One is a JSON file in `design/components/`: what it looks like, what it is made of and how it moves. The other is the code that draws it. It knows no page, no song and no intent. A hire connects it to a contract.
 
-There are 100 of them, named in `design/design.json`: one that isn't named there isn't loaded. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.
+There are 100 of them, named in `design/design.json`: one that isn't named there isn't loaded. This is all a component's JSON can hold, and each has only what it uses. The coloured boxes are where a hire connects it.
 
 Drawing: What a component's file holds; what it is given and what it reports is where a hire connects it.
 
@@ -3369,7 +3373,14 @@ interface EventDef {
 }
 ```
 
-The code that draws it is the platform's own. On the web that is `GridCard.dc.html` for now, a sketch that draws what it is told and takes every size and colour from the component's file.
+### The code that draws it
+
+This half is the platform's own. On the web it is `GridCard.dc.html` for now. It takes every size and colour from the JSON, and holds two things itself:
+
+- **Arrangement**: where the pieces go, such as a card's title under its image
+- **Own behaviour**: what it does without the app having to know, such as a menu that opens upwards when there is no room below
+
+Whatever changes something in the app is an intent, and `app/` says what sets it off.
 
 ## Data
 

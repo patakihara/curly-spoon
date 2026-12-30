@@ -6,7 +6,7 @@ Counts are from December 30, 2026. "Undecided" means Sofia hasn't chosen yet.
 
 ## Drawing files decide things about the app
 
-A component has two halves: its JSON, and the file that draws it, which on the web is its `.dc.html`. The second half holds how the component is arranged and how it behaves by itself, such as a menu that opens above its button when there is no room below. What is about the app belongs in the app-config. Today these are only in the drawing files:
+A component has two halves: its JSON, and the file that draws it, which on the web is its `.dc.html`. The second half holds how the component is arranged and how it behaves by itself, such as a menu that opens above its button when there is no room below. What is about the app belongs in `app/`. Today these are only in the drawing files:
 
 - **What some taps, and the mouse, do to the app.** The change itself goes through an intent, but what sets it off is written nowhere else:
   - Tapping Now playing's title closes it, on a phone.
@@ -44,4 +44,3 @@ The page itself describes today, not the goal, where it says "There is no server
 - **`design/` knows this app.** It should know nothing of it. Today `tokens.json` has icons named `browse`, `library`, `album` and `book`, `choreography.json` has a rule for the layer `Dedede`, and the component `detailHeader` has layouts called `player` and `person`.
 - **`api/` names this app once.** It should have no app in it. Today a check in `invariants.js` uses the menu button on Browse as its example.
 - **The web's drawing files are in the wrong place.** The page says the web draws from `platforms/web/`. Today the 71 files that draw components are in the repo's top folder.
-- **The page is behind on the drawing files.** It calls them sketches that only draw what they are told. Sofia chose the two halves described at the top on December 30.

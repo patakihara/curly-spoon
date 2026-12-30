@@ -194,16 +194,16 @@ function EXAMPLES() {
 // ── the big drawings
 const box = (x, y, w, h, t, sub, cls = '') => `<rect class="box ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/><text class="bt" x="${x + w / 2}" y="${y + (sub ? h / 2 - 3 - (Array.isArray(sub) ? 8 : 0) : h / 2 + 5)}">${t}</text>${sub ? [].concat(sub).map((l, i) => `<text class="bs" x="${x + w / 2}" y="${y + h / 2 + 13 - (Array.isArray(sub) ? 8 : 0) + i * 15}">${l}</text>`).join('') : ''}`;
 const arrow = (d, t, x, y, cls = '') => `<path class="ar ${cls}" d="${d}" marker-end="url(#ar)"/>${t ? `<text class="al ${cls}" x="${x}" y="${y}">${t}</text>` : ''}`;
-const connect = `<svg class="big" viewBox="0 0 360 466" role="img" aria-label="The app-config and the backend feed core; core and a component meet at the contract; design gives the component its look">
+const connect = `<svg class="big" viewBox="0 0 360 506" role="img" aria-label="The app-config and the backend feed core; core and a component meet at the contract; a component is its JSON and the code that draws it">
 ${box(10, 10, 150, 56, 'app-config', 'app/app-config.json')}${box(200, 10, 150, 56, 'the backend', 'songs, albums, options')}
 ${arrow('M85 66V136', 'pages, state policies', 93, 92)}${arrow('M275 66V136', 'a data handshake', 268, 108, 'e')}
-${box(10, 140, 340, 62, 'core', 'keeps the state, answers intents', 'dark')}
+${box(10, 140, 340, 62, 'core', 'keeps the state, decides what an intent does', 'dark')}
 ${arrow('M110 202V262', 'props and slots', 104, 236, 'e')}${arrow('M250 262V206', 'intents', 257, 236)}
 ${box(10, 266, 340, 50, 'the contract', 'the only thing that crosses', 'clay')}
-${arrow('M110 316V376', '', 0, 0)}${arrow('M250 376V320', '', 0, 0)}
-<text class="al c" x="180" y="350">a hire connects them</text>
-${box(10, 380, 340, 40, 'a component', '')}
-<text class="bs" x="180" y="440">Its look and motion come from design/.</text><text class="bs" x="180" y="456">The web draws it, from platforms/web/.</text></svg>`;
+${arrow('M50 316V392', '', 0, 0)}${arrow('M310 392V320', '', 0, 0)}
+<text class="al c" x="180" y="346">a hire: which name is which</text><text class="al c" x="180" y="376">composition: which hire goes where</text>
+<rect class="box" x="10" y="396" width="340" height="100" rx="9"/><text class="bt" x="180" y="417">a component</text>
+${box(20, 428, 155, 58, 'its JSON', 'look and pieces', 'in')}${box(185, 428, 155, 58, 'its drawing code', ['arrangement,', 'own behaviour'], 'in')}</svg>`;
 const shape = `<svg class="big" viewBox="0 0 360 386" role="img" aria-label="A schema holds needs, an entity and a contract">
 <rect class="box" x="4" y="4" width="352" height="378" rx="12"/><text class="bt l" x="18" y="28">schema</text>
 <rect class="box in" x="16" y="40" width="328" height="46" rx="8"/><text class="bt l" x="28" y="60">needs</text><text class="bs l" x="28" y="77">what whoever holds it must give it</text>
@@ -318,13 +318,13 @@ const page = `<!DOCTYPE html>
 <div class="page"><header><h1>Backdrop Nav: the API</h1>
 <p class="lead">This repo holds a music app, written down once and completely: what it has, how it behaves, how it looks and how it moves. Each has its own place, so one can change without touching the others.</p>
 <p>The finished app is meant to run directly on these files. The app and its look both matter, though either could in principle be swapped. For another device, such as Android, almost the only new code is the code that draws. The rest is what only the device can do, such as making the sound.</p>
-<p>The <code>.dc.html</code> files are sketches, to be replaced one day. They only draw what they are told.</p>
+<p>The <code>.dc.html</code> files are sketches, to be replaced one day. Each is the half of a component that draws it on the web.</p>
 <p>This page says how things should be. <code>docs/not-yet.md</code> lists where the repo isn't there yet.</p>
 <p>Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
 <nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : ''}`).join('')}</nav>
 <main>
 <section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
-<section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components.</p><figure>${connect}</figure>
+<section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components. So the app or the look can be swapped without the other noticing.</p><figure>${connect}</figure>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another. A hire has no look of its own: every size and colour is in the component.</p></section>
 <section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses. Things that share parts extend one schema: each then writes only what it adds or narrows.</p><figure>${shape}</figure>
 <p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
@@ -360,15 +360,17 @@ ${code(`{
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
-<section id="components"><h2>The components</h2><p>A contract says what a component is given and what it may ask for. The component itself is one JSON file in <code>design/components/</code>: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.</p>
-<p>There are ${Object.keys(specs.components).length} of them, named in <code>design/design.json</code>: one that isn't named there isn't loaded. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.</p><figure>${anatomy}</figure>
+<section id="components"><h2>The components</h2><p>A contract says what a component is given and what it may ask for. The component itself has two halves. One is a JSON file in <code>design/components/</code>: what it looks like, what it is made of and how it moves. The other is the code that draws it. It knows no page, no song and no intent. A hire connects it to a contract.</p>
+<p>There are ${Object.keys(specs.components).length} of them, named in <code>design/design.json</code>: one that isn't named there isn't loaded. This is all a component's JSON can hold, and each has only what it uses. The coloured boxes are where a hire connects it.</p><figure>${anatomy}</figure>
 <p>One that <code>extends</code> another starts as a copy of it. What its own file says is added to the copy, or replaces what has the same name.</p>
 <h3>One of them, connected</h3><p>The hire <code>${EXAMPLE}</code> connects the item's contract, on the left, to the component <code>${EXAMPLE}</code>, on the right. Names that match connect by themselves. What is grey, this card doesn't use.</p><figure>${hired(EXAMPLE)}</figure>
 <details><summary>The type, <code>ComponentDef</code></summary>
 ${code(notesAbove('ComponentDef'))}
 <p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
 ${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'EventDef'].map(typeCode).join('\n\n'))}</details>
-<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code> for now, a sketch that draws what it is told and takes every size and colour from the component's file.</p></section>
+<h3>The code that draws it</h3><p>This half is the platform's own. On the web it is <code>GridCard.dc.html</code> for now. It takes every size and colour from the JSON, and holds two things itself:</p>
+<ul class="asks two"><li><b>Arrangement</b><span>where the pieces go, such as a card's title under its image</span></li><li><b>Own behaviour</b><span>what it does without the app having to know, such as a menu that opens upwards when there is no room below</span></li></ul>
+<p>Whatever changes something in the app is an intent, and <code>app/</code> says what sets it off.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
