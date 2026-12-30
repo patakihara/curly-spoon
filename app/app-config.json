@@ -1936,26 +1936,28 @@
         "name": "menu",
         "label": { "text": "drawer.open" },
         "action": { "nav": { "type": "toggleNavigation" } },
-        "when": { "path": "$navigation.expanded", "equals": false }
+        "when": { "all": [{ "env": "layout", "equals": "wide" }, { "path": "$navigation.expanded", "equals": false }] }
       },
       {
         "kind": "button",
         "name": "menuClose",
         "label": { "text": "drawer.close" },
         "action": { "nav": { "type": "toggleNavigation" } },
-        "when": { "path": "$navigation.expanded", "equals": true }
+        "when": { "all": [{ "env": "layout", "equals": "wide" }, { "path": "$navigation.expanded", "equals": true }] }
       },
       {
         "kind": "button",
         "name": "settings",
         "label": { "text": "layer.settings" },
-        "action": { "nav": { "type": "openLayer", "layer": "Dedede" } }
+        "action": { "nav": { "type": "openLayer", "layer": "Dedede" } },
+        "when": { "env": "layout", "equals": "wide" }
       },
       {
         "kind": "button",
         "name": "account",
         "label": { "text": "layer.account" },
-        "action": { "nav": { "type": "openLayer", "layer": "account" } }
+        "action": { "nav": { "type": "openLayer", "layer": "account" } },
+        "when": { "env": "layout", "equals": "wide" }
       }
     ],
     "statePolicy": {

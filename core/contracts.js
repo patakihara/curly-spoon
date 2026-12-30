@@ -84,7 +84,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const slots = Object.fromEntries(Object.entries(fill(give, press)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
-    const n = { key, contract, at, page: ctx.page || null, needs, entity, given: { props, slots }, hire: h ? h.name : hn === null ? null : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
+    const n = { key, contract, at, page: ctx.page || null, needs, entity, given: { props, slots }, hire: h ? h.name : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
     if (h) dress(n, h, ctx, extra);
     return n;
   }

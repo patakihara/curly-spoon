@@ -120,7 +120,7 @@ export const COMPOSITION_RULES = [
   }],
   ['no placement is shadowed by an earlier one in the same list', f => {
     const errs = [];
-    const check = (list, where) => list.forEach((p, j) => { const q = list.slice(0, j).find(q => covers(q, p)); if (q) errs.push(where + ': ' + JSON.stringify(p) + ' never reached (caught by ' + (q.hire === null ? 'null' : q.hire) + ')'); });
+    const check = (list, where) => list.forEach((p, j) => { const q = list.slice(0, j).find(q => covers(q, p)); if (q) errs.push(where + ': ' + JSON.stringify(p) + ' never reached (caught by ' + q.hire + ')'); });
     check(f.composition.placements, 'defaults');
     (f.composition.pages || []).forEach(pg => check(pg.placements, pg.page));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));

@@ -2136,7 +2136,7 @@ export interface ContractNode {
   needs: Record<string, unknown>;        // the schema's needs, as given by what holds it
   entity: NodeEntity;                    // the thing itself, now
   given: NodeGiven;                      // the contract's props and slots, read through their paths
-  hire: HireName | null | undefined;     // null: not drawn here · undefined: no placement (a rule fails)
+  hire: HireName | undefined;            // undefined: no placement (a rule fails)
   component: ComponentName | null;         // the hire's free component
   variants: VariantPicks;
   props: NodeProps;                      // the free component's props, clauses resolved
@@ -2408,7 +2408,7 @@ export interface Placement {
   layout?: ItemLayout;                   // shelves, and the entries in them
   state?: ContentViewState | 'expanded'; // content states: empty · error · offline · offlineStale · destinations: the rail is expanded
   env?: EnvEquals;                       // e.g. layout compact only
-  hire: HireName | null;                 // null: not drawn here (e.g. the menu button on wide, where the rail has it)
+  hire: HireName;
 }
 export interface PageExceptions { page: PageId; placements: Placement[] }   // checked first, then the defaults
 export interface CompositionManifest { hires: HireName[]; placements: Placement[]; pages: PageExceptions[] }   // app/composition.json: hire names, like design.json's components

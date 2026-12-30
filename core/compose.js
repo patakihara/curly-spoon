@@ -17,7 +17,7 @@ const fits = (p, at) => p.contract === at.contract
   && (p.state == null || p.state === at.state)
   && (!p.env || (at.env && at.env[p.env.env] === p.env.equals));
 
-// → a hire name · null: deliberately not drawn here · undefined: no placement
+// → a hire name · undefined: no placement
 export function placementFor(composition, at) {
   const page = (composition.pages || []).find(x => x.page === at.page);
   const p = [...(page ? page.placements : []), ...composition.placements].find(x => fits(x, at));

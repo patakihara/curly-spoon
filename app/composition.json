@@ -662,20 +662,7 @@
     "name": "menu"
    },
    "within": "navigation",
-   "env": {
-    "env": "layout",
-    "equals": "wide"
-   },
    "hire": "menuButton"
-  },
-  {
-   "contract": "button",
-   "within": "navigation",
-   "env": {
-    "env": "layout",
-    "equals": "compact"
-   },
-   "hire": null
   },
   {
    "contract": "button",
