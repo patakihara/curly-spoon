@@ -6,3 +6,18 @@ export interface ShelfHeadingProps {
   subtitle: string;
   opens: string;
 }
+
+/** Its sizes and colours. */
+export interface ShelfHeadingVisuals {
+  inset: number;
+  height: number;
+  gap: number;
+  titleSize: number;
+  titleWeight: number;
+  titleFamily: string;
+  subSize: number;
+  subColor: string;
+  chevron: string;
+  chevronSize: number;
+  chevronColor: string;
+}

@@ -13,3 +13,9 @@ export interface SheetLayerProps {
   closeLabel: string;
   peekPlace: ParamValue;
 }
+
+/** Its sizes and colours. */
+export interface SheetLayerVisuals {
+  surface: string;
+  sideWidth: number;
+}

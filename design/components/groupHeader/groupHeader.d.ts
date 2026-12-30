@@ -6,3 +6,12 @@ export interface GroupHeaderProps {
   text: string;
   action?: Slot;
 }
+
+/** Its sizes and colours. */
+export interface GroupHeaderVisuals {
+  height: number;
+  fontSize: number;
+  fontWeight: number;
+  color: string;
+  fill: string;
+}

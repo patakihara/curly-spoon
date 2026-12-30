@@ -4,3 +4,12 @@
 export interface LabelProps {
   text: string;
 }
+
+/** Its sizes and colours. */
+export interface LabelVisuals {
+  fontSize: number;
+  color: string;
+  padX: number;
+  slotMaxWidth: number;
+  slotWidth: number;
+}

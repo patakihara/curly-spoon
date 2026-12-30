@@ -9,3 +9,13 @@ export interface ScrollerLayoutProps {
   state: Slot;
   banner: Slot;
 }
+
+/** Its sizes and colours. */
+export interface ScrollerLayoutVisuals {
+  gap: number;
+  padding: number;
+  listGap: number;
+  carouselPadTop: number;
+  carouselPadBottom: number;
+  carouselGap: number;
+}

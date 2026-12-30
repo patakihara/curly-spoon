@@ -1,5 +1,5 @@
 // Generated from listRow.json by design/build.js — edit the .json, not this file.
-import type { ListItemProps } from '../listItem/listItem';
+import type { ListItemProps, ListItemVisuals } from '../listItem/listItem';
 export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 export type ParamValue = string | string[] | boolean | number | [number, number] | [string, string] | null;   // api.d.ts §1
 
@@ -28,5 +28,49 @@ export interface ListRowProps extends ListItemProps {
   note?: boolean;
   move?: Slot;
   ahead?: boolean;
+}
+
+/** Its sizes and colours. */
+export interface ListRowVisuals extends ListItemVisuals {
+  artRadiusCircle: number;
+  thumbRadius: number;
+  thumb: number;
+  trailing: string;
+  padY: number;
+  divider: string;
+  gap: number;
+  padX: number;
+  textGap: number;
+  titleSize: number;
+  titleWeight: number;
+  subGap: number;
+  subSize: number;
+  subColor: string;
+  subIconSize: number;
+  trailingSize: number;
+  trailingColor: string;
+  dividerColor: string;
+  artFill: string;
+  dividerOpacity: number;
+  currentFill: string;
+  currentIcon: string;
+  currentInk: string;
+  doneIcon: string;
+  numberSize: number;
+  figures: string;
+  moreEnd: number;
+  featuredThumb: number;
+  featuredTitleSize: number;
+  actionGap: number;
+  pastOpacity: number;
+  notePadY: number;
+  dragFill: string;
+  dragShadow: string;
+  dragEdge: number;
+  dragSpeed: number;
+  currentTitleSize: null;
+  aheadOpacity: number;
+  numberedSub: string;
+  numberWidth: number;
 }
 export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus' | 'busy' | 'error';

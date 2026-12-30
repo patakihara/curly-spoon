@@ -7,3 +7,8 @@ export interface FullscreenLayerProps {
   label: string;
   page: Slot;
 }
+
+/** Its sizes and colours. */
+export interface FullscreenLayerVisuals {
+  fill: string;
+}

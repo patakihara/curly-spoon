@@ -10,3 +10,31 @@ export interface HeaderProps {
   progress: number;
   middle: Slot;
 }
+
+/** Its sizes and colours. */
+export interface HeaderVisuals {
+  height: number;
+  padding: string;
+  fill: string;
+  ink: string;
+  divider: string;
+  align: string;
+  titlePadAfterStart: number;
+  titlePadAlone: number;
+  spanInset: number;
+  detailFade: number;
+  detailShrink: number;
+  titleFadeFrom: number;
+  expandedHeight: number;
+  maxWidth: number;
+  margin: number;
+  gap: number;
+  buttonFill: string;
+  pairGap: number;
+  pairRadius: number;
+  middleMaxWidth: number;
+  washHeight: number;
+  washBlur: number;
+  washOpacity: number;
+  washMask: string;
+}

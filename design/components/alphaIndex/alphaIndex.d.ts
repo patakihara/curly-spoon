@@ -4,3 +4,17 @@
 export interface AlphaIndexProps {
   keys: string[];
 }
+
+/** Its sizes and colours. */
+export interface AlphaIndexVisuals {
+  width: number;
+  fontSize: number;
+  fontWeight: number;
+  color: string;
+  keyPad: string;
+  gap: number;
+  slotWidth: number;
+  insetBottom: number;
+  offsetTop: number;
+  cursor: string;
+}

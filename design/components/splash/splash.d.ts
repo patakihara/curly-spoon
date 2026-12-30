@@ -4,4 +4,13 @@
 export interface SplashProps {
   label: string;
 }
+
+/** Its sizes and colours. */
+export interface SplashVisuals {
+  logo: string;
+  logoSize: number;
+  logoOpacity: number;
+  logoScale: number;
+  fill: string;
+}
 export type SplashState = 'entering' | 'enabled';

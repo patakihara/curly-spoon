@@ -14,3 +14,14 @@ export interface AppProps {
   dir: string;
   covered: ParamValue;
 }
+
+/** Its sizes and colours. */
+export interface AppVisuals {
+  ink: string;
+  fontSize: number;
+  fontFamily: string;
+  fontWeight: number;
+  frameHeight: number;
+  placeholders: number;
+  scheme: string;
+}

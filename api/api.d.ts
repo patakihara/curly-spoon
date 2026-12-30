@@ -2294,7 +2294,7 @@ export interface Specs {
   choreography: Choreography;
 }
 export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: AnyPageState | null; status?: StatusState[] }
-export interface PlatformManifest { platform: string; implements: ComponentName[]; parentDraws?: ComponentName[] }   // parentDraws: components with slots or parts of their own that their parent's code draws
+export interface PlatformManifest { platform: string; implements: ComponentName[]; parentDraws?: ComponentName[]; alsoDraws?: { [drawer in ComponentName]?: ComponentName[] } }   // parentDraws: components with slots or parts of their own that their parent's code draws
 // Rules: every component composition hires is registered and implemented by every platform (one that adds no slots or parts counts where its parent is);
 // tools/typecheck.mjs checks every data file against these types, with the names there are (components, tokens, pieces, texts, params);
 // composition rules (api/composition-rules.js) check that every slot, prop and object is taken care of; texts parse; data components

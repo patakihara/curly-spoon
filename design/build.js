@@ -1,7 +1,7 @@
 // Design system build: Specs (from load.js) → per-platform outputs. Pure; design/write-generated.mjs writes the files.
 //   buildCss(specs)            → generated/web/tokens.css
 //   buildKotlin(specs)         → generated/android/DesignTokens.kt
-//   buildDts(id, raw, resolved, note) → design/components/<id>/<id>.d.ts   (own props from <id>.json; extends → interface extends)
+//   buildDts(id, raw, resolved, note) → design/components/<id>/<id>.d.ts   (own props and visuals from <id>.json; extends → interface extends)
 import { propOf } from '../core/compose.js';
 import { restyles } from './load.js';
 
@@ -64,8 +64,23 @@ export function buildKotlin(specs) {
   return L.join('\n') + '\n';
 }
 
-const TS = { string: 'string', state: 'string', number: 'number', boolean: 'boolean', token: 'string', slot: 'Slot', 'string[]': 'string[]', value: 'ParamValue', options: '{ value: string; label: string }[]' };
-export function buildDts(id, raw, C, note = '', parentProps = null) {
+const TS = { string: 'string', state: 'string', number: 'number', boolean: 'boolean', token: 'string', slot: 'Slot', 'string[]': 'string[]', value: 'ParamValue', options: '{ value: string; label: string; selected: boolean }[]' };
+// what a visual's values are once they are looked up: 'number', 'string', … (null: it has none, so it is left out)
+function visualType(T, v) {
+  if (v === null || v === undefined) return [];
+  if (Array.isArray(v)) return [sides(T, v) !== null ? 'string' : 'number[]'];
+  if (typeof v !== 'object') return [typeof v];
+  if ('token' in v) return visualType(T, T[v.token]);
+  if ('role' in v) return ['string'];
+  if ('cases' in v) return Object.values(v.cases).flatMap(x => visualType(T, x));
+  if ('if' in v) return [...visualType(T, v.then), ...visualType(T, v.else)];
+  return ['unknown'];
+}
+export const visualTypes = (T, visuals) => Object.fromEntries(Object.entries(visuals || {}).map(([k, states]) => [k, [...new Set(Object.values(states).flatMap(v => visualType(T, v)))].sort().join(' | ') || 'null']));
+
+// tokens: the flat ones; parent: the resolved component it extends
+export function buildDts(id, raw, C, note = '', parentC = null, tokens = {}) {
+  const parentProps = parentC && parentC.props;
   const own = raw.props || {}, parent = raw.extends, again = Object.keys(own).filter(k => parentProps && k in parentProps && propOf(parentProps[k]).optional !== propOf(own[k]).optional);   // again: a parent's prop it makes optional
   const L = [`// Generated from ${id}.json by design/build.js — edit the .json, not this file.`];
   if (parent) L.push(`import type { ${pascal(parent)}Props } from '../${parent}/${parent}';`);
@@ -74,6 +89,12 @@ export function buildDts(id, raw, C, note = '', parentProps = null) {
   const tags = [parent ? (restyles(raw) ? 'Only restyles ' + parent + ', whose code draws it.' : 'Extends ' + parent + '.') : ''].filter(Boolean);
   L.push('', `/** ${note || id}${tags.map(t => '\n *  ' + t).join('')} */`, `export interface ${pascal(id)}Props${parent ? ' extends ' + (again.length ? `Omit<${pascal(parent)}Props, ${again.map(k => `'${k}'`).join(' | ')}>` : pascal(parent) + 'Props') : ''} {`);
   for (const [k, t] of Object.entries(own)) L.push(`  ${k}${propOf(t).optional ? '?' : ''}: ${TS[propOf(t).type] || 'unknown'};`);
+  L.push('}');
+  // its sizes and colours: names and types only, the values are in <id>.json and the tokens
+  const all = visualTypes(tokens, C.visuals), up = parentC ? visualTypes(tokens, parentC.visuals) : {}, mine = Object.keys(all).filter(k => all[k] !== up[k]), other = mine.filter(k => k in up);
+  if (parent) L[1] = `import type { ${pascal(parent)}Props, ${pascal(parent)}Visuals } from '../${parent}/${parent}';`;
+  L.push('', `/** Its sizes and colours. */`, `export interface ${pascal(id)}Visuals${parent ? ' extends ' + (other.length ? `Omit<${pascal(parent)}Visuals, ${other.map(k => `'${k}'`).join(' | ')}>` : pascal(parent) + 'Visuals') : ''} {`);
+  for (const k of mine) L.push(`  ${/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`}: ${all[k]};`);
   L.push('}');
   if (C.states) L.push(`export type ${pascal(id)}State = ${C.states.map(s => `'${s}'`).join(' | ')};`);
   return L.join('\n') + '\n';

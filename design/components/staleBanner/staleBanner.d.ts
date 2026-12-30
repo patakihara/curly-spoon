@@ -6,3 +6,15 @@ export interface StaleBannerProps {
   text: string;
   retry: Slot;
 }
+
+/** Its sizes and colours. */
+export interface StaleBannerVisuals {
+  fill: string;
+  ink: string;
+  fontSize: number;
+  padY: number;
+  padX: number;
+  gap: number;
+  icon: string;
+  iconSize: number;
+}

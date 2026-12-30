@@ -6,3 +6,20 @@ export interface BadgeProps {
   icon: string;
   tone: string;
 }
+
+/** Its sizes and colours. */
+export interface BadgeVisuals {
+  height: number;
+  padX: number;
+  gap: number;
+  radius: number;
+  fontSize: number;
+  fontWeight: number;
+  iconSize: number;
+  busyFill: string;
+  busyInk: string;
+  errorFill: string;
+  errorInk: string;
+  absentFill: string;
+  absentInk: string;
+}

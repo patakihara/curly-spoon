@@ -4,3 +4,11 @@
 export interface ProgressBarProps {
   progress: number;
 }
+
+/** Its sizes and colours. */
+export interface ProgressBarVisuals {
+  height: number;
+  radius: number;
+  track: string;
+  fill: string;
+}

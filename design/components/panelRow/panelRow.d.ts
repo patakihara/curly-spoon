@@ -7,3 +7,15 @@ export interface PanelRowProps {
   content: Slot;
   actions?: Slot;
 }
+
+/** Its sizes and colours. */
+export interface PanelRowVisuals {
+  fontSize: number;
+  letterSpacing: string;
+  textTransform: string;
+  opacity: number;
+  gap: number;
+  direction: string;
+  wrapOptions: boolean;
+  fontWeight: number;
+}

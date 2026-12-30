@@ -7,3 +7,8 @@ export interface MorphProps {
   from: Slot;
   to: Slot;
 }
+
+/** Its sizes and colours. */
+export interface MorphVisuals {
+  radius: number;
+}

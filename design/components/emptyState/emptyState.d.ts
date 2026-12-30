@@ -7,3 +7,17 @@ export interface EmptyStateProps {
   retry: Slot;
   action: Slot;
 }
+
+/** Its sizes and colours. */
+export interface EmptyStateVisuals {
+  ink: string;
+  iconColor: string;
+  iconSize: number;
+  fontSize: number;
+  padY: number;
+  padX: number;
+  gap: number;
+  icon: string;
+  iconBox: number;
+  iconFill: string;
+}

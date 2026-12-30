@@ -6,3 +6,7 @@ export interface BackdropPageProps {
   back: Slot;
   front: Slot;
 }
+
+/** Its sizes and colours. */
+export interface BackdropPageVisuals {
+}

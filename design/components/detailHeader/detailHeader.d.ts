@@ -13,3 +13,46 @@ export interface DetailHeaderProps {
   link?: Slot;
   heading?: string;
 }
+
+/** Its sizes and colours. */
+export interface DetailHeaderVisuals {
+  artSize: number | string;
+  artRadius: number;
+  gap: number;
+  textGap: number;
+  padX: number;
+  padTop: number;
+  padBottom: number;
+  titleSize: number;
+  titleWeight: number;
+  titleFamily: string;
+  titleStretch: string;
+  titleLineHeight: number;
+  subSize: number;
+  subOpacity: number;
+  subColor: string;
+  metaSize: number;
+  metaOpacity: number;
+  align: string;
+  artShadow: string;
+  artMin: number;
+  artMax: number;
+  titleLines: number;
+  keepSub: boolean;
+  artEmpty: string;
+  textAlign: string;
+  barHeight: number;
+  barWidth: number | string;
+  barFill: string;
+  barTrack: string;
+  barRadius: number;
+  figures: string;
+  barMaxWidth: number;
+  cardFill: string;
+  cardRadius: number;
+  cardMargin: number | string;
+  wraps: boolean;
+  below: boolean;
+  headingSize: number;
+  headingColor: string;
+}

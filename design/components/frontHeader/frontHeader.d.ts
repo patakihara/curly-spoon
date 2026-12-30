@@ -7,3 +7,14 @@ export interface FrontHeaderProps {
   title: Slot;
   end: Slot;
 }
+
+/** Its sizes and colours. */
+export interface FrontHeaderVisuals {
+  height: number;
+  padding: string;
+  fill: string;
+  ink: string;
+  align: string;
+  spanInset: number;
+  spanKeepsStart: boolean;
+}

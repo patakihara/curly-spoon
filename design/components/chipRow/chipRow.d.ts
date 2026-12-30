@@ -4,5 +4,12 @@ export type ParamValue = string | string[] | boolean | number | [number, number]
 /** What multiSelectChips and singleSelectChips share: a row of chips, one per option, and its spacing. */
 export interface ChipRowProps {
   value: ParamValue;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; selected: boolean }[];
+}
+
+/** Its sizes and colours. */
+export interface ChipRowVisuals {
+  height: number;
+  gap: number;
+  inset: number;
 }

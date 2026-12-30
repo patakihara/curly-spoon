@@ -2,6 +2,8 @@
 // Each JSON file is read by TypeScript as if it were written in a .ts file, with its type from api.d.ts. Where that file says only
 // `string` for a name (a component, a token, a text, a param of the page), the check puts the names there are, so a name that is gone
 // or misspelt is an error too. A component and a hire are also held to what their own component has (its parts, events, settings).
+// Each drawing file (<Name>.dc.html) is held to the component it draws: its script and its template may read only that component's
+// props, slots, events, sizes and colours, and the drawing helpers in platforms/web/drawing.d.ts.
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,6 +21,30 @@ function named(dts, types) {
     dts = dts.replace(at, () => `export type ${name} = ${is};`);
   }
   return dts;
+}
+
+// a drawing file as TypeScript reads it: its script, then a function that reads what its template reads, as support.js does
+const PATH = /^[A-Za-z_$][\w$]*(?:\.[\w$]+)*$/;
+function drawingAsJs(html, type) {
+  const at = html.indexOf('<script type="text/x-dc"'), open = html.indexOf('>', at) + 1, script = html.slice(open, html.indexOf('</script>', open));
+  const lineOf = i => html.slice(0, i).split('\n').length, lines = [], from = [];
+  const put = (text, line) => text.split('\n').forEach((l, i) => { lines.push(l); from.push(line + i); });
+  // `p.visuals || {}` is p.visuals to TypeScript only if what stands in for it has no type of its own ($0: never)
+  put(script.replace(/\|\| \{\}/g, '|| $0').replace(/class Component extends DCLogic/, `/** @extends {DCLogic<import('/${type}').Props>} */ class Component extends DCLogic`), lineOf(open));
+  put('const $c = new Component(/** @type {any} */ (null)), $all = $both($c.props, $c.renderVals());\n{', 1);
+  const names = [new Set()], say = (src, line) => { const e = src.trim(); if (PATH.test(e) && !/^(true|false|null|undefined)$/.test(e)) { const root = e.split('.')[0]; if (root !== '$index') put(`(${names.some(n => n.has(root)) ? '' : '$all.'}${e.replace(/\.(\d+)/g, '[$1]')});`, line); } };
+  const body = html.slice(html.indexOf('<x-dc>'), html.indexOf('</x-dc>')), start = html.indexOf('<x-dc>');
+  for (const m of body.matchAll(/<sc-for\b([^>]*)>|<\/sc-for>|\{\{([\s\S]+?)\}\}/g)) {
+    const line = lineOf(start + m.index);
+    if (m[0] === '</sc-for>') { names.pop(); put('}', line); }
+    else if (m[2] !== undefined) say(m[2], line);
+    else {
+      const list = (m[1].match(/list="\{\{\s*([^}]*?)\s*\}\}"/) || [])[1], as = (m[1].match(/\bas="([^"]*)"/) || [])[1] || 'item', root = list.split('.')[0];
+      put(`for (const ${as} of ${names.some(n => n.has(root)) ? '' : '$all.'}${list}) {`, line); names.push(new Set([as]));
+    }
+  }
+  put('}', 1);
+  return { text: lines.join('\n'), from };
 }
 
 export async function typecheck(dir, read = p => readFile(dir + '/' + p, 'utf8')) {
@@ -128,18 +154,55 @@ export type States = Record<InteractionState, true>;
     put('app/app-config.json', at, 'A.' + typeOf(page), page, from);
   }
 
+  // ── the drawing files, read as JavaScript: only what isn't there counts, the rest of what TypeScript says of plain JavaScript doesn't
+  async function drawings() {
+    const [{ buildDts }] = await Promise.all(['design/build.js'].map(imp)), web = await json('platforms/web.json');
+    const pascal = x => x[0].toUpperCase() + x.slice(1), files = new Map([['/platforms/web/drawing.d.ts', await read('platforms/web/drawing.d.ts')]]), meant = new Map();
+    // the page's own globals: React, the browser's
+    files.set('/globals.d.ts', ['React', 'window', 'document', 'getComputedStyle', 'matchMedia', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'performance', 'console', 'navigator', 'CSS', 'Event', 'CustomEvent', 'KeyboardEvent', 'HTMLElement', 'Element', 'Node', 'location', 'addEventListener', 'removeEventListener', 'queueMicrotask', 'DOMMatrix', 'DOMMatrixReadOnly', 'Image'].map(n => `declare var ${n}: any;`).join('\n')
+      + '\ndeclare const $0: never;\ntype $All<T> = { [K in T extends any ? keyof T : never]: T extends any ? K extends keyof T ? T[K] : never : never };\ndeclare function $both<P, V>(props: P, vals: V): $All<V> & Omit<P, keyof $All<V>>;\ndeclare class DCLogic<P> { constructor(props: P); props: P; state: any; setState(s?: any, then?: any): void; forceUpdate(then?: any): void; }\n');
+    for (const id of Object.keys(raw)) files.set(`/design/components/${id}/${id}.d.ts`, buildDts(id, raw[id], C[id], '', C[raw[id].extends], tokens).replace(/^export type (ParamValue) = .*$/m, 'export type $1 = any;'));
+    const own = new Map(); for (const id of web.implements) if (C[id]) try { own.set(id, await read(pascal(id) + '.dc.html')); } catch (e) {}   // without a file of its own its parent's draws it
+    for (const id of web.implements) {
+      if (!own.has(id)) continue;
+      const name = pascal(id), file = name + '.dc.html', html = own.get(id);
+      // it draws its component, and those without a file of their own that extend it or that web.json says it draws (alsoDraws)
+      const drawnBy = c => own.has(c) ? c : (Object.entries(web.alsoDraws || {}).find(([, l]) => l.includes(c)) || [])[0] || (raw[c].extends ? drawnBy(raw[c].extends) : null), also = Object.keys(raw).filter(c => c !== id && drawnBy(c) === id);
+      const ids = [id, ...also], more = (of, k) => also.length ? ' & Partial<' + also.map(c => `Omit<${pascal(c)}${of}, keyof ${name}${of}>`).join(' & ') + '>' : '';
+      const slots = [...new Set(ids.flatMap(slotsOf))], events = [...new Set(ids.flatMap(c => free[c].events))], parts = [...new Set(ids.flatMap(c => partsOf(c).filter(p => C[c].parts[p])))];
+      files.set(`/drawn/${id}.d.ts`, `import type { Drawn } from '../platforms/web/drawing';\n${ids.map(c => `import type { ${pascal(c)}Props, ${pascal(c)}Visuals } from '../design/components/${c}/${c}';`).join('\n')}\n`
+        + `export type Props = Drawn<Omit<${name}Props${more('Props')}, ${union(slots)}>, ${name}Visuals${more('Visuals')}, ${union(slots)}, ${union(events)}, ${union(parts)}>;\n`);
+      const { text, from } = drawingAsJs(html, 'drawn/' + id), f = `/${name}.js`; files.set(f, text + '\nexport {};\n'); meant.set(f, { file, from });
+    }
+    const program = programOf(files, { strict: false, noImplicitAny: false, allowJs: true, checkJs: true, maxNodeModuleJsDepth: 0 }), out = [];
+    const flat = program.getSyntacticDiagnostics(); if (flat.length) throw new Error('typecheck: ' + flat[0].file.fileName + ': ' + ts.flattenDiagnosticMessageText(flat[0].messageText, ' '));
+    for (const [f, { file, from }] of meant) for (const d of program.getSemanticDiagnostics(program.getSourceFile(f))) {
+      if (!process.env.ALL && ![2304, 2339, 2551, 2552].includes(d.code)) continue;
+      if (/on type 'unknown'/.test(ts.flattenDiagnosticMessageText(d.messageText, ' '))) continue;   // a list TypeScript lost track of
+      const full = ts.flattenDiagnosticMessageText(d.messageText, '\n');
+      const line = from[d.file.getLineAndCharacterOfPosition(d.start).line], message = full.split('\n')[0].replace(/ on type '[\s\S]*$/, m => (m.match(/ Did you mean .*$/) || [''])[0] && '.' + m.match(/ Did you mean .*$/)[0]).replace(/^Property '([^']*)' does not exist/, "reads '$1', which its component does not have"), same = out.find(e => e.file === file && e.message === message);
+      if (!same) out.push({ file, at: 'line ' + line, lines: [line], message, full });
+      else if (!same.lines.includes(line)) { same.lines.push(line); same.at = 'lines ' + same.lines.sort((a, b) => a - b).join(', '); }
+    }
+    return out;
+  }
+
   // ── run it: nothing is written to disk
   const options = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ['lib.es2022.d.ts'], types: [], skipLibCheck: true, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler };
-  const base = ts.createCompilerHost(options), known = f => files.has(f);
+  function programOf(files, more = {}) {
+  const opts = { ...options, ...more }, base = ts.createCompilerHost(opts), known = f => files.has(f);
   const host = { ...base, getDefaultLibLocation: () => LIB, fileExists: f => known(f) || base.fileExists(f), readFile: f => files.get(f) ?? base.readFile(f), directoryExists: () => true, getDirectories: () => [], getCurrentDirectory: () => '/',
     getSourceFile: (f, v) => known(f) ? ts.createSourceFile(f, files.get(f), v, true) : base.getSourceFile(f, v) };
-  const program = ts.createProgram([...files.keys()], options, host);
+  return ts.createProgram([...files.keys()], opts, host);
+  }
+  const program = programOf(files);
   if (process.env.TIMES) console.log('set up', performance.now() | 0);
   const out = [];
   for (const [f, { file, at }] of meant) for (const d of program.getSemanticDiagnostics(program.getSourceFile(f))) {
     const path = pathAt(d.file, d.start), last = m => m.next && m.next.length ? last(m.next[m.next.length - 1]) : m.messageText;
     out.push({ file, at: [at, path].filter(Boolean).join('.').replace(/\.\[/g, '['), message: typeof d.messageText === 'string' ? d.messageText : last(d.messageText), full: ts.flattenDiagnosticMessageText(d.messageText, '\n') });
   }
+  out.push(...await drawings());
   if (process.env.TIMES) console.log('checked', performance.now() | 0, files.size);
   const broken = program.getOptionsDiagnostics().concat(program.getSyntacticDiagnostics());
   if (broken.length) throw new Error('typecheck: ' + ts.flattenDiagnosticMessageText(broken[0].messageText, ' '));

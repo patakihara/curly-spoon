@@ -7,3 +7,16 @@ export interface MorePanelProps {
   close: Slot;
   content: Slot;
 }
+
+/** Its sizes and colours. */
+export interface MorePanelVisuals {
+  height: number;
+  gap: number;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  closeOffset: number;
+  pinned: boolean;
+  fill: string;
+  rowGap: number;
+}

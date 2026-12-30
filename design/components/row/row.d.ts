@@ -5,3 +5,10 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 export interface RowProps {
   children: Slot;
 }
+
+/** Its sizes and colours. */
+export interface RowVisuals {
+  justify: string;
+  gap: number;
+  controlBox: number;
+}

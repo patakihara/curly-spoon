@@ -8,3 +8,22 @@ export interface AppBarPageProps {
   body: Slot;
   controls: Slot;
 }
+
+/** Its sizes and colours. */
+export interface AppBarPageVisuals {
+  surface: string;
+  bodyPadding: string;
+  controlsPadding: string;
+  controlsGap: number;
+  bodyAlign: string;
+  bodyGap: number;
+  scrollThumb: string;
+  scrollThumbWidth: number;
+  scrollThumbMin: number;
+  scrollThumbInset: number;
+  scrollThumbRadius: number;
+  scrollThumbHover: string;
+  scrollThumbHoverWidth: number;
+  scrollThumbHoverRadius: number;
+  scrollThumbHit: number;
+}

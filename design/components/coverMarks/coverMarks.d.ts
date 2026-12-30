@@ -6,3 +6,17 @@ export interface CoverMarksProps {
   dot: string;
   dimmed: boolean;
 }
+
+/** Its sizes and colours. */
+export interface CoverMarksVisuals {
+  dimFill: string;
+  lineHeight: number;
+  lineInset: number;
+  lineRadius: number;
+  lineTrack: string;
+  lineFill: string;
+  dotSize: number;
+  dotInset: number;
+  dotFill: string;
+  badgeInset: number;
+}

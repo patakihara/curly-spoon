@@ -8,4 +8,17 @@ export interface SymbolProps {
   grade: number;
   opticalSize: number;
 }
+
+/** Its sizes and colours. */
+export interface SymbolVisuals {
+  font: string;
+  fill: number;
+  weight: number;
+  grade: number;
+  size: number;
+  color: string;
+  mirrored: number[];
+  padEnd: number;
+  slotMaxWidth: number;
+}
 export type SymbolState = 'selected' | 'checked';

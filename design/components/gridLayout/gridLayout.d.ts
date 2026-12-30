@@ -9,3 +9,15 @@ export interface GridLayoutProps {
   state: Slot;
   banner: Slot;
 }
+
+/** Its sizes and colours. */
+export interface GridLayoutVisuals {
+  maxColumnWidth: number;
+  columns: number;
+  gap: number;
+  margin: number;
+  itemAspect: number;
+  snap: string;
+  scrollbarGutter: number;
+  padTop: number;
+}

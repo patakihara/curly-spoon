@@ -10,3 +10,10 @@ export interface ListLayoutProps {
   banner: Slot;
   groupActions: Slot;
 }
+
+/** Its sizes and colours. */
+export interface ListLayoutVisuals {
+  divider: string;
+  groupPad: number;
+  indexPad: number;
+}
