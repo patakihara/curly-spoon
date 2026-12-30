@@ -2145,7 +2145,7 @@ export type StatusState = 'selected' | 'checked' | 'indeterminate' | 'busy' | 'e
 export declare const STATUS_STATES: readonly StatusState[];
 export interface ComponentDef {
   extends?: ComponentName;               // starts from this one: gets its props, states, look, motion, parts and settings (design/load.js resolveExtends); what is written here is added, or wins
-  variant?: true;                        // the same drawing code as the one it extends, with another look (link, a textButton); without it, it has drawing code of its own (gridCard, a listItem)
+  variant?: true;                        // a version of the one it extends: that one's code draws it, with another look (link, a textButton), unless it has other slots or parts (menuItem, a listItem)
   picks?: VariantPicks;                  // 18.0: fixes options of settings it inherits (a child); those are no longer offered to hires or children
   states?: string[];                     // the conditions its look may differ in (enabled, disabled, hover, pressed, focus…): a visual may give a value for each, else its default; inherited, unless it lists its own
   stateFrom?: PropName;                  // 18.0: the prop whose value is the state it is drawn in (the front layer's position); inherited
