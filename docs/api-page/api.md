@@ -3305,7 +3305,55 @@ interface SplashConfig {
 
 A contract says what a component is given and what it may ask for. The component itself is one JSON file in `design/components/`: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.
 
-There are 100 of them, and each is a `ComponentDef` that has only the parts it uses:
+There are 100 of them. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.
+
+Drawing: What a component's file holds; what it is given and what it reports is where a hire connects it.
+
+- component
+- it starts from
+- extends
+- another component, copied
+- picks
+- settings of that one, fixed
+- variant
+- only its look differs from that one
+- it is given
+- props
+- values, and slots for other components
+- optional
+- the props that may be left out
+- it looks like
+- visuals
+- sizes and colours, by state
+- variants
+- its settings, such as size
+- states
+- hover, pressed, disabled, …
+- stateFrom
+- the prop that says its state
+- statuses
+- selected, busy, …
+- placeholder
+- its look while loading
+- provides
+- colours for what lies on it
+- it is made of
+- parts
+- its pieces, and who draws each
+- option
+- what each of its options is drawn as
+- it moves by
+- motion
+- its own small animations
+- it reports
+- events
+- a tap, a scroll, …
+
+### One of them, connected
+
+The hire `gridCard` connects the item's contract, on the left, to the component `gridCard`, on the right. Names that match connect by themselves. What is grey, this card doesn't use.
+
+The type, `ComponentDef`:
 
 ```ts
 interface ComponentDef {
@@ -3393,7 +3441,9 @@ interface FreeEventSpec {
 }
 ```
 
-This is a whole one, `gridCard`. What it does not write, such as how it looks when pressed, comes from `listItem`.
+The whole file of `gridCard`:
+
+What it does not write, such as how it looks when pressed, comes from `listItem`.
 
 ```ts
 {

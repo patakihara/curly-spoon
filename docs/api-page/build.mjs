@@ -226,6 +226,50 @@ ${arrow('M180 54V88', 'in its own words', 188, 76)}
 ${box(10, 92, 340, 56, 'data handshake', 'where it is, what it asks for, what it gives', 'clay')}
 ${arrow('M180 148V182', 'in ours', 188, 170)}
 ${box(10, 186, 340, 52, 'data type', 'song: title, image, …')}</svg>`;
+// what a component's file holds: every field of ComponentDef, by what it is for
+const COMPONENT_FIELDS = [
+  ['it starts from', [['extends', 'another component, copied'], ['picks', 'settings of that one, fixed'], ['variant', 'only its look differs from that one']]],
+  ['it is given', [['props', 'values, and slots for other components'], ['optional', 'the props that may be left out']]],
+  ['it looks like', [['visuals', 'sizes and colours, by state'], ['variants', 'its settings, such as size'], ['states', 'hover, pressed, disabled, …'], ['stateFrom', 'the prop that says its state'], ['statuses', 'selected, busy, …'], ['placeholder', 'its look while loading'], ['provides', 'colours for what lies on it']]],
+  ['it is made of', [['parts', 'its pieces, and who draws each'], ['option', 'what each of its options is drawn as']]],
+  ['it moves by', [['motion', 'its own small animations']]],
+  ['it reports', [['events', 'a tap, a scroll, …']]],
+];
+const anatomy = (() => {
+  const drawn = COMPONENT_FIELDS.flatMap(g => g[1].map(f => f[0])), real = members('ComponentDef').map(m => m.name);
+  for (const f of new Set([...drawn, ...real])) if (!drawn.includes(f) || !real.includes(f)) throw new Error('COMPONENT_FIELDS and ComponentDef differ on ' + f);
+  let y = 42; const out = [];
+  for (const [title, fs] of COMPONENT_FIELDS) {
+    const h = 30 + fs.length * 21, cls = /given|reports/.test(title) ? 'clay' : 'in';
+    out.push(`<rect class="box ${cls}" x="16" y="${y}" width="328" height="${h}" rx="8"/><text class="bt l" x="28" y="${y + 19}">${title}</text>` + fs.map(([a, b], i) => `<text class="mono" x="28" y="${y + 40 + i * 21}">${a}</text><text class="bs l" x="122" y="${y + 40 + i * 21}">${b}</text>`).join(''));
+    y += h + 10;
+  }
+  return `<svg class="big" viewBox="0 0 360 ${y + 8}" role="img" aria-label="What a component's file holds; what it is given and what it reports is where a hire connects it"><rect class="box" x="4" y="4" width="352" height="${y}" rx="12"/><text class="bt l" x="18" y="28">component</text>${out.join('')}</svg>`;
+})();
+// one hired component, drawn as the objects are: the contract on the left, the component on the right, a line for each thing the hire connects
+function hired(hireName) {
+  const hire = JSON.parse(read(`app/hires/${hireName}/${hireName}.json`)), D = specs.components[hire.hires], C = SCHEMAS[hire.contract].contract;
+  if (hire.clauses.some(c => !c.event)) throw new Error('hired() draws only props of the same name and events: ' + hireName);
+  const R = 19, GAP = 13, col = 226, L = [], G = [], lines = [], at = {};
+  const isSlot = t => t === 'slot', props = Object.keys(D.props).filter(k => !isSlot(D.props[k])), cp = Object.keys(C.props), cs = Object.keys(C.slots || {});
+  const gets = props.filter(k => cp.includes(k)), sends = hire.clauses.map(c => [c.event, c.send]);
+  let y = 8;
+  const left = (h, note, rows) => { L.push(`<text class="h" x="4" y="${y + 11}">${h}</text><text class="m" x="${12 + h.length * 9.6}" y="${y + 11}">${note}</text>`); y += R; for (const [k, on] of rows) { at[h + '.' + k] = y + 9; L.push(`<text class="${on ? '' : 'm'}" x="12" y="${y + 13}">${esc(k === 'action' ? 'its own action' : k)}</text>`); y += R; } y += GAP; };
+  left('props', 'of the item', [...gets, ...cp.filter(k => !gets.includes(k))].map(k => [k, gets.includes(k)]));
+  left('slots', '', cs.map(k => [k, false]));
+  left('intents', '', (C.intents || []).map(k => [k, sends.some(s => s[1] === k)]));
+  const end = y; y = 8;
+  const right = (h, rows, cls) => { if (!rows.length) return; G.push(`<text class="h" x="${col}" y="${y + 11}">${h}</text>`); y += R; for (const [k, sub] of rows) { at['>' + h + '.' + k] = y + 9; G.push((cls ? `<circle class="${cls}" cx="${col + 3}" cy="${y + 9}" r="3.2"/>` : '') + `<text x="${col + 12}" y="${y + 13}">${esc(k)}</text>` + (sub ? `<text class="m" x="${col + 12}" y="${y + 13 + 15}">${esc(sub)}</text>` : '')); y += R + (sub ? 15 : 0); } y += GAP; };
+  right('props', gets.map(k => [k]), 'p');
+  right('events', sends.map(s => [s[0]]), 'n');
+  right('settings', Object.entries(D.variants || {}).map(([k, v]) => [k, v.options.join(' or ')]));
+  right('parts', Object.keys(D.parts || {}).map(k => [k]));
+  right('motion', Object.keys(D.motion || {}).map(k => [k]));
+  const H = Math.max(end, y) - 4, x1 = col - 3, from = k => 18 + (k === 'action' ? 14 : k.length) * 7.2;
+  gets.forEach(k => { const a = at['props.' + k], b = at['>props.' + k]; lines.push(`<path class="lp" d="M${from(k)} ${a} C150 ${a} ${x1 - 50} ${b} ${x1} ${b}"/>`); });
+  sends.forEach(([e, s]) => { const a = at['intents.' + s], b = at['>events.' + e]; lines.push(`<path class="ln" d="M${x1} ${b} C${x1 - 50} ${b} 170 ${a} ${from(s) + 6} ${a}" marker-end="url(#ar)"/>`); });
+  return `<svg class="flow" viewBox="0 0 360 ${H}" role="img" aria-label="${hire.hires}: which of the item's props it takes, and what its tap sends"><rect class="side" x="${col - 14}" y="0" width="${360 - col + 14}" height="${H}" rx="8"/>${lines.join('')}${L.join('')}<g class="out">${G.join('')}</g></svg>`;
+}
 // one choreography rule as a timeline: a row per piece named in `rows`, its times read from the rule
 const specs = await loadDesign(async f => read('design/' + f));
 const albumSteps = stepsFor({ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, specs, {});
@@ -316,13 +360,15 @@ ${code(`{
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
 <section id="components"><h2>The components</h2><p>A contract says what a component is given and what it may ask for. The component itself is one JSON file in <code>design/components/</code>: what it looks like, what it is made of and how it moves. It knows no page, no song and no intent. A hire connects it to a contract.</p>
-<p>There are ${Object.keys(specs.components).length} of them, and each is a <code>ComponentDef</code> that has only the parts it uses:</p>
+<p>There are ${Object.keys(specs.components).length} of them. This is all a component's file can hold, and each has only what it uses. The coloured boxes are where a hire connects it.</p><figure>${anatomy}</figure>
+<h3>One of them, connected</h3><p>The hire <code>${EXAMPLE}</code> connects the item's contract, on the left, to the component <code>${EXAMPLE}</code>, on the right. Names that match connect by themselves. What is grey, this card doesn't use.</p><figure>${hired(EXAMPLE)}</figure>
+<details><summary>The type, <code>ComponentDef</code></summary>
 ${code(notesAbove('ComponentDef'))}
 <p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
-${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'FreeEventSpec'].map(typeCode).join('\n\n'))}
-<p>This is a whole one, <code>${EXAMPLE}</code>. What it does not write, such as how it looks when pressed, comes from <code>${example.extends}</code>.</p>
+${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'FreeEventSpec'].map(typeCode).join('\n\n'))}</details>
+<details><summary>The whole file of <code>${EXAMPLE}</code></summary><p>What it does not write, such as how it looks when pressed, comes from <code>${example.extends}</code>.</p>
 ${code(json(example), 'js')}
-<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from this file.</p></section>
+<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from this file.</p></details></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
