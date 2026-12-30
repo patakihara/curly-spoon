@@ -1,5 +1,13 @@
 # Backdrop Nav: the API
 
+This repo holds a music app, written down once and completely: what it has, how it behaves, how it looks and how it moves. Each has its own place, so one can change without touching the others.
+
+The finished app is meant to run directly on these files. The app and its look both matter, though either could in principle be swapped. For another device, such as Android, almost the only new code is the code that draws. The rest is what only the device can do, such as making the sound.
+
+The `.dc.html` files are sketches, to be replaced one day. They only draw what they are told.
+
+This page says how things should be. `docs/not-yet.md` lists where the repo isn't there yet.
+
 Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.
 
 ## The files
@@ -3052,8 +3060,13 @@ In app-config.json: the buttons beside the decks:
       label: { text: 'drawer.open' },
       action: { nav: { type: 'toggleNavigation' } },
       when: {
-        path: '$navigation.expanded',
-        equals: false
+        all: [
+          { env: 'layout', equals: 'wide' },
+          {
+            path: '$navigation.expanded',
+            equals: false
+          }
+        ]
       }
     },
     {
@@ -3062,8 +3075,13 @@ In app-config.json: the buttons beside the decks:
       label: { text: 'drawer.close' },
       action: { nav: { type: 'toggleNavigation' } },
       when: {
-        path: '$navigation.expanded',
-        equals: true
+        all: [
+          { env: 'layout', equals: 'wide' },
+          {
+            path: '$navigation.expanded',
+            equals: true
+          }
+        ]
       }
     },
     {
@@ -3072,7 +3090,8 @@ In app-config.json: the buttons beside the decks:
       label: { text: 'layer.settings' },
       action: {
         nav: { type: 'openLayer', layer: 'Dedede' }
-      }
+      },
+      when: { env: 'layout', equals: 'wide' }
     },
     {
       kind: 'button',
@@ -3080,7 +3099,8 @@ In app-config.json: the buttons beside the decks:
       label: { text: 'layer.account' },
       action: {
         nav: { type: 'openLayer', layer: 'account' }
-      }
+      },
+      when: { env: 'layout', equals: 'wide' }
     }
   ],
   statePolicy: {
@@ -3349,7 +3369,7 @@ interface EventDef {
 }
 ```
 
-The code that draws it is the platform's own. On the web that is `GridCard.dc.html`, which takes every size and colour from the component's file.
+The code that draws it is the platform's own. On the web that is `GridCard.dc.html` for now, a sketch that draws what it is told and takes every size and colour from the component's file.
 
 ## Data
 

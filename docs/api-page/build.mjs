@@ -316,7 +316,11 @@ const page = `<!DOCTYPE html>
 <style>${style}</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker><clipPath id="ph"><rect width="90" height="160" rx="10"/></clipPath></defs></svg>
 <div class="page"><header><h1>Backdrop Nav: the API</h1>
-<p class="lead">Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
+<p class="lead">This repo holds a music app, written down once and completely: what it has, how it behaves, how it looks and how it moves. Each has its own place, so one can change without touching the others.</p>
+<p>The finished app is meant to run directly on these files. The app and its look both matter, though either could in principle be swapped. For another device, such as Android, almost the only new code is the code that draws. The rest is what only the device can do, such as making the sound.</p>
+<p>The <code>.dc.html</code> files are sketches, to be replaced one day. They only draw what they are told.</p>
+<p>This page says how things should be. <code>docs/not-yet.md</code> lists where the repo isn't there yet.</p>
+<p>Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
 <nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : ''}`).join('')}</nav>
 <main>
 <section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
@@ -364,7 +368,7 @@ ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}
 ${code(notesAbove('ComponentDef'))}
 <p>A value of its look is a token, a plain number or word, or a choice between values: by a setting (<code>variant</code> and <code>cases</code>), by a condition (<code>if</code>), or by the surface it lies on (<code>role</code>).</p>
 ${code(['VisualValue', 'Visuals', 'BoxSides'].map(typeLine).join('\n') + '\n\n' + ['TokenRef', 'SurfaceRole', 'VariantCases', 'IfVisual', 'VariantAxis', 'PartMap', 'EventDef'].map(typeCode).join('\n\n'))}</details>
-<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code>, which takes every size and colour from the component's file.</p></section>
+<p>The code that draws it is the platform's own. On the web that is <code>GridCard.dc.html</code> for now, a sketch that draws what it is told and takes every size and colour from the component's file.</p></section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
