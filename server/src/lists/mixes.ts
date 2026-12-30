@@ -1,5 +1,5 @@
 /**
- * How a mix plays: one chapter of a book, or one episode of a show, from each of its titles in turn, as
+ * How a mix plays: one chapter of a book, or one episode of a podcast, from each of its titles in turn, as
  * `turns.ts` has the order. A title goes on from its latest run, and moves it on; a book with no run, from
  * where the person is in it.
  *
@@ -10,12 +10,19 @@
  * going, any entry of one of its titles is that one's turn, and one a jump passed over has had its turn but
  * stays where it is in its title.
  *
- * A digest is one too, whose titles are the shows its rule finds something new in, and whose runs are its
+ * A digest is one too, whose titles are the podcasts its rule finds something new in, and whose runs are its
  * own (`digests.ts`): only an entry that names the digest (`list`) is a turn of it, and the person's runs stay.
  */
 import type { MediaRef } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { endChapter, endEpisode, isDone, type Reads, showAhead, unheld } from '../runs/follow.js';
+import {
+  endChapter,
+  endEpisode,
+  isDone,
+  type Reads,
+  podcastAhead,
+  unheld,
+} from '../runs/follow.js';
 import type { IndexLookup } from '../listening/lookup.js';
 import type {
   ComingEntry,
@@ -37,7 +44,7 @@ export type Books = Pick<IndexLookup, 'expand' | 'at' | 'chapters'>;
 /** What says how the titles of a mix stand for the person. */
 export interface Titles extends Knows {
   books: Books;
-  /** What is new in each show of a digest, by the show's id, played or not, in the digest's order. */
+  /** What is new in each podcast of a digest, by the podcast's id, played or not, in the digest's order. */
   news(digest: StoredList): ReadonlyMap<string, readonly StoredRow[]>;
   /** Whether they have played this episode by now. */
   hasPlayed(episode: StoredRow): boolean;
@@ -52,7 +59,7 @@ function mixOf(reads: Reads, { going }: SessionQueue): StoredList | null {
   return list?.kind === 'mix' || list?.kind === 'digest' ? list : null;
 }
 
-/** The book or the show an entry is of. */
+/** The book or the podcast an entry is of. */
 const titleOf = (reads: Reads, { ref }: QueueEntry): string | null => {
   const row = indexedRow(reads.db, ref.source, ref.id);
   return row?.kind === 'episode' ? row.parentId : (row?.id ?? null);
@@ -128,8 +135,8 @@ function titleAhead(
 ): QueueEntry[] {
   const row = indexedRow(reads.db, ref.source, ref.id);
   if (row === undefined || !knows.plays(row)) return [];
-  if (row.kind === 'show') {
-    const steps = showAhead(reads, s, row.id, most, now);
+  if (row.kind === 'podcast') {
+    const steps = podcastAhead(reads, s, row.id, most, now);
     return steps.map(({ episode }) => ({ ref: { source: 'abs', id: episode } }));
   }
   const from = row.kind === 'book' ? entryIn(reads, row, knows) : null;

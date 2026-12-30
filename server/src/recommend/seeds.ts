@@ -160,8 +160,8 @@ function musicSeeds(db: Db, { tracks, plays, here, imported }: Listened, now: nu
   return owned.seeds(false);
 }
 
-/** Books and shows, from what Audiobookshelf says was begun; an episode counts for its show. */
-function spokenSeeds(db: Db, { heard }: Listened, kind: 'book' | 'show', now: number): Seed[] {
+/** Books and podcasts, from what Audiobookshelf says was begun; an episode counts for its podcast. */
+function spokenSeeds(db: Db, { heard }: Listened, kind: 'book' | 'podcast', now: number): Seed[] {
   const tally = new Tally();
   for (const { id, updatedAt } of heard) {
     const top = topLevelOf(db, { source: 'abs', id });
@@ -177,7 +177,7 @@ export function seedsFrom(db: Db, listened: Listened, now: number): Record<Brows
   return {
     music: musicSeeds(db, listened, now),
     books: spokenSeeds(db, listened, 'book', now),
-    podcasts: spokenSeeds(db, listened, 'show', now),
+    podcasts: spokenSeeds(db, listened, 'podcast', now),
   };
 }
 

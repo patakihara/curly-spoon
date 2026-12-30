@@ -54,9 +54,9 @@ themselves are at the top of `server/src/queues/engine.ts`.
 One JSON object, plain data, written by `pnpm gen` from `server/src/queues/cases.ts`:
 
 - `things`: everything the cases play, as a player knows it from its pages. `kind` is `song`, `album`,
-  `episode`, `show`, `book` or `list`; `queue` the queue it plays in; `ref`, or `list` for a list's id,
-  its name; `entries` what it goes in as, a chapter with where it starts in the book (`startMs`); `show`
-  an episode's show.
+  `episode`, `podcast`, `book` or `list`; `queue` the queue it plays in; `ref`, or `list` for a list's id,
+  its name; `entries` what it goes in as, a chapter with where it starts in the book (`startMs`); `podcast`
+  an episode's podcast.
 - `starts`: the sessions the cases begin from, by name.
 - `cases`: each has its `name`; whether a `player` must get it right alone; the name of its `start`; the
   `command`, exactly as the route takes it, or a new `style`, which is a setting; the `result` as the

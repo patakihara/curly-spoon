@@ -15,9 +15,9 @@ import { type PodcastsData } from '../generated/pages/Podcasts';
 import { artAt, emptied } from './format';
 
 /**
- * The library homes' data from `GET /api/library/{medium}`: each book, show or album as the
+ * The library homes' data from `GET /api/library/{medium}`: each book, podcast or album as the
  * page's card, opening its page by its ref. The page's own words (its tabs, its sorts) stay as the
- * canvas has them; its sort says, in those words, the order the server answered in. A show's card
+ * canvas has them; its sort says, in those words, the order the server answered in. A podcast's card
  * names its host; Podcasts' lists are given (`lists.ts`). Your own requests sit among the cards in
  * that order, each saying where it stands: with no page to open yet, a card has no ref, and Sonora
  * draws it greyed. A home with no card of either kind draws its empty state (`homeState`).
@@ -84,7 +84,7 @@ export function statusOf(availability: Availability): {
  */
 type BookCard = BooksData['library'][number];
 type AlbumCard = MusicData['library'][number];
-type ShowCard = PodcastsData['library'][number];
+type PodcastCard = PodcastsData['library'][number];
 
 /** A card's second line, which says first where a YouTube channel comes from. */
 const tagged = ({ sub, youtube }: { sub: string | null; youtube?: boolean | undefined }): string =>
@@ -150,7 +150,7 @@ export function booksData(list: LibraryList, page: BooksData): BooksData {
   };
 }
 
-/** Your shows, then your lists; lists that failed, null, leave their section out. */
+/** Your podcasts, then your lists; lists that failed, null, leave their section out. */
 export function podcastsData(
   list: LibraryList,
   lists: PodcastsData['lists'] | null,
@@ -162,16 +162,16 @@ export function podcastsData(
     sections: lists === null ? page.sections.filter((s) => s !== 'Lists') : page.sections,
     library: cardsOf(
       list,
-      (show): ShowCard =>
+      (podcast): PodcastCard =>
         ({
-          title: show.title,
-          ref: mediaRefKey(show.ref),
-          sub: tagged(show),
-          image: artAt(show.art, 'medium'),
+          title: podcast.title,
+          ref: mediaRefKey(podcast.ref),
+          sub: tagged(podcast),
+          image: artAt(podcast.art, 'medium'),
           unplayed: false,
-          ...statusOf(show.availability),
-        }) as ShowCard,
-      (asked): ShowCard =>
+          ...statusOf(podcast.availability),
+        }) as PodcastCard,
+      (asked): PodcastCard =>
         ({
           title: asked.title,
           ref: '',
@@ -179,7 +179,7 @@ export function podcastsData(
           image: artAt(asked.art, 'medium'),
           unplayed: false,
           ...statusOf(asked.availability),
-        }) as ShowCard,
+        }) as PodcastCard,
     ),
     lists: lists ?? [],
   };
@@ -216,7 +216,7 @@ export function musicData(list: LibraryList, page: MusicData): MusicData {
 /** What each kind of card is called in Browse's shelf, and the page it opens. */
 const KINDS = {
   book: { label: 'Book', page: 'book' },
-  show: { label: 'Podcast', page: 'show' },
+  podcast: { label: 'Podcast', page: 'podcast' },
   album: { label: 'Album', page: 'album' },
 } as const;
 
@@ -246,7 +246,7 @@ const feedCard = (card: FeedCard): FeedCardData =>
 
 /**
  * Browse, the home page. Its first shelf, from the three library lists, holds what you are part
- * way through (a book, show or album with progress between 0 and 1). Up next and Still listening
+ * way through (a book, podcast or album with progress between 0 and 1). Up next and Still listening
  * come from `GET /api/feed`, each card opening its book or episode. Only Jump back in, Up next and
  * Still listening are left out when empty, unnamed in the page's section bar. The features, the
  * shelves' ids and the shelves later milestones serve (recently added, people, picks, recently

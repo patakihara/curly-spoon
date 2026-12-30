@@ -1,7 +1,7 @@
 export default function Podcasts({ data }) {
   return (
     <BackdropShell
-      back={<BackLayer search="Search your shows and their episodes" />}
+      back={<BackLayer search="Search your podcasts and their episodes" />}
       subheader={<FrontLayerHeader spy sections={data.sections} />}
     >
       <PageBody>
@@ -9,7 +9,7 @@ export default function Podcasts({ data }) {
           <EmptyState
             icon="podcasts"
             title="No podcasts yet"
-            body="Your library shows the shows you’ve played, subscribed to or requested. Search is where to find one."
+            body="Your library shows the podcasts you’ve played, subscribed to or requested. Search is where to find one."
             action={
               <Button variant="secondary" onClick={<Open page="search" />}>
                 Go to Search
@@ -39,18 +39,18 @@ export default function Podcasts({ data }) {
               trailing={<ViewToggle value="grid" />}
             />
           </Section>
-          <Section title="Shows">
+          <Section title="Podcasts">
             <LayoutGrid>
-              <Each of={data.library} as="show">
+              <Each of={data.library} as="podcast">
                 <MediaCard
                   width="100%"
-                  title={show.title}
-                  sub={show.sub}
-                  image={show.image}
-                  unplayed={show.unplayed}
-                  status={show.status}
-                  tone={show.tone}
-                  onClick={<Open page="show" ref={show.ref} />}
+                  title={podcast.title}
+                  sub={podcast.sub}
+                  image={podcast.image}
+                  unplayed={podcast.unplayed}
+                  status={podcast.status}
+                  tone={podcast.tone}
+                  onClick={<Open page="podcast" ref={podcast.ref} />}
                 />
               </Each>
             </LayoutGrid>

@@ -18,7 +18,7 @@
  * Play on a whole thing makes it what the queue plays from. In Auralis and in YouTube Music style it
  * takes the place of what that was: the unplayed rest of it goes, what a person added stays. In Spotify
  * style the old rest plays after the new one. In YouTube Music style, whose one list holds all, an album
- * put next or last was played from too once it is reached. An episode played from its show's page counts
+ * put next or last was played from too once it is reached. An episode played from its podcast's page counts
  * as a whole thing in this, though no more than the one episode goes in (`goOnWith`).
  *
  * What of the spoken queue a play cuts short in the middle is not lost: a chapter, or an episode of a list,
@@ -37,7 +37,7 @@
  * that repeats never runs out, so it calls nothing over.
  *
  * A radio keeps its queue going as a mix does the spoken one, in every style: that of a song music, that of an
- * episode or a show the spoken queue. What it plays are autoplay's picks. A digest is a mix, and an entry that
+ * episode or a podcast the spoken queue. What it plays are autoplay's picks. A digest is a mix, and an entry that
  * is its turn names it (`list`) while it keeps the queue going. Once something else does (`goBy`), what plays
  * or waits is the person's own.
  *
@@ -468,16 +468,16 @@ function playedFrom(
 }
 
 /**
- * What keeps a queue going once something of `from` plays. The two older styles have no such layer: a show
+ * What keeps a queue going once something of `from` plays. The two older styles have no such layer: a podcast
  * keeps none going there, and a mix or a radio does, as nothing else says that it plays.
  */
 const goingWith = (s: SessionValue, from: Going): Going | null =>
-  from.kind !== 'show' || s.queueStyle === 'auralis' ? from : null;
+  from.kind !== 'podcast' || s.queueStyle === 'auralis' ? from : null;
 
 /**
- * An entry of `from`, a show or a mix, or what a radio starts from, was played now. From its `page`, that keeps
+ * An entry of `from`, a podcast or a mix, or what a radio starts from, was played now. From its `page`, that keeps
  * the queue going from then on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
- * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a show takes no
+ * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a podcast takes no
  * mix's or radio's place, as when it was only put next. A radio of a song does so in the music queue, and each
  * begins its run anew.
  */
@@ -491,17 +491,18 @@ export function goOnWith(
   const queue = s.queues[type];
   goesOnAgain(queue);
   const isAuralis = s.queueStyle === 'auralis';
-  const isMix = queue.going !== null && queue.going.kind !== 'show';
-  const goes = isMix && from.kind === 'show' ? isAuralis && page && !mixStays : !isAuralis || page;
+  const isMix = queue.going !== null && queue.going.kind !== 'podcast';
+  const goes =
+    isMix && from.kind === 'podcast' ? isAuralis && page && !mixStays : !isAuralis || page;
   if (goes || queue.going === null) {
     // A mix's turns are its own, whatever its entry was followed by before or is after.
-    if (isMix || from.kind !== 'show') s.autoplay[type] = null;
+    if (isMix || from.kind !== 'podcast') s.autoplay[type] = null;
     if (from.kind === 'radio') s[type === 'music' ? 'radio' : 'spokenRadio'] = null;
     goBy(queue, goingWith(s, from));
   }
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
     giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
-    if (isAuralis || from.kind !== 'show') queue.context = null;
+    if (isAuralis || from.kind !== 'podcast') queue.context = null;
   }
   return s;
 }
@@ -513,7 +514,8 @@ export function goOnWith(
 export function endGoing(session: SessionValue): SessionValue {
   const { active, queues } = session;
   const { going } = queues[active];
-  if (session.queueStyle === 'auralis' || going === null || going.kind === 'show') return session;
+  if (session.queueStyle === 'auralis' || going === null || going.kind === 'podcast')
+    return session;
   const queue = structuredClone(queues[active]);
   goBy(queue, null);
   return {
@@ -1871,10 +1873,10 @@ function play(
   const isRadios = type === 'spoken' && queue.going?.kind === 'radio' && !queue.cleared;
   const ofRadio = isRadios ? { radio: true as const } : {};
   start(queue, { ...entryOf(picked), itemId, ...ofDigest(picked.list), ...ofRadio }, after);
-  // An episode starts its show going, or takes over from one that had nothing left; a mix or a radio goes on past it.
+  // An episode starts its podcast going, or takes over from one that had nothing left; a mix or a radio goes on past it.
   const from = type === 'spoken' ? deps.expand(picked.ref)?.from : undefined;
-  if (from?.kind === 'show' && (queue.going === null || queue.going.kind === 'show')) {
-    queue.going = goingWith(s, { kind: 'show', ref: from.ref });
+  if (from?.kind === 'podcast' && (queue.going === null || queue.going.kind === 'podcast')) {
+    queue.going = goingWith(s, { kind: 'podcast', ref: from.ref });
   }
   const picks = s.autoplay[type]?.picks ?? [];
   const at = picks.findIndex((pick) => pick.itemId === picked.itemId);

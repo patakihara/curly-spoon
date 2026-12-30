@@ -21,7 +21,7 @@ import { type Channels } from '../youtube/channels.js';
 import { type OutsideMusic } from '../catalogues/outsideMusic.js';
 import { Refusal } from '../route.js';
 import { type RequestActDeps, claimArrival, otherReleases, retryRequest } from './job.js';
-import type { ShowCatalogue } from '../catalogues/shows.js';
+import type { PodcastCatalogue } from '../catalogues/podcasts.js';
 import {
   type StoredRequest,
   arrivedRequests,
@@ -67,7 +67,7 @@ export const pastCancel = ({ medium, state }: StoredRequest) =>
 export type RequestDoorDeps = RequestActDeps & {
   maxLive: number;
   /** Vouches for a podcast request's iTunes id; with none, no client's iTunes id is kept. */
-  shows?: Pick<ShowCatalogue, 'confirmed'>;
+  podcasts?: Pick<PodcastCatalogue, 'confirmed'>;
   /** Finds the release group of an album named by its page on YouTube Music. */
   outside?: Pick<OutsideMusic, 'match'> | null;
   /** YouTube's channels, which a request for one waits for while YouTube turns the server away. */

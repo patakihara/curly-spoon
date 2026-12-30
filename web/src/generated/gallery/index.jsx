@@ -33,7 +33,7 @@ export const gallery = [
     name: 'BackdropShell',
     card: 'layouts/backdrop-shell.card.html',
     render: () => (<div style={{height:520}}><BackdropShell platform="desktop"
-      rail={<NavRail items={[{key:'browse',label:'Browse',icon:'explore'},{key:'music',label:'Music',icon:'speaker'},{key:'shows',label:'Podcasts',icon:'podcasts'}]} active="music" expanded={false} onChange={() => {}}/>}
+      rail={<NavRail items={[{key:'browse',label:'Browse',icon:'explore'},{key:'music',label:'Music',icon:'speaker'},{key:'podcasts',label:'Podcasts',icon:'podcasts'}]} active="music" expanded={false} onChange={() => {}}/>}
       back={<BackLayer title="Music"/>}>
       <PageBody platform="desktop">
         <Section title="Recently added" platform="desktop" last>

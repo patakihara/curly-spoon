@@ -10,7 +10,7 @@ import { z } from './zod.js';
 
 /** What a result is. A `track` is a song. */
 export const SearchKind = z
-  .enum(['track', 'album', 'artist', 'book', 'author', 'series', 'show', 'episode'])
+  .enum(['track', 'album', 'artist', 'book', 'author', 'series', 'podcast', 'episode'])
   .openapi('SearchKind');
 export type SearchKind = z.infer<typeof SearchKind>;
 
@@ -36,7 +36,7 @@ export const SearchResult = z
     /** `owned` means it plays. */
     availability: Availability,
     /**
-     * Whether it is yours, and not just the household's: a track or an episode by its album or show, a person
+     * Whether it is yours, and not just the household's: a track or an episode by its album or podcast, a person
      * or a series by what of yours names them.
      */
     inYourLibrary: z.boolean(),
@@ -168,7 +168,7 @@ export const SearchPlaylist = z
 export type SearchPlaylist = z.infer<typeof SearchPlaylist>;
 
 /** A podcast or a YouTube channel, whether the household holds it or not. */
-export const SearchShow = z
+export const SearchPodcast = z
   .object({
     ...OutsideFields,
     /** The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
@@ -180,18 +180,18 @@ export const SearchShow = z
      * `item` as the ref. Else where a request for it stands; null while there is none.
      */
     status: RequestStatus.nullable(),
-    /** The household's show; null while it has none. */
+    /** The household's podcast; null while it has none. */
     item: MediaRef.nullable(),
     /** Whether the person follows it. */
     following: z.boolean(),
     /** How many follow a channel at YouTube, where YouTube says so. */
     subscribers: z.number().int().nonnegative().optional(),
   })
-  .openapi('SearchShow');
-export type SearchShow = z.infer<typeof SearchShow>;
+  .openapi('SearchPodcast');
+export type SearchPodcast = z.infer<typeof SearchPodcast>;
 
-/** Which show: exactly one of `feedUrl` and `youtubeChannelId`. */
-export const SearchShowPageQuery = z.object({
+/** Which podcast: exactly one of `feedUrl` and `youtubeChannelId`. */
+export const SearchPodcastPageQuery = z.object({
   /** A podcast, by its feed's address. */
   feedUrl: z.string().trim().min(1).max(2048).optional(),
   /** The podcast's id at iTunes, beside `feedUrl`, where the row has one. */
@@ -205,9 +205,9 @@ export const SearchShowPageQuery = z.object({
     .regex(/^UC[\w-]{22}$/)
     .optional(),
 });
-export type SearchShowPageQuery = z.infer<typeof SearchShowPageQuery>;
+export type SearchPodcastPageQuery = z.infer<typeof SearchPodcastPageQuery>;
 
-/** An episode of a show the library lacks: to read about, not to play. */
+/** An episode of a podcast the library lacks: to read about, not to play. */
 export const SearchEpisode = z
   .object({
     title: z.string(),
@@ -219,18 +219,18 @@ export const SearchEpisode = z
   .openapi('SearchEpisode');
 export type SearchEpisode = z.infer<typeof SearchEpisode>;
 
-/** A show, to look at before following it. */
-export const SearchShowPage = z
+/** A podcast, to look at before following it. */
+export const SearchPodcastPage = z
   .object({
     /** Its row, as a search lists it. */
-    show: SearchShow,
+    podcast: SearchPodcast,
     /** What it says of itself, as plain text; null when it says nothing. */
     description: z.string().nullable(),
     /** Its newest, the newest first, but the parts of one story by their numbers. */
     episodes: z.array(SearchEpisode),
   })
-  .openapi('SearchShowPage');
-export type SearchShowPage = z.infer<typeof SearchShowPage>;
+  .openapi('SearchPodcastPage');
+export type SearchPodcastPage = z.infer<typeof SearchPodcastPage>;
 
 /** An artist outside the library. */
 export const SearchArtist = z
@@ -255,7 +255,7 @@ export const SearchBest = z
     /** As in `albums`. */
     album: SearchAlbum.optional(),
     /** As in `podcasts`. */
-    podcast: SearchShow.optional(),
+    podcast: SearchPodcast.optional(),
     /** As in `songs`. */
     song: SearchSong.optional(),
     /** As in `artists`. */
@@ -323,18 +323,18 @@ export const ArtistAlbums = z
 export type ArtistAlbums = z.infer<typeof ArtistAlbums>;
 
 /** A podcast iTunes found. */
-export const SearchShowParams = z.object({
+export const SearchPodcastParams = z.object({
   /** Its id at iTunes. */
   itunesId: z.string().regex(/^\d{1,20}$/),
 });
-export type SearchShowParams = z.infer<typeof SearchShowParams>;
+export type SearchPodcastParams = z.infer<typeof SearchPodcastParams>;
 
 /** A podcast PodcastIndex found. */
-export const SearchIndexShowParams = z.object({
+export const SearchIndexPodcastParams = z.object({
   /** Its id at PodcastIndex. */
   indexId: z.string().regex(/^\d{1,20}$/),
 });
-export type SearchIndexShowParams = z.infer<typeof SearchIndexShowParams>;
+export type SearchIndexPodcastParams = z.infer<typeof SearchIndexPodcastParams>;
 
 /** A YouTube channel. */
 export const SearchChannelParams = z.object({
@@ -387,7 +387,7 @@ export const SearchResults = z
     /** Albums the library lacks. */
     albums: z.array(SearchAlbum),
     /** Podcasts and YouTube channels. */
-    podcasts: z.array(SearchShow),
+    podcasts: z.array(SearchPodcast),
     /** Songs outside the library that play straight away. */
     songs: z.array(SearchSong),
     /** Artists outside the library; empty unless `from` names `artists`. */
@@ -407,7 +407,7 @@ export const SearchResults = z
      * left out.
      */
     youtubeResting: z.boolean().optional(),
-    /** Whether the person has any request under way, but for shows. */
+    /** Whether the person has any request under way, but for podcasts. */
     hasRequests: z.boolean(),
   })
   .openapi('SearchResults');
@@ -418,7 +418,7 @@ export const SuggestionList = z
   .object({
     /** The best first. */
     suggestions: z.array(Suggestion),
-    /** Whether the person has any request under way, but for shows. */
+    /** Whether the person has any request under way, but for podcasts. */
     hasRequests: z.boolean(),
   })
   .openapi('SuggestionList');

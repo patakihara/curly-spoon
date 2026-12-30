@@ -1,6 +1,6 @@
 /**
  * Fills in what Audiobookshelf cannot know of an episode it found as a file: its title, notes, date
- * and address, from its show's feed, ported from the old reconciler (stub_reconcile.py
+ * and address, from its podcast's feed, ported from the old reconciler (stub_reconcile.py
  * `backfill_episode_metadata`). Two kinds of episode need it:
  *
  * - one with no enclosure, which Audiobookshelf never matched to the feed;
@@ -18,7 +18,7 @@ import type { EpisodeFill, HeldEpisode } from '../adapters/audiobookshelf/provis
 import type { FeedEpisode } from '../adapters/feed/client.js';
 import { episodeFilenames } from './filename.js';
 import { readStubState } from './format.js';
-import type { ReadShow } from './job.js';
+import type { ReadPodcast } from './job.js';
 import { describe } from './logs.js';
 import { addressBook, byKey, type FileFacts, holdsEpisode, mayShareDate } from './match.js';
 import { isPreviewOf, normTitle, stem, withoutMarker } from './premium.js';
@@ -56,7 +56,7 @@ export interface Fill {
   fill: EpisodeFill;
 }
 
-/** What to write to which of a show's episodes, in the order Audiobookshelf lists them. */
+/** What to write to which of a podcast's episodes, in the order Audiobookshelf lists them. */
 export function fillsFor(
   held: readonly HeldEpisode[],
   feed: readonly FeedEpisode[],
@@ -85,7 +85,7 @@ export function fillsFor(
     const facts = factsOf(episode, filename);
     const item = named.get(filename);
     if (item === undefined) {
-      // A file from the show's earlier feed, now listed under a marked title: its title alone.
+      // A file from the podcast's earlier feed, now listed under a marked title: its title alone.
       const again = titled.get(normTitle(stem(filename)));
       if (!isOurs || again == null || isPreviewOf(episode, again)) return [];
       if (!mayShareDate(facts, again)) return [];
@@ -103,22 +103,26 @@ export function fillsFor(
 }
 
 export interface FillAbs {
-  showEpisodes(itemId: string): Promise<HeldEpisode[]>;
-  fillEpisode(showId: string, episodeId: string, fill: EpisodeFill): Promise<void>;
+  podcastEpisodes(itemId: string): Promise<HeldEpisode[]>;
+  fillEpisode(podcastId: string, episodeId: string, fill: EpisodeFill): Promise<void>;
 }
 
-/** Fills in the episodes of every show the pass before could read; answers how many. */
+/** Fills in the episodes of every podcast the pass before could read; answers how many. */
 export async function fillEpisodes(
-  shows: readonly ReadShow[],
+  podcasts: readonly ReadPodcast[],
   { abs, log }: { abs: FillAbs; log: (line: string) => void },
 ): Promise<number> {
   let filled = 0;
-  for (const { show, folder, episodes } of shows) {
-    const name = show.title ?? show.id;
+  for (const { podcast, folder, episodes } of podcasts) {
+    const name = podcast.title ?? podcast.id;
     try {
-      for (const { episode, fill } of fillsFor(await abs.showEpisodes(show.id), episodes, folder)) {
+      for (const { episode, fill } of fillsFor(
+        await abs.podcastEpisodes(podcast.id),
+        episodes,
+        folder,
+      )) {
         try {
-          await abs.fillEpisode(show.id, episode.id, fill);
+          await abs.fillEpisode(podcast.id, episode.id, fill);
           filled += 1;
           log(`stubs job: ${name}: filled in ${JSON.stringify(fill.title ?? episode.title)}`);
         } catch (error) {

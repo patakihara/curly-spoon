@@ -36,6 +36,7 @@ import net.develivarr.auralis.generated.pages.MusicPage
 import net.develivarr.auralis.generated.pages.NotFoundPage
 import net.develivarr.auralis.generated.pages.NowPlayingPage
 import net.develivarr.auralis.generated.pages.PlaylistPage
+import net.develivarr.auralis.generated.pages.PodcastPage
 import net.develivarr.auralis.generated.pages.PodcastsPage
 import net.develivarr.auralis.generated.pages.QueuePage
 import net.develivarr.auralis.generated.pages.RequestsPage
@@ -45,7 +46,6 @@ import net.develivarr.auralis.generated.pages.SettingsPage
 import net.develivarr.auralis.generated.pages.SetupPage
 import net.develivarr.auralis.generated.pages.ShelfPage
 import net.develivarr.auralis.generated.pages.ShelfReviewPage
-import net.develivarr.auralis.generated.pages.ShowPage
 import net.develivarr.auralis.generated.pages.SignInPage
 
 /** Each of nav.json's Android pages as a typed route: path parameters required, query names optional. */
@@ -62,7 +62,7 @@ sealed interface Route {
     @Serializable data class Author(val ref: String) : Route
     @Serializable data class Series(val ref: String) : Route
     @Serializable data class Podcasts(val sort: String? = null, val seed: String? = null) : Route
-    @Serializable data class Show(val ref: String, val sort: String? = null) : Route
+    @Serializable data class Podcast(val ref: String, val sort: String? = null) : Route
     @Serializable data class Episode(val ref: String) : Route
     @Serializable data class List(val ref: String) : Route
     @Serializable data class Search(val q: String? = null, val kind: String? = null) : Route
@@ -117,7 +117,7 @@ fun AuralisNavGraph(navController: NavHostController, start: Route, actions: Pag
         composable<Route.Author> { AuthorPage(navController, actions) }
         composable<Route.Series> { SeriesPage(navController, actions) }
         composable<Route.Podcasts> { PodcastsPage(navController, actions) }
-        composable<Route.Show> { ShowPage(navController, actions) }
+        composable<Route.Podcast> { PodcastPage(navController, actions) }
         composable<Route.Episode> { EpisodePage(navController, actions) }
         composable<Route.List> { ListPage(navController, actions) }
         composable<Route.Search> { SearchPage(navController, actions) }
@@ -239,7 +239,7 @@ fun lights(destination: NavDestination): String? = when {
     destination.hasRoute<Route.Author>() -> "books"
     destination.hasRoute<Route.Series>() -> "books"
     destination.hasRoute<Route.Podcasts>() -> "podcasts"
-    destination.hasRoute<Route.Show>() -> "podcasts"
+    destination.hasRoute<Route.Podcast>() -> "podcasts"
     destination.hasRoute<Route.Episode>() -> "podcasts"
     destination.hasRoute<Route.List>() -> "podcasts"
     destination.hasRoute<Route.Search>() -> "search"

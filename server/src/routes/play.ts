@@ -1,7 +1,7 @@
 /**
  * Playing an item, as the signed-in person. A Jellyfin track or album plans and streams as
  * `playback/jellyfin.ts` says. For an Audiobookshelf item, `POST /api/play` opens an
- * Audiobookshelf session offering the types the clients play (a podcast episode's on its show, as
+ * Audiobookshelf session offering the types the clients play (a podcast episode's on its podcast, as
  * the library index names it), and ABS chooses:
  * - direct play: one track per file at `/api/media/{ref}/tracks/{n}`, chapters at their absolute
  *   positions across files;
@@ -35,7 +35,7 @@
  * the keep plays and moves on as ever. A song played far enough through is kept by itself
  * (`requests/songs/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
  * told to the person's YouTube account, once connected, in the background (`listening/youtubeSync.ts`). An episode a
- * radio named plays from its show's feed for anyone signed in, through this server's own ranges
+ * radio named plays from its podcast's feed for anyone signed in, through this server's own ranges
  * (`adapters/feed/audio.ts`); where they are in it is held here, and no upstream hears of it.
  */
 import { randomUUID } from 'node:crypto';
@@ -64,7 +64,7 @@ import {
 } from '../adapters/audiobookshelf/client.js';
 import {
   type playSessionSchema,
-  type ShowSummary,
+  type PodcastSummary,
   SUPPORTED_MIME_TYPES,
 } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError } from '../adapters/http/fetch.js';
@@ -138,17 +138,17 @@ type AbsSession = z.infer<typeof playSessionSchema>;
 
 /**
  * What an Audiobookshelf play is, as its session names it: a book by its title and author, an
- * episode (of `show`) by its own title and its show's; with the book's or the show's art, where
+ * episode (of `podcast`) by its own title and its podcast's; with the book's or the podcast's art, where
  * this server serves it.
  */
-function absMeta(db: Db, session: AbsSession, ref: MediaRef, show: string | null): PlaybackMeta {
+function absMeta(db: Db, session: AbsSession, ref: MediaRef, podcast: string | null): PlaybackMeta {
   const named = session.mediaMetadata?.title ?? null;
   const row = indexedRow(db, ref.source, ref.id);
   const card = {
     ...(row === undefined ? { art: null, parent: null } : rowCard(row, holderOf(db, row))),
-    kind: show === null ? ('book' as const) : ('episode' as const),
+    kind: podcast === null ? ('book' as const) : ('episode' as const),
     title: session.displayTitle ?? named ?? '',
-    sub: show === null ? (session.displayAuthor ?? null) : named,
+    sub: podcast === null ? (session.displayAuthor ?? null) : named,
   };
   return metaOf(card, 'spoken');
 }
@@ -339,8 +339,8 @@ export function playRoutes(
       return stayOwn();
     }
   };
-  /** The show an Audiobookshelf id is an episode of, as the library index holds it; else null. */
-  const showOf = (id: string): string | null => {
+  /** The podcast an Audiobookshelf id is an episode of, as the library index holds it; else null. */
+  const podcastOf = (id: string): string | null => {
     const row = indexedRow(db, 'abs', id);
     return row?.kind === 'episode' ? row.parentId : null;
   };
@@ -354,7 +354,7 @@ export function playRoutes(
    * from Audiobookshelf, as every other episode does.
    */
   const videoOf = (
-    episode: ShowSummary['media']['episodes'][number] | undefined,
+    episode: PodcastSummary['media']['episodes'][number] | undefined,
   ): string | null => {
     if (!options.youtube || episode === undefined) return null;
     // Audiobookshelf holds no address for an episode it found as a file; the index has its feed's.
@@ -363,8 +363,8 @@ export function playRoutes(
     if (video === null) return null;
     return isStub(options.youtube.mediaDir, episode.audioFile?.metadata?.path) ? video : null;
   };
-  const episodeOf = async (abs: AbsClient, show: string, id: string) => {
-    const summary = await abs.getItemSummary(show).catch(refusalFor);
+  const episodeOf = async (abs: AbsClient, podcast: string, id: string) => {
+    const summary = await abs.getItemSummary(podcast).catch(refusalFor);
     return summary.mediaType === 'podcast'
       ? summary.media.episodes.find((e) => e.id === id)
       : undefined;
@@ -563,7 +563,7 @@ export function playRoutes(
     const { headers, body } = await audioOf(video, 'bytes=-1');
     await body.cancel();
     const { duration } = row;
-    const show = holderOf(db, row);
+    const podcast = holderOf(db, row);
     const playId = randomUUID().replace(/-/g, '');
     const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
     const hold = ({ position, listened }: UpstreamReport, at = now()) => {
@@ -594,7 +594,7 @@ export function playRoutes(
     playCounts.claim(caller.id, ref, now());
     const plan: PlaybackPlan = {
       meta: {
-        ...metaOf({ ...rowCard(row, show), sub: show?.title ?? null }, 'spoken'),
+        ...metaOf({ ...rowCard(row, podcast), sub: podcast?.title ?? null }, 'spoken'),
         youtube: true,
       },
       tracks: [
@@ -613,7 +613,7 @@ export function playRoutes(
   };
 
   /**
-   * An episode that plays from its show's feed. It is measured anew as it begins, since the
+   * An episode that plays from its podcast's feed. It is measured anew as it begins, since the
    * advertisements in it, and so its length, may be others than when it was picked.
    */
   const playFromFeed = async (
@@ -725,15 +725,17 @@ export function playRoutes(
     const awaited = awaitedVideo(body.ref);
     if (awaited !== null) return playAwaited(request, body.ref, awaited, heldBefore);
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
-    const show = showOf(body.ref.id);
+    const podcast = podcastOf(body.ref.id);
     const device = { deviceId, clientVersion: CLIENT_VERSION };
-    if (show !== null && channelOfItem(db, body.ref) !== null) {
+    if (podcast !== null && channelOfItem(db, body.ref) !== null) {
       // Asked before the play starts, so a refusal is said in words and never as silence.
-      const video = videoOf(await episodeOf(abs, show, body.ref.id));
+      const video = videoOf(await episodeOf(abs, podcast, body.ref.id));
       if (video !== null) await (await audioOf(video, 'bytes=-1')).body.cancel();
     }
     const session = await (
-      show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
+      podcast === null
+        ? abs.play(body.ref.id, device)
+        : abs.playEpisode(podcast, body.ref.id, device)
     ).catch(refusalFor);
     const there = await sessions.ownStand(caller, body.ref, 'now');
     // Auralis lets go of a place their account has a newer one than.
@@ -746,11 +748,11 @@ export function playRoutes(
     // Auralis's own account says nothing of the person.
     const startAt =
       startOf(caller, body.ref, there) ?? (household ? 0 : (session.currentTime ?? 0));
-    const meta = absMeta(db, session, body.ref, show);
+    const meta = absMeta(db, session, body.ref, podcast);
     const own = session.chapters ?? [];
-    // The show's page lists no chapters, so an episode's stay as its file names them.
+    // The podcast's page lists no chapters, so an episode's stay as its file names them.
     const plan = planFor(session, ref, meta, startAt, (length) =>
-      show === null
+      podcast === null
         ? shownChapters(db, body.ref.id, { title: meta.title, duration: length, chapters: own })
         : cutTo(own, length),
     );
@@ -763,7 +765,7 @@ export function playRoutes(
     const playId = plan.progressTarget.playId;
     // A book queues as its chapters; an episode, or a book without chapters, as itself.
     const entries: PlanEntry[] =
-      show === null && plan.chapters.length > 0
+      podcast === null && plan.chapters.length > 0
         ? plan.chapters.map((c, chapter) => ({ entry: { ref: body.ref, chapter }, start: c.start }))
         : [{ entry: { ref: body.ref }, start: 0 }];
     const last = plan.tracks[plan.tracks.length - 1]!;
@@ -925,16 +927,16 @@ export function playRoutes(
       return audioOf(awaited, range, signal);
     }
     const { abs } = await absFor(request, ref);
-    const show = showOf(ref.id);
-    if (show !== null) {
-      // An episode is one file of its show, read as the index reads the show.
+    const podcast = podcastOf(ref.id);
+    if (podcast !== null) {
+      // An episode is one file of its podcast, read as the index reads the podcast.
       if (params.n !== '0') throw new Refusal('not_found');
-      const episode = await episodeOf(abs, show, ref.id);
+      const episode = await episodeOf(abs, podcast, ref.id);
       const video = videoOf(episode);
       if (video !== null) return audioOf(video, range, signal);
       const ino = episode?.audioFile?.ino;
       if (ino === undefined) throw new Refusal('not_found');
-      return passOn(await abs.openFile({ itemId: show, ino }, range).catch(refusalFor));
+      return passOn(await abs.openFile({ itemId: podcast, ino }, range).catch(refusalFor));
     }
     const item = await abs.getItem(ref.id).catch(refusalFor);
     const track = item.media.tracks?.[Number(params.n)];

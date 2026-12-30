@@ -152,9 +152,9 @@ export const playSessionSchema = z
     chapters: z.array(chapterSchema).optional(),
     /** What plays, as ABS names it: a book's title, or an episode's own title. */
     displayTitle: z.string().nullable().optional(),
-    /** A book's authors, or a show's author, as one line. */
+    /** A book's authors, or a podcast's author, as one line. */
     displayAuthor: z.string().nullable().optional(),
-    /** The book's or the show's metadata: for an episode, its `title` is the show's. */
+    /** The book's or the podcast's metadata: for an episode, its `title` is the podcast's. */
     mediaMetadata: z.object({ title: z.string().nullable().optional() }).passthrough().optional(),
   })
   .passthrough();
@@ -348,7 +348,7 @@ const bookMetadataSchema = z.object({
 
 /**
  * One audio file of an item; a book's length is the sum of the files it plays. `ino` names the
- * file an episode streams from, under its show (recorded). `metadata.path` is where Audiobookshelf has it.
+ * file an episode streams from, under its podcast (recorded). `metadata.path` is where Audiobookshelf has it.
  */
 const audioFileSchema = z.object({
   ino: inoSchema.optional(),
@@ -359,9 +359,9 @@ const audioFileSchema = z.object({
 });
 
 /**
- * An episode as a show's item answer lists it. Each carries its own `updatedAt`, which moves
- * when ABS edits the episode even though the show's `updatedAt` does not (recorded: episodes
- * edited in September inside a show last updated in August). `guid` is null for episodes ABS
+ * An episode as a podcast's item answer lists it. Each carries its own `updatedAt`, which moves
+ * when ABS edits the episode even though the podcast's `updatedAt` does not (recorded: episodes
+ * edited in September inside a podcast last updated in August). `guid` is null for episodes ABS
  * matched without one.
  */
 const episodeSchema = z.object({
@@ -378,11 +378,11 @@ const episodeSchema = z.object({
 });
 
 /**
- * `GET /api/items/:id` of a show, not expanded, read for one episode's page: each episode's notes
- * as the show's feed gives them, null when it gives none (recorded, the notes dropped by the
+ * `GET /api/items/:id` of a podcast, not expanded, read for one episode's page: each episode's notes
+ * as the podcast's feed gives them, null when it gives none (recorded, the notes dropped by the
  * recorder).
  */
-export const showNotesSchema = z.object({
+export const podcastNotesSchema = z.object({
   media: z.object({
     episodes: z.array(z.object({ id: z.string(), description: optionalString })),
   }),
@@ -391,8 +391,8 @@ export const showNotesSchema = z.object({
 const itemBase = { id: z.string(), libraryId: z.string(), updatedAt: z.number() };
 
 /**
- * `GET /api/items/:id`, not expanded: what the index reads of a book or a show, and nothing else.
- * zod strips every other field, so a 2,000-episode show parses to little more than its rows.
+ * `GET /api/items/:id`, not expanded: what the index reads of a book or a podcast, and nothing else.
+ * zod strips every other field, so a 2,000-episode podcast parses to little more than its rows.
  * The shapes follow the index recordings (`index-book-*`, `index-show-*`). `coverPath` is null
  * or missing for an item with no cover.
  */
@@ -424,4 +424,4 @@ export const itemSummarySchema = z.discriminatedUnion('mediaType', [
 ]);
 export type ItemSummary = z.infer<typeof itemSummarySchema>;
 export type BookSummary = Extract<ItemSummary, { mediaType: 'book' }>;
-export type ShowSummary = Extract<ItemSummary, { mediaType: 'podcast' }>;
+export type PodcastSummary = Extract<ItemSummary, { mediaType: 'podcast' }>;

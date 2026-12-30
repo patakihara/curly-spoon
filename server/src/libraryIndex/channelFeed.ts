@@ -1,6 +1,6 @@
 /**
  * The address of a channel's feed: `<origin>/feeds/youtube/<channel>.xml`, and of an episode's audio in it,
- * `<origin>/feeds/youtube/<channel>/<video>.<webm|m4a>`. A show is a YouTube channel exactly when
+ * `<origin>/feeds/youtube/<channel>/<video>.<webm|m4a>`. A podcast is a YouTube channel exactly when
  * its feed address has this path, whatever origin it was subscribed under.
  */
 const FEED_PATH = /^\/feeds\/youtube\/(UC[\w-]{22})\.xml$/;

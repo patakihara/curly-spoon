@@ -75,7 +75,11 @@ export function what(id: string): Expansion {
   const n = lengths[id];
   if (n === undefined) {
     return ref(id).source === 'abs'
-      ? { kind: 'episode', entries: [{ ref: ref(id) }], from: { kind: 'show', ref: ref('show') } }
+      ? {
+          kind: 'episode',
+          entries: [{ ref: ref(id) }],
+          from: { kind: 'podcast', ref: ref('podcast') },
+        }
       : { kind: 'track', entries: [{ ref: ref(id) }], from: null };
   }
   if (!isBook(id))

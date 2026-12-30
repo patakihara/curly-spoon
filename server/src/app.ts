@@ -30,7 +30,7 @@ import { type Reach } from './upstream/reach.js';
 import type { RequestDoorDeps } from './requests/ask.js';
 import { SIGN_IN_PAGE, signOnRoutes } from './routes/signOn.js';
 import { type Sessions } from './queues/sessions.js';
-import type { ShowCatalogue } from './catalogues/shows.js';
+import type { PodcastCatalogue } from './catalogues/podcasts.js';
 import type { SignOn } from './auth/oidc.js';
 import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
 import { type VideoSkips } from './youtube/skips.js';
@@ -51,6 +51,7 @@ import { libraryRoutes } from './routes/library.js';
 import { lyricsRoutes } from './routes/lyrics.js';
 import { playedRoutes } from './routes/played.js';
 import { registerAccess } from './auth/access.js';
+import { readOldWords, todaysAddress } from './oldWords.js';
 import { renameRefs } from './libraryIndex/awaited.js';
 import { requestRoutes } from './routes/requests.js';
 import { retiredWorkerRoute } from './retiredWorker.js';
@@ -106,7 +107,7 @@ export interface RouteDeps {
   music: Music | null;
   /** Albums and artists outside the library, while YouTube Music can be asked. */
   outside: OutsideMusic | null;
-  /** The radio of an episode, and what plays an episode from its show's feed; null, neither is there. */
+  /** The radio of an episode, and what plays an episode from its podcast's feed; null, neither is there. */
   feedEpisodes: FeedEpisodes | null;
   /**
    * YouTube's channels, what players pass over in their episodes, and the media folder those files are
@@ -120,7 +121,7 @@ export interface RouteDeps {
   /** What Search lists of what the library lacks, each while its medium can be requested. */
   bookCatalogue: BookCatalogue | null;
   albumCatalogue: AlbumCatalogue | null;
-  showCatalogue: ShowCatalogue | null;
+  podcastCatalogue: PodcastCatalogue | null;
 }
 
 /** The routes whose query the log leaves out. */
@@ -169,6 +170,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: loggerOptions(options.logger),
     trustProxy: proxy.trust,
+    rewriteUrl: (request) => todaysAddress(request.url ?? '/'),
     frameworkErrors: answerFailure,
     clientErrorHandler(this: FastifyInstance, error, socket) {
       refuseConnection(this.log, error, socket);
@@ -179,6 +181,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   app.removeContentTypeParser('text/plain');
   await app.register(fastifyCookie);
   registerAccess(app, { db, proxy, cookieSecure, publicOrigin, now: Date.now });
+  readOldWords(app);
 
   // Of an awaited episode's audio, a player goes on with what it began.
   app.addHook('preValidation', (request, _reply, done) => {
@@ -263,7 +266,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
   lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
   downloadRoutes(app, { db, reach, now });
   skipRoutes(app, { db, reach, skips: youtube?.skips ?? null });
-  const { bookCatalogue, albumCatalogue, showCatalogue } = deps;
+  const { bookCatalogue, albumCatalogue, podcastCatalogue } = deps;
   searchRoutes(app, {
     db,
     reach,
@@ -277,7 +280,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
         : { source: deps.playlists, importable: imports.available },
     ...(bookCatalogue === null ? {} : { catalogue: bookCatalogue }),
     ...(albumCatalogue === null ? {} : { albumCatalogue }),
-    ...(showCatalogue === null ? {} : { shows: showCatalogue }),
+    ...(podcastCatalogue === null ? {} : { podcasts: podcastCatalogue }),
   });
   settingsRoutes(app, { db, sessions, now });
   requestRoutes(app, requests);

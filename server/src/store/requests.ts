@@ -287,8 +287,8 @@ export const requestsListed = (db: Db, userId: string, log?: JobLog): StoredRequ
     ({ medium, state }) => medium !== 'podcast' && state.status !== 'inLibrary',
   );
 
-/** The shows a person asked for that have not landed: unlisted, and seen where they were asked for. */
-export const showsUnderWay = (db: Db, userId: string, log?: JobLog): StoredRequest[] =>
+/** The podcasts a person asked for that have not landed: unlisted, and seen where they were asked for. */
+export const podcastsUnderWay = (db: Db, userId: string, log?: JobLog): StoredRequest[] =>
   requestsOf(db, userId, log).filter(
     ({ medium, state }) => medium === 'podcast' && state.status !== 'inLibrary',
   );

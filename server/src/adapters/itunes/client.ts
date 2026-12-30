@@ -1,13 +1,13 @@
 /**
  * The iTunes podcast search (`new ItunesClient({ baseUrl, fetch, clock? })`): no key, no account.
- * `searchShows(words)` asks `GET /search?media=podcast&entity=podcast&term=&limit=25` and answers
- * the shows that can be subscribed to. Every call waits its turn in one queue, at least 1 s after
+ * `searchPodcasts(words)` asks `GET /search?media=podcast&entity=podcast&term=&limit=25` and answers
+ * the podcasts that can be subscribed to. Every call waits its turn in one queue, at least 1 s after
  * the one before; one client serves the whole server, so the gap is the whole server's. An answer
  * is kept a day by its words (Apple sends `cache-control: max-age=86400`, checked live), so the
  * same words ask nothing again that day. A failure is an `AdapterError`, kept for no time; Search
  * turns it into no rows.
  *
- * `lookup(ids)` asks `GET /lookup` for shows by their iTunes ids, in the same queue, and keeps nothing.
+ * `lookup(ids)` asks `GET /lookup` for podcasts by their iTunes ids, in the same queue, and keeps nothing.
  *
  * A row is dropped when it has no `feedUrl`, or when its feed's address alone is refused
  * (`publicFeedUrl`: http or https to a public host, no credentials), as a request for it would
@@ -48,8 +48,8 @@ const realClock: Clock = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
-/** A show a person can subscribe to, as Search shows it. */
-export interface ItunesShow {
+/** A podcast a person can subscribe to, as Search shows it. */
+export interface ItunesPodcast {
   /** iTunes' collection id, digits. */
   itunesId: string;
   title: string;
@@ -84,7 +84,7 @@ function artOf(address: string | undefined): string | null {
   }
 }
 
-function showOf(row: ItunesRow): ItunesShow | null {
+function podcastOf(row: ItunesRow): ItunesPodcast | null {
   const feedUrl = row.feedUrl === undefined ? null : publicFeedUrl(row.feedUrl);
   if (feedUrl === null) return null;
   return {
@@ -105,51 +105,51 @@ export class ItunesClient {
   private tail: Promise<void> = Promise.resolve();
   private nextAt = 0;
   private waiting = 0;
-  private readonly cache = new Map<string, { at: number; shows: Promise<ItunesShow[]> }>();
-  private readonly listedShows = new Map<string, { at: number; show: ItunesShow }>();
+  private readonly cache = new Map<string, { at: number; podcasts: Promise<ItunesPodcast[]> }>();
+  private readonly listedPodcasts = new Map<string, { at: number; podcast: ItunesPodcast }>();
 
   constructor(private readonly opts: ItunesClientOptions) {
     this.clock = opts.clock ?? realClock;
   }
 
-  /** The shows whose names match the words, in iTunes' order; none for blank words. */
-  searchShows(words: string): Promise<ItunesShow[]> {
+  /** The podcasts whose names match the words, in iTunes' order; none for blank words. */
+  searchPodcasts(words: string): Promise<ItunesPodcast[]> {
     const key = keyOf(words);
     if (key === '') return Promise.resolve([]);
     const kept = this.cache.get(key);
-    if (kept !== undefined && this.clock.now() - kept.at < ITUNES_CACHE_MS) return kept.shows;
+    if (kept !== undefined && this.clock.now() - kept.at < ITUNES_CACHE_MS) return kept.podcasts;
     this.cache.delete(key);
     if (this.waiting >= ITUNES_MOST_WAITING) return Promise.reject(new Error('iTunes is busy'));
     this.waiting += 1;
-    const shows = this.ask(key).finally(() => {
+    const podcasts = this.ask(key).finally(() => {
       this.waiting -= 1;
     });
-    this.cache.set(key, { at: this.clock.now(), shows });
+    this.cache.set(key, { at: this.clock.now(), podcasts });
     while (this.cache.size > ITUNES_CACHE_ENTRIES) {
       this.cache.delete(this.cache.keys().next().value!);
     }
-    shows.catch(() => {
-      if (this.cache.get(key)?.shows === shows) this.cache.delete(key);
+    podcasts.catch(() => {
+      if (this.cache.get(key)?.podcasts === podcasts) this.cache.delete(key);
     });
-    return shows;
+    return podcasts;
   }
 
-  /** The show with this iTunes id as an answer within the cache's time listed it; else null. */
-  listed(itunesId: string): ItunesShow | null {
-    const kept = this.listedShows.get(itunesId);
+  /** The podcast with this iTunes id as an answer within the cache's time listed it; else null. */
+  listed(itunesId: string): ItunesPodcast | null {
+    const kept = this.listedPodcasts.get(itunesId);
     if (kept === undefined || this.clock.now() - kept.at >= ITUNES_CACHE_MS) return null;
-    return kept.show;
+    return kept.podcast;
   }
 
-  /** The shows with these iTunes ids that can be subscribed to, in the order asked. */
-  async lookup(ids: readonly string[]): Promise<ItunesShow[]> {
+  /** The podcasts with these iTunes ids that can be subscribed to, in the order asked. */
+  async lookup(ids: readonly string[]): Promise<ItunesPodcast[]> {
     if (ids.length === 0) return [];
-    const shows = await this.shows('lookup', { id: ids.join(','), entity: 'podcast' });
-    return ids.flatMap((id) => shows.find((show) => show.itunesId === id) ?? []);
+    const podcasts = await this.podcasts('lookup', { id: ids.join(','), entity: 'podcast' });
+    return ids.flatMap((id) => podcasts.find((podcast) => podcast.itunesId === id) ?? []);
   }
 
-  private ask(term: string): Promise<ItunesShow[]> {
-    return this.shows('search', {
+  private ask(term: string): Promise<ItunesPodcast[]> {
+    return this.podcasts('search', {
       media: 'podcast',
       entity: 'podcast',
       term,
@@ -157,7 +157,7 @@ export class ItunesClient {
     });
   }
 
-  private async shows(path: string, params: Record<string, string>): Promise<ItunesShow[]> {
+  private async podcasts(path: string, params: Record<string, string>): Promise<ItunesPodcast[]> {
     await this.turn();
     const base = this.opts.baseUrl.endsWith('/') ? this.opts.baseUrl : `${this.opts.baseUrl}/`;
     const url = new URL(path, base);
@@ -168,18 +168,18 @@ export class ItunesClient {
       { maxBytes: ITUNES_MAX_BYTES, timeoutMs: this.opts.timeoutMs ?? ITUNES_LIMIT_MS },
       searchAnswerSchema,
     );
-    const shows = rows.flatMap((row) => {
-      const show = showOf(row);
-      return show === null ? [] : [show];
+    const podcasts = rows.flatMap((row) => {
+      const podcast = podcastOf(row);
+      return podcast === null ? [] : [podcast];
     });
-    for (const show of shows) {
-      this.listedShows.delete(show.itunesId);
-      this.listedShows.set(show.itunesId, { at: this.clock.now(), show });
+    for (const podcast of podcasts) {
+      this.listedPodcasts.delete(podcast.itunesId);
+      this.listedPodcasts.set(podcast.itunesId, { at: this.clock.now(), podcast });
     }
-    while (this.listedShows.size > ITUNES_CACHE_ENTRIES * ITUNES_SEARCH_LIMIT) {
-      this.listedShows.delete(this.listedShows.keys().next().value!);
+    while (this.listedPodcasts.size > ITUNES_CACHE_ENTRIES * ITUNES_SEARCH_LIMIT) {
+      this.listedPodcasts.delete(this.listedPodcasts.keys().next().value!);
     }
-    return shows;
+    return podcasts;
   }
 
   /** Waits until this call may start, and keeps the next one 1 s behind it. */

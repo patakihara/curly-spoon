@@ -122,7 +122,7 @@ fun EpisodePage(navController: NavController, actions: PageActions) {
                                                     actions.onPlay("the-night-ferry", PlayQueue.SPOKEN, PlayMode.NEXT)
                                                 },
                                                 onSubtitle = {
-                                                    navController.navigate(Route.Show(ref = "the-long-read"))
+                                                    navController.navigate(Route.Podcast(ref = "the-long-read"))
                                                 },
                                                 menu = {
                                                     OverflowMenu(
@@ -134,8 +134,8 @@ fun EpisodePage(navController: NavController, actions: PageActions) {
                                                                     icon = "check_circle",
                                                                 ),
                                                                 OverflowMenuItem(
-                                                                    key = "show",
-                                                                    label = "Go to show",
+                                                                    key = "podcast",
+                                                                    label = "Go to podcast",
                                                                     icon = "podcasts",
                                                                 ),
                                                                 OverflowMenuItem(
@@ -163,7 +163,7 @@ fun EpisodePage(navController: NavController, actions: PageActions) {
                             )
                             Section(
                                 SectionProps(
-                                    title = "Show notes",
+                                    title = "Episode notes",
                                     platform = Platform.MOBILE,
                                     children = {
                                         ExpandableText(
@@ -177,7 +177,7 @@ fun EpisodePage(navController: NavController, actions: PageActions) {
                             )
                             Section(
                                 SectionProps(
-                                    title = "More from the show",
+                                    title = "More from the podcast",
                                     platform = Platform.MOBILE,
                                     last = true,
                                     children = {

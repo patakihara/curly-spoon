@@ -43,7 +43,7 @@ export interface Services {
   signOn: OidcClient | null;
   /** Audiobookshelf with Auralis's own listen-only key, for where a person's account does not reach. */
   abs: AbsClient | null;
-  /** Audiobookshelf's admin side: accounts, their keys, and the shows it holds. */
+  /** Audiobookshelf's admin side: accounts, their keys, and the podcasts it holds. */
   absAdmin: AbsProvisioner | null;
   /** Jellyfin with its API key. */
   jellyfin: JellyfinClient | null;
@@ -61,7 +61,7 @@ export interface Services {
   itunes: ItunesClient;
   applePodcasts: ApplePodcastsClient;
   podcastIndex: PodcastIndexClient | null;
-  /** Reads the feed of a show the household holds, its own YouTube channels' included. */
+  /** Reads the feed of a podcast the household holds, its own YouTube channels' included. */
   feeds: (url: string) => Promise<Feed>;
   youtube: YoutubeClient;
   sponsorblock: SponsorblockClient | null;

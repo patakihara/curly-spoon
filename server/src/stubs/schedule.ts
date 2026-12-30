@@ -14,7 +14,7 @@ export const nextHalfPast = (now: number): number =>
 
 export interface ScheduleOptions {
   readonly take: () => Asked;
-  /** Runs one pass to its end, over every show or the one named. */
+  /** Runs one pass to its end, over every podcast or the one named. */
   readonly run: (onlyItem: string | undefined) => Promise<void>;
   readonly now?: () => number;
   readonly log: (line: string) => void;
@@ -28,9 +28,9 @@ export function schedulePasses({ take, run, now = Date.now, log }: ScheduleOptio
     const isDue = now() >= due;
     const { all, items } = take();
     if (isDue) due = nextHalfPast(now());
-    // A pass over every show covers the ones asked for by name.
+    // A pass over every podcast covers the ones asked for by name.
     for (const item of isDue || all ? [undefined] : items) {
-      // One show's failure keeps none of the others asked for from its turn.
+      // One podcast's failure keeps none of the others asked for from its turn.
       await run(item).catch((error: unknown) => log(`stubs: a pass failed: ${String(error)}`));
     }
   };

@@ -78,7 +78,7 @@ const routes: Record<string, string> = {
   "artist": "/music/artists/:ref",
   "book": "/books/:ref",
   "author": "/books/authors/:ref",
-  "show": "/podcasts/:ref",
+  "podcast": "/podcasts/:ref",
   "episode": "/podcasts/episodes/:ref",
   "shelf": "/shelves/:id"
 };

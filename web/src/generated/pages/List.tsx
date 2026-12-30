@@ -21,7 +21,7 @@ const placeholder = {
     "/art/deep-inertia-radio.jpg"
   ],
   "nextLabel": null,
-  "meta": "4 shows · 6 episodes · oldest first",
+  "meta": "4 podcasts · 6 episodes · oldest first",
   "menu": [
     {
       "key": "order",
@@ -29,8 +29,8 @@ const placeholder = {
       "icon": "swap_vert"
     },
     {
-      "key": "shows",
-      "label": "Choose shows",
+      "key": "podcasts",
+      "label": "Choose podcasts",
       "icon": "podcasts"
     },
     {
@@ -49,7 +49,7 @@ const placeholder = {
       "icon": "delete"
     }
   ],
-  "shows": [
+  "podcasts": [
     {
       "title": "Deep Inertia Radio",
       "sub": "Daily",
@@ -167,7 +167,7 @@ const placeholder = {
 /** The route of each page this page may open: its structure links, and its own. */
 const routes: Record<string, string> = {
   "book": "/books/:ref",
-  "show": "/podcasts/:ref",
+  "podcast": "/podcasts/:ref",
   "episode": "/podcasts/episodes/:ref",
   "list": "/lists/:ref"
 };
@@ -398,12 +398,12 @@ export default function List({ data = placeholder, state = 'full' }: ListProps) 
           platform={platform}
         />
       </Section>
-      {data.shows.length > 0 && (
-        <Section title="Shows" platform={platform}>
+      {data.podcasts.length > 0 && (
+        <Section title="Podcasts" platform={platform}>
           <Shelf platform={platform}>
-            {data.shows.map((show, i) => (
+            {data.podcasts.map((podcast, i) => (
               <Fragment key={i}>
-                <MediaCard size="sm" title={show.title} sub={show.sub} image={show.image} onClick={show.ref ? () => navigate(generatePath('/podcasts/:ref', { ref: show.ref })) : undefined} platform={platform} />
+                <MediaCard size="sm" title={podcast.title} sub={podcast.sub} image={podcast.image} onClick={podcast.ref ? () => navigate(generatePath('/podcasts/:ref', { ref: podcast.ref })) : undefined} platform={platform} />
               </Fragment>
             ))}
           </Shelf>

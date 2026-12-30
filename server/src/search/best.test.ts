@@ -1,4 +1,4 @@
-import type { SearchArtist, SearchShow, SearchSong } from '@auralis/schema';
+import type { SearchArtist, SearchPodcast, SearchSong } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { bestOf, type Found } from './best.js';
 
@@ -18,12 +18,12 @@ const song = (title: string, artist: string): SearchSong => ({
   art: null,
   availability: { kind: 'streamable' },
 });
-const show = (title: string, host: string, subscribers?: number): SearchShow => ({
+const podcast = (title: string, host: string, subscribers?: number): SearchPodcast => ({
   ref: {
     medium: 'podcast',
     target: { title, creator: host, ids: { feedUrl: `https://x.test/${host}` } },
   },
-  kind: 'show',
+  kind: 'podcast',
   title,
   creators: [host],
   parent: null,
@@ -48,9 +48,9 @@ describe('a search’s rows as one ranking', () => {
       songs: [song('Hideaway', 'Jacob Collier'), song('Angela', 'The Lumineers')],
       artists: [artist('Jacob Collier'), artist('Angela Collier')],
       podcasts: [
-        show('Angela Collier', '@acollierastro', 386_000),
-        show('Angela Collier', '@other', 2),
-        show('Extraordinary Universe', 'iHeart'),
+        podcast('Angela Collier', '@acollierastro', 386_000),
+        podcast('Angela Collier', '@other', 2),
+        podcast('Extraordinary Universe', 'iHeart'),
       ],
     };
     const best = said('angela collier', found);
@@ -64,7 +64,7 @@ describe('a search’s rows as one ranking', () => {
 
   it('put an artist first when the songs found are theirs, whatever a podcast is called', () => {
     const songs = ['Come Together', 'Yesterday', 'Let It Be'].map((t) => song(t, 'The Beatles'));
-    const podcasts = [show('The Beatles', 'A fan', 40_000), show('The Beatles Hour', 'B')];
+    const podcasts = [podcast('The Beatles', 'A fan', 40_000), podcast('The Beatles Hour', 'B')];
     const best = said('beatles', { songs, podcasts, artists: [artist('The Beatles')] });
     expect(best).toEqual([
       'artist The Beatles',

@@ -41,7 +41,7 @@ import {
   markFinishedSchema,
   type PlayRequest,
   playSessionSchema,
-  showNotesSchema,
+  podcastNotesSchema,
   type SessionSync,
   statusSchema,
   SUPPORTED_MIME_TYPES,
@@ -140,7 +140,7 @@ export class AbsClient {
     return this.call(`api/authors/${encodeURIComponent(authorId)}`, authorSchema);
   }
 
-  /** A book or a show as the index reads it: `GET /api/items/:id`, not expanded. */
+  /** A book or a podcast as the index reads it: `GET /api/items/:id`, not expanded. */
   getItemSummary(itemId: string): Promise<z.infer<typeof itemSummarySchema>> {
     return this.call(`api/items/${encodeURIComponent(itemId)}`, itemSummarySchema);
   }
@@ -173,10 +173,13 @@ export class AbsClient {
     };
   }
 
-  /** One episode's notes, from its show's answer: null when it has none or the show lists no such episode. */
-  async getEpisodeNotes(showId: string, episodeId: string): Promise<string | null> {
-    const show = await this.call(`api/items/${encodeURIComponent(showId)}`, showNotesSchema);
-    return show.media.episodes.find((e) => e.id === episodeId)?.description ?? null;
+  /** One episode's notes, from its podcast's answer: null when it has none or the podcast lists no such episode. */
+  async getEpisodeNotes(podcastId: string, episodeId: string): Promise<string | null> {
+    const podcast = await this.call(
+      `api/items/${encodeURIComponent(podcastId)}`,
+      podcastNotesSchema,
+    );
+    return podcast.media.episodes.find((e) => e.id === episodeId)?.description ?? null;
   }
 
   getItem(itemId: string): Promise<z.infer<typeof itemSchema>> {
@@ -196,13 +199,13 @@ export class AbsClient {
     return this.startPlay(`api/items/${encodeURIComponent(itemId)}/play`, device, options);
   }
 
-  /** Starts a playback session on one episode of a podcast show, as `play` does for a book. */
+  /** Starts a playback session on one episode of a podcast, as `play` does for a book. */
   playEpisode(
-    showId: string,
+    podcastId: string,
     episodeId: string,
     device: { deviceId: string; clientVersion: string },
   ): Promise<z.infer<typeof playSessionSchema>> {
-    const path = `api/items/${encodeURIComponent(showId)}/play/${encodeURIComponent(episodeId)}`;
+    const path = `api/items/${encodeURIComponent(podcastId)}/play/${encodeURIComponent(episodeId)}`;
     return this.startPlay(path, device, {});
   }
 
@@ -277,7 +280,7 @@ export class AbsClient {
     }
   }
 
-  /** The person's progress on one episode of a show, or null when they have none. */
+  /** The person's progress on one episode of a podcast, or null when they have none. */
   async findMyEpisodeProgress(itemId: string, episodeId: string): Promise<MediaProgress | null> {
     const path = `api/me/progress/${encodeURIComponent(itemId)}/${encodeURIComponent(episodeId)}`;
     try {
@@ -288,13 +291,13 @@ export class AbsClient {
     }
   }
 
-  /** Marks one episode of a show finished for the person: `PATCH /api/me/progress/:item/:episode`. */
+  /** Marks one episode of a podcast finished for the person: `PATCH /api/me/progress/:item/:episode`. */
   async markEpisodeFinished(itemId: string, episodeId: string): Promise<void> {
     const path = `api/me/progress/${encodeURIComponent(itemId)}/${encodeURIComponent(episodeId)}`;
     await this.call(path, markFinishedSchema, { method: 'PATCH', json: { isFinished: true } });
   }
 
-  /** Puts one episode of a show back at its start and not finished, for the person. */
+  /** Puts one episode of a podcast back at its start and not finished, for the person. */
   async markEpisodeUnplayed(itemId: string, episodeId: string): Promise<void> {
     const path = `api/me/progress/${encodeURIComponent(itemId)}/${encodeURIComponent(episodeId)}`;
     const json = { isFinished: false, currentTime: 0 };

@@ -1,6 +1,6 @@
-export default function Show({ data }) {
+export default function Podcast({ data }) {
   return (
-    <BackdropShell back={<BackLayer title={data.title} search="Search this show's episodes" />}>
+    <BackdropShell back={<BackLayer title={data.title} search="Search this podcast's episodes" />}>
       <PageBody width="list">
         <Section>
           <MediaHeader
@@ -61,7 +61,7 @@ export default function Show({ data }) {
                 title={other.title}
                 sub={other.sub}
                 image={other.image}
-                onClick={<Open page="show" ref={other.ref} />}
+                onClick={<Open page="podcast" ref={other.ref} />}
               />
             </Each>
           </Shelf>

@@ -9,12 +9,12 @@ export const PREFETCH_AHEAD = 3;
 const ACTIVE_MS = 14 * 24 * 3600 * 1000;
 
 /**
- * For each person and each show they listened to in the last 14 days: the first unfinished episodes
+ * For each person and each podcast they listened to in the last 14 days: the first unfinished episodes
  * from the one they last played, that one and 3 after it, oldest first; then the newest unfinished
  * one, where Audiobookshelf's Android app goes on. As Audiobookshelf's paths, each once.
  */
 export function upcoming(
-  shows: readonly { readonly episodes: readonly HeldEpisode[] }[],
+  podcasts: readonly { readonly episodes: readonly HeldEpisode[] }[],
   progress: readonly ListenerProgress[],
   now: number,
 ): string[] {
@@ -24,7 +24,7 @@ export function upcoming(
     byUser.set(row.userId, rows.set(row.episodeId, row));
   }
   const paths = new Set<string>();
-  for (const { episodes } of shows) {
+  for (const { episodes } of podcasts) {
     const dated = episodes
       .flatMap((e) => (e.publishedAt === null ? [] : [{ ...e, publishedAt: e.publishedAt }]))
       .sort((a, b) => a.publishedAt - b.publishedAt);

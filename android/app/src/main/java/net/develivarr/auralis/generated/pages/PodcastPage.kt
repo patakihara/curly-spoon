@@ -50,9 +50,9 @@ import net.develivarr.auralis.ui.sonora.Section
 import net.develivarr.auralis.ui.sonora.Shelf
 import net.develivarr.auralis.ui.sonora.SortFilterBar
 
-/** Show, as design/app/pages/show.page.jsx draws it on the phone, with its placeholder data. */
+/** Podcast, as design/app/pages/podcast.page.jsx draws it on the phone, with its placeholder data. */
 @Composable
-fun ShowPage(navController: NavController, actions: PageActions) {
+fun PodcastPage(navController: NavController, actions: PageActions) {
     BackHandler { closePage(navController, Route.Podcasts()) }
     BackdropShell(
         BackdropShellProps(
@@ -69,7 +69,7 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                 ),
                             )
                         },
-                        search = "Search this show's episodes",
+                        search = "Search this podcast's episodes",
                         platform = Platform.MOBILE,
                     ),
                 )
@@ -349,7 +349,7 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                                             platform = Platform.MOBILE,
                                                             image = "/art/signal-noise.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "signal-and-noise"))
+                                                                navController.navigate(Route.Podcast(ref = "signal-and-noise"))
                                                             },
                                                         ),
                                                     )
@@ -360,7 +360,7 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                                             platform = Platform.MOBILE,
                                                             image = "/art/sonic-tales.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "sonic-tales"))
+                                                                navController.navigate(Route.Podcast(ref = "sonic-tales"))
                                                             },
                                                         ),
                                                     )
@@ -371,7 +371,7 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                                             platform = Platform.MOBILE,
                                                             image = "/art/tears-of-ice.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "tears-of-ice"))
+                                                                navController.navigate(Route.Podcast(ref = "tears-of-ice"))
                                                             },
                                                         ),
                                                     )
@@ -382,7 +382,7 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                                             platform = Platform.MOBILE,
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "deep-inertia-radio"))
+                                                                navController.navigate(Route.Podcast(ref = "deep-inertia-radio"))
                                                             },
                                                         ),
                                                     )

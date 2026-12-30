@@ -1,29 +1,29 @@
 /**
- * One book, show, episode or album opened, and a book's, show's or album's art. Each is one the
+ * One book, podcast, episode or album opened, and a book's, podcast's or album's art. Each is one the
  * index holds, read through the person's own account where it reaches, else through Auralis's
- * (`upstream/reach.ts`), as playing it would: a book, show or album at the top level, or an episode
- * under its show. Anything else, a track included, or with neither account able to read it, answers
+ * (`upstream/reach.ts`), as playing it would: a book, podcast or album at the top level, or an episode
+ * under its podcast. Anything else, a track included, or with neither account able to read it, answers
  * 404 before any image or detail is asked for.
  *
  * - A book's page: its header, its length and its chapters (chapters/kept.ts) from its own expanded answer.
- * - A show's page: its episodes in the order the person chose for it (`PUT …/sort`), else the show's
+ * - A podcast's page: its episodes in the order the person chose for it (`PUT …/sort`), else the podcast's
  *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
  *   this page alone asks for (`?sort`), undated and unnumbered episodes last in any but a random one, each with
  *   how far through the person is and whether they finished it, from their `GET /api/me` and what
  *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next start
  *   from the top of the order chosen, never of one only asked for.
- *   It says whether the person follows the show: it is in their own library, or they have begun it
+ *   It says whether the person follows the podcast: it is in their own library, or they have begun it
  *   on Audiobookshelf and not unfollowed it, or they see everyone's library. While they do not,
- *   every episode is greyed out (`absent`); playing one follows the show (`routes/play.ts`).
- * - A book's and a show's page: the person's earlier listens of it (`runs/follow.ts`).
+ *   every episode is greyed out (`absent`); playing one follows the podcast (`routes/play.ts`).
+ * - A book's and a podcast's page: the person's earlier listens of it (`runs/follow.ts`).
  * - An album's page: its tracks as the index holds them, in disc and track order, and while albums
  *   can be requested, the request for its lossless copy when every track is a kept song
  *   (`requests/albums/lossless.ts`).
- * - An episode's page: its show's title and art, its length and published date as the index
+ * - An episode's page: its podcast's title and art, its length and published date as the index
  *   holds them, how far through the person is and whether they finished it, from their
- *   `GET /api/me`, whether they ever did, and its notes from its show's own answer.
- *   One a radio named, which plays from its show's feed, has the same page from what is kept of it
- *   (`store/feedEpisodes.ts`), for anyone signed in. Its show has no page here, so `episode.show` is itself.
+ *   `GET /api/me`, whether they ever did, and its notes from its podcast's own answer.
+ *   One a radio named, which plays from its podcast's feed, has the same page from what is kept of it
+ *   (`store/feedEpisodes.ts`), for anyone signed in. Its podcast has no page here, so `episode.podcast` is itself.
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
  *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
@@ -42,7 +42,7 @@ import {
   mediaArt,
   type MediaRef,
   parseMediaRefKey,
-  sortShow,
+  sortPodcast,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ImageHeaders, UpstreamFile } from '../adapters/stream.js';
@@ -75,19 +75,19 @@ const ART_CACHE = 'private, max-age=86400';
 
 type Abs = NonNullable<Upstreams['abs']>;
 
-/** A book, show, episode or album the person may open, with what was learned checking. */
+/** A book, podcast, episode or album the person may open, with what was learned checking. */
 type Openable =
   | {
       row: StoredRow;
-      kind: 'book' | 'show';
+      kind: 'book' | 'podcast';
       abs: Abs;
       access: AbsAccess;
       /** What their own account says. */
       own: AbsAccess | null;
-      /** Whether the person follows it, for a show. */
+      /** Whether the person follows it, for a podcast. */
       following: boolean;
     }
-  | { row: StoredRow; kind: 'episode'; show: StoredRow; abs: Abs; access: AbsAccess }
+  | { row: StoredRow; kind: 'episode'; podcast: StoredRow; abs: Abs; access: AbsAccess }
   | {
       row: StoredRow;
       kind: 'album';
@@ -101,13 +101,13 @@ const notFound = () => new Refusal('not_found');
 function episodes(
   db: Db,
   userId: string,
-  show: StoredRow,
+  podcast: StoredRow,
   access: AbsAccess,
   order: EpisodeOrder | number,
   absent: boolean,
 ): ItemEpisode[] {
   const played = playedOf(db, userId, 'abs');
-  return episodesInOrder(db, show.id, order).map((row) => {
+  return episodesInOrder(db, podcast.id, order).map((row) => {
     const { progress, finished } = access.standing(row.id);
     return {
       ref: { source: 'abs', id: row.id },
@@ -159,10 +159,10 @@ export function itemRoutes(
   options: {
     db: Db;
     reach: Reach;
-    /** Whose autoplay may start from the top of a show, in the order a person chooses for it. */
+    /** Whose autoplay may start from the top of a podcast, in the order a person chooses for it. */
     sessions: Pick<Sessions, 'reworkAutoplay'>;
     music?: Music | null;
-    /** Reads the picture of an episode that plays from its show's feed. */
+    /** Reads the picture of an episode that plays from its podcast's feed. */
     feedAudio?: Pick<FeedAudio, 'picture'> | null;
     /** Whether albums can be requested, so a kept-only album's page offers its lossless copy. */
     albumRequests?: boolean;
@@ -171,9 +171,9 @@ export function itemRoutes(
   const { db, reach } = options;
 
   /**
-   * The book, show or album `key` names, or for a page an episode, if the person may open it; else
+   * The book, podcast or album `key` names, or for a page an episode, if the person may open it; else
    * 404. `forArt` takes the person's access from the last minute's check, where there is one, and
-   * opens no episode: an episode's art is its show's.
+   * opens no episode: an episode's art is its podcast's.
    */
   const openable = async (
     request: FastifyRequest,
@@ -186,49 +186,57 @@ export function itemRoutes(
     // An artist is no row: their picture is asked for as something of theirs would be.
     const by = forArt && own === undefined && ref?.source === 'jellyfin' ? ref.id : null;
     const row = by === null ? own : albumBy(db, by);
-    const show =
+    const podcast =
       !forArt && row?.kind === 'episode' && row.parentId !== null
         ? indexedRow(db, row.source, row.parentId)
         : undefined;
     const topLevel = row?.parentId === null && PAGE_KINDS.includes(row.kind);
-    if (row === undefined || !(topLevel || show?.kind === 'show')) throw notFound();
+    if (row === undefined || !(topLevel || podcast?.kind === 'podcast')) throw notFound();
     try {
       if (row.kind === 'album') {
         const acting = await reach.pick(user, 'jellyfin', row, forArt ? 'minute' : 'now');
         if (acting === null) throw notFound();
         return { row, kind: 'album', jellyfin: acting.client, image: by ?? row.id };
       }
-      const { acting, own } = await reach.pickAbs(user, show ?? row, forArt ? 'minute' : 'now');
+      const { acting, own } = await reach.pickAbs(user, podcast ?? row, forArt ? 'minute' : 'now');
       if (acting === null) throw notFound();
       const access = accessOf(new Reads(db, user.id), own, reach.household('abs') !== null)!;
-      if (show !== undefined) return { row, kind: 'episode', show, abs: acting.client, access };
+      if (podcast !== undefined)
+        return { row, kind: 'episode', podcast, abs: acting.client, access };
       const following = personalView(db, user.id).holds({ source: row.source, id: row.id });
-      return { row, kind: row.kind as 'book' | 'show', abs: acting.client, access, own, following };
+      return {
+        row,
+        kind: row.kind as 'book' | 'podcast',
+        abs: acting.client,
+        access,
+        own,
+        following,
+      };
     } catch (error) {
       if (error instanceof Refusal) throw error;
       return refusalFor(error);
     }
   };
 
-  /** An episode's page: headed by its show, as the show's page heads it, with its own standing. */
+  /** An episode's page: headed by its podcast, as the podcast's page heads it, with its own standing. */
   const episodePage = async (
     userId: string,
-    { row, show, abs, access }: Extract<Openable, { kind: 'episode' }>,
+    { row, podcast, abs, access }: Extract<Openable, { kind: 'episode' }>,
   ): Promise<ItemDetail> => {
     const ref: MediaRef = { source: 'abs', id: row.id };
     const description =
       videoNotes(db, ref) ??
       (awaitedVideo(ref) === null
-        ? await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor)
+        ? await abs.getEpisodeNotes(podcast.id, row.id).catch(refusalFor)
         : null);
     const { progress, finished } = access.standing(row.id);
     const played = finished || playedOf(db, userId, 'abs').has(row.id);
-    const { parent, ...head } = rowCard(row, show);
+    const { parent, ...head } = rowCard(row, podcast);
     return {
       ...head,
       kind: 'episode',
       parent,
-      sub: show.title,
+      sub: podcast.title,
       progress,
       finished,
       duration: row.duration,
@@ -236,12 +244,18 @@ export function itemRoutes(
       episodes: [],
       tracks: [],
       listens: [],
-      episode: { show: parent!.ref, description, publishedAt: row.publishedAt, finished, played },
+      episode: {
+        podcast: parent!.ref,
+        description,
+        publishedAt: row.publishedAt,
+        finished,
+        played,
+      },
       request: null,
     };
   };
 
-  /** The page of an episode that plays from its show's feed. */
+  /** The page of an episode that plays from its podcast's feed. */
   const feedPage = (userId: string, ref: MediaRef, known: FeedEpisode): ItemDetail => {
     const { progress, finished } = accessOf(new Reads(db, userId), null, true)!.standing(ref.id);
     const { duration, description, publishedAt } = known;
@@ -255,7 +269,7 @@ export function itemRoutes(
       episodes: [],
       tracks: [],
       listens: [],
-      episode: { show: ref, description, publishedAt, finished, played },
+      episode: { podcast: ref, description, publishedAt, finished, played },
       request: null,
     };
   };
@@ -277,7 +291,7 @@ export function itemRoutes(
         request: options.albumRequests === true ? albumRequestOf(db, row) : null,
       };
     }
-    if (item.kind === 'show') {
+    if (item.kind === 'podcast') {
       const { sort, seed }: Sorted =
         query.sort === undefined
           ? sortFor(db, signedIn(request).id, row)
@@ -286,7 +300,7 @@ export function itemRoutes(
       const { following } = item;
       const list = episodes(db, signedIn(request).id, row, item.access, order, !following);
       return {
-        ...entry(row, 'show', {
+        ...entry(row, 'podcast', {
           progress: null,
           finished: list.length > 0 && list.every((episode) => episode.finished),
         }),
@@ -320,11 +334,11 @@ export function itemRoutes(
     };
   });
 
-  serve(app, sortShow, (request, _reply, { sort }, { params }) => {
+  serve(app, sortPodcast, (request, _reply, { sort }, { params }) => {
     const user = signedIn(request);
     const ref = parseMediaRefKey(params.ref);
     const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
-    if (row?.kind !== 'show') throw new Refusal('not_found');
+    if (row?.kind !== 'podcast') throw new Refusal('not_found');
     chooseSort(db, user.id, row.id, sort);
     options.sessions.reworkAutoplay(user);
     return { ok: true };

@@ -11,7 +11,7 @@ Canvas renders: `album/canvas-phone.png` (390 px) and `album/canvas-desktop.png`
 the app shell. Sonora UI kit renders, the design this page is compared against:
 `sonora/kit-mobile-album.png` and `sonora/kit-desktop-album.png` (the phone capture now opens the
 first card, not the account avatar). Also looked at: the Media Header card, the new Overflow Menu
-card, and Spotify's S02 (a show's header, "Find in this show") and S35 (an item's own verbs beside
+card, and Spotify's S02 (a podcast's header, "Find in this podcast") and S35 (an item's own verbs beside
 its play button).
 
 ## What the Sonora UI kit renders show

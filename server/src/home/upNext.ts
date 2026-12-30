@@ -12,15 +12,15 @@
  * change to it. Whatever you removed from Audiobookshelf's Continue Listening is never a card,
  * and a series you removed from its Continue Series is never moved on in.
  *
- * Each book, and each show by its newest episode heard, is ranked by when it was last heard.
+ * Each book, and each podcast by its newest episode heard, is ranked by when it was last heard.
  * Only what the index holds, in a library the person may open, is kept, so every card is owned.
  * A book's card is the book while it is unfinished, else the first unfinished later book of its
- * series. A show's card is its newest episode heard while that is unplayed (it resumes), else
- * the one the person's runs of the show go on to (`runs/follow.ts`), passing over what is
+ * series. A podcast's card is its newest episode heard while that is unplayed (it resumes), else
+ * the one the person's runs of the podcast go on to (`runs/follow.ts`), passing over what is
  * played. Played is finished on Audiobookshelf
  * or marked played by Auralis, as for a list, so a digest's finish is skipped too. Up next holds
  * each card once, newest first, at most `UP_NEXT_MAX`. The second shelf holds, for books and for
- * shows apart, the card of the most recent one after the newest whose card is there and differs
+ * podcasts apart, the card of the most recent one after the newest whose card is there and differs
  * from the newest one's, unless Up next holds it already: no card is sent twice, as a page that keeps its
  * cards by their refs may stop at the second. An empty shelf is left out.
  */
@@ -46,16 +46,16 @@ import { entry, feedCard, rowCard } from '../library/cards.js';
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
 export const DIGEST_SYNC_MS = 10 * 60 * 1000;
 
-/** A second shelf's card, and when its book or show was heard. */
+/** A second shelf's card, and when its book or podcast was heard. */
 interface Second {
   card: FeedCard;
   at: number;
 }
 
-/** A book, or a show by the newest of its episodes heard, and when it was last heard. */
+/** A book, or a podcast by the newest of its episodes heard, and when it was last heard. */
 export interface Heard {
-  kind: 'book' | 'show';
-  /** The book, or the show's newest episode heard. */
+  kind: 'book' | 'podcast';
+  /** The book, or the podcast's newest episode heard. */
   row: StoredRow;
   at: number;
 }
@@ -100,7 +100,7 @@ export function heardItems(
 }
 
 /**
- * The books and shows heard, each once, newest first, kept only where the person may open it.
+ * The books and podcasts heard, each once, newest first, kept only where the person may open it.
  * Each is looked up in the index only as it is asked for.
  */
 export function* ranked(
@@ -117,7 +117,7 @@ export function* ranked(
     const holder = row.kind === 'book' ? row.id : row.parentId!;
     if (seen.has(holder)) continue;
     seen.add(holder);
-    yield { kind: row.kind === 'book' ? 'book' : 'show', row, at };
+    yield { kind: row.kind === 'book' ? 'book' : 'podcast', row, at };
   }
 }
 
@@ -142,10 +142,10 @@ function ahead(
   return (found?.steps ?? []).flatMap((step) => indexedRow(r.db, 'abs', step.episode) ?? []);
 }
 
-/** What plays next for a book or show heard: the row itself while unplayed, else what follows. */
+/** What plays next for a book or podcast heard: the row itself while unplayed, else what follows. */
 export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (!done(r)(heard.row)) return heard.row;
-  if (heard.kind === 'show') {
+  if (heard.kind === 'podcast') {
     // Its episodes are all in the library it is in, which they may open.
     if (!opens(r, heard.row)) return null;
     const [next] = ahead(r, null, heard.row, 1, (e) => played(r, e) || isHidden(r, e.id));
@@ -158,7 +158,7 @@ export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null>
 /**
  * What plays by itself after an episode or a book on the device `s` is of, as cards, as autoplay goes on:
  * none while that plays it and autoplays nothing, and while a mix does, the picks kept for its coming
- * turns, each book and episode once. For a book, the show that keeps going, else what the
+ * turns, each book and episode once. For a book, the podcast that keeps going, else what the
  * listening list plays, else the next book of the series. Nothing after anything else.
  */
 export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): Promise<FeedCard[]> {
@@ -216,14 +216,14 @@ function standingFor(r: Reader, { id }: { id: string }) {
 function cardOf(r: Reader, row: StoredRow): FeedCard {
   if (row.kind === 'book')
     return { ...entry(row, 'book', r.access?.standing(row.id)), kind: 'book' };
-  const show = indexedRow(r.db, row.source, row.parentId!)!;
-  const card = rowCard(row, show);
-  return { ...card, kind: 'episode', sub: show.title, ...standingFor(r, row) };
+  const podcast = indexedRow(r.db, row.source, row.parentId!)!;
+  const card = rowCard(row, podcast);
+  return { ...card, kind: 'episode', sub: podcast.title, ...standingFor(r, row) };
 }
 
 /**
  * Browse's shelves for the person, from their plays across devices (`userPlays`) and the entries
- * their devices' queues hold as digests' turns (`digestQueued`). Each book or show heard
+ * their devices' queues hold as digests' turns (`digestQueued`). Each book or podcast heard
  * has its card worked out once, newest first, until both shelves are full.
  */
 export async function composeFeed(
@@ -237,11 +237,11 @@ export async function composeFeed(
   const shown = new Set<string>();
   /**
    * Per kind, the card of the newest one heard (null when it has none), and the second shelf's:
-   * the first card after it that differs from it, with when its book or show was heard.
+   * the first card after it that differs from it, with when its book or podcast was heard.
    */
   const slots: Record<Heard['kind'], { lead?: FeedCard | null; second?: Second }> = {
     book: {},
-    show: {},
+    podcast: {},
   };
   for (const h of ranked(r, plays, inDigests)) {
     const next = await nextOf(r, h);
@@ -260,10 +260,10 @@ export async function composeFeed(
       slot.second = { card: c, at: h.at };
     }
     const full = upNext.length === UP_NEXT_MAX;
-    if (full && slots.book.second !== undefined && slots.show.second !== undefined) break;
+    if (full && slots.book.second !== undefined && slots.podcast.second !== undefined) break;
   }
 
-  const secondRecent = [slots.book.second, slots.show.second]
+  const secondRecent = [slots.book.second, slots.podcast.second]
     .filter((x) => x !== undefined)
     .filter((x) => !shown.has(mediaRefKey(x.card.ref)))
     .sort((a, b) => b.at - a.at)

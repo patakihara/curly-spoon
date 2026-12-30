@@ -17,8 +17,8 @@ import type {
   IndexRow,
   IndexSource,
   IndexTree,
-  ShowEpisodeOrder,
-  ShowOrdering,
+  PodcastEpisodeOrder,
+  PodcastOrdering,
 } from './rows.js';
 
 export interface IndexCounts {
@@ -28,7 +28,7 @@ export interface IndexCounts {
   updated: number;
   unchanged: number;
   removed: number;
-  /** Shows' feeds that could not be read; each show kept the order the index held, else unknown. */
+  /** Podcasts' feeds that could not be read; each podcast kept the order the index held, else unknown. */
   feedsFailed: number;
 }
 
@@ -60,7 +60,7 @@ interface RawRow {
   year: number | null;
   published_at: number | null;
   upstream_version: string | null;
-  episode_order: ShowEpisodeOrder | null;
+  episode_order: PodcastEpisodeOrder | null;
   has_art: 0 | 1;
   has_lyrics: 0 | 1;
   files: string;
@@ -70,8 +70,8 @@ interface RawRow {
 }
 
 /**
- * Every field that makes a row what it is, in a fixed order, ids sorted by scheme. A show's
- * episode order comes last, and only on a show, so rows hashed before it existed keep their hash.
+ * Every field that makes a row what it is, in a fixed order, ids sorted by scheme. A podcast's
+ * episode order comes last, and only on a podcast, so rows hashed before it existed keep their hash.
  */
 function contentHash(row: IndexRow): string {
   const ids = Object.entries(row.ids).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -369,30 +369,30 @@ function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {
   };
 }
 
-/** What the index holds of a show's ordering, for a re-read whose feed can't be read. */
-export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined {
-  const show = db
+/** What the index holds of a podcast's ordering, for a re-read whose feed can't be read. */
+export function storedOrdering(db: Db, podcastId: string): PodcastOrdering | undefined {
+  const podcast = db
     .prepare(
       `SELECT episode_order FROM index_items
-       WHERE source = 'abs' AND upstream_id = ? AND kind = 'show'`,
+       WHERE source = 'abs' AND upstream_id = ? AND kind = 'podcast'`,
     )
-    .get(showId) as { episode_order: ShowEpisodeOrder | null } | undefined;
-  if (show?.episode_order == null) return undefined;
+    .get(podcastId) as { episode_order: PodcastEpisodeOrder | null } | undefined;
+  if (podcast?.episode_order == null) return undefined;
   const episodes = db
     .prepare(
       `SELECT upstream_id, published_at FROM index_items
        WHERE source = 'abs' AND parent_id = ? AND published_at IS NOT NULL`,
     )
-    .all(showId) as { upstream_id: string; published_at: number }[];
+    .all(podcastId) as { upstream_id: string; published_at: number }[];
   const addresses = db
     .prepare(
       `SELECT i.upstream_id, i.value FROM index_ids i
        JOIN index_items e ON e.source = i.source AND e.upstream_id = i.upstream_id
        WHERE i.source = 'abs' AND i.scheme = 'enclosure_url' AND e.parent_id = ?`,
     )
-    .all(showId) as { upstream_id: string; value: string }[];
+    .all(podcastId) as { upstream_id: string; value: string }[];
   return {
-    order: show.episode_order,
+    order: podcast.episode_order,
     publishedAt: new Map(episodes.map((e) => [e.upstream_id, e.published_at])),
     enclosureUrl: new Map(addresses.map((a) => [a.upstream_id, a.value])),
   };
@@ -418,14 +418,14 @@ export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow |
   return ids(db, read.all(source, id) as RawRow[])[0];
 }
 
-/** What sits under an indexed item: a show's episodes, an album's tracks, in no order. */
+/** What sits under an indexed item: a podcast's episodes, an album's tracks, in no order. */
 export function indexedChildren(db: Db, { source, id }: MediaRef): StoredRow[] {
   const read = statement(db, 'SELECT * FROM index_items WHERE source = ? AND parent_id = ?');
   return ids(db, read.all(source, id) as RawRow[]);
 }
 
 /**
- * The item a person holds by holding this one: a track's album, an episode's show, or itself, as
+ * The item a person holds by holding this one: a track's album, an episode's podcast, or itself, as
  * the index has it; itself when the index does not hold it.
  */
 export function topLevelOf(db: Db, ref: MediaRef): MediaRef {
@@ -433,8 +433,8 @@ export function topLevelOf(db: Db, ref: MediaRef): MediaRef {
   return parent === null ? ref : { source: ref.source, id: parent };
 }
 
-/** Every indexed book, show or album: the top-level items of one kind, with their libraries. */
-export function topLevelOfKind(db: Db, kind: 'book' | 'show' | 'album'): StoredRow[] {
+/** Every indexed book, podcast or album: the top-level items of one kind, with their libraries. */
+export function topLevelOfKind(db: Db, kind: 'book' | 'podcast' | 'album'): StoredRow[] {
   const rows = db
     .prepare('SELECT * FROM index_items WHERE kind = ? AND parent_id IS NULL')
     .all(kind) as RawRow[];
@@ -454,21 +454,21 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
 }
 
 /**
- * A show's episodes in its order: oldest first when serial, newest first when episodic or when the
+ * A podcast's episodes in its order: oldest first when serial, newest first when episodic or when the
  * order is unknown (no feed read has succeeded yet; Apple's default). Episodes of one date, and
  * undated ones, which come last, follow season and episode number in the same direction, with
- * unnumbered ones after the numbered. An episode with no season is in the show's season when the
- * show has only one; otherwise it follows those that have one. `order` asks the other direction
+ * unnumbered ones after the numbered. An episode with no season is in the podcast's season when the
+ * podcast has only one; otherwise it follows those that have one. `order` asks the other direction
  * instead: the same keys turned round, undated and unnumbered episodes still last. A number asks the
  * random order of that seed. In each, the parts of one story stand together (`parts.ts`).
  */
 export function episodesInOrder(
   db: Db,
-  showId: string,
+  podcastId: string,
   order?: EpisodeOrder | number,
 ): StoredRow[] {
   const isRandom = typeof order === 'number';
-  const rows = ordered<RawRow>(db, showId, isRandom ? 'oldest' : order, 'index_items.*');
+  const rows = ordered<RawRow>(db, podcastId, isRandom ? 'oldest' : order, 'index_items.*');
   const keptId = keptIds(db);
   return ids(
     db,
@@ -492,15 +492,15 @@ export type EpisodeSpan = Pick<
   'source' | 'id' | 'title' | 'duration' | 'publishedAt' | 'createdAt'
 >;
 
-/** A show's episodes in both orders by date, and the stories of which some are parts. */
-export type ShowSpans = Record<EpisodeOrder, EpisodeSpan[]> & { stories: Stories };
+/** A podcast's episodes in both orders by date, and the stories of which some are parts. */
+export type PodcastSpans = Record<EpisodeOrder, EpisodeSpan[]> & { stories: Stories };
 
-/** A show's episodes in both orders of `episodesInOrder`, with no more read of each than that takes. */
-export function episodeSpans(db: Db, showId: string): ShowSpans {
+/** A podcast's episodes in both orders of `episodesInOrder`, with no more read of each than that takes. */
+export function episodeSpans(db: Db, podcastId: string): PodcastSpans {
   const read = (order: EpisodeOrder) =>
     ordered<EpisodeSpan>(
       db,
-      showId,
+      podcastId,
       order,
       'source, upstream_id AS id, title, duration, published_at AS publishedAt, created_at AS createdAt',
     );
@@ -510,36 +510,42 @@ export function episodeSpans(db: Db, showId: string): ShowSpans {
   return { oldest: inStories(oldest), newest: inStories(read('newest')), stories };
 }
 
-/** `columns` of each of a show's episodes, in its order or in `order`. */
-function ordered<T>(db: Db, showId: string, order: EpisodeOrder | undefined, columns: string): T[] {
-  const show = db
+/** `columns` of each of a podcast's episodes, in its order or in `order`. */
+function ordered<T>(
+  db: Db,
+  podcastId: string,
+  order: EpisodeOrder | undefined,
+  columns: string,
+): T[] {
+  const podcast = db
     .prepare(`SELECT episode_order FROM index_items WHERE source = 'abs' AND upstream_id = ?`)
-    .get(showId) as { episode_order: ShowEpisodeOrder | null } | undefined;
-  const oldest = (order ?? (show?.episode_order === 'serial' ? 'oldest' : 'newest')) === 'oldest';
+    .get(podcastId) as { episode_order: PodcastEpisodeOrder | null } | undefined;
+  const oldest =
+    (order ?? (podcast?.episode_order === 'serial' ? 'oldest' : 'newest')) === 'oldest';
   const direction = oldest ? 'ASC' : 'DESC';
   return statement(
     db,
     `WITH only_season AS (
          SELECT CASE WHEN COUNT(DISTINCT disc) = 1 THEN MIN(disc) END AS disc
-         FROM index_items WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
+         FROM index_items WHERE source = 'abs' AND parent_id = @podcast AND kind = 'episode'
        )
        SELECT ${columns} FROM index_items, only_season
-       WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
+       WHERE source = 'abs' AND parent_id = @podcast AND kind = 'episode'
        ORDER BY published_at IS NULL, published_at ${direction},
          COALESCE(index_items.disc, only_season.disc) IS NULL,
          COALESCE(index_items.disc, only_season.disc) ${direction},
          position IS NULL, position ${direction}, upstream_id`,
-  ).all({ show: showId }) as T[];
+  ).all({ podcast: podcastId }) as T[];
 }
 
 /**
- * The episodes of `shows` that came out after `since` and by `until`, by show, each show's in `order` as
- * `episodesInOrder` has it. Reads those alone, however many episodes the shows have, and the titles of a
- * show with parts among them.
+ * The episodes of `podcasts` that came out after `since` and by `until`, by podcast, each podcast's in `order` as
+ * `episodesInOrder` has it. Reads those alone, however many episodes the podcasts have, and the titles of a
+ * podcast with parts among them.
  */
 export function episodesOut(
   db: Db,
-  shows: readonly string[],
+  podcasts: readonly string[],
   { since, until }: { since: number; until: number },
   order: EpisodeOrder,
 ): Map<string, StoredRow[]> {
@@ -551,25 +557,25 @@ export function episodesOut(
     db,
     `SELECT index_items.* FROM index_items
      WHERE source = 'abs' AND kind = 'episode' AND published_at > @since AND published_at <= @until
-       AND parent_id IN (SELECT value FROM json_each(@shows))
+       AND parent_id IN (SELECT value FROM json_each(@podcasts))
      ORDER BY parent_id, published_at ${direction}, ${season} IS NULL, ${season} ${direction},
        position IS NULL, position ${direction}, upstream_id`,
-  ).all({ since, until, shows: JSON.stringify(shows) }) as RawRow[];
+  ).all({ since, until, podcasts: JSON.stringify(podcasts) }) as RawRow[];
   const out = new Map<string, StoredRow[]>();
   for (const row of ids(db, rows)) {
     const its = out.get(row.parentId!);
     if (its === undefined) out.set(row.parentId!, [row]);
     else its.push(row);
   }
-  for (const [show, its] of out) {
+  for (const [podcast, its] of out) {
     if (its.filter(({ title }) => isPart(title)).length < 2) continue;
     const all = statement(
       db,
       `SELECT upstream_id AS id, title, published_at AS publishedAt FROM index_items
        WHERE source = 'abs' AND parent_id = ? AND kind = 'episode'`,
-    ).all(show) as Titled[];
+    ).all(podcast) as Titled[];
     out.set(
-      show,
+      podcast,
       together(its, storiesOf(all), ({ id }) => id),
     );
   }

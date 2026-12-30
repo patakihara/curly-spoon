@@ -47,7 +47,7 @@ Fixed inputs, not re-opened.
 ::: card
 #### YouTube channels
 
-- **YouTube channels are added from global Search**, nowhere else, as audio-only shows behaving like any other subscription, **tagged as YouTube** wherever they or their episodes appear.
+- **YouTube channels are added from global Search**, nowhere else, as audio-only podcasts behaving like any other subscription, **tagged as YouTube** wherever they or their episodes appear.
 - **SponsorBlock on YouTube channels**, skipped in Auralis's players.
 - **Watched state and position sync with your YouTube account only for channels you've added**, both ways, as an opt-in setting per person. The rest of your YouTube history never enters Auralis, and nothing from a channel you haven't added is recommended.
 :::

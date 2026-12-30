@@ -1,5 +1,5 @@
 /**
- * What a player passes over in a YouTube episode, for a person who may open its show. Any other item has
+ * What a player passes over in a YouTube episode, for a person who may open its podcast. Any other item has
  * nothing to pass over, and one the index does not hold answers 404.
  */
 import { getSkips, parseMediaRefKey, type Skips } from '@auralis/schema';
@@ -28,8 +28,8 @@ export function skipRoutes(
     if (ref === null || row === undefined) throw new Refusal('not_found');
     const video = videoOf(db, ref);
     if (video === null || skips === null) return { ref, skips: [] };
-    const show = row.parentId === null ? undefined : indexedRow(db, row.source, row.parentId);
-    const { acting } = await reach.pickAbs(user, show ?? row).catch(refusalFor);
+    const podcast = row.parentId === null ? undefined : indexedRow(db, row.source, row.parentId);
+    const { acting } = await reach.pickAbs(user, podcast ?? row).catch(refusalFor);
     if (acting === null) throw new Refusal('not_found');
     return { ref, skips: await skips.of(video, row.duration).catch(refusalFor) };
   });

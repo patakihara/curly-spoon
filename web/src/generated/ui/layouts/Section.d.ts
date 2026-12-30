@@ -19,7 +19,7 @@ export interface SectionProps {
   eyebrow?: string;
   /** Forwarded to SectionHeader — subject artwork, leading the header. */
   image?: string;
-  /** Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a show or a genre. */
+  /** Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a podcast or a genre. */
   round?: boolean;
   /** Forwarded to SectionHeader — makes the eyebrow+title block a link to the subject. */
   onSubject?: () => void;

@@ -1,9 +1,9 @@
 /**
- * What a queue row shows of an entry: what it is, its title, its artist, author or show (`sub`), its
- * length in seconds, its picture and its album or show, from the library index. A book's chapter entry shows the chapter, under the
+ * What a queue row shows of an entry: what it is, its title, its artist, author or podcast (`sub`), its
+ * length in seconds, its picture and its album or podcast, from the library index. A book's chapter entry shows the chapter, under the
  * book's title, from the chapters the lookup read. An item the index does not hold is read from
  * its upstream as the person, each once: a Jellyfin track (Instant Mix can name one) from
- * Jellyfin; an Audiobookshelf episode from its show, found through the person's own progress on
+ * Jellyfin; an Audiobookshelf episode from its podcast, found through the person's own progress on
  * it (`GET /api/me`); any other Audiobookshelf id as a book, from its expanded answer. A read that
  * fails is logged and leaves the entry unlabelled. A streamed song is read from its own table, with
  * no upstream call; a kept one is its Jellyfin track's row.
@@ -79,7 +79,7 @@ const looksOf = ({
   ...(youtube === undefined ? {} : { youtube }),
 });
 
-/** An indexed item's label, `of` being the album or the show it is in. */
+/** An indexed item's label, `of` being the album or the podcast it is in. */
 function fromIndex(
   row: StoredRow,
   of: StoredRow | null,
@@ -113,22 +113,22 @@ async function fromJellyfin(jellyfin: JellyfinItems, id: string): Promise<ReadLa
 }
 
 /**
- * An Audiobookshelf id the index does not hold: an episode of the show the person's progress
+ * An Audiobookshelf id the index does not hold: an episode of the podcast the person's progress
  * names it under, else a book.
  */
 async function fromAbs(
   db: Db,
   abs: AbsItems,
   id: string,
-  showOf: (id: string) => Promise<string | null>,
+  podcastOf: (id: string) => Promise<string | null>,
 ): Promise<ReadLabel> {
-  const showId = await showOf(id);
-  if (showId !== null) {
-    const show = await abs.getItemSummary(showId);
+  const podcastId = await podcastOf(id);
+  if (podcastId !== null) {
+    const podcast = await abs.getItemSummary(podcastId);
     const episode =
-      show.mediaType === 'podcast' ? show.media.episodes.find((e) => e.id === id) : undefined;
-    if (episode === undefined) throw new Error('the show no longer lists the episode');
-    const { title } = show.media.metadata;
+      podcast.mediaType === 'podcast' ? podcast.media.episodes.find((e) => e.id === id) : undefined;
+    if (episode === undefined) throw new Error('the podcast no longer lists the episode');
+    const { title } = podcast.media.metadata;
     const label: EntryLabel = {
       kind: 'episode',
       title: episode.title,
@@ -136,7 +136,7 @@ async function fromAbs(
       duration: episode.audioFile?.duration ?? null,
       art: null,
       parent: null,
-      ...heldIn(db, { source: 'abs', id: showId }),
+      ...heldIn(db, { source: 'abs', id: podcastId }),
     };
     return () => label;
   }
@@ -166,13 +166,13 @@ export async function labelled(
     lookup: IndexLookup;
     jellyfin: JellyfinItems | null;
     abs: AbsItems | null;
-    /** The show an episode is of, by the person's progress. */
-    showOf: (id: string) => Promise<string | null>;
+    /** The podcast an episode is of, by the person's progress. */
+    podcastOf: (id: string) => Promise<string | null>;
     log: { warn(detail: object, message: string): void };
   },
   entries: readonly QueueEntry[],
 ): Promise<(entry: QueueEntry) => EntryLabel> {
-  const { db, lookup, jellyfin, abs, showOf, log } = deps;
+  const { db, lookup, jellyfin, abs, podcastOf, log } = deps;
   const unindexed = new Map<string, MediaRef>();
   for (const { ref } of entries) {
     if (ref.source === 'ytmusic' || isFeedEpisode(ref)) continue;
@@ -185,7 +185,7 @@ export async function labelled(
         if (ref.source === 'jellyfin') {
           if (jellyfin !== null) read.set(mediaRefKey(ref), await fromJellyfin(jellyfin, ref.id));
         } else if (abs !== null) {
-          read.set(mediaRefKey(ref), await fromAbs(db, abs, ref.id, showOf));
+          read.set(mediaRefKey(ref), await fromAbs(db, abs, ref.id, podcastOf));
         }
       } catch (err) {
         log.warn(
@@ -195,7 +195,7 @@ export async function labelled(
       }
     }),
   );
-  // Many entries are of one album or show, which is read once.
+  // Many entries are of one album or podcast, which is read once.
   const holders = new Map<string | null, StoredRow | null>();
   const indexed = (row: StoredRow, entry: QueueEntry) => {
     const { parentId } = row;

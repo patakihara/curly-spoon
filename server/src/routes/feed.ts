@@ -1,5 +1,5 @@
 /**
- * Browse's shelves (`GET /api/feed`): Up next and the second most recent book and show, from the
+ * Browse's shelves (`GET /api/feed`): Up next and the second most recent book and podcast, from the
  * person's own plays on every device and their Audiobookshelf progress (home/upNext.ts). It costs
  * one Audiobookshelf `GET /api/me`: a failure of it answers 502 `upstream_failed`, and someone
  * not linked to it, or whom it turns away, gets what Auralis itself holds, or no shelves. The top of Home (`GET /api/feed/home`, home/home.ts) and what follows one episode or book

@@ -36,13 +36,13 @@ phone by the account avatar, and the filter `ButtonGroup` as its controls: the f
 what the front layer shows, so it sits on the back layer, as in the Backdrop Anatomy card. Its
 choices are All, Music, Podcasts, Books: nav.json's filter for Browse, labelled by the destinations
 (`shell.filters.browse`), so they cannot drift from them. The front layer has a scroll-spy
-`FrontLayerHeader`, which shows only once a section title has scrolled under it and then carries
+`FrontLayerHeader`, which podcasts only once a section title has scrolled under it and then carries
 the title that last passed; at rest there is no band. Under it, `PageBody`: "Jump back in" as an auto-filled grid of wide `QuickPick`s, then two
 shelves of `MediaCard`s with their resume bars, "Up next" (the next chapter or episode of each book
-and show you have been playing) and "Still listening" (your second most recent book and show), one
+and podcast you have been playing) and "Still listening" (your second most recent book and podcast), one
 `FeatureCard` with its `PreviewButton`, then the "Recently added", "Artists & authors" and "Picked for you" shelves and the "Recently played"
 rows, in the mobile kit's order and with its titles and art. Every tile and card opens its own item's page,
-an album, a book, a show, an episode, an artist or an author, named by the item (`<Open page={item.page}>`), so
+an album, a book, a podcast, an episode, an artist or an author, named by the item (`<Open page={item.page}>`), so
 the shelves stay mixed, their kinds interleaved. Around it: the bottom bar and the
 mini-player on the phone; on desktop the labelled rail (Search first, Settings at its foot), the
 docked transport bar and the Now Playing panel.
@@ -62,7 +62,7 @@ stay put, the document never scrolls, and the front layer is the one scroller.
   disabled.
 - Changed on purpose, from S15 and S25: after "Jump back in", a `FeatureCard` argues for one
   episode at length, as Browse does in the plan's Discovery section and neither kit draws: art, kind,
-  title, show and date, a two-line blurb, a muted `PreviewButton` ("Preview episode") at the start
+  title, podcast and date, a two-line blurb, a muted `PreviewButton` ("Preview episode") at the start
   of its action row and the rose play at its end. S15 draws the same card in Spotify's grey with
   an add button; here it is `--surface-card` and saving is left out until Browse has a save verb.
   On desktop it is capped at the form width, so the blurb reads in two lines.

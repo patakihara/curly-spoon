@@ -1,7 +1,7 @@
 /**
- * Apple Podcasts' show page: the data its own script reads, held as JSON in one `<script>`. Only the
- * shelf of shows its listeners also follow is read, and of each show only its id. The page is no
- * public API, so a page without that shelf is no shows, and one without the data at all is refused.
+ * Apple Podcasts' podcast page: the data its own script reads, held as JSON in one `<script>`. Only the
+ * shelf of podcasts its listeners also follow is read, and of each podcast only its id. The page is no
+ * public API, so a page without that shelf is no podcasts, and one without the data at all is refused.
  */
 import { z } from 'zod';
 
@@ -22,7 +22,7 @@ const pageSchema = z.object({
 });
 const lockupSchema = z.object({ adamId: z.string().regex(/^\d{1,20}$/) });
 
-/** The ids of the shows a page's listeners also like, in Apple's order. */
+/** The ids of the podcasts a page's listeners also like, in Apple's order. */
 export const alsoLikeSchema = z
   .string()
   .transform((html, ctx): unknown => {

@@ -59,7 +59,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 | Autoplay | What it plays |
 |---|---|
 | Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
-| Podcast | The run's next episode: down the page, as sorted when it began; newest first, one that came out since goes before. Started on an unfinished episode, it skips finished ones, whatever the page's filter; on a finished one, it plays them all. Then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (serial shows oldest first, episodic ones newest first, by the feed's `itunes:type`). |
+| Podcast | The run's next episode: down the page, as sorted when it began; newest first, one that came out since goes before. Started on an unfinished episode, it skips finished ones, whatever the page's filter; on a finished one, it plays them all. Then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (serial podcasts oldest first, episodic ones newest first, by the feed's `itunes:type`). |
 | Book | Your oldest listening list's top, else the next in the series. A book 10 minutes into a run joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, on the day it was heard, what plays is never interrupted, and a command applies once. Of two devices' places the most recent listen stands, and the other device is told which.
@@ -69,11 +69,11 @@ Several songs played or added together, such as a filtered list's, count as one 
 Endless, whatever autoplay's switch says; in every style, what you add plays first:
 
 - **From a song**: that song, then similar ones you own mixed with YouTube Music's radio.
-- **From a show or episode**: similar podcasts in turn, followed or not; where Apple knows none, yours and their like. Picks never subscribe you: unfollowed, each plays from its feed, and Auralis keeps your place.
+- **From a podcast or episode**: similar podcasts in turn, followed or not; where Apple knows none, yours and their like. Picks never subscribe you: unfollowed, each plays from its feed, and Auralis keeps your place.
 
 ### Lists that aren't queues
 
 - **Listening lists** (books, and limited-run podcasts): finished items crossed off. Below, what to add next, filterable by type.
 - **Playlists**: episodes or songs you pick, never both, or a Spotify playlist imported in order, from a public link (importing it again updates its songs and keeps those you added, after them) or Spotify's data export: your own copy of a song, else YouTube Music's, listing those neither has.
 - **Mixes** alternate between any number of books and podcasts: one chapter or episode from each in turn. Each title picks up its latest run and moves it on; one with nothing left leaves. A title you interrupt comes back first, where you left it. Auralis keeps one, _In Progress_: titles heard this past month with something left. A mix plays from layer 4; in the other styles, Play on another episode, book or list ends it.
-- **Digests** are mixes Auralis generates, each picking or creating its own runs. Those never become a show's latest, so autoplay and Up next keep your place. _The Digest_ alternates between every subscription with an unplayed episode of the last 14 days; a custom digest, between shows you name. New episodes join while it plays. Each show's run goes oldest or newest first. Finishing an episode, or Next, marks it played; jumping past does not. In all else a digest is a mix like any other.
+- **Digests** are mixes Auralis generates, each picking or creating its own runs. Those never become a podcast's latest, so autoplay and Up next keep your place. _The Digest_ alternates between every subscription with an unplayed episode of the last 14 days; a custom digest, between podcasts you name. New episodes join while it plays. Each podcast's run goes oldest or newest first. Finishing an episode, or Next, marks it played; jumping past does not. In all else a digest is a mix like any other.

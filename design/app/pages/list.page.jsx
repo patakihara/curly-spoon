@@ -15,15 +15,15 @@ export default function List({ data }) {
             menu={<OverflowMenu items={data.menu} onSelect={<Choose ref={data.ref} />} />}
           />
         </Section>
-        <Section title="Shows">
+        <Section title="Podcasts">
           <Shelf>
-            <Each of={data.shows} as="show">
+            <Each of={data.podcasts} as="podcast">
               <MediaCard
                 size="sm"
-                title={show.title}
-                sub={show.sub}
-                image={show.image}
-                onClick={<Open page="show" ref={show.ref} />}
+                title={podcast.title}
+                sub={podcast.sub}
+                image={podcast.image}
+                onClick={<Open page="podcast" ref={podcast.ref} />}
               />
             </Each>
           </Shelf>

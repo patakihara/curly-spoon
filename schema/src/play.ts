@@ -8,7 +8,7 @@
 import { z } from './zod.js';
 
 /**
- * Which service an item is from: `abs`, Audiobookshelf (books, shows and episodes); `jellyfin` (albums and
+ * Which service an item is from: `abs`, Audiobookshelf (books, podcasts and episodes); `jellyfin` (albums and
  * tracks); or `ytmusic`, YouTube Music (songs, by the video's id).
  */
 export const MediaSource = z.enum(['abs', 'jellyfin', 'ytmusic']).openapi('MediaSource');
@@ -20,16 +20,18 @@ const UpstreamId = z.string().regex(/^[\w-]{1,64}$/);
 /**
  * A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is
  * written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is
- * an episode that plays from its show's own feed.
+ * an episode that plays from its podcast's own feed.
  */
 export const MediaRef = z.object({ source: MediaSource, id: UpstreamId }).openapi('MediaRef');
 export type MediaRef = z.infer<typeof MediaRef>;
 
 /** What a thing is. A `track` is a song, whichever source it is from. */
-export const CardKind = z.enum(['book', 'show', 'episode', 'album', 'track']).openapi('CardKind');
+export const CardKind = z
+  .enum(['book', 'podcast', 'episode', 'album', 'track'])
+  .openapi('CardKind');
 export type CardKind = z.infer<typeof CardKind>;
 
-/** The album a song is on, or the show an episode is of. */
+/** The album a song is on, or the podcast an episode is of. */
 export const Parent = z.object({ ref: MediaRef, title: z.string() }).openapi('Parent');
 export type Parent = z.infer<typeof Parent>;
 
@@ -169,7 +171,7 @@ export type ProgressAnswer = z.infer<typeof ProgressAnswer>;
 export const ArtUrl = z.string().startsWith('/api/');
 export type ArtUrl = z.infer<typeof ArtUrl>;
 
-/** True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+/** True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
 export const YoutubeFlag = z.boolean().optional();
 
 /** `music`, or `spoken`: a book or an episode, which players give a speed and a sleep timer. */
@@ -186,10 +188,10 @@ export const PlaybackMeta = z
     kind: CardKind,
     /** Of the book, the episode, the song or the album. */
     title: z.string(),
-    /** Its artists, its authors, or an episode's show; null when nobody is named. */
+    /** Its artists, its authors, or an episode's podcast; null when nobody is named. */
     sub: z.string().nullable(),
     art: ArtUrl.nullable(),
-    /** The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+    /** The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
     parent: Parent.nullable(),
     variant: PlaybackVariant,
     youtube: YoutubeFlag,
@@ -204,7 +206,7 @@ export const SpeedRate = z.number().min(0.5).max(3);
 export const Speed = z
   .object({
     /**
-     * What the speed is kept for: the book, or the show the episode is of, so that all its episodes share it.
+     * What the speed is kept for: the book, or the podcast the episode is of, so that all its episodes share it.
      * The command names this.
      */
     of: MediaRef,

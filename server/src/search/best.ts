@@ -12,7 +12,7 @@ import type {
   SearchBest,
   SearchBook,
   SearchResult,
-  SearchShow,
+  SearchPodcast,
   SearchSong,
 } from '@auralis/schema';
 import { searchTokens } from '../text/fold.js';
@@ -26,7 +26,7 @@ export interface Found {
   results: readonly SearchResult[];
   books: readonly SearchBook[];
   albums: readonly SearchAlbum[];
-  podcasts: readonly SearchShow[];
+  podcasts: readonly SearchPodcast[];
   songs: readonly SearchSong[];
   artists: readonly SearchArtist[];
 }
@@ -120,7 +120,7 @@ export function bestOf(q: string, found: Found): SearchBest[] {
   }));
   add(found.podcasts, (podcast) => ({
     row: { kind: 'podcast', podcast },
-    kind: 'show',
+    kind: 'podcast',
     title: podcast.title,
     makers: [podcast.host],
     more: TENFOLD * Math.log10(Math.max(podcast.subscribers ?? 1, 1)),

@@ -121,7 +121,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                     "/art/deep-inertia-radio.jpg",
                                                 ),
                                                 kindLabel = "Digest",
-                                                meta = "4 shows · 6 episodes · oldest first",
+                                                meta = "4 podcasts · 6 episodes · oldest first",
                                                 playLabel = "Play",
                                                 nextLabel = null,
                                                 lastLabel = null,
@@ -141,8 +141,8 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                                     icon = "swap_vert",
                                                                 ),
                                                                 OverflowMenuItem(
-                                                                    key = "shows",
-                                                                    label = "Choose shows",
+                                                                    key = "podcasts",
+                                                                    label = "Choose podcasts",
                                                                     icon = "podcasts",
                                                                 ),
                                                                 OverflowMenuItem(
@@ -172,7 +172,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                             )
                             Section(
                                 SectionProps(
-                                    title = "Shows",
+                                    title = "Podcasts",
                                     platform = Platform.MOBILE,
                                     children = {
                                         Shelf(
@@ -187,7 +187,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "deep-inertia-radio"))
+                                                                navController.navigate(Route.Podcast(ref = "deep-inertia-radio"))
                                                             },
                                                         ),
                                                     )
@@ -199,7 +199,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/signal-noise.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "signal-and-noise"))
+                                                                navController.navigate(Route.Podcast(ref = "signal-and-noise"))
                                                             },
                                                         ),
                                                     )
@@ -211,7 +211,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/the-long-read.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "the-long-read"))
+                                                                navController.navigate(Route.Podcast(ref = "the-long-read"))
                                                             },
                                                         ),
                                                     )
@@ -223,7 +223,7 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/sonic-tales.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "sonic-tales"))
+                                                                navController.navigate(Route.Podcast(ref = "sonic-tales"))
                                                             },
                                                         ),
                                                     )

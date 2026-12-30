@@ -69,7 +69,7 @@ function quickOf(kinds: readonly (readonly Played[])[]): Played[] {
 
 /** A row's card: a book, or a podcast. */
 function spokenCard(r: Reader, row: StoredRow): HomeCard {
-  const kind = row.kind === 'book' ? 'book' : 'show';
+  const kind = row.kind === 'book' ? 'book' : 'podcast';
   return entry(row, kind, kind === 'book' ? r.access?.standing(row.id) : undefined);
 }
 
@@ -125,9 +125,9 @@ export async function composeHome(
     return [{ key, at: one.at, lately, all, one, card: () => spokenCard(r, holder) }];
   });
   const books = spoken.filter(({ one }) => one.kind === 'book');
-  const shows = spoken.filter(({ one }) => one.kind === 'show');
+  const podcasts = spoken.filter(({ one }) => one.kind === 'podcast');
 
-  const quick = quickOf([albums, shows, books]);
+  const quick = quickOf([albums, podcasts, books]);
   const taken = new Set(quick.map(({ key }) => key));
 
   const leftAlbums = albumsLeft(db, userId, everPlayed, now)
@@ -148,9 +148,9 @@ export async function composeHome(
     books,
     ({ row }) => !played(r, row) && r.access?.hidden(row.id) !== true,
   );
-  const leftShows = await left(shows, async (one) => (await nextOf(r, one)) !== null);
+  const leftPodcasts = await left(podcasts, async (one) => (await nextOf(r, one)) !== null);
 
-  const turns = [leftAlbums, leftShows, leftBooks]
+  const turns = [leftAlbums, leftPodcasts, leftBooks]
     .map((list) => turned(list, day * DAILY_STEP))
     .map((list) => list.sort((a, b) => Number(b.art !== null) - Number(a.art !== null)));
   const forgotten = Array.from({ length: POOL }, (_, i) =>

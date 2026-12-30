@@ -4,7 +4,7 @@
  * id, so one sent twice applies once, and the time it happened. The answer is the session whole,
  * with what plays next ready to play, so a player plays on without asking.
  */
-import { EpisodeSeed, ShowSort } from './library.js';
+import { EpisodeSeed, PodcastSort } from './library.js';
 import { MediaRef, PlaybackTrack, Speed, SpeedRate } from './play.js';
 import {
   EntryLabel,
@@ -72,10 +72,10 @@ export type AddedRef = z.infer<typeof AddedRef>;
 
 /**
  * What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode
- * or a show, without end.
+ * or a podcast, without end.
  */
 export const AddedOfKind = z
-  .enum(['album', 'book', 'show', 'list', 'radio'])
+  .enum(['album', 'book', 'podcast', 'list', 'radio'])
   .openapi('AddedOfKind');
 export type AddedOfKind = z.infer<typeof AddedOfKind>;
 
@@ -85,17 +85,17 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  *
  * A radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like
  * it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while
- * nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the
- * person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not,
+ * nothing can be streamed. An episode's or a podcast's plays in the spoken queue: that episode, from where the
+ * person is in it, or what Play on the podcast plays, then an episode each of similar podcasts, followed or not,
  * by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether
  * that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the
  * rest soon after. Only when no source has anything does the queue stop.
  *
- * An episode of a show the person does not follow plays straight from the show's feed. Its ref is `abs:feed-…`,
+ * An episode of a podcast the person does not follow plays straight from the podcast's feed. Its ref is `abs:feed-…`,
  * an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played
  * as any other, but it is in no library, search or list, and playing it follows nothing.
  *
- * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with
+ * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or podcast, with
  * the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The
  * queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify`
  * style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by
@@ -105,12 +105,12 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  *
  * Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its
  * queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but
- * Play on a show's own page takes a spoken one's place.
+ * Play on a podcast's own page takes a spoken one's place.
  */
 export const AddedOf = z
   .object({
     kind: AddedOfKind,
-    /** The album, the book or the show, or what a radio starts from. Needed for any `kind` but `list`. */
+    /** The album, the book or the podcast, or what a radio starts from. Needed for any `kind` but `list`. */
     ref: MediaRef.optional(),
     /** The list's id. Needed when `kind` is `list`. */
     list: z.string().optional(),
@@ -121,13 +121,13 @@ export const AddedOf = z
      */
     at: z.number().int().nonnegative().optional(),
     /**
-     * How the page of a show is sorted: what stands below on it plays next. Play on the show begins at its
+     * How the page of a podcast is sorted: what stands below on it plays next. Play on the podcast begins at its
      * top while no listen of it is under way, and a listen under way that goes on turns to this order. Without
-     * it, the order the person has for the show counts, and a listen under way keeps its own.
+     * it, the order the person has for the podcast counts, and a listen under way keeps its own.
      */
-    sort: ShowSort.optional(),
+    sort: PodcastSort.optional(),
     /**
-     * The page's own `seed`, of its random order, which counts even if the show was shuffled again since.
+     * The page's own `seed`, of its random order, which counts even if the podcast was shuffled again since.
      * Without it, the order it has now does.
      */
     seed: EpisodeSeed.optional(),
@@ -148,7 +148,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * its own.
  *
  * Play on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left
- * of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an
+ * of that goes, and what was added stays. So does Play on a podcast, or on an episode on its podcast's page; an
  * episode from elsewhere takes the place of nothing.
  *
  * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id
@@ -164,24 +164,24 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | a song or an episode from anywhere | it | |
  * | an album or a book, whole | the album or book | |
  * | a song on its album's page | the song | the album |
- * | an episode on its show's page | the episode | the show |
- * | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
+ * | an episode on its podcast's page | the episode | the podcast |
+ * | a podcast: its latest listen goes on, or one begins at the top of its page | the podcast | the podcast |
  * | a list, whole | nothing | the list |
  * | a song or an episode on a list's page | it | the list |
  * | a title of a mix or a digest | the title | the list |
- * | a song, an episode or a show, then its radio | the same, or nothing | the radio |
+ * | a song, an episode or a podcast, then its radio | the same, or nothing | the radio |
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
  * thing after it is what the queue plays from; those before it neither play nor count as passed over. After an
- * episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the
- * show: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished
+ * episode come those below it on its podcast's page, in the order of `sort`, else of the one the person has for the
+ * podcast: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished
  * ones are passed over, unless the one it began with was finished too. Put next
  * or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of
  * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix
  * plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue
  * going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken
  * ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of
- * this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with
+ * this; the item tapped is one of its podcasts, or a new episode of one, and Play on it again begins it anew, with
  * what was jumped past in it back. A radio has no end either, so put next or
  * last while something plays it is not found, and nor is one of an album or a book.
  *
@@ -216,9 +216,9 @@ export const AddCommand = z
      */
     from: z.number().int().nonnegative().optional(),
     /**
-     * Plays the one book or show in `refs` in another listen of it than the latest; with `how` `now`, and
+     * Plays the one book or podcast in `refs` in another listen of it than the latest; with `how` `now`, and
      * without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place,
-     * whatever newer place another listen or Audiobookshelf has, and in a show what follows is what follows in
+     * whatever newer place another listen or Audiobookshelf has, and in a podcast what follows is what follows in
      * it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then
      * on, unless another was heard after `at`, and the listens before it keep their places. It is a new play,
      * even of the book or episode playing. One the server does not know, or a book it cannot start, is not
@@ -230,7 +230,7 @@ export const AddCommand = z
     /**
      * How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as,
      * and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says
-     * nothing of loose songs, a book or a show.
+     * nothing of loose songs, a book or a podcast.
      */
     shuffle: z.boolean().optional(),
   })
@@ -415,14 +415,14 @@ export const RepeatCommand = z
 export type RepeatCommand = z.infer<typeof RepeatCommand>;
 
 /**
- * How fast the person plays a book, or a show's episodes, from now on and on every device. It changes no queue.
+ * How fast the person plays a book, or a podcast's episodes, from now on and on every device. It changes no queue.
  * The newest `at` wins, whichever device it is from.
  */
 export const SpeedCommand = z
   .object({
     ...Made,
     type: z.literal('speed'),
-    /** The book or the show, as an entry's or a plan's `speed` names it. */
+    /** The book or the podcast, as an entry's or a plan's `speed` names it. */
     of: MediaRef,
     rate: SpeedRate,
   })
@@ -453,7 +453,7 @@ export type Command = z.infer<typeof Command>;
 function misnamed({ refs, of, how, from, listen }: AddCommand): string | null {
   if (listen !== undefined) {
     const isAlone = refs.length === 1 && of === undefined && from === undefined && how === 'now';
-    return isAlone ? null : 'a listen of one book or show, played now';
+    return isAlone ? null : 'a listen of one book or podcast, played now';
   }
   if (of === undefined) return refs.length === 0 ? 'nothing to add' : null;
   if (refs.length > 1) return 'one item of a thing, or none';

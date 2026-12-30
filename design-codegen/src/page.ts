@@ -13,7 +13,7 @@
  * `onSelect={<Choose ref={data.ref} />}`, a `ButtonGroup`'s on its `onChange`; or do a request's verb to the request its ref binds,
  * `onClick={<Act ref={request.id} verb={request.verb} />}`; or set a setting from a switch,
  * `onChange={<Toggle setting="showEveryonesLibrary" />}`; or import the Spotify playlist a link names,
- * `onClick={<Import from={playlist.from} />}`; or follow or unfollow the show its ref binds, from a
+ * `onClick={<Import from={playlist.from} />}`; or follow or unfollow the podcast its ref binds, from a
  * subscribe control, `onChange={<Follow ref={data.ref} />}`. An Open may also bind any of its route's query names,
  * `<Open page="search" q={s.query} />`. It is read into a page
  * tree, never run, so both platforms can generate from the same file: the web as a navigation to
@@ -55,7 +55,7 @@ export type PropValue =
   | { kind: 'retry' }
   /** A control's handler importing the outside playlist its `from` binds, a Spotify link. */
   | { kind: 'import'; params: Record<string, string[]> }
-  /** A subscribe control's handler following or unfollowing the show its `ref` binds. */
+  /** A subscribe control's handler following or unfollowing the podcast its `ref` binds. */
   | { kind: 'follow'; params: Record<string, string[]> }
   /** A menu's handler doing its chosen verb, by its key, to the item its `ref` binds. */
   | { kind: 'choose'; params: Record<string, string[]> }
@@ -342,7 +342,7 @@ function importer(node: t.JSXElement): PropValue {
 }
 
 /**
- * `<Follow ref={data.ref} />`: following or unfollowing the show its `ref` binds, by the state a
+ * `<Follow ref={data.ref} />`: following or unfollowing the podcast its `ref` binds, by the state a
  * `FollowButton` hands its `onChange`. Each app knows how.
  */
 function follow(node: t.JSXElement): PropValue {
@@ -850,7 +850,9 @@ export function checkPage(
           if (value.kind === 'follow') {
             const at = `line ${node.line}: ${node.component}.${prop}`;
             if (node.component !== 'FollowButton' || prop !== 'onChange') {
-              errors.push(`${at} cannot follow a show: Follow goes on a FollowButton's onChange`);
+              errors.push(
+                `${at} cannot follow a podcast: Follow goes on a FollowButton's onChange`,
+              );
               continue;
             }
             const given = Object.keys(value.params);

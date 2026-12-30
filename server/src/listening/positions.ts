@@ -379,14 +379,14 @@ export class Positions {
   private async sendStretch(abs: AbsClient, ref: MediaRef, one: LateListen): Promise<boolean> {
     const { db, log } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
-    const show = this.showOf(ref);
+    const podcast = this.podcastOf(ref);
     try {
       await abs.syncLocalSession(
         {
           id: one.id,
-          libraryItemId: show ?? ref.id,
-          episodeId: show === null ? null : ref.id,
-          mediaType: show === null ? 'book' : 'podcast',
+          libraryItemId: podcast ?? ref.id,
+          episodeId: podcast === null ? null : ref.id,
+          mediaType: podcast === null ? 'book' : 'podcast',
           displayTitle: row?.title ?? '',
           startTime: one.beganFrom,
           currentTime: one.position,
@@ -432,12 +432,12 @@ export class Positions {
     position: number,
     lastUpdate: number,
   ): Promise<void> {
-    const show = this.showOf(ref);
+    const podcast = this.podcastOf(ref);
     // Audiobookshelf closes a device's other plays when it opens one, so this one names another.
     const device = { deviceId: `${caller.deviceId}-told`, clientVersion: CLIENT_VERSION };
-    const session = await (show === null
+    const session = await (podcast === null
       ? abs.play(ref.id, device)
-      : abs.playEpisode(show, ref.id, device));
+      : abs.playEpisode(podcast, ref.id, device));
     const duration =
       session.duration ?? session.audioTracks.reduce((sum, t) => sum + (t.duration ?? 0), 0);
     try {
@@ -453,11 +453,13 @@ export class Positions {
   }
 
   private progress(abs: AbsClient, ref: MediaRef): Promise<MediaProgress | null> {
-    const show = this.showOf(ref);
-    return show === null ? abs.findMyProgress(ref.id) : abs.findMyEpisodeProgress(show, ref.id);
+    const podcast = this.podcastOf(ref);
+    return podcast === null
+      ? abs.findMyProgress(ref.id)
+      : abs.findMyEpisodeProgress(podcast, ref.id);
   }
 
-  private showOf(ref: MediaRef): string | null {
+  private podcastOf(ref: MediaRef): string | null {
     const row = indexedRow(this.options.db, ref.source, ref.id);
     return row?.kind === 'episode' ? row.parentId : null;
   }

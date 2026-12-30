@@ -17,12 +17,12 @@ export interface DueFile {
 export const samePath = (path: string): string => path.normalize('NFC');
 
 /**
- * The due files under the shows' folders, subfolders included. Attributes alone are read. A file no
+ * The due files under the podcasts' folders, subfolders included. Attributes alone are read. A file no
  * episode of Audiobookshelf's names is left whole, since nobody can say who is listening to it, and so
  * is one in `next`, which a pass would only fill again.
  */
 export function dueFiles(
-  shows: readonly { readonly folder: string; readonly episodes: readonly HeldEpisode[] }[],
+  podcasts: readonly { readonly folder: string; readonly episodes: readonly HeldEpisode[] }[],
   progress: readonly ListenerProgress[],
   local: (absPath: string) => string | null,
   now: number,
@@ -33,7 +33,7 @@ export function dueFiles(
     rowsOf.set(row.episodeId, [...(rowsOf.get(row.episodeId) ?? []), row]);
   }
   const due: DueFile[] = [];
-  for (const { folder, episodes } of shows) {
+  for (const { folder, episodes } of podcasts) {
     // Audiobookshelf can hold one file as several episodes: progress on any of them counts.
     const byPath = new Map<string, ProgressRow[]>();
     for (const { id, path } of episodes) {

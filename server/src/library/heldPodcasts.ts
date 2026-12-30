@@ -1,5 +1,5 @@
 /**
- * The household show a podcast request names, if the index holds it: by its iTunes id, or by its
+ * The household podcast a podcast request names, if the index holds it: by its iTunes id, or by its
  * feed address with the scheme, the host's case and a trailing slash ignored, or by the YouTube channel
  * its feed is of.
  */
@@ -17,13 +17,13 @@ export function feedKey(address: string): string | null {
   }
 }
 
-/** The household's shows, each found by what a request names it by. Read once for all that are to be found. */
-export function heldShows(db: Db): (ids: RequestIds) => MediaRef | null {
+/** The household's podcasts, each found by what a request names it by. Read once for all that are to be found. */
+export function heldPodcasts(db: Db): (ids: RequestIds) => MediaRef | null {
   const rows = db
     .prepare(
       `SELECT i.source, i.upstream_id, x.scheme, x.value FROM index_ids x
        JOIN index_items i ON i.source = x.source AND i.upstream_id = x.upstream_id
-       WHERE i.kind = 'show' AND x.scheme IN ('itunes_id', 'feed_url')
+       WHERE i.kind = 'podcast' AND x.scheme IN ('itunes_id', 'feed_url')
        ORDER BY i.source, i.upstream_id`,
     )
     .all() as { source: MediaRef['source']; upstream_id: string; scheme: string; value: string }[];
@@ -47,4 +47,4 @@ export function heldShows(db: Db): (ids: RequestIds) => MediaRef | null {
     null;
 }
 
-export const heldShow = (db: Db, ids: RequestIds): MediaRef | null => heldShows(db)(ids);
+export const heldPodcast = (db: Db, ids: RequestIds): MediaRef | null => heldPodcasts(db)(ids);

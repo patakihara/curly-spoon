@@ -12,7 +12,7 @@ import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { AutoKeep } from '../requests/songs/autoKeep.js';
 import { keptTrack } from '../library/keptSongs.js';
 import type { UpstreamReport } from './openPlays.js';
-import { addClaim, followShow, unfollowedSince } from '../store/claims.js';
+import { addClaim, followPodcast, unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { hasToldPlays } from '../store/devices.js';
 import { isFeedEpisode } from '../store/feedEpisodes.js';
@@ -85,17 +85,17 @@ export class PlayCounts {
 
   /**
    * Playing a thing makes it the person's own: a track's album, or itself, as played. Playing an
-   * episode follows its show, even one they unfollowed before. A song streamed from outside the library
-   * is nobody's, and neither is an episode that plays from its show's feed.
+   * episode follows its podcast, even one they unfollowed before. A song streamed from outside the library
+   * is nobody's, and neither is an episode that plays from its podcast's feed.
    */
   claim(userId: string, played: MediaRef, at: number): void {
     const { db } = this.options;
     const ref = this.kept(played);
     if (ref.source === 'ytmusic' || isFeedEpisode(ref)) return;
     const top = topLevelOf(db, ref);
-    if (indexedRow(db, top.source, top.id)?.kind !== 'show') {
+    if (indexedRow(db, top.source, top.id)?.kind !== 'podcast') {
       addClaim(db, userId, top, 'played', at);
-    } else if (!unfollowedSince(db, userId, top, at)) followShow(db, userId, top, at);
+    } else if (!unfollowedSince(db, userId, top, at)) followPodcast(db, userId, top, at);
   }
 
   /** What a streamed song's play is told of, `heard` seconds of it told before. */

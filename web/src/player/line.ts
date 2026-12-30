@@ -324,7 +324,7 @@ export function addedNext(s: SessionView, entry: UpcomingEntry): SessionView {
   });
 }
 
-/** The session with every entry of the book or show `speed` is of playing at it. */
+/** The session with every entry of the book or podcast `speed` is of playing at it. */
 export function atSpeed(s: SessionView, speed: Speed): SessionView {
   const own = (entry: UpcomingEntry): UpcomingEntry =>
     isSpeedOf(entry.speed, speed) ? { ...entry, speed } : entry;
@@ -336,7 +336,7 @@ export function atSpeed(s: SessionView, speed: Speed): SessionView {
   };
 }
 
-/** Whether `a` is kept for the same book or show as `b`. */
+/** Whether `a` is kept for the same book or podcast as `b`. */
 export const isSpeedOf = (a: Speed | undefined, b: Speed): boolean =>
   a !== undefined && mediaRefKey(a.of) === mediaRefKey(b.of);
 

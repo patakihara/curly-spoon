@@ -10,7 +10,7 @@ import { basename, dirname, join } from 'node:path';
 const FILLED_SHARE = 0.98;
 
 /**
- * The file as this server sees it, at the same show folder and name under its own media folder. False
+ * The file as this server sees it, at the same podcast folder and name under its own media folder. False
  * for a file it cannot see: Audiobookshelf then says what becomes of it.
  */
 export function isStub(mediaDir: string | null, absPath: string | undefined): boolean {

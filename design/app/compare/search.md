@@ -60,7 +60,7 @@ search; here it draws disabled, as the web serves no search draft yet.
   play from YouTube Music, an `ExpanderRow` "More releases of Salt", a book already requested
   (ring on the art, "Downloading · 42%" in the progress tone and nothing else at its end; on the
   phone the pill keeps "42%"), a book a request brought, "In library" in the library tone, its art playing it, a book with
-  "Request", a show the household lacks with "Subscribe", which requests it, and a show the
+  "Request", a podcast the household lacks with "Subscribe", which requests it, and a podcast the
   household holds, opening its page, with a small `FollowButton` "Subscribed" that follows or
   unfollows it for you alone.
 
@@ -115,7 +115,7 @@ chooses the state. The canvas draws each on its own phone artboard, `search.phon
   outside rows with Request and Subscribe sit below the fold in both stills (looked at scrolled);
   concealing it gives the results the screen.
 - Open: suggestions and the empty and failed states are drawn on the canvas's `phone-suggest`,
-  `phone-empty` and `phone-failed` artboards but not in these renders, which show the `full` state
+  `phone-empty` and `phone-failed` artboards but not in these renders, which podcast the `full` state
   only (see above).
 - Changed on purpose: neither kit nor Spotify's stills show a search that finds nothing or fails;
   the page uses Sonora's `EmptyState`, as Not Found does, so it states the fact and names no way

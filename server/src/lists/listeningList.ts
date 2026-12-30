@@ -1,13 +1,13 @@
 /**
  * What a person's listening list plays once a book has ended: the first thing on it, from the top, with
- * something left to play. A book plays from where they are in it, a show as its run of episodes. It is
+ * something left to play. A book plays from where they are in it, a podcast as its run of episodes. It is
  * the oldest of their listening lists (`store/lists.ts`). A finished one stays on the list, crossed off,
  * and is passed over, as is one that cannot play: one the library no longer has, or not yet, and one
  * they may not open.
  */
 import type { MediaRef } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { type Reads, showAhead } from '../runs/follow.js';
+import { type Reads, podcastAhead } from '../runs/follow.js';
 import type { IndexLookup } from '../listening/lookup.js';
 import { placeOf } from '../listening/place.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
@@ -16,7 +16,7 @@ import { listeningList } from '../store/lists.js';
 import type { Stand } from '../upstream/reach.js';
 import { queued } from '../store/queueEntries.js';
 
-/** What plays next off the list: a book from `ms` in, or episodes of a show, in order. */
+/** What plays next off the list: a book from `ms` in, or episodes of a podcast, in order. */
 export type Listed = { book: StoredRow; ms: number } | { episodes: readonly string[] };
 
 /** What says where a book's chapters are, its chapters read first. */
@@ -24,7 +24,7 @@ export type Chapters = Pick<IndexLookup, 'at' | 'chapters'>;
 
 /** What the asker knows of the person beyond the store. */
 export interface Knows {
-  /** Whether they can play this book or show. */
+  /** Whether they can play this book or podcast. */
   plays(row: StoredRow): boolean;
   /** Where their account has them in this book; null when it says nothing. */
   stands(book: StoredRow): Stand | null;
@@ -63,8 +63,8 @@ export function listAhead(
   for (const { source, id } of listeningList(db, userId)?.items ?? []) {
     const row = indexedRow(db, source, id);
     if (row === undefined || held.has(id) || !plays(row)) continue;
-    if (row.kind === 'show') {
-      const steps = showAhead(reads, s, id, most, now);
+    if (row.kind === 'podcast') {
+      const steps = podcastAhead(reads, s, id, most, now);
       if (steps.length > 0) return { episodes: steps.map(({ episode }) => episode) };
     } else if (row.kind === 'book') {
       const ms = placeIn(reads, row, knows);

@@ -39,7 +39,7 @@ import { randomUUID } from 'node:crypto';
 import type { MediaRef, RequestFailure, RequestMedium } from '@auralis/schema';
 import type { JobLog } from '../jobs/schedule.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
-import { addClaim, type ClaimReason, followShow } from '../store/claims.js';
+import { addClaim, type ClaimReason, followPodcast } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import {
   clearHeld,
@@ -295,8 +295,8 @@ export const ARRIVAL_CLAIM: Record<RequestMedium, ClaimReason> = {
 };
 
 /**
- * Claims what a person's request brought them. A show is followed, which also forgets an earlier
- * unfollow of it: asking for a show again subscribes you again.
+ * Claims what a person's request brought them. A podcast is followed, which also forgets an earlier
+ * unfollow of it: asking for a podcast again subscribes you again.
  */
 export function claimArrival(
   db: Db,
@@ -305,7 +305,7 @@ export function claimArrival(
   held: MediaRef,
   now: number,
 ): void {
-  if (medium === 'podcast') followShow(db, userId, held, now);
+  if (medium === 'podcast') followPodcast(db, userId, held, now);
   else addClaim(db, userId, held, ARRIVAL_CLAIM[medium], now);
 }
 

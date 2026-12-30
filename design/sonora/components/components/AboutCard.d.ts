@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 
 /**
- * Learn about what you're listening to without leaving the player — about the episode, the show,
+ * Learn about what you're listening to without leaving the player — about the episode, the podcast,
  * the person, stacked beneath the transport as a filled card. Composes ExpandableText for `body`
  * and CoverArt for `image`.
  */

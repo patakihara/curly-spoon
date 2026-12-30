@@ -83,7 +83,7 @@ Your rule: Sonora, then the canvas, then code:
 Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;px with Search rightmost, icon rail from 600 and labelled rail from 1024 with Search topmost, a hamburger at its top toggling between the two. Now Playing, with Queue and Lyrics as its tabs, is a side panel from 600&nbsp;px, open from 1240, opened from the mini-player below, beside the content from 1024, a modal sheet over it under that, its tab apart from the page's; on the phone the mini-player opens it as a full-screen sheet over the bottom bar, its tabs switching in place. Settings sits at the foot of the rail, or behind your avatar at the start of the phone's top bar, never inside a filter row. Chrome stays fixed and mounted between pages, only content scrolls, so the rail moves as in Sonora Prime. The mini-player stays once something is loaded. On the phone, a non-destination page (a shelf, Requests, an album) shows a top app bar with ✕ and its title, not the backdrop; on desktop it sits in the backdrop of the destination that opened it, that rail item lit.
 
 - **Back.** ✕ (or up) returns to whatever opened a screen, and each destination keeps its own stack: leave Music on an album, come back, and ✕ goes to the artist you opened it from. Android's back acts as ✕; the browser's back goes to the previous view, lit as it was then. A sheet closes to the page under it. Tapping the lit destination from any of its pages goes to its home; tapping another returns to it as you left it. A link to a destination's home lights that destination. No stack keeps not found, sign-in or setup: they light the destination in use and close to their opener.
-- **Search, global and local.** The Search destination searches everything, its filters in the backdrop's back layer. Each library home, shelf, album, playlist, show and book has a bar that appears as you scroll and searches only that page, or that library and its requests.
+- **Search, global and local.** The Search destination searches everything, its filters in the backdrop's back layer. Each library home, shelf, album, playlist, podcast and book has a bar that appears as you scroll and searches only that page, or that library and its requests.
 
 ### Rules from your notes that the components must follow
 
@@ -103,7 +103,7 @@ Calls marked * are planned, not built.
 | Browse | `GET /feed` | kind chips, quick picks (progress, unplayed), shelves (eyebrow, subject, subject art, mixed items, availability), feature cards with preview | <span class="pill t-lib">Sonora</span> S05–S30 |
 | Music / Books / Podcasts homes | `GET /library/{music\|books\|podcasts}` | library list with sort, list or grid, pins and downloaded markers | <span class="pill t-lib">Sonora</span> S31 · UI kit library screens |
 | Search | `GET /search/suggest`, `GET /search` | suggestions; one ranked list across library and outside sources, availability per row, "more releases" folding | <span class="pill t-lib">Sonora</span> S03–S04, S32 |
-| Book · Show · Episode · Album | `GET /items/{ref}` | MediaHeader data (actions, progress, rating), episodes, oldest first, newest first or Random, chapters or tracks, about text, related, a book's other narrations | <span class="pill t-lib">Sonora</span> S01–S02, S35 |
+| Book · Podcast · Episode · Album | `GET /items/{ref}` | MediaHeader data (actions, progress, rating), episodes, oldest first, newest first or Random, chapters or tracks, about text, related, a book's other narrations | <span class="pill t-lib">Sonora</span> S01–S02, S35 |
 | Artist · Author · Series | `GET /people/{ref}`*, `GET /series/{ref}`* | owned works grouped; unowned works greyed out (on by default) | <span class="pill t-req">mock only</span> |
 | Shelf ("See all") | `GET /feed/shelves/{id}`* | paged items | <span class="pill t-lib">Sonora</span> UI kit collection screen |
 | Now Playing · mini-player · queue · lyrics | `POST /play`, `GET /sessions/this`, `GET /lyrics/{ref}` | plan (with transport variant and direct or transcoded quality), per-type queues, synced lyrics, about cards | <span class="pill t-lib">Sonora</span> S33–S43 |
@@ -112,7 +112,7 @@ Calls marked * are planned, not built.
 | Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
-**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
+**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Podcast and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
 :::
 
 ### How parity stays true

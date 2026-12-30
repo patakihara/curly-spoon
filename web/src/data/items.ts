@@ -5,28 +5,28 @@ import {
   type MediaRef,
   mediaRefKey,
   parseMediaRefKey,
-  type ShowSort,
+  type PodcastSort,
 } from '@auralis/schema';
 import { type ApiClient } from '../api/client';
 import { type AlbumData } from '../generated/pages/Album';
 import { type BookData } from '../generated/pages/Book';
 import { type EpisodeData } from '../generated/pages/Episode';
-import { type ShowData } from '../generated/pages/Show';
+import { type PodcastData } from '../generated/pages/Podcast';
 import { artAt, clock, day, dayHere, emptied, span } from './format';
 import { loadItem } from './loads';
 import { makeRequest } from './requests';
 import { SignedOut } from './store';
 
 /**
- * A book's, show's, episode's or album's page from `GET /api/items/{ref}`: its header, then a
- * book's chapters, a show's episodes, an episode's notes or an album's tracks. What the answer
- * does not hold (a book's series, narrations and rating, a show's related shows, an episode's
+ * A book's, podcast's, episode's or album's page from `GET /api/items/{ref}`: its header, then a
+ * book's chapters, a podcast's episodes, an episode's notes or an album's tracks. What the answer
+ * does not hold (a book's series, narrations and rating, a podcast's related podcasts, an episode's
  * other episodes, an album's editions and more by the artist, every About) stays empty, so its
  * section draws with nothing in it. An author's or artist's ref stays empty too: there is no
  * such page to open yet, so the name draws as plain text. The page's own words (its kind, a
- * show's subscribe labels and its sorts) stay as the canvas has them; a show draws Subscribed while
- * you follow it, its episodes greyed while you do not, as the server says. A show's sort bar names, in
- * those words, the order its episodes came in, and chooses by the show's ref. An album whose every
+ * podcast's subscribe labels and its sorts) stay as the canvas has them; a podcast draws Subscribed while
+ * you follow it, its episodes greyed while you do not, as the server says. A podcast's sort bar names, in
+ * those words, the order its episodes came in, and chooses by the podcast's ref. An album whose every
  * track is a song kept from YouTube Music offers its lossless copy in its menu, in the canvas's
  * words, which asks for it with the request the server gave its page.
  */
@@ -56,7 +56,7 @@ export function listenOf(key: string): { id: string; title: MediaRef } | null {
   return title === null ? null : { id: id!, title };
 }
 
-/** The rows of a book's or a show's earlier listens; one in a book of no chapters goes by the book's name. */
+/** The rows of a book's or a podcast's earlier listens; one in a book of no chapters goes by the book's name. */
 const listenRows = ({ ref, title, listens }: ItemDetail) =>
   listens.map((listen: ItemListen) => ({
     ref: listenKey(listen.id, ref),
@@ -97,21 +97,21 @@ export function bookData(detail: ItemDetail, page: BookData): BookData {
   };
 }
 
-/** A show's sort, in the page's words, naming `order`'s, or none, as for random, which this page lacks. */
-function sortNamed(sort: ShowData['sort'], order: ShowSort | undefined): string {
+/** A podcast's sort, in the page's words, naming `order`'s, or none, as for random, which this page lacks. */
+function sortNamed(sort: PodcastData['sort'], order: PodcastSort | undefined): string {
   return sort.options.find((o) => o.key === order)?.label ?? '';
 }
 
 /**
- * A show's page while its episodes load, or when they failed: drawn empty, its sort bar naming the
- * order its address asks (`?sort`), and none when it asks none, the show's own order not yet known.
+ * A podcast's page while its episodes load, or when they failed: drawn empty, its sort bar naming the
+ * order its address asks (`?sort`), and none when it asks none, the podcast's own order not yet known.
  */
-export function showAwaited(page: ShowData, order: EpisodeOrder | undefined): ShowData {
+export function podcastAwaited(page: PodcastData, order: EpisodeOrder | undefined): PodcastData {
   const empty = emptied(page);
   return { ...empty, sort: { ...empty.sort, value: sortNamed(page.sort, order) } };
 }
 
-export function showData(detail: ItemDetail, page: ShowData): ShowData {
+export function podcastData(detail: ItemDetail, page: PodcastData): PodcastData {
   const unplayed = detail.episodes.filter((e) => !e.finished && e.progress === null).length;
   const count = detail.episodes.length;
   return {
@@ -152,12 +152,16 @@ export function showData(detail: ItemDetail, page: ShowData): ShowData {
 }
 
 /**
- * Following the show `ref` names (`PUT /api/subscriptions/{ref}`), or unfollowing it (`DELETE`), by
+ * Following the podcast `ref` names (`PUT /api/subscriptions/{ref}`), or unfollowing it (`DELETE`), by
  * what its subscribe control says. A ref naming no item asks nothing and throws; a refusal for want
  * of a sign-in throws `SignedOut`, and any other refusal throws too.
  */
-export async function followShow(api: ApiClient, ref: string, following: boolean): Promise<void> {
-  if (parseMediaRefKey(ref) === null) throw new Error(`no show at ${ref}`);
+export async function followPodcast(
+  api: ApiClient,
+  ref: string,
+  following: boolean,
+): Promise<void> {
+  if (parseMediaRefKey(ref) === null) throw new Error(`no podcast at ${ref}`);
   const params = { params: { path: { ref } } };
   const { response } = following
     ? await api.PUT('/api/subscriptions/{ref}', params)
@@ -167,10 +171,10 @@ export async function followShow(api: ApiClient, ref: string, following: boolean
 }
 
 /**
- * Keeps the order a show's sort menu was set to (`PUT /api/items/{ref}/sort`), as what plays goes by it. A
+ * Keeps the order a podcast's sort menu was set to (`PUT /api/items/{ref}/sort`), as what plays goes by it. A
  * refusal for want of a sign-in throws `SignedOut`, and any other refusal throws too.
  */
-export async function sortShow(api: ApiClient, ref: string, sort: EpisodeOrder): Promise<void> {
+export async function sortPodcast(api: ApiClient, ref: string, sort: EpisodeOrder): Promise<void> {
   const { response } = await api.PUT('/api/items/{ref}/sort', {
     params: { path: { ref } },
     body: { sort },
@@ -232,8 +236,8 @@ export function episodeData(detail: ItemDetail, page: EpisodeData): EpisodeData 
     ref: mediaRefKey(detail.ref),
     title: detail.title,
     kind: page.kind,
-    show: detail.sub ?? '',
-    showRef: about === undefined ? '' : mediaRefKey(about.show),
+    podcast: detail.sub ?? '',
+    podcastRef: about === undefined ? '' : mediaRefKey(about.podcast),
     meta: [
       about === undefined || about.publishedAt === null ? null : day(about.publishedAt),
       factsOf(detail.duration, about?.finished === true ? null : detail.progress),

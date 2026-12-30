@@ -3,7 +3,7 @@
  * starts from other seeds. The rules are hard ones: nothing in two shelves, one of each artist, author
  * and host in a shelf, nothing the household holds but among the books featured, and no song played before.
  *
- * Music leads: quick picks and albums, and a shelf each for several songs, where a book or a show has one
+ * Music leads: quick picks and albums, and a shelf each for several songs, where a book or a podcast has one
  * only now and then. Quick picks, albums, books and podcasts take their seeds in turn. A `because` shelf is
  * one seed's own, when enough of it is left. `lucky` is one of each kind from what the person listens to
  * least. An album is new to them: no song of it was played from it. The books featured are dealt before the
@@ -17,7 +17,7 @@ import type {
   BrowseReason,
   BrowseShelf,
   BrowseShelfId,
-  BrowseShow,
+  BrowsePodcast,
   BrowseSong,
   SearchBook,
 } from '@auralis/schema';
@@ -27,7 +27,7 @@ import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
 import { songRows } from '../catalogues/songs.js';
 import { albumRows } from '../catalogues/albums.js';
 import { bookRows, type OwnBooks, ownBookRows } from '../catalogues/books.js';
-import { type FoundShow, showRows } from '../catalogues/shows.js';
+import { type FoundPodcast, podcastRows } from '../catalogues/podcasts.js';
 import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { albumsHeard, heardBefore } from '../store/importedPlays.js';
@@ -44,7 +44,7 @@ const BECAUSE_OF = 6;
 /** How many songs have a shelf of their own, and how many cards each. */
 const BECAUSE_SONGS = 3;
 const BECAUSE_MOST = 12;
-/** Every how many days a book, and then a show, has one. */
+/** Every how many days a book, and then a podcast, has one. */
 const SPOKEN_EVERY = 4;
 /** How many of a seed's candidates are moved past each day, so its first card changes. */
 const DAILY_STEP = 3;
@@ -244,12 +244,12 @@ export function composeBrowse(
         }),
     );
   const books = booksOf((items) => bookRows(db, userId, items));
-  const shows = deck(
+  const podcasts = deck(
     'podcasts',
     seedsOf(db, userId, 'podcasts'),
-    (_, item) => item as FoundShow,
+    (_, item) => item as FoundPodcast,
     (items) =>
-      showRows(db, userId, items).flatMap((row) => {
+      podcastRows(db, userId, items).flatMap((row) => {
         const id = row.ref.medium === 'podcast' ? row.ref.target.ids.itunesId : undefined;
         return id === undefined || row.item !== null ? [] : [{ id, by: id, row }];
       }),
@@ -261,10 +261,10 @@ export function composeBrowse(
       songs?: BrowseSong[];
       albums?: BrowseAlbum[];
       books?: BrowseBook[];
-      shows?: BrowseShow[];
+      podcasts?: BrowsePodcast[];
     },
     because: BrowseReason | null = null,
-  ): BrowseShelf => ({ id, because, songs: [], albums: [], books: [], shows: [], ...cards });
+  ): BrowseShelf => ({ id, because, songs: [], albums: [], books: [], podcasts: [], ...cards });
 
   const isFeature = ({ id }: Card<SearchBook>) => {
     const { description, imageUrl, runtimeMinutes } = products.get(id)!;
@@ -293,20 +293,25 @@ export function composeBrowse(
   const lucky = shelf('lucky', {
     songs: songs.lucky(),
     books: books.lucky(),
-    shows: shows.lucky(),
+    podcasts: podcasts.lucky(),
   });
   const likeSongs = songs.because(day, BECAUSE_SONGS);
   const [likeBook = null] = books.because(day, day % SPOKEN_EVERY === 0 ? 1 : 0);
-  const [likeShow = null] = shows.because(day, day % SPOKEN_EVERY === SPOKEN_EVERY / 2 ? 1 : 0);
+  const [likePodcast = null] = podcasts.because(
+    day,
+    day % SPOKEN_EVERY === SPOKEN_EVERY / 2 ? 1 : 0,
+  );
   const shelves = [
     shelf('quick-picks', { songs: songs.rest() }),
     ...likeSongs.map(({ rows, because }) => shelf('because', { songs: rows }, because)),
     shelf('albums', { albums: albums.rest() }),
     shelf('books', { books: books.rest() }),
     ...(likeBook === null ? [] : [shelf('because', { books: likeBook.rows }, likeBook.because)]),
-    shelf('podcasts', { shows: shows.rest() }),
-    ...(likeShow === null ? [] : [shelf('because', { shows: likeShow.rows }, likeShow.because)]),
+    shelf('podcasts', { podcasts: podcasts.rest() }),
+    ...(likePodcast === null
+      ? []
+      : [shelf('because', { podcasts: likePodcast.rows }, likePodcast.because)]),
     lucky,
-  ].filter((s) => s.songs.length + s.albums.length + s.books.length + s.shows.length > 0);
+  ].filter((s) => s.songs.length + s.albums.length + s.books.length + s.podcasts.length > 0);
   return { shelves, features };
 }

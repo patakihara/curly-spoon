@@ -121,7 +121,7 @@ export async function recordItunes(input: ItunesRecordInput): Promise<{ written:
   const written: string[] = [];
   for (const [call, search] of Object.entries(ITUNES_SEARCHES)) {
     await clock.sleep(ITUNES_RECORD_GAP_MS);
-    const shows = await rec.capture(call, () => itunes.searchShows(search.words), {
+    const shows = await rec.capture(call, () => itunes.searchPodcasts(search.words), {
       verify: (found, recording) => {
         const rows = rawRows(recording);
         if ('title' in search) {
@@ -197,7 +197,7 @@ export async function recordPodcastIndex(input: {
   const written: string[] = [];
   for (const [call, search] of Object.entries(ITUNES_SEARCHES)) {
     await realClock.sleep(ITUNES_RECORD_GAP_MS);
-    const shows = await rec.capture(call, () => index.searchShows(search.words), {
+    const shows = await rec.capture(call, () => index.searchPodcasts(search.words), {
       verify: (found, recording) => {
         const isNamed = !('title' in search) || found.some((show) => show.title === search.title);
         check(isNamed, `${call}: the show is not among them`);
@@ -536,7 +536,7 @@ export async function recordAbsStubs(input: AbsStubsRecordInput): Promise<{ writ
   );
   await step(
     'stubs-shows',
-    () => provisioner.podcastShowsIn(library!),
+    () => provisioner.stubbedPodcastsIn(library!),
     (shows) =>
       check(
         shows.some((s) => s.feedUrl?.includes('/feeds/youtube/')) && shows.length === 2,
@@ -545,7 +545,7 @@ export async function recordAbsStubs(input: AbsStubsRecordInput): Promise<{ writ
   );
   await step(
     'stubs-episodes',
-    () => provisioner.showEpisodes(input.showId),
+    () => provisioner.podcastEpisodes(input.showId),
     (episodes) =>
       check(episodes.length === 2, `stubs-episodes: ${episodes.length} episodes, not the 2 stubs`),
   );

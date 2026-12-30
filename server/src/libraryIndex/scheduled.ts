@@ -1,6 +1,6 @@
 /**
  * The index job, on the server's schedule, as Auralis itself: with the
- * listen-only Audiobookshelf key and the Jellyfin API key; shows' public feeds are read with no
+ * listen-only Audiobookshelf key and the Jellyfin API key; podcasts' public feeds are read with no
  * key. Off when `INDEX_EVERY_MINUTES` is 0 or neither upstream has a key for it.
  */
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
@@ -17,7 +17,7 @@ export function indexJob(
     db: Db;
     abs: AbsClient | null;
     jellyfin: JellyfinClient | null;
-    /** Reads a show's public feed. */
+    /** Reads a podcast's public feed. */
     feeds: (url: string) => Promise<Feed>;
     log: JobLog;
   },

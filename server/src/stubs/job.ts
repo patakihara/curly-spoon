@@ -1,28 +1,28 @@
 /**
  * The hourly stubbing pass, ported from the old podcast-stubs reconciler (stub_reconcile.py): for
- * each show in Audiobookshelf, a followed YouTube channel's included, read the feed and, oldest
+ * each podcast in Audiobookshelf, a followed YouTube channel's included, read the feed and, oldest
  * episode first,
  *
  * - write a stub for an enclosure with no file (format.ts `writeStub`);
  * - adopt a whole file that carries no stub attributes (`adoptFile`), once nothing has written to it
  *   for 10 minutes and its address, length or date says it is this episode (match.ts): an adopted
  *   file's audio is freed after 7 days and read again from the feed, so a wrong guess would lose it.
- *   On a Patreon feed, or a show back from one, it is kept whole for good;
+ *   On a Patreon feed, or a podcast back from one, it is kept whole for good;
  * - skip a `[TEASER]` or `(TEASER)` item, and remove one still a stub;
- * - on a Patreon feed, or a show back from one, skip the items that repeat an episode ABS already
- *   holds (`premiumDuplicates`); one held only as a stub of a Patreon address, on a show back from
+ * - on a Patreon feed, or a podcast back from one, skip the items that repeat an episode ABS already
+ *   holds (`premiumDuplicates`); one held only as a stub of a Patreon address, on a podcast back from
  *   Patreon, has no audio any more and holds nothing back;
  *
- * then ask ABS to scan each show whose folder changed, never the library. An episode's file is
+ * then ask ABS to scan each podcast whose folder changed, never the library. An episode's file is
  * found under ABS's own name or the old stubgen's (filename.ts), so nothing is ever stubbed beside
  * a file already there. The pause marker is set before the first write and cleared a minute after
  * the last scan was asked for, since ABS answers at once and probes on its own after: a probe with
- * no marker would download the episode. One show's failure leaves the rest running.
+ * no marker would download the episode. One podcast's failure leaves the rest running.
  * Nothing logged holds more of an address than its host (logs.ts).
  */
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import type { HeldEpisode, PodcastShow } from '../adapters/audiobookshelf/provision.js';
+import type { HeldEpisode, StubbedPodcast } from '../adapters/audiobookshelf/provision.js';
 import type { Feed, FeedEpisode } from '../adapters/feed/client.js';
 import { episodeFilenames } from './filename.js';
 import {
@@ -42,7 +42,7 @@ import { addressBook, byKey, holdsEpisode } from './match.js';
 import { processIn } from './oneAtATime.js';
 import { isPreviewOf, normTitle, premiumDuplicates, stem } from './premium.js';
 
-/** Titles never stubbed (the household's call: Patreon shows post a short teaser of each episode). */
+/** Titles never stubbed (the household's call: Patreon podcasts post a short teaser of each episode). */
 export const TEASER = /[[(]\s*teaser\s*[\])]/i;
 
 /** ABS's watcher waits for 10 s of quiet; a pause every 20 stubs lets each batch through. */
@@ -55,21 +55,21 @@ export const FILE_SETTLED_MS = 10 * 60 * 1000;
 
 /** What the job asks of Audiobookshelf, through the provisioning key. */
 export interface JobAbs {
-  podcastShows(): Promise<PodcastShow[]>;
-  showEpisodes(itemId: string): Promise<HeldEpisode[]>;
+  stubbedPodcasts(): Promise<StubbedPodcast[]>;
+  podcastEpisodes(itemId: string): Promise<HeldEpisode[]>;
   scanItem(itemId: string): Promise<void>;
 }
 
 export interface JobOptions {
   readonly abs: JobAbs;
-  /** Reads a show's feed through the guard (`readNamedFeed` over `feedFetch`). */
+  /** Reads a podcast's feed through the guard (`readNamedFeed` over `feedFetch`). */
   readonly readFeed: (url: string) => Promise<Feed>;
   readonly rangeGet: RangeGet;
   /** The folder ABS names its media by (`/data`), and where this process sees it (`/media`). */
   readonly absRoot: string;
   readonly mediaRoot: string;
   /**
-   * Shows back on their public feed after a Patreon one, by item id, with the UTC day the public feed
+   * Podcasts back on their public feed after a Patreon one, by item id, with the UTC day the public feed
    * came back: it carries copies and previews of the premium episodes ABS holds.
    */
   readonly backFromPatreon?: ReadonlyMap<string, number>;
@@ -79,7 +79,7 @@ export interface JobOptions {
   readonly sleep?: (ms: number) => Promise<void>;
   /** Epoch milliseconds. */
   readonly now?: () => number;
-  /** Runs after the shows, before hydration goes on; `pause` holds it back, or keeps holding it. */
+  /** Runs after the podcasts, before hydration goes on; `pause` holds it back, or keeps holding it. */
   readonly whilePaused?: (result: JobResult, pause: () => void) => Promise<void>;
   /** Counts what would be done, and writes, removes and scans nothing. */
   readonly dryRun?: boolean;
@@ -102,14 +102,14 @@ export interface JobResult {
   skippedDuplicate: number;
   skippedNoName: number;
   failed: number;
-  /** The shows scanned, by item id. */
+  /** The podcasts scanned, by item id. */
   scanned: string[];
-  /** Every show whose feed could be read, with the folder this process sees. */
-  read: ReadShow[];
+  /** Every podcast whose feed could be read, with the folder this process sees. */
+  read: ReadPodcast[];
 }
 
-export interface ReadShow {
-  show: PodcastShow;
+export interface ReadPodcast {
+  podcast: StubbedPodcast;
   folder: string;
   episodes: readonly FeedEpisode[];
 }
@@ -128,7 +128,7 @@ export function oldestFirst(episodes: readonly FeedEpisode[]): FeedEpisode[] {
     .map(({ episode }) => episode);
 }
 
-/** Runs one pass over every show (or the one named), and says what it did. */
+/** Runs one pass over every podcast (or the one named), and says what it did. */
 export async function runStubJob(
   options: JobOptions,
   { onlyItem }: { onlyItem?: string } = {},
@@ -157,28 +157,28 @@ export async function runStubJob(
   const local = localPath(options);
 
   try {
-    const shows = (await options.abs.podcastShows()).filter(
-      (show) => onlyItem === undefined || show.id === onlyItem,
+    const podcasts = (await options.abs.stubbedPodcasts()).filter(
+      (podcast) => onlyItem === undefined || podcast.id === onlyItem,
     );
-    for (const show of shows) {
-      const name = show.title ?? show.id;
-      if (show.feedUrl === null) {
+    for (const podcast of podcasts) {
+      const name = podcast.title ?? podcast.id;
+      if (podcast.feedUrl === null) {
         options.log(`stubs job: ${name}: no feed, skipped`);
         continue;
       }
-      const folder = local(show.path);
+      const folder = local(podcast.path);
       if (folder === null || !existsSync(folder)) {
         options.log(`stubs job: ${name}: its folder is not under the media root, skipped`);
         continue;
       }
       try {
-        const changed = await stubShow(show, folder, options, result, pause, sleep);
+        const changed = await stubPodcast(podcast, folder, options, result, pause, sleep);
         if (changed && options.dryRun !== true) {
           // Item scans skip files ABS's watcher still holds; it waits 10 s of quiet first.
           await sleep(WATCHER_FLUSH_MS);
           pause();
-          await options.abs.scanItem(show.id);
-          result.scanned.push(show.id);
+          await options.abs.scanItem(podcast.id);
+          result.scanned.push(podcast.id);
         }
       } catch (error) {
         result.failed += 1;
@@ -202,7 +202,7 @@ export async function runStubJob(
   }
   options.log(
     `stubs job: ${result.written} stubbed, ${result.adopted} adopted, ${result.removed} teasers removed, ` +
-      `${result.skippedDuplicate} duplicates skipped, ${result.failed} shows failed`,
+      `${result.skippedDuplicate} duplicates skipped, ${result.failed} podcasts failed`,
   );
   return result;
 }
@@ -222,17 +222,17 @@ const isPreviewByTitle = (item: FeedEpisode, whole: HeldEpisode): boolean => {
   return title !== '' && isNamed && isPreviewOf(item, whole);
 };
 
-async function stubShow(
-  show: PodcastShow,
+async function stubPodcast(
+  podcast: StubbedPodcast,
   folder: string,
   options: JobOptions,
   result: JobResult,
   pause: () => void,
   sleep: (ms: number) => Promise<void>,
 ): Promise<boolean> {
-  const feed = await options.readFeed(show.feedUrl!);
-  result.read.push({ show, folder, episodes: feed.episodes });
-  const name = show.title ?? show.id;
+  const feed = await options.readFeed(podcast.feedUrl!);
+  result.read.push({ podcast, folder, episodes: feed.episodes });
+  const name = podcast.title ?? podcast.id;
 
   // A run killed mid-write leaves a hidden partial behind.
   for (const entry of options.dryRun === true ? [] : readdirSync(folder)) {
@@ -249,12 +249,12 @@ async function stubShow(
   };
 
   let asked: Promise<HeldEpisode[]> | undefined;
-  const held = () => (asked ??= options.abs.showEpisodes(show.id));
+  const held = () => (asked ??= options.abs.podcastEpisodes(podcast.id));
 
   let duplicates = new Set<FeedEpisode>();
-  const backSince = options.backFromPatreon?.get(show.id);
+  const backSince = options.backFromPatreon?.get(podcast.id);
   const isDead = (path: string) => backSince !== undefined && isDeadStub(path);
-  const isPremium = backSince !== undefined || isPatreonAddress(show.feedUrl!);
+  const isPremium = backSince !== undefined || isPatreonAddress(podcast.feedUrl!);
   if (isPremium) {
     const candidates = feed.episodes.filter((e) => {
       if (e.enclosureUrl === null || TEASER.test(e.title)) return false;

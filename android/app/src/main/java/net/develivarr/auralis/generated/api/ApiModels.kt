@@ -37,7 +37,7 @@ data class AddedOf(
     val ref: MediaRef? = null,
     val list: String? = null,
     val at: Long? = null,
-    val sort: ShowSort? = null,
+    val sort: PodcastSort? = null,
     val seed: Long? = null,
 )
 
@@ -47,8 +47,8 @@ enum class AddedOfKind {
     ALBUM,
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("list")
     LIST,
     @SerialName("radio")
@@ -253,6 +253,25 @@ data class BrowseFeature(
 )
 
 @Serializable
+data class BrowsePodcast(
+    val ref: RequestRef,
+    val kind: CardKind,
+    val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
+    val host: String?,
+    val episodes: Long?,
+    val status: RequestStatus?,
+    val item: MediaRef?,
+    val following: Boolean,
+    val subscribers: Long? = null,
+    val because: BrowseReason,
+)
+
+@Serializable
 data class BrowseReason(
     val title: String,
     val heard: Boolean,
@@ -265,7 +284,7 @@ data class BrowseShelf(
     val songs: List<BrowseSong>,
     val albums: List<BrowseAlbum>,
     val books: List<BrowseBook>,
-    val shows: List<BrowseShow>,
+    val podcasts: List<BrowsePodcast>,
 )
 
 @Serializable
@@ -283,25 +302,6 @@ enum class BrowseShelfId {
     @SerialName("lucky")
     LUCKY,
 }
-
-@Serializable
-data class BrowseShow(
-    val ref: RequestRef,
-    val kind: CardKind,
-    val title: String,
-    val creators: List<String>,
-    val art: String?,
-    val parent: Parent?,
-    val availability: Availability,
-    val youtube: Boolean? = null,
-    val host: String?,
-    val episodes: Long?,
-    val status: RequestStatus?,
-    val item: MediaRef?,
-    val following: Boolean,
-    val subscribers: Long? = null,
-    val because: BrowseReason,
-)
 
 @Serializable
 data class BrowseSong(
@@ -323,8 +323,8 @@ data class BrowseSong(
 enum class CardKind {
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("episode")
     EPISODE,
     @SerialName("album")
@@ -423,7 +423,7 @@ data class CreateBookmarkBody(
 data class CreateListBody(
     val kind: ListKind,
     val name: String,
-    val shows: List<MediaRef>? = null,
+    val podcasts: List<MediaRef>? = null,
     val order: EpisodeOrder? = null,
 )
 
@@ -697,8 +697,8 @@ enum class HomeCardKind {
     ALBUM,
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
 }
 
 @Serializable
@@ -733,8 +733,8 @@ enum class HomeRowId {
     FEATURES3,
     @SerialName("ownBooks")
     OWN_BOOKS,
-    @SerialName("ownShows")
-    OWN_SHOWS,
+    @SerialName("ownPodcasts")
+    OWN_PODCASTS,
     @SerialName("books")
     BOOKS,
     @SerialName("podcasts")
@@ -772,7 +772,7 @@ data class ItemDetail(
     val tracks: List<ItemTrack>,
     val listens: List<ItemListen>,
     val episode: ItemEpisodeAbout? = null,
-    val sort: ShowSort? = null,
+    val sort: PodcastSort? = null,
     val seed: Long? = null,
     val following: Boolean? = null,
     val request: RequestRef?,
@@ -793,7 +793,7 @@ data class ItemEpisode(
 
 @Serializable
 data class ItemEpisodeAbout(
-    val show: MediaRef,
+    val podcast: MediaRef,
     val description: String?,
     val publishedAt: Long?,
     val finished: Boolean,
@@ -804,8 +804,8 @@ data class ItemEpisodeAbout(
 enum class ItemKind {
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("episode")
     EPISODE,
     @SerialName("album")
@@ -943,8 +943,8 @@ data class LibraryEntry(
 enum class LibraryEntryKind {
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("album")
     ALBUM,
 }
@@ -1014,7 +1014,7 @@ data class LinkStatus(
 @Serializable
 data class ListCounts(
     val book: Long,
-    val show: Long,
+    val podcast: Long,
     val episode: Long,
 )
 
@@ -1031,7 +1031,7 @@ data class ListDetail(
     val covers: List<String>,
     val importedFrom: ListDetailImportedFrom?,
     val updatedAt: Long? = null,
-    val shows: List<LibraryEntry>,
+    val podcasts: List<LibraryEntry>,
     val items: List<ListItem>,
     val import: ListImport?,
 )
@@ -1105,8 +1105,8 @@ data class ListItem(
 enum class ListItemKind {
     @SerialName("book")
     BOOK,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("episode")
     EPISODE,
     @SerialName("song")
@@ -1328,10 +1328,20 @@ enum class PlayingFromKind {
     ALBUM,
     @SerialName("playlist")
     PLAYLIST,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("book")
     BOOK,
+}
+
+@Serializable
+enum class PodcastSort {
+    @SerialName("oldest")
+    OLDEST,
+    @SerialName("newest")
+    NEWEST,
+    @SerialName("random")
+    RANDOM,
 }
 
 @Serializable
@@ -1406,8 +1416,8 @@ data class QueueGoing(
 
 @Serializable
 enum class QueueGoingKind {
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("playlist")
     PLAYLIST,
     @SerialName("radio")
@@ -1782,7 +1792,7 @@ data class SearchBest(
     val result: SearchResult? = null,
     val book: SearchBook? = null,
     val album: SearchAlbum? = null,
-    val podcast: SearchShow? = null,
+    val podcast: SearchPodcast? = null,
     val song: SearchSong? = null,
     val artist: SearchArtist? = null,
 )
@@ -1844,8 +1854,8 @@ enum class SearchKind {
     AUTHOR,
     @SerialName("series")
     SERIES,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("episode")
     EPISODE,
 }
@@ -1873,6 +1883,31 @@ data class SearchPlaylist(
 )
 
 @Serializable
+data class SearchPodcast(
+    val ref: RequestRef,
+    val kind: CardKind,
+    val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
+    val host: String?,
+    val episodes: Long?,
+    val status: RequestStatus?,
+    val item: MediaRef?,
+    val following: Boolean,
+    val subscribers: Long? = null,
+)
+
+@Serializable
+data class SearchPodcastPage(
+    val podcast: SearchPodcast,
+    val description: String?,
+    val episodes: List<SearchEpisode>,
+)
+
+@Serializable
 data class SearchResult(
     val ref: MediaRef,
     val kind: SearchKind,
@@ -1894,7 +1929,7 @@ data class SearchResults(
     val results: List<SearchResult>,
     val books: List<SearchBook>,
     val albums: List<SearchAlbum>,
-    val podcasts: List<SearchShow>,
+    val podcasts: List<SearchPodcast>,
     val songs: List<SearchSong>,
     val artists: List<SearchArtist>,
     val playlists: List<SearchPlaylist>,
@@ -1903,31 +1938,6 @@ data class SearchResults(
     val streaming: StreamingState,
     val youtubeResting: Boolean? = null,
     val hasRequests: Boolean,
-)
-
-@Serializable
-data class SearchShow(
-    val ref: RequestRef,
-    val kind: CardKind,
-    val title: String,
-    val creators: List<String>,
-    val art: String?,
-    val parent: Parent?,
-    val availability: Availability,
-    val youtube: Boolean? = null,
-    val host: String?,
-    val episodes: Long?,
-    val status: RequestStatus?,
-    val item: MediaRef?,
-    val following: Boolean,
-    val subscribers: Long? = null,
-)
-
-@Serializable
-data class SearchShowPage(
-    val show: SearchShow,
-    val description: String?,
-    val episodes: List<SearchEpisode>,
 )
 
 @Serializable
@@ -1998,16 +2008,6 @@ data class SetupStatus(
 )
 
 @Serializable
-enum class ShowSort {
-    @SerialName("oldest")
-    OLDEST,
-    @SerialName("newest")
-    NEWEST,
-    @SerialName("random")
-    RANDOM,
-}
-
-@Serializable
 @SerialName("shuffle")
 data class ShuffleCommand(
     val id: String,
@@ -2061,7 +2061,7 @@ data class SongPlaysBody(
 
 @Serializable
 data class SortBody(
-    val sort: ShowSort?,
+    val sort: PodcastSort?,
 )
 
 @Serializable
@@ -2160,8 +2160,8 @@ enum class SuggestionKind {
     AUTHOR,
     @SerialName("series")
     SERIES,
-    @SerialName("show")
-    SHOW,
+    @SerialName("podcast")
+    PODCAST,
     @SerialName("episode")
     EPISODE,
     @SerialName("recent")
@@ -2284,7 +2284,7 @@ data class UpcomingEntry(
 data class UpdateListBody(
     val name: String? = null,
     val order: EpisodeOrder? = null,
-    val shows: List<MediaRef>? = null,
+    val podcasts: List<MediaRef>? = null,
 )
 
 @Serializable

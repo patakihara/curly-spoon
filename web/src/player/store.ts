@@ -162,7 +162,7 @@ export interface PlayerState {
   /** The whole item's length in seconds. */
   duration: number;
   playing: boolean;
-  /** How fast it plays: what the person chose for this book or show, 1 for music. */
+  /** How fast it plays: what the person chose for this book or podcast, 1 for music. */
   speed: number;
   /** The sleep timer as the player names it: "Off", "23 min", "End of chapter". */
   sleep: string;
@@ -200,7 +200,7 @@ export interface PlayerStore {
   getState(): PlayerState;
   /** Plans `ref` and plays it. */
   play(ref: MediaRef): Promise<void>;
-  /** Goes on with the listen `listen` of the book or show `title`, by its id, or starts a `new` one of a book. */
+  /** Goes on with the listen `listen` of the book or podcast `title`, by its id, or starts a `new` one of a book. */
   playListen(title: MediaRef, listen: string): Promise<void>;
   /**
    * Plays list `id` in its order, from `start`, one of its entries, when given: the server
@@ -605,7 +605,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     if (session === null || session.upcoming.length > 0) return;
     const on = currentOf(session);
     const { going } = session.queues[session.active];
-    if (on === null || going === null || going.kind === 'show' || on.itemId === turnsAsked) return;
+    if (on === null || going === null || going.kind === 'podcast' || on.itemId === turnsAsked)
+      return;
     turnsAsked = on.itemId;
     clock.setTimeout(() => {
       if (session !== null && currentOf(session)?.itemId === on.itemId) void run(look);

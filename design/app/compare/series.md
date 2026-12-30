@@ -28,7 +28,7 @@ with the first book's cover, "SERIES", the author as an accent link to their pag
 finished, the second part-read with its progress, the third greyed "Not in library", the fourth
 "Downloading · 30%"; a tap on the third requests it, the others open their book.
 
-**Empty state**, per nav.json: a series you own none of shows every book greyed and requestable.
+**Empty state**, per nav.json: a series you own none of podcasts every book greyed and requestable.
 
 ## Differences
 

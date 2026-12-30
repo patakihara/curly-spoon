@@ -4,8 +4,8 @@
  * its adapters are given answers from the committed recordings instead of the network.
  *
  * Before it starts, one index pass reads every library page the recordings hold, each page on
- * its own (the four-file book is on the books library's page 15, the show and the albums on page
- * 4), so the library lists hold the recorded books, shows and albums, each recorded show ordered
+ * its own (the four-file book is on the books library's page 15, the podcast and the albums on page
+ * 4), so the library lists hold the recorded books, podcasts and albums, each recorded podcast ordered
  * by its recorded feed. The scheduled index job stays
  * off: a real run starts from the first page, which is not recorded.
  *
@@ -60,7 +60,7 @@ import { keepEveryTrack, standInAlbums } from './standInAlbums.js';
 import { type BookSource, standInBooks } from './standInBooks.js';
 import { standInMedia } from './standInMedia.js';
 import { type MusicSource, standInMusic } from './standInMusic.js';
-import { standInShows } from './standInShows.js';
+import { standInPodcasts } from './standInPodcasts.js';
 import { standInSpotify } from './standInSpotify.js';
 
 const ADAPTERS = fileURLToPath(new URL('../src/adapters/', import.meta.url));
@@ -94,10 +94,10 @@ export interface RecordedServerOptions {
   /** Spotify playlist import over the recorded All Out 80s and its searches; needs `music`. */
   spotify?: boolean;
   /**
-   * Shows from iTunes' recorded searches, a show asked for arriving as the recorded show other than
-   * the one whose episode plays (`standInShows.ts`).
+   * Podcasts from iTunes' recorded searches, a podcast asked for arriving as the recorded podcast other than
+   * the one whose episode plays (`standInPodcasts.ts`).
    */
-  shows?: boolean;
+  podcasts?: boolean;
 }
 
 export interface RecordedServer {
@@ -118,9 +118,9 @@ export interface RecordedServer {
   multiFile: MediaRef;
   /** The recorded Jellyfin track that plays, its file the 5 s FLAC stand-in tone. */
   music: MediaRef;
-  /** The recorded show the podcasts list holds, whose recorded episode plays. */
-  show: MediaRef;
-  /** That show's episode that plays. */
+  /** The recorded podcast the podcasts list holds, whose recorded episode plays. */
+  podcast: MediaRef;
+  /** That podcast's episode that plays. */
   episode: MediaRef;
   /** The recorded album the music list holds, which plays. */
   album: MediaRef;
@@ -264,7 +264,7 @@ function queryNumber(recording: Recording, name: string): number {
  * Indexes every library page the recordings hold into the database at `file`, one pass a page,
  * each over that page's own library only: an Audiobookshelf items page by its `page` and `limit`,
  * a Jellyfin albums page by its `StartIndex`, `Limit` and `ParentId`. Throws if a pass fails or
- * fails to read any show's feed, so no recorded show is left in the unknown order.
+ * fails to read any podcast's feed, so no recorded podcast is left in the unknown order.
  */
 async function indexRecordedPages(
   file: string,
@@ -282,11 +282,11 @@ async function indexRecordedPages(
   });
   const db = openDatabase(file);
   const passes: Parameters<typeof runIndex>[0][] = [];
-  // The recorded shows' feeds, so the index orders each as its feed says: the first serial, the
+  // The recorded podcasts' feeds, so the index orders each as its feed says: the first serial, the
   // second episodic. Any other feed is not read, and keeps the default order.
-  const showFeeds = recordingsOf('feed').filter((r) => /^show-\d+-feed$/.test(r.call));
+  const podcastFeeds = recordingsOf('feed').filter((r) => /^show-\d+-feed$/.test(r.call));
   const feeds = async (url: string) => {
-    const feed = showFeeds.find((r) => r.request.path === new URL(url).pathname);
+    const feed = podcastFeeds.find((r) => r.request.path === new URL(url).pathname);
     if (feed === undefined) throw new Error(`no feed for ${url}`);
     const { body } = feed.response;
     if (body === null || !('text' in body)) throw new Error(`${feed.call} has no text body`);
@@ -342,12 +342,12 @@ async function indexRecordedPages(
 }
 
 /** The titles of the books the index holds. */
-/** The recorded show other than `played`, the one a stand-in podcast request brings. */
-function otherShow(file: string, played: string): MediaRef {
+/** The recorded podcast other than `played`, the one a stand-in podcast request brings. */
+function otherPodcast(file: string, played: string): MediaRef {
   const db = openDatabase(file);
   try {
-    const other = topLevelOfKind(db, 'show').find(({ id }) => id !== played);
-    if (other === undefined) throw new Error('the recordings hold one show');
+    const other = topLevelOfKind(db, 'podcast').find(({ id }) => id !== played);
+    if (other === undefined) throw new Error('the recordings hold one podcast');
     return { source: 'abs', id: other.id };
   } finally {
     db.close();
@@ -575,14 +575,14 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   const deepInertia = fileURLToPath(
     new URL('../../web/public/art/deep-inertia.jpg', import.meta.url),
   );
-  const [playedShow = ''] = call(abs, 'episode-play')
+  const [playedPodcast = ''] = call(abs, 'episode-play')
     .request.path.split('/')
     .filter((_, i) => i === 3);
-  const shows =
-    options.shows === true
-      ? standInShows(recordingsOf('itunes'), {
+  const podcasts =
+    options.podcasts === true
+      ? standInPodcasts(recordingsOf('itunes'), {
           art: deepInertia,
-          arrives: otherShow(database, playedShow),
+          arrives: otherPodcast(database, playedPodcast),
         })
       : null;
   const server = await assembleServer(config, {
@@ -594,9 +594,9 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
     logger: options.logger,
     steps: [
       ...standInMedia({ source: 'abs', id: multiFileId }),
-      ...(shows === null ? [] : [shows.steps]),
+      ...(podcasts === null ? [] : [podcasts.steps]),
     ],
-    ...(shows === null ? {} : { showCatalogue: shows.catalogue }),
+    ...(podcasts === null ? {} : { podcastCatalogue: podcasts.catalogue }),
     bookCatalogue: standInBooks(
       options.bookSource ?? 'answers',
       recordingsOf('audible'),
@@ -623,7 +623,7 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   );
   const itemId = call(abs, 'item-play').request.path.split('/')[3] ?? '';
   const trackId = call(jellyfin, 'jf-track').request.path.split('/')[2] ?? '';
-  const [showId = '', episodeId = ''] = call(abs, 'episode-play')
+  const [podcastId = '', episodeId = ''] = call(abs, 'episode-play')
     .request.path.split('/')
     .filter((_, i) => i === 3 || i === 5);
   const signOnHttp = signOnListener(signOn.authorize, signOnOrigin);
@@ -636,7 +636,7 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
     playable: { source: 'abs', id: itemId },
     multiFile: { source: 'abs', id: multiFileId },
     music: { source: 'jellyfin', id: trackId },
-    show: { source: 'abs', id: showId },
+    podcast: { source: 'abs', id: podcastId },
     episode: { source: 'abs', id: episodeId },
     album: { source: 'jellyfin', id: albumId },
     database,

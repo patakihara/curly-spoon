@@ -1,5 +1,5 @@
 /**
- * A show's public feed as a page to look at before following it: what it says of itself and its
+ * A podcast's public feed as a page to look at before following it: what it says of itself and its
  * episodes' titles, dates and lengths. The description is given as plain text.
  */
 import { z } from 'zod';

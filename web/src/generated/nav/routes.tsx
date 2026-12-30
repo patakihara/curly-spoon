@@ -13,7 +13,7 @@ import Book, { frame as BookFrame } from '../pages/Book';
 import Author, { frame as AuthorFrame } from '../pages/Author';
 import Series, { frame as SeriesFrame } from '../pages/Series';
 import Podcasts, { frame as PodcastsFrame } from '../pages/Podcasts';
-import Show, { frame as ShowFrame } from '../pages/Show';
+import Podcast, { frame as PodcastFrame } from '../pages/Podcast';
 import Episode, { frame as EpisodeFrame } from '../pages/Episode';
 import List, { frame as ListFrame } from '../pages/List';
 import Search, { frame as SearchFrame } from '../pages/Search';
@@ -140,7 +140,7 @@ export const pages: readonly PageRoute[] = [
   { id: 'author', path: '/books/authors/:ref', query: [], title: 'Author', lights: 'books', close: 'opener', presentation: 'screen' },
   { id: 'series', path: '/books/series/:ref', query: [], title: 'Series', lights: 'books', close: 'opener', presentation: 'screen' },
   { id: 'podcasts', path: '/podcasts', query: ['sort','seed'], title: 'Podcasts', lights: 'podcasts', close: 'none', presentation: 'screen' },
-  { id: 'show', path: '/podcasts/:ref', query: ['sort'], title: 'Show', lights: 'podcasts', close: 'opener', presentation: 'screen' },
+  { id: 'podcast', path: '/podcasts/:ref', query: ['sort'], title: 'Podcast', lights: 'podcasts', close: 'opener', presentation: 'screen' },
   { id: 'episode', path: '/podcasts/episodes/:ref', query: [], title: 'Episode', lights: 'podcasts', close: 'opener', presentation: 'screen' },
   { id: 'list', path: '/lists/:ref', query: [], title: 'List', lights: 'podcasts', close: 'opener', presentation: 'screen' },
   { id: 'search', path: '/search', query: ['q','kind'], title: 'Search', lights: 'search', close: 'none', presentation: 'screen' },
@@ -173,7 +173,7 @@ export const routes: RouteObject[] = [
       { id: 'author', path: '/books/authors/:ref', element: <Author />, handle: { frame: AuthorFrame } },
       { id: 'series', path: '/books/series/:ref', element: <Series />, handle: { frame: SeriesFrame } },
       { id: 'podcasts', path: '/podcasts', element: <Podcasts />, handle: { frame: PodcastsFrame } },
-      { id: 'show', path: '/podcasts/:ref', element: <Show />, handle: { frame: ShowFrame } },
+      { id: 'podcast', path: '/podcasts/:ref', element: <Podcast />, handle: { frame: PodcastFrame } },
       { id: 'episode', path: '/podcasts/episodes/:ref', element: <Episode />, handle: { frame: EpisodeFrame } },
       { id: 'list', path: '/lists/:ref', element: <List />, handle: { frame: ListFrame } },
       { id: 'search', path: '/search', element: <Search />, handle: { frame: SearchFrame } },

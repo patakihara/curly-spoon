@@ -356,22 +356,22 @@ const CHROME: Record<LayoutId, (go: ShellNav, playing: Playing | null) => Chrome
   }),
 };
 
-export type ShowData = typeof placeholder;
+export type PodcastData = typeof placeholder;
 
 /** What the page hands the one shell around every page: its parts at each layout, its back layer and its subheader. */
-export const frame: PageFrame<ShowData> = {
+export const frame: PageFrame<PodcastData> = {
   placeholder,
   chrome: CHROME,
-  back: (data, { platform, leading }) => <BackLayer title={data.title} leading={leading} search="Search this show's episodes" platform={platform} />,
+  back: (data, { platform, leading }) => <BackLayer title={data.title} leading={leading} search="Search this podcast's episodes" platform={platform} />,
 };
 
-export interface ShowProps {
-  data?: ShowData;
+export interface PodcastProps {
+  data?: PodcastData;
   /** Which of the placeholder states to show: M0 draws only `full`. */
   state?: string;
 }
 
-export default function Show({ data = placeholder, state = 'full' }: ShowProps) {
+export default function Podcast({ data = placeholder, state = 'full' }: PodcastProps) {
   const platform = PLATFORM[useLayout()];
   const navigate = useNavigate();
   const play = usePlay();

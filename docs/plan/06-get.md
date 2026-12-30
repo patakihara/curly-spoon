@@ -10,7 +10,7 @@ One pipeline and status vocabulary for all three media, so every request renders
 ::: diagram get
 
 - **"Done" means it plays.** A request reaches <span class="pill t-lib">In library</span> only once the item is in the local index, so the card turns playable by itself.
-- **A Requests view** (opened from global Search) lists your albums and books in flight with source, size, status, retry and cancel. Podcasts never appear: a new show or channel is an unlisted request, seen as subscribing.
+- **A Requests view** (opened from global Search) lists your albums and books in flight with source, size, status, retry and cancel. Podcasts never appear: a new podcast or channel is an unlisted request, seen as subscribing.
 
 ### Music
 
@@ -29,7 +29,7 @@ One pipeline and status vocabulary for all three media, so every request renders
 
 ### Books
 
-- **Books are request-only**, a hard line. A book you don't own is greyed out; tapping it requests it and shows _Requested_, with download progress in search. Requests sit among the library's items, greyed with their live status, with no separate filter.
+- **Books are request-only**, a hard line. A book you don't own is greyed out; tapping it requests it and podcasts _Requested_, with download progress in search. Requests sit among the library's items, greyed with their live status, with no separate filter.
 - **Book imports are Auralis's job, not yours.** A finished download needs four hand-run Claude commands on mediaserver (`~/.claude/commands/`); each becomes a step of the book fulfil job:
   - `audiobook-import`: hardlink the download into `/data/media/Books/<Author>/<Book>`, wrapping loose audio files in their own book folder, without copying data, so seeding continues;
   - `audiobook-narrator-tag`: write a clean title to `metadata.json`, and add the narrator's name only when you own the same book in more than one narration;
@@ -40,11 +40,11 @@ One pipeline and status vocabulary for all three media, so every request renders
 
 ### Podcasts
 
-- **Podcasts are subscriptions**: **you subscribe to listen**. Episodes of shows you don't follow are greyed out; playing one yourself subscribes you. Unsubscribing is yours alone, until nobody follows the show: a day later it's deleted from Audiobookshelf with its episodes, unless bought, listened to there, listed or queued. Shows already without followers stay. Subscribing gives you the whole show at once, played from the feed, and as Auralis's stubs in Audiobookshelf within the hour. Episodes live in Audiobookshelf, whose app keeps what's downloaded if Auralis breaks; stubs, like channels, need Auralis running.
+- **Podcasts are subscriptions**: **you subscribe to listen**. Episodes of podcasts you don't follow are greyed out; playing one yourself subscribes you. Unsubscribing is yours alone, until nobody follows the podcast: a day later it's deleted from Audiobookshelf with its episodes, unless bought, listened to there, listed or queued. Podcasts already without followers stay. Subscribing gives you the whole podcast at once, played from the feed, and as Auralis's stubs in Audiobookshelf within the hour. Episodes live in Audiobookshelf, whose app keeps what's downloaded if Auralis breaks; stubs, like channels, need Auralis running.
 
 ### YouTube channels
 
-A channel you add comes in as an audio-only show in your Podcasts library, with SponsorBlock.
+A channel you add comes in as an audio-only podcast in your Podcasts library, with SponsorBlock.
 
-- **Adding a channel** happens only in Search, where it ranks among podcasts or its pasted link finds it. Auralis serves an ordinary podcast feed for it (`/feeds/youtube/{channel}.xml`): one episode per upload, carrying its title, description, date, and thumbnail as cover art. Each episode's file is the video's whole audio-only stream. Audiobookshelf subscribes like any feed, so the show gets progress, autoplay and digests. Until Audiobookshelf has an episode, Auralis lists it and plays it from YouTube. New episodes download automatically; older ones when you ask in either app, and all follow your other shows' 7-day clean-up. Shorts and livestreams are left out by default, per channel.
+- **Adding a channel** happens only in Search, where it ranks among podcasts or its pasted link finds it. Auralis serves an ordinary podcast feed for it (`/feeds/youtube/{channel}.xml`): one episode per upload, carrying its title, description, date, and thumbnail as cover art. Each episode's file is the video's whole audio-only stream. Audiobookshelf subscribes like any feed, so the podcast gets progress, autoplay and digests. Until Audiobookshelf has an episode, Auralis lists it and plays it from YouTube. New episodes download automatically; older ones when you ask in either app, and all follow your other podcasts' 7-day clean-up. Shorts and livestreams are left out by default, per channel.
 - **SponsorBlock.** Players skip sponsor reads, self-promotion and "like and subscribe" reminders as they play; intros, outros, filler and non-music sections in music videos can be switched on per channel. Nothing is cut from the file, so a position is the video's own, on your YouTube account too, and the Audiobookshelf app plays the whole video. Segments come from SponsorBlock's public API (no key; checked live), which isn't told which video you play. They're community-submitted, often days after an upload, so they're asked for as an episode begins, and kept an hour. Going back into a skipped part plays it.

@@ -37,8 +37,8 @@ const second = recordedAlbum('index-album-tracks-2');
 const [trackX, trackY] = [second.tracks[0]!, second.tracks[1]!];
 
 const show2 = itemSummarySchema.parse(recordedJson('audiobookshelf', 'index-show-2'));
-if (show2.mediaType !== 'podcast') throw new Error('index-show-2 is a show');
-const show: MediaRef = { source: 'abs', id: show2.id };
+if (show2.mediaType !== 'podcast') throw new Error('index-show-2 is a podcast');
+const podcast: MediaRef = { source: 'abs', id: show2.id };
 const episodes: MediaRef[] = show2.media.episodes.map((e) => ({ source: 'abs', id: e.id }));
 const [episodeE, episodeF] = [episodes[0]!, episodes[1]!];
 
@@ -66,7 +66,7 @@ const index = new Map<string, Expansion>([
   ]),
   ...episodes.map((ref): [string, Expansion] => [
     key(ref),
-    { kind: 'episode', entries: [{ ref }], from: { kind: 'show', ref: show } },
+    { kind: 'episode', entries: [{ ref }], from: { kind: 'podcast', ref: podcast } },
   ]),
   [
     key(book),

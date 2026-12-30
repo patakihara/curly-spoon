@@ -343,7 +343,7 @@ The list ⇄ grid switch for a library page — one icon button showing the view
 
 ### AboutCard
 
-Learn about what you're listening to without leaving the player — about the episode, the show, the person, stacked beneath the transport as a filled card. Composes ExpandableText for `body` and CoverArt for `image`.
+Learn about what you're listening to without leaving the player — about the episode, the podcast, the person, stacked beneath the transport as a filled card. Composes ExpandableText for `body` and CoverArt for `image`.
 
 | prop | type | notes |
 | --- | --- | --- |
@@ -412,7 +412,7 @@ List row for serial spoken-word content — an episode, not a track. Carries a s
 | `meta` | `string[]` | Parts joined with " • ", e.g. ["200K+ plays", "29 Dec 2025", "50min"]. |
 | `finished` | `boolean` | Appends a "Finished" marker with a filled check in --tone-library. |
 | `progress` | `number \| null` | 0–1 part-listened position; draws a thin rule under the meta line. |
-| `absent` | `boolean` |  An episode of a show you don't follow: the art greyed to no colour and the title in muted ink, as MediaCard greys an item you don't own. It still plays.  |
+| `absent` | `boolean` |  An episode of a podcast you don't follow: the art greyed to no colour and the title in muted ink, as MediaCard greys an item you don't own. It still plays.  |
 | `explicit` | `boolean` | Renders the "E" marker before the title. |
 | `actions` | `ReactNode` | The episode's own controls, rendered below the synopsis. |
 | `onPlay` | `() => void` | Given, reveals a play control over the artwork (hover on desktop, always on mobile). Without it the play overlay is left out. |
@@ -532,8 +532,8 @@ Detail-page header for an album, book, podcast or artist: large art, kind label,
 | `onSubtitle` | `() => void` | Makes the subtitle an accent-ink link. Without it the subtitle is plain text. |
 | `partOf` | `string` | What the item is one part of, under the subtitle: a book's series and its number. |
 | `onPartOf` | `() => void` | Makes `partOf` an accent-ink link to the whole it names. Without it the series is plain text. |
-| `rating` | `ReactNode` | Under the meta line: a `Rating`, the item's community rating, as a book or a show carries one. |
-| `actions` | `ReactNode` |  Replaces the default Play / Next / Last cluster entirely — a page whose verbs aren't a queue (a show's Follow/notify/settings/overflow, an episode's saved/downloaded/share/ overflow). The default cluster renders exactly as it does today when this is absent.  |
+| `rating` | `ReactNode` | Under the meta line: a `Rating`, the item's community rating, as a book or a podcast carries one. |
+| `actions` | `ReactNode` |  Replaces the default Play / Next / Last cluster entirely — a page whose verbs aren't a queue (a podcast's Follow/notify/settings/overflow, an episode's saved/downloaded/share/ overflow). The default cluster renders exactly as it does today when this is absent.  |
 | `menu` | `ReactNode` | After the actions: an `OverflowMenu` with the verbs that get no button, such as Add to library. |
 | `progress` | `number \| null` | 0–1 resume position; draws a thin rule under the meta line. Omit or pass null for none. |
 | `download` | `'idle' \| 'downloading' \| 'done' \| null` |  On a phone, a DownloadButton after the buttons in this state, keeping the item offline. A desktop keeps nothing offline and never draws it. Omit or pass null for none.  |
@@ -682,7 +682,7 @@ Heading row above a carousel, grid or list, with an optional trailing icon actio
 | `platform` | `'mobile' \| 'desktop'` | mobile = body font at text-xl; desktop = display font at h3, 900 weight. |
 | `eyebrow` | `string` | Relationship line above the title — "More like", "Popular with listeners of" — that explains why this shelf exists. |
 | `image` | `string` | Subject artwork, leading the header. Falls back to the sibling CoverArt's own placeholder. |
-| `round` | `boolean` | Circular thumbnail for an artist or a person; square (the default) for a show or a genre. |
+| `round` | `boolean` | Circular thumbnail for an artist or a person; square (the default) for a podcast or a genre. |
 | `onSubject` | `() => void` | Makes the eyebrow+title block a link to the subject the shelf is about. Without it the subject is the heading, not a link. |
 | `actionText` | `string` | A text action ("Show all") in place of the glyph `action`. Mutually exclusive with `action` — wins if both are set. |
 | `trailing` | `ReactNode` |  A control of the section's own at the trailing edge, such as the `ViewToggle` over the collection the section holds. Wins over `actionText` and `action` if more than one is set.  |
@@ -1031,7 +1031,7 @@ One block of a feed — a SectionHeader plus its content — carrying the standa
 | `children` | `React.ReactNode` |  |
 | `eyebrow` | `string` | Forwarded to SectionHeader — relationship line above the title, e.g. "More like". |
 | `image` | `string` | Forwarded to SectionHeader — subject artwork, leading the header. |
-| `round` | `boolean` | Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a show or a genre. |
+| `round` | `boolean` | Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a podcast or a genre. |
 | `onSubject` | `() => void` | Forwarded to SectionHeader — makes the eyebrow+title block a link to the subject. |
 | `actionText` | `string` | Forwarded to SectionHeader — a text action ("Show all") in place of the glyph `action`. |
 | `trailing` | `React.ReactNode` | Forwarded to SectionHeader — a control of the section's own at the header's trailing edge, such as a `ViewToggle`. |

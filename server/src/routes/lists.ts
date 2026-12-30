@@ -1,15 +1,15 @@
 /**
- * The signed-in person's lists: listening lists and mixes of books and shows, podcast playlists of
- * episodes, and digests over shows, each shown as it stands now (lists/reader.ts, by the rules in
+ * The signed-in person's lists: listening lists and mixes of books and podcasts, podcast playlists of
+ * episodes, and digests over podcasts, each shown as it stands now (lists/reader.ts, by the rules in
  * lists/rules.ts). Every change is checked whole before any of it is written, and written in one
  * transaction:
  *
- * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change. So does In
+ * - The Digest keeps its name and its podcasts, and stays: 400 `fixed_list`; its order may change. So does In
  *   Progress, the mix whose titles Auralis keeps (home/inProgress.ts), brought up to date as it is read.
  * - An entry not indexed, or in a library the person may not open, is 404 whatever its kind, as
  *   is a list not theirs.
- * - A playlist takes episodes, a listening list or a mix books and shows, a digest shows; only a digest
- *   has an order or shows, and its entries are its rule's, never added: 400 `wrong_kind`.
+ * - A playlist takes episodes, a listening list or a mix books and podcasts, a digest podcasts; only a digest
+ *   has an order or podcasts, and its entries are its rule's, never added: 400 `wrong_kind`.
  * - A list holds at most `LIST_ENTRIES_MAX` entries: 400 `list_full` past that.
  * - An entry named twice is kept once, where first named; adding one already on a list keeps it
  *   where it is.
@@ -97,7 +97,7 @@ export const SPOTIFY_FILE_MAX_BYTES = 8 * 1024 * 1024;
 
 /** A list's summary, from its detail. */
 function summary(list: ListDetail): ListSummary {
-  const { shows: _shows, items: _items, import: _import, ...rest } = list;
+  const { podcasts: _podcasts, items: _items, import: _import, ...rest } = list;
   return rest;
 }
 
@@ -166,17 +166,17 @@ export function listRoutes(
 
   serve(app, createList, async (request, _reply, body) => {
     const r = await reader(request);
-    if (body.kind !== 'digest' && (body.shows !== undefined || body.order !== undefined)) {
+    if (body.kind !== 'digest' && (body.podcasts !== undefined || body.order !== undefined)) {
       throw wrongKind();
     }
-    const shows = checked(r, 'digest', body.shows ?? []);
+    const podcasts = checked(r, 'digest', body.podcasts ?? []);
     const made = store.createList(
       db,
       r.userId,
       {
         kind: body.kind,
         name: body.name,
-        items: shows,
+        items: podcasts,
         ...(body.order === undefined ? {} : { order: body.order }),
       },
       r.now,
@@ -188,11 +188,11 @@ export function listRoutes(
     const r = await reader(request);
     const list = owned(r, params.id);
     const isFixed = list.theDigest || list.inProgress;
-    if (isFixed && (body.name !== undefined || body.shows !== undefined)) throw fixedList();
-    if (list.kind !== 'digest' && (body.order !== undefined || body.shows !== undefined)) {
+    if (isFixed && (body.name !== undefined || body.podcasts !== undefined)) throw fixedList();
+    if (list.kind !== 'digest' && (body.order !== undefined || body.podcasts !== undefined)) {
       throw wrongKind();
     }
-    const shows = body.shows === undefined ? undefined : checked(r, 'digest', body.shows);
+    const podcasts = body.podcasts === undefined ? undefined : checked(r, 'digest', body.podcasts);
     const change = {
       ...(body.name === undefined ? {} : { name: body.name }),
       ...(body.order === undefined ? {} : { order: body.order }),
@@ -205,10 +205,10 @@ export function listRoutes(
         if (Object.keys(change).length > 0) {
           now = store.updateList(db, r.userId, list.id, change, r.now);
         }
-        if (now !== null && shows !== undefined) {
-          now = store.setListItems(db, r.userId, list.id, shows, r.now);
+        if (now !== null && podcasts !== undefined) {
+          now = store.setListItems(db, r.userId, list.id, podcasts, r.now);
         }
-        if (shows !== undefined || body.order !== undefined) {
+        if (podcasts !== undefined || body.order !== undefined) {
           followed = sessions.followList(user, { list: list.id, before: [], after: [] });
         }
         return now;

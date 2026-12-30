@@ -5,8 +5,8 @@ export default function Episode({ data }) {
         <Section>
           <MediaHeader
             kindLabel={data.kind}
-            subtitle={data.show}
-            onSubtitle={<Open page="show" ref={data.showRef} />}
+            subtitle={data.podcast}
+            onSubtitle={<Open page="podcast" ref={data.podcastRef} />}
             meta={data.meta}
             progress={data.progress}
             image={data.image}
@@ -20,10 +20,10 @@ export default function Episode({ data }) {
             menu={<OverflowMenu items={data.menu} onSelect={<Choose ref={data.ref} />} />}
           />
         </Section>
-        <Section title="Show notes">
+        <Section title="Episode notes">
           <ExpandableText text={data.notes} lines={4} />
         </Section>
-        <Section title="More from the show" last>
+        <Section title="More from the podcast" last>
           <Each of={data.more} as="other">
             <EpisodeRow
               title={other.title}

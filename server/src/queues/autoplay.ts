@@ -14,8 +14,8 @@
  * entry a jump passed over (`isOwnPlay`).
  *
  * Spoken: the coming turns of the mix that keeps the queue going (`lists/mixes.ts`), whatever autoplay's
- * switch says. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
- * episode, those the person's runs of its show go on to (`runs/follow.ts`), and for a book its next
+ * switch says. Else, in Auralis style, the next episodes of the podcast that keeps it going. Else, for an
+ * episode, those the person's runs of its podcast go on to (`runs/follow.ts`), and for a book its next
  * chapters, then the first unfinished thing on their listening list (`lists/listeningList.ts`), then the first
  * unfinished book after it in its series, either book from where Play would start it. What they have finished
  * is read from Audiobookshelf as the person, and noted.
@@ -29,7 +29,7 @@
  * song.
  *
  * While a radio keeps music going, its songs are the picks instead, whatever the switch says and whatever the
- * queue holds last (`radioPicks`). That of an episode or a show does so in the spoken queue
+ * queue holds last (`radioPicks`). That of an episode or a podcast does so in the spoken queue
  * (`recommend/podcastRadio/radio.ts`).
  *
  * An upstream that fails or times out leaves the queue with no pick for this step, logged; the
@@ -73,7 +73,7 @@ import { type Expansion, queued, sameEntry, entryOf, ofDigest } from '../store/q
 export interface AutoplayDeps {
   /** The library index. */
   db: Db;
-  /** Whose session it is: a show goes on by their runs of it. */
+  /** Whose session it is: a podcast goes on by their runs of it. */
   userId: string;
   /** The engine's index lookup, for a book's chapters. */
   expand(ref: MediaRef): Expansion | null;
@@ -93,7 +93,7 @@ export interface AutoplayDeps {
   newId(): string;
   /** YouTube Music's radio, when the server has it. */
   ytmusic?: AutoplayRadio;
-  /** What the radio of an episode or a show plays, when the server has one. */
+  /** What the radio of an episode or a podcast plays, when the server has one. */
   spokenRadio?: SpokenRadio;
 }
 
@@ -152,7 +152,7 @@ export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
 
 /**
  * Whether `play` is your own: any play but one of a digest's, one a radio picked, or one passed over. A digest
- * marks what it plays played, but neither moves your place in a show; Up next and autoplay find that place by these.
+ * marks what it plays played, but neither moves your place in a podcast; Up next and autoplay find that place by these.
  */
 export const isOwnPlay = (play: SessionPlay): boolean =>
   play.list === undefined && play.radio !== true && play.skipped !== true;
@@ -308,7 +308,7 @@ const held = (s: SessionValue, queue: QueueType): string[] =>
   );
 
 /**
- * What follows by the mix that keeps going, else by the show that does, or the show's runs; else the
+ * What follows by the mix that keeps going, else by the podcast that does, or the podcast's runs; else the
  * book's rest, the listening list, or the next book of its series.
  */
 async function spokenPicks(
@@ -331,8 +331,8 @@ async function spokenPicks(
   // With nothing left in a mix, only what the switch allows follows.
   if (turns.length > 0 || !s.autoplayOn.spoken) return turns;
   const row = indexedRow(db, after.ref.source, after.ref.id);
-  const goes = s.queueStyle === 'auralis' && s.queues.spoken.going?.kind === 'show';
-  // An episode its server no longer has may still be where a run of its show is.
+  const goes = s.queueStyle === 'auralis' && s.queues.spoken.going?.kind === 'podcast';
+  // An episode its server no longer has may still be where a run of its podcast is.
   const isGone = row === undefined && after.ref.source === 'abs';
   if (row?.kind === 'episode' || isGone || goes) {
     await deps.account();

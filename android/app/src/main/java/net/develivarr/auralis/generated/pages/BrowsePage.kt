@@ -172,7 +172,7 @@ fun BrowsePage(navController: NavController, actions: PageActions) {
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             platform = Platform.MOBILE,
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "deep-inertia-radio"))
+                                                                navController.navigate(Route.Podcast(ref = "deep-inertia-radio"))
                                                             },
                                                         ),
                                                     )
@@ -402,7 +402,7 @@ fun BrowsePage(navController: NavController, actions: PageActions) {
                                                             progress = null,
                                                             image = "/art/tears-of-ice.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "tears-of-ice"))
+                                                                navController.navigate(Route.Podcast(ref = "tears-of-ice"))
                                                             },
                                                         ),
                                                     )
@@ -438,7 +438,7 @@ fun BrowsePage(navController: NavController, actions: PageActions) {
                                                             progress = null,
                                                             image = "/art/signal-noise.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "signal-noise"))
+                                                                navController.navigate(Route.Podcast(ref = "signal-noise"))
                                                             },
                                                         ),
                                                     )
@@ -583,7 +583,7 @@ fun BrowsePage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "deep-inertia-radio"))
+                                                                navController.navigate(Route.Podcast(ref = "deep-inertia-radio"))
                                                             },
                                                         ),
                                                     )
@@ -609,7 +609,7 @@ fun BrowsePage(navController: NavController, actions: PageActions) {
                                                             size = SizeSmMd.SM,
                                                             image = "/art/the-long-read.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "the-long-read"))
+                                                                navController.navigate(Route.Podcast(ref = "the-long-read"))
                                                             },
                                                         ),
                                                     )

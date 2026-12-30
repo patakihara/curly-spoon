@@ -36,7 +36,7 @@ export const HISTORY_KEPT = 500;
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in a queued entry when it was
- * last current. `list` is the digest whose turn the entry is; anything else plays as your own. `radio` marks an episode the radio of an episode or a show picked. `again` counts how often music's repeat put the entry at the
+ * last current. `list` is the digest whose turn the entry is; anything else plays as your own. `radio` marks an episode the radio of an episode or a podcast picked. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
@@ -97,35 +97,35 @@ export interface RadioRun {
   tracks: MediaRef[];
 }
 
-/** A show the radio of an episode or a show goes to (`recommend/podcastRadio/radio.ts`). */
-const RadioShow = z.object({
+/** A podcast the radio of an episode or a podcast goes to (`recommend/podcastRadio/radio.ts`). */
+const RadioPodcast = z.object({
   /** Its feed, as `feedKey` compares it, or its own id where it has none. */
   key: z.string(),
   feedUrl: z.string().nullable(),
   itunesId: z.string().nullable(),
   title: z.string(),
   art: z.string().nullable(),
-  /** The show in the library, of one the person follows; its episodes are then the library's. */
+  /** The podcast in the library, of one the person follows; its episodes are then the library's. */
   own: MediaRef.nullable(),
   /** It is like the seed itself, not only like one that is. */
   isNear: z.boolean(),
   /** How many of its episodes the radio picked. */
   given: z.number(),
-  /** Which shows are like it has been asked. */
+  /** Which podcasts are like it has been asked. */
   isAsked: z.boolean(),
   /** It has nothing left, or could not be read. */
   isDone: z.boolean(),
 });
-export type RadioShow = z.infer<typeof RadioShow>;
+export type RadioPodcast = z.infer<typeof RadioPodcast>;
 
 /**
  * The spoken queue's radio run: the episodes still `ahead`, all it was `given`, the oldest first, and the
- * shows known to it, the best match first. `since` is when it all began to come round again (ms).
+ * podcasts known to it, the best match first. `since` is when it all began to come round again (ms).
  */
 const SpokenRun = z.object({
   ahead: z.array(MediaRef),
   given: z.array(MediaRef),
-  shows: z.array(RadioShow),
+  podcasts: z.array(RadioPodcast),
   since: z.number().optional(),
 });
 export type SpokenRun = z.infer<typeof SpokenRun>;
@@ -145,7 +145,7 @@ export interface SessionPlay extends HistoryEntry {
   position?: QueuePosition;
 }
 
-/** What a whole thing is: an album, a playlist, a show or a book by its ref, or a list by its id. */
+/** What a whole thing is: an album, a playlist, a podcast or a book by its ref, or a list by its id. */
 export type GroupFrom = PlayingFrom | { kind: 'list'; list: string };
 
 /**
@@ -160,10 +160,10 @@ export interface QueueGroup {
 }
 
 /**
- * What keeps going once a queue has run out: a show, whose run goes on, the radio of a song, or in the
- * spoken queue of an episode or a show, or a list by its id.
+ * What keeps going once a queue has run out: a podcast, whose run goes on, the radio of a song, or in the
+ * spoken queue of an episode or a podcast, or a list by its id.
  */
-export type Going = { kind: 'show' | 'radio'; ref: MediaRef } | { kind: 'list'; list: string };
+export type Going = { kind: 'podcast' | 'radio'; ref: MediaRef } | { kind: 'list'; list: string };
 
 /**
  * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
@@ -465,14 +465,16 @@ const GroupRow = z
     ]),
   );
 
-const GoingRow = z
-  .object({ queue: QueueType })
-  .and(
-    z.union([
-      z.object({ kind: z.enum(['show', 'radio']), source: MediaSource, upstream_id: z.string() }),
-      z.object({ kind: z.literal('list'), list_id: z.string() }),
-    ]),
-  );
+const GoingRow = z.object({ queue: QueueType }).and(
+  z.union([
+    z.object({
+      kind: z.enum(['podcast', 'radio']),
+      source: MediaSource,
+      upstream_id: z.string(),
+    }),
+    z.object({ kind: z.literal('list'), list_id: z.string() }),
+  ]),
+);
 
 /** An entry as a client sees it, without what only the session keeps. */
 const plain = (item: SessionItem | null): QueueItem | null =>

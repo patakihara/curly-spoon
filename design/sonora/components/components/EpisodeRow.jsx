@@ -17,7 +17,7 @@ if (typeof document !== 'undefined' && !document.getElementById('sonora-episoder
  * List row for serial spoken-word content — an episode is not a track: it carries a synopsis you
  * need in order to choose, a publication date, a listened/finished state, and its own download.
  * A sibling of ResultRow rather than an extension of it, so the track and request lists ResultRow
- * already serves stay untouched. `absent` greys an episode of a show you don't follow.
+ * already serves stay untouched. `absent` greys an episode of a podcast you don't follow.
  */
 export function EpisodeRow({ image, title, description, meta, finished = false, progress = null, explicit = false, absent = false, actions, onPlay, onClick, divider = false, platform = 'desktop' }) {
   const mobile = platform === 'mobile';

@@ -6,7 +6,7 @@
  * the index sees the book change; the queue page labels a book's entries with them. A Jellyfin item the index does not hold plays as a
  * lone song: Instant Mix can name tracks the index has not reached yet. A streamed song plays as a
  * lone song too, when search or radio has named it, and so does an episode a radio plays from its feed,
- * which comes with no show.
+ * which comes with no podcast.
  */
 import { mediaRefKey, type MediaRef } from '@auralis/schema';
 import { wholeAlbum } from '../library/discSets.js';
@@ -89,7 +89,7 @@ export class IndexLookup {
           from:
             row.parentId === null
               ? null
-              : { kind: 'show', ref: { source: 'abs', id: row.parentId } },
+              : { kind: 'podcast', ref: { source: 'abs', id: row.parentId } },
         };
       case 'book': {
         const count = this.chapters(ref)?.length ?? 0;
@@ -99,7 +99,7 @@ export class IndexLookup {
             : Array.from({ length: count }, (_, chapter) => ({ ref, chapter }));
         return { kind: 'book', entries, from: { kind: 'book', ref } };
       }
-      case 'show':
+      case 'podcast':
         return null;
     }
   };

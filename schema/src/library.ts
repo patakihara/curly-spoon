@@ -1,6 +1,6 @@
 /**
- * The library as the web shell shows it: the person's books, podcast shows and albums from the
- * library index, each with where they stand with it, and one book, show or album opened. Every
+ * The library as the web shell shows it: the person's books, podcasts and albums from the
+ * library index, each with where they stand with it, and one book, podcast or album opened. Every
  * part here is an object or a string enum, so both generated clients can carry it: availability
  * is one object with its kind, and the details only that kind has.
  */
@@ -9,7 +9,7 @@ import { ArtUrl, CardKind, MediaRef, MediaRefKey, PlaybackChapter } from './play
 import { RequestRef } from './requests.js';
 import { z } from './zod.js';
 
-/** `books`, `podcasts` (shows) or `music` (albums). */
+/** `books`, `podcasts` (podcasts) or `music` (albums). */
 export const LibraryMedium = z.enum(['books', 'podcasts', 'music']).openapi('LibraryMedium');
 export type LibraryMedium = z.infer<typeof LibraryMedium>;
 
@@ -20,11 +20,11 @@ export const LibraryParams = z.object({
 });
 export type LibraryParams = z.infer<typeof LibraryParams>;
 
-/** What a library list holds: books, podcast shows, or albums. */
-export const LibraryEntryKind = z.enum(['book', 'show', 'album']).openapi('LibraryEntryKind');
+/** What a library list holds: books, podcasts, or albums. */
+export const LibraryEntryKind = z.enum(['book', 'podcast', 'album']).openapi('LibraryEntryKind');
 export type LibraryEntryKind = z.infer<typeof LibraryEntryKind>;
 
-/** A book, a show or an album in a list. */
+/** A book, a podcast or an album in a list. */
 export const LibraryEntry = z
   .object({
     ref: MediaRef,
@@ -80,7 +80,7 @@ export const LibraryQuery = z.object({
 });
 export type LibraryQuery = z.infer<typeof LibraryQuery>;
 
-/** The person's books, shows or albums. */
+/** The person's books, podcasts or albums. */
 export const LibraryList = z
   .object({
     /** In the order asked. */
@@ -114,35 +114,35 @@ export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
  * By when each was published, the `oldest` or the `newest` first, or at `random`. In each, the parts of one
  * story, as their titles number them, stand together, Part One first, where the order comes to one of them.
  */
-export const ShowSort = z.enum([...EpisodeOrder.options, 'random']).openapi('ShowSort');
-export type ShowSort = z.infer<typeof ShowSort>;
+export const PodcastSort = z.enum([...EpisodeOrder.options, 'random']).openapi('PodcastSort');
+export type PodcastSort = z.infer<typeof PodcastSort>;
 
-/** What a random order of a show's episodes is made of. */
+/** What a random order of a podcast's episodes is made of. */
 export const EpisodeSeed = z
   .number()
   .int()
   .min(0)
   .max(2 ** 32 - 1);
 
-/** How a show's page lists its episodes. */
+/** How a podcast's page lists its episodes. */
 export const ItemQuery = z.object({
   /**
-   * The order, for this answer alone. Without it, the one the person chose for the show (`PUT
-   * /api/items/{ref}/sort`), else the show's own: the oldest first for a serial, the newest first for any
+   * The order, for this answer alone. Without it, the one the person chose for the podcast (`PUT
+   * /api/items/{ref}/sort`), else the podcast's own: the oldest first for a serial, the newest first for any
    * other. Any other page ignores it.
    */
   sort: EpisodeOrder.optional(),
 });
 export type ItemQuery = z.infer<typeof ItemQuery>;
 
-/** The order a person wants a show's episodes in. */
+/** The order a person wants a podcast's episodes in. */
 export const SortBody = z
   .object({
     /**
-     * Null puts the show's own order back. `random` is one order that holds until `random` is asked for again,
+     * Null puts the podcast's own order back. `random` is one order that holds until `random` is asked for again,
      * which makes another.
      */
-    sort: ShowSort.nullable(),
+    sort: PodcastSort.nullable(),
   })
   .openapi('SortBody');
 export type SortBody = z.infer<typeof SortBody>;
@@ -161,7 +161,7 @@ export type ArtQuery = z.infer<typeof ArtQuery>;
 /** The image bytes the art route answers. */
 export const ImageBytes = z.string().openapi({ format: 'binary' });
 
-/** An episode, as its show's page lists it. */
+/** An episode, as its podcast's page lists it. */
 export const ItemEpisode = z
   .object({
     ref: MediaRef,
@@ -178,7 +178,7 @@ export const ItemEpisode = z
     finished: z.boolean(),
     /** Whether you have ever finished it: true during a replay too, until it is marked unplayed. */
     played: z.boolean(),
-    /** True when you do not follow its show, and players draw it greyed out. Playing it follows the show. */
+    /** True when you do not follow its podcast, and players draw it greyed out. Playing it follows the podcast. */
     absent: z.boolean(),
   })
   .openapi('ItemEpisode');
@@ -244,18 +244,18 @@ export const LibraryMusic = z
 export type LibraryMusic = z.infer<typeof LibraryMusic>;
 
 /** What an item is. */
-export const ItemKind = z.enum(['book', 'show', 'episode', 'album']).openapi('ItemKind');
+export const ItemKind = z.enum(['book', 'podcast', 'episode', 'album']).openapi('ItemKind');
 export type ItemKind = z.infer<typeof ItemKind>;
 
 /** What only an episode's page has. */
 export const ItemEpisodeAbout = z
   .object({
     /**
-     * Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that
-     * show is in no library.
+     * Its podcast, as `parent` has it. An episode that plays from its podcast's own feed names itself here, as that
+     * podcast is in no library.
      */
-    show: MediaRef,
-    /** Its notes, as the show's feed gives them, which may be HTML; null when it has none. */
+    podcast: MediaRef,
+    /** Its notes, as the podcast's feed gives them, which may be HTML; null when it has none. */
     description: z.string().nullable(),
     /** When it was published, in milliseconds since the epoch; null when its feed does not say. */
     publishedAt: z.number().int().nullable(),
@@ -268,7 +268,7 @@ export const ItemEpisodeAbout = z
 export type ItemEpisodeAbout = z.infer<typeof ItemEpisodeAbout>;
 
 /**
- * An earlier listen of a book or a show: a place the person left it at. An `add` with its `id` as `listen` goes
+ * An earlier listen of a book or a podcast: a place the person left it at. An `add` with its `id` as `listen` goes
  * on with it.
  */
 export const ItemListen = z
@@ -294,7 +294,7 @@ export const ItemListen = z
 export type ItemListen = z.infer<typeof ItemListen>;
 
 /**
- * The page of a book, a show, an episode or an album: what every page has, then what only its kind has. A list
+ * The page of a book, a podcast, an episode or an album: what every page has, then what only its kind has. A list
  * that is not its kind's is empty.
  */
 export const ItemDetail = z
@@ -303,33 +303,33 @@ export const ItemDetail = z
     kind: ItemKind,
     ...CardFields,
     ...StandingFields,
-    /** The `creators` in one line, or an episode's show; null when nobody is named. */
+    /** The `creators` in one line, or an episode's podcast; null when nobody is named. */
     sub: z.string().nullable(),
-    /** How long it is, in seconds; null on a show, and when it is not known. */
+    /** How long it is, in seconds; null on a podcast, and when it is not known. */
     duration: z.number().nonnegative().nullable(),
     /** Of a book, in order. */
     chapters: z.array(PlaybackChapter),
-    /** Of a show, in the order of `sort`. */
+    /** Of a podcast, in the order of `sort`. */
     episodes: z.array(ItemEpisode),
     /** Of an album, in order. */
     tracks: z.array(ItemTrack),
     /**
-     * Of a book or a show: the person's earlier listens of it, the one heard last first. The latest is not
+     * Of a book or a podcast: the person's earlier listens of it, the one heard last first. The latest is not
      * among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for
      * less than a minute.
      */
     listens: z.array(ItemListen),
     /** There on an episode's page, and on no other. */
     episode: ItemEpisodeAbout.optional(),
-    /** The order `episodes` are in; there on a show's page, and on no other. */
-    sort: ShowSort.optional(),
+    /** The order `episodes` are in; there on a podcast's page, and on no other. */
+    sort: PodcastSort.optional(),
     /**
-     * What the order is made of, on a show in random order; else left out. An `add` from the page sends it
+     * What the order is made of, on a podcast in random order; else left out. An `add` from the page sends it
      * along.
      */
     seed: EpisodeSeed.optional(),
     /**
-     * Whether you follow the show; there on a show's page, and on no other. Every show counts as followed while
+     * Whether you follow the podcast; there on a podcast's page, and on no other. Every podcast counts as followed while
      * your setting `showEveryonesLibrary` is on.
      */
     following: z.boolean().optional(),
@@ -340,20 +340,20 @@ export const ItemDetail = z
     request: RequestRef.nullable(),
   })
   .superRefine((value, ctx) => {
-    const owner = { chapters: 'book', episodes: 'show', tracks: 'album' } as const;
+    const owner = { chapters: 'book', episodes: 'podcast', tracks: 'album' } as const;
     for (const [list, kind] of Object.entries(owner) as [keyof typeof owner, ItemKind][]) {
       if (value.kind !== kind && value[list].length > 0) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: [list], message: `only a ${kind} has` });
       }
     }
-    if ((value.kind === 'show') !== (value.sort !== undefined)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['sort'], message: 'only a show has' });
+    if ((value.kind === 'podcast') !== (value.sort !== undefined)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['sort'], message: 'only a podcast has' });
     }
-    if ((value.kind === 'show') !== (value.following !== undefined)) {
+    if ((value.kind === 'podcast') !== (value.following !== undefined)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['following'],
-        message: 'only a show has',
+        message: 'only a podcast has',
       });
     }
     if (value.request !== null && value.kind !== 'album') {

@@ -9,7 +9,7 @@
     "/art/sonic-tales.jpg"
   ],
   "nextLabel": null,
-  "meta": "2 books · 2 shows · taking turns",
+  "meta": "2 books · 2 podcasts · taking turns",
   "menu": [
     {
       "key": "drop:shadows-and-sighs",
@@ -42,7 +42,7 @@
       "icon": "delete"
     }
   ],
-  "shows": [],
+  "podcasts": [],
   "itemsTitle": "Titles",
   "orders": [],
   "items": [
@@ -58,7 +58,7 @@
     {
       "title": "The Long Read",
       "ref": "the-long-read",
-      "page": "show",
+      "page": "podcast",
       "description": "Next: The Night Ferry",
       "meta": ["Nadia Berg"],
       "image": "/art/the-long-read.jpg",
@@ -76,7 +76,7 @@
     {
       "title": "Sonic Tales",
       "ref": "sonic-tales",
-      "page": "show",
+      "page": "podcast",
       "description": "Next: The Tape Nobody Played",
       "meta": ["Jonas Vale"],
       "image": "/art/sonic-tales.jpg",

@@ -17,7 +17,7 @@ data class SectionHeaderProps(
     val eyebrow: String? = null,
     /** Subject artwork, leading the header. Falls back to the sibling CoverArt's own placeholder. */
     val image: String? = null,
-    /** Circular thumbnail for an artist or a person; square (the default) for a show or a genre. */
+    /** Circular thumbnail for an artist or a person; square (the default) for a podcast or a genre. */
     val round: Boolean? = null,
     /** Makes the eyebrow+title block a link to the subject the shelf is about. Without it the subject is the heading, not a link. */
     val onSubject: (() -> Unit)? = null,

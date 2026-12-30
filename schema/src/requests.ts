@@ -229,7 +229,7 @@ export const RequestList = z
     /** Those that wait for the person to choose a release. */
     needsChoice: z.array(RequestView),
     /**
-     * The shows they have asked to follow and are not following yet, also those that failed, which are in
+     * The podcasts they have asked to follow and are not following yet, also those that failed, which are in
      * neither of the others. Left out by an older server.
      */
     subscribing: z.array(RequestView).optional(),

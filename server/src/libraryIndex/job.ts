@@ -5,13 +5,13 @@
  * music library by its id. A listed item's change marker (ABS `updatedAt`,
  * Jellyfin `Etag`) is compared with the one stored when its full answer was last read; only a
  * new or changed item, or one not read for `refreshAfterMs`, is read again. The daily re-read is
- * needed: ABS edits an episode without moving its show's `updatedAt` (recorded), so the marker
+ * needed: ABS edits an episode without moving its podcast's `updatedAt` (recorded), so the marker
  * alone would miss it. Rows are written only where their content changed.
  *
- * A show read again has its feed read with it, for its episode order and its episodes' dates; a
- * feed that can't be read leaves the show with the ordering the index already holds. A show none
+ * A podcast read again has its feed read with it, for its episode order and its episodes' dates; a
+ * feed that can't be read leaves the podcast with the ordering the index already holds. A podcast none
  * of whose feed reads has succeeded is stored as `unknown`, played newest first, and read again on
- * the next run until its feed answers. A followed YouTube channel's show also holds the videos
+ * the next run until its feed answers. A followed YouTube channel's podcast also holds the videos
  * Audiobookshelf has no episode of yet (`libraryIndex/awaited.ts`).
  *
  * Top-level items a pass did not see are removed only after a complete pass, from the first page
@@ -29,7 +29,7 @@ import {
   albumRow,
   type IndexSource,
   orderingFromFeed,
-  type ShowOrdering,
+  type PodcastOrdering,
   albumTree,
 } from './rows.js';
 import {
@@ -56,7 +56,7 @@ export interface IndexJobOptions {
   abs?: Pick<AbsClient, 'getLibraries' | 'getLibraryItems' | 'getItemSummary' | 'findItemSummary'>;
   jellyfin?: Pick<JellyfinClient, 'getLibraries' | 'getAlbums' | 'getAlbumTracks' | 'findAlbum'> &
     Partial<Pick<JellyfinClient, 'musicTotals'>>;
-  /** Reads a show's feed from its URL. */
+  /** Reads a podcast's feed from its URL. */
   feeds?: (url: string) => Promise<Feed>;
   now?: () => number;
   /** In [0, 1): spreads each item's next re-read, so the daily re-reads don't all land at once. */
@@ -128,13 +128,13 @@ async function removeGone(
 }
 
 /**
- * A show's ordering from its feed. A feed that fails leaves what the index holds, else `unknown`.
- * A show with no feed to read keeps what the index holds, else none (the default order).
+ * A podcast's ordering from its feed. A feed that fails leaves what the index holds, else `unknown`.
+ * A podcast with no feed to read keeps what the index holds, else none (the default order).
  */
-async function showOrdering(
+async function podcastOrdering(
   pass: Pick<Pass, 'db' | 'feeds' | 'counts'>,
   item: ItemSummary,
-): Promise<ShowOrdering | undefined> {
+): Promise<PodcastOrdering | undefined> {
   if (item.mediaType !== 'podcast') return undefined;
   const stored = storedOrdering(pass.db, item.id);
   const url = item.media.metadata.feedUrl;
@@ -149,7 +149,7 @@ async function showOrdering(
 
 /**
  * One Audiobookshelf item into the index now, as a pass would, so a request that placed it turns
- * `inLibrary` on its next turn and not the next run. The answer is what the request names. A show whose
+ * `inLibrary` on its next turn and not the next run. The answer is what the request names. A podcast whose
  * feed is not given, or can't be read, keeps the ordering the index holds and is read again on the next run.
  */
 export async function indexOneAbsItem(
@@ -163,7 +163,7 @@ export async function indexOneAbsItem(
   const counts = emptyCounts();
   applyAbsTree(
     db,
-    absTree(summary, await showOrdering({ db, feeds, counts }, summary)),
+    absTree(summary, await podcastOrdering({ db, feeds, counts }, summary)),
     now,
     counts,
   );
@@ -208,9 +208,9 @@ async function indexAbs(pass: Pass, abs: NonNullable<IndexJobOptions['abs']>): P
         if (!stale(pass, 'abs', item.id, version)) continue;
         const summary = await abs.getItemSummary(item.id);
         pass.counts.fetched += 1;
-        const tree = absTree(summary, await showOrdering(pass, summary));
+        const tree = absTree(summary, await podcastOrdering(pass, summary));
         applyAbsTree(pass.db, tree, pass.now, pass.counts);
-        // An unknown order is left unread, so the next run tries the show's feed again.
+        // An unknown order is left unread, so the next run tries the podcast's feed again.
         if (tree.top.episodeOrder !== 'unknown') markRead(pass, 'abs', item.id, version);
       }
       if (listed.results.length === 0 || (page + 1) * pass.size >= listed.total) {

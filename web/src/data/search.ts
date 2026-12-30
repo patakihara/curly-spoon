@@ -8,7 +8,7 @@ import {
   type SearchPlaylist,
   type SearchResult,
   type SearchResults,
-  type SearchShow,
+  type SearchPodcast,
   type SearchSong,
   type SuggestionKind,
   type SuggestionList,
@@ -58,7 +58,7 @@ type BookRow = SearchData['outside']['books'][number];
 type AlbumRow = SearchData['outside']['albums'][number];
 type SongRow = SearchData['outside']['music'][number];
 type PlaylistRow = SearchData['outside']['playlist'][number];
-type ShowRow = SearchData['outside']['podcasts'][number];
+type PodcastRow = SearchData['outside']['podcasts'][number];
 
 /** A pasted Spotify playlist's row: its name, its size and cover, imported by its link. */
 export function playlistRowOf(playlist: SearchPlaylist): PlaylistRow {
@@ -78,13 +78,13 @@ const KIND_LABELS: Record<SuggestionKind, string> = {
   book: 'Book',
   author: 'Author',
   series: 'Series',
-  show: 'Podcast',
+  podcast: 'Podcast',
   episode: 'Episode',
   recent: 'Recent',
 };
 
 /**
- * The page a result opens, and the queue its art plays on. A song opens its album; a show plays
+ * The page a result opens, and the queue its art plays on. A song opens its album; a podcast plays
  * nothing from its row; an artist, author or series has no page yet, so its row opens nothing.
  */
 const KINDS: Record<
@@ -95,13 +95,13 @@ const KINDS: Record<
   album: { page: 'album', queue: 'music', opens: true, plays: true },
   book: { page: 'book', queue: 'spoken', opens: true, plays: true },
   episode: { page: 'episode', queue: 'spoken', opens: true, plays: true },
-  show: { page: 'show', queue: 'spoken', opens: true, plays: false },
+  podcast: { page: 'podcast', queue: 'spoken', opens: true, plays: false },
   artist: { page: 'artist', queue: 'music', opens: false, plays: false },
   author: { page: 'author', queue: 'spoken', opens: false, plays: false },
   series: { page: 'series', queue: 'spoken', opens: false, plays: false },
 };
 
-/** What a result is, who it is by, and its album or show: `Song · Chappell Roan · The Rise…`. */
+/** What a result is, who it is by, and its album or podcast: `Song · Chappell Roan · The Rise…`. */
 export function metaOf(result: SearchResult): string {
   const label = result.youtube === true ? 'YouTube' : KIND_LABELS[result.kind];
   return [label, result.creators.join(', '), result.parent?.title ?? '']
@@ -217,63 +217,63 @@ export function albumRowOf(album: SearchAlbum): AlbumRow {
   ) as AlbumRow;
 }
 
-/** A held show's subscribe labels, in the canvas's words. */
+/** A held podcast's subscribe labels, in the canvas's words. */
 const SUBSCRIBE = searchFrame.placeholder.outside.podcasts.flatMap(({ follows }) => follows)[0]!
   .subscribe;
 
 /**
- * One podcast from iTunes, or one YouTube channel, as its row, in the list of the two that says what its button does. A show
+ * One podcast from iTunes, or one YouTube channel, as its row, in the list of the two that says what its button does. A podcast
  * the household lacks is asked for with Subscribe; while that request is on its way the row says
- * where it stands and asks nothing more, and once it failed its button asks again. A show the
+ * where it stands and asks nothing more, and once it failed its button asks again. A podcast the
  * household holds, already or brought by the request, opens its page and follows from its button.
  */
-export function showRowOf(show: SearchShow): ShowRow {
+export function podcastRowOf(podcast: SearchPodcast): PodcastRow {
   const row = {
-    title: show.title,
+    title: podcast.title,
     meta: [
-      show.youtube === true ? 'YouTube' : 'Podcast',
-      show.host,
-      show.episodes === null
+      podcast.youtube === true ? 'YouTube' : 'Podcast',
+      podcast.host,
+      podcast.episodes === null
         ? null
-        : `${show.episodes} ${show.episodes === 1 ? 'episode' : 'episodes'}`,
+        : `${podcast.episodes} ${podcast.episodes === 1 ? 'episode' : 'episodes'}`,
     ]
       .filter((part) => part !== null && part !== '')
       .join(' · '),
-    image: artAt(show.art, 'small'),
+    image: artAt(podcast.art, 'small'),
   };
-  if (show.item !== null) {
+  if (podcast.item !== null) {
     const follows = {
       ...row,
-      item: mediaRefKey(show.item),
+      item: mediaRefKey(podcast.item),
       status: null,
       tone: null,
-      following: show.following,
+      following: podcast.following,
       subscribe: SUBSCRIBE,
     };
-    return { asking: [], follows: [follows] } as ShowRow;
+    return { asking: [], follows: [follows] } as PodcastRow;
   }
   const { status, tone } =
-    show.status === null
+    podcast.status === null
       ? { status: null, tone: null }
-      : statusOf({ kind: 'requested', status: show.status });
-  const asks = show.status === null || show.status === 'failed';
+      : statusOf({ kind: 'requested', status: podcast.status });
+  const asks = podcast.status === null || podcast.status === 'failed';
   const asking = {
     ...row,
-    ref: asks ? requestKey(show.ref) : '',
+    ref: asks ? requestKey(podcast.ref) : '',
     status,
     tone,
     action: 'Subscribe',
   };
-  return { asking: [asking], follows: [] } as ShowRow;
+  return { asking: [asking], follows: [] } as PodcastRow;
 }
 
 /**
- * Search's data saying what a tap asking for a book, an album or a show left: on the row `failure` names,
+ * Search's data saying what a tap asking for a book, an album or a podcast left: on the row `failure` names,
  * that it did not go through; a failure naming no row, in the page's banner.
  */
 export function searchRequestFailed(data: SearchData, failure: string): SearchData {
   if (requestOf(failure) === null) return { ...data, errors: [{ message: failure }] };
-  const said = <R extends BookRow | AlbumRow | ShowRow>(asked: R): R => ({
+  const said = <R extends BookRow | AlbumRow | PodcastRow>(asked: R): R => ({
     ...asked,
     asking: asked.asking.map((row) =>
       row.ref === failure ? { ...row, status: 'Request failed', tone: 'error' } : row,
@@ -448,7 +448,7 @@ export function searchData(answer: SearchResults, page: SearchData): SearchData 
       books: answer.books.map(bookRowOf),
       albums: answer.albums.map(albumRowOf),
       music: answer.songs.map(songRowOf),
-      podcasts: answer.podcasts.map(showRowOf),
+      podcasts: answer.podcasts.map(podcastRowOf),
     },
     errors: answer.streaming === 'unavailable' ? [{ message: STREAMING_UNAVAILABLE }] : [],
   };
@@ -489,7 +489,7 @@ export function searchView(q: string, draft: Draft | null): SearchView {
 
 /**
  * What Search loaded: the page's data, the results behind it, and whether a book or an
- * album or a show it lists is on its way, or a song it lists is being kept, so the page should look again.
+ * album or a podcast it lists is on its way, or a song it lists is being kept, so the page should look again.
  */
 export interface SearchLoaded {
   data: SearchData;
@@ -498,7 +498,7 @@ export interface SearchLoaded {
   moving: boolean;
 }
 
-const moves = ({ status }: SearchBook | SearchAlbum | SearchShow) =>
+const moves = ({ status }: SearchBook | SearchAlbum | SearchPodcast) =>
   status !== null && status !== 'failed' && status !== 'inLibrary';
 
 /** Loads what Search asks for, over `page`: suggestions alone, or a search's results. */
@@ -540,7 +540,7 @@ const KIND_ROWS: Record<
   books: { kind: 'book', list: 'books' },
   authors: { kind: 'author' },
   series: { kind: 'series' },
-  podcasts: { kind: 'show', list: 'podcasts' },
+  podcasts: { kind: 'podcast', list: 'podcasts' },
   episodes: { kind: 'episode' },
 };
 

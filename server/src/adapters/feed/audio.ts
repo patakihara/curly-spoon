@@ -1,5 +1,5 @@
 /**
- * The sound and the picture of an episode that plays from its show's feed (`store/feedEpisodes.ts`), read
+ * The sound and the picture of an episode that plays from its podcast's feed (`store/feedEpisodes.ts`), read
  * through the guard every feed is read through: each hop's every address public, redirects followed here,
  * so a player only ever talks to this server. The bytes pass through as they come, never transcoded.
  *
@@ -261,7 +261,7 @@ export class FeedAudio {
     return { headers: response.headers, start: Buffer.concat(chunks) };
   }
 
-  /** The show's picture, about `width` pixels wide where Apple serves it. */
+  /** The podcast's picture, about `width` pixels wide where Apple serves it. */
   async picture(address: string, width = 600): Promise<StreamAnswer> {
     const url = new URL(address);
     if (isItunesArtHost(url.hostname)) {

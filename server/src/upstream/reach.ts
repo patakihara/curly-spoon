@@ -89,12 +89,12 @@ export interface AbsAccess {
    */
   heard: readonly Heard[];
   /**
-   * The books and shows they have begun or finished any of, removed from Continue Listening or not:
+   * The books and podcasts they have begun or finished any of, removed from Continue Listening or not:
    * removing it from there does not take it out of their library.
    */
   begun: readonly string[];
-  /** The show an episode they have progress in is of, by the episode's id; null for any other. */
-  showOf(id: string): string | null;
+  /** The podcast an episode they have progress in is of, by the episode's id; null for any other. */
+  podcastOf(id: string): string | null;
   /** Whether the person removed a book or episode from Continue Listening, by its id. */
   hidden(id: string): boolean;
   /** Whether the person removed a series from Continue Series, by its id. */
@@ -136,7 +136,7 @@ async function absAccess(
   }
   const { permissions, librariesAccessible } = access.data;
   const stands = standsIn(me.mediaProgress, madeAt);
-  const shows = new Map(
+  const podcasts = new Map(
     me.mediaProgress.flatMap((p) => (p.episodeId ? [[p.episodeId, p.libraryItemId]] : [])),
   );
   const hiddenIds = new Set(
@@ -158,7 +158,7 @@ async function absAccess(
       .map((p) => p.episodeId ?? p.libraryItemId)
       .map((id) => ({ id, updatedAt: stands.get(id)!.takenAt || null })),
     begun: [...new Set(begun.map((p) => p.libraryItemId))],
-    showOf: (id) => shows.get(id) ?? null,
+    podcastOf: (id) => podcasts.get(id) ?? null,
     hidden: (id) => hiddenIds.has(id),
     seriesHidden: (seriesId) => hiddenSeries.has(seriesId),
   });
@@ -172,7 +172,7 @@ export const noAccount: AbsAccess = withStanding({
   finished: [],
   heard: [],
   begun: [],
-  showOf: () => null,
+  podcastOf: () => null,
   hidden: () => false,
   seriesHidden: () => false,
 });
@@ -192,7 +192,7 @@ export interface ActingAs<C> {
   household: boolean;
 }
 
-/** The library a row sits in: its own, or for an episode or a track, its show's or album's. */
+/** The library a row sits in: its own, or for an episode or a track, its podcast's or album's. */
 function libraryOf(db: Db, row: StoredRow): string | null {
   const top = row.parentId === null ? row : indexedRow(db, row.source, row.parentId);
   return (top ?? row).libraryId;

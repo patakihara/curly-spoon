@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { podcastFolderName, podcastPaths } from './place.js';
 
-describe('where a new show goes in the Podcasts folder', () => {
+describe('where a new podcast goes in the Podcasts folder', () => {
   it('names the folder by the title, without the characters a folder name refuses or leading dots', () => {
     expect(podcastFolderName("Dan Carlin's Hardcore History")).toBe(
       "Dan Carlin's Hardcore History",
@@ -15,10 +15,10 @@ describe('where a new show goes in the Podcasts folder', () => {
   });
 
   it('tries the folder, then " (2)", then " (3)"', () => {
-    expect(podcastPaths('/data/Podcasts', 'Show')).toEqual([
-      '/data/Podcasts/Show',
-      '/data/Podcasts/Show (2)',
-      '/data/Podcasts/Show (3)',
+    expect(podcastPaths('/data/Podcasts', 'Podcast')).toEqual([
+      '/data/Podcasts/Podcast',
+      '/data/Podcasts/Podcast (2)',
+      '/data/Podcasts/Podcast (3)',
     ]);
   });
 });

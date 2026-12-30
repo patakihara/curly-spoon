@@ -588,7 +588,7 @@ fun SearchPage(navController: NavController, actions: PageActions) {
                                                 image = "/art/the-long-read.jpg",
                                                 platform = Platform.MOBILE,
                                                 onClick = {
-                                                    navController.navigate(Route.Show(ref = "the-long-read"))
+                                                    navController.navigate(Route.Podcast(ref = "the-long-read"))
                                                 },
                                                 divider = true,
                                                 trailing = {

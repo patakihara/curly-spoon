@@ -3,7 +3,7 @@ const sx=(s)=>Object.fromEntries(String(s).split(';').filter(d=>d.trim()).map(d=
 const NS=()=>(typeof window!=='undefined'&&window.SonoraDesignSystem_6c1435)||{};
 
 /**
- * Learn about what you're listening to without leaving the player — about the episode, the show,
+ * Learn about what you're listening to without leaving the player — about the episode, the podcast,
  * the person, stacked beneath the transport. Sonora's player scrolls to lyrics and queue previews
  * and nothing else, so there was nowhere for an item's own description to live.
  */

@@ -351,7 +351,7 @@ const routes: Record<string, string> = {
   "book": "/books/:ref",
   "author": "/books/authors/:ref",
   "series": "/books/series/:ref",
-  "show": "/podcasts/:ref",
+  "podcast": "/podcasts/:ref",
   "episode": "/podcasts/episodes/:ref",
   "requests": "/requests",
   "search": "/search"
@@ -774,9 +774,9 @@ export default function Search({ data = placeholder, state = 'full' }: SearchPro
                   ))}
                 </Fragment>
               ))}
-              {data.outside.podcasts.map((show, i) => (
+              {data.outside.podcasts.map((podcast, i) => (
                 <Fragment key={i}>
-                  {show.asking.map((asking, i) => (
+                  {podcast.asking.map((asking, i) => (
                     <Fragment key={i}>
                       <ResultRow
                         title={asking.title}
@@ -794,7 +794,7 @@ export default function Search({ data = placeholder, state = 'full' }: SearchPro
                       />
                     </Fragment>
                   ))}
-                  {show.follows.map((follows, i) => (
+                  {podcast.follows.map((follows, i) => (
                     <Fragment key={i}>
                       <ResultRow
                         title={follows.title}

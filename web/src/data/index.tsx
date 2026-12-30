@@ -41,7 +41,7 @@ import Settings, { frame as settingsFrame } from '../generated/pages/Settings';
 import Setup, { frame as setupFrame } from '../generated/pages/Setup';
 import Shelf, { frame as shelfFrame } from '../generated/pages/Shelf';
 import ShelfReview, { frame as shelfReviewFrame } from '../generated/pages/ShelfReview';
-import Show, { frame as showFrame } from '../generated/pages/Show';
+import Podcast, { frame as podcastFrame } from '../generated/pages/Podcast';
 import SignIn from '../generated/pages/SignIn';
 import { type Act, ActContext } from '../act';
 import { type Follow, FollowContext } from '../follow';
@@ -76,11 +76,11 @@ import {
   albumVerb,
   bookData,
   episodeData,
-  followShow,
+  followPodcast,
   listenOf,
-  showAwaited,
-  showData,
-  sortShow,
+  podcastAwaited,
+  podcastData,
+  sortPodcast,
 } from './items';
 import {
   booksData,
@@ -139,11 +139,11 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * the shell. One screen per page: Browse's first shelf and the library homes from
  * `GET /api/library/{medium}`, in the order their address asks, which their sort menu replaces,
  * Browse's Up next and Still listening from `GET /api/feed`, Podcasts' lists and Music's playlists
- * from `GET /api/lists`, a book, show, episode or album from `GET /api/items/{ref}`, a show's episodes
+ * from `GET /api/lists`, a book, podcast, episode or album from `GET /api/items/{ref}`, a podcast's episodes
  * in the order its address asks, which its sort menu replaces, a list or a music playlist from
  * `GET /api/lists/{id}`, whose Play plays it in its order (`listPlayOf`) and whose menu
  * renames, turns round, takes titles off, imports again or deletes it, a playlist's page looking again while its
- * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, show's or episode's menu adding it to your lists
+ * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, podcast's or episode's menu adding it to your lists
  * (`./menus`), a book's starting it again too, and a tap on an earlier listen going on with it, the queue from `GET /api/sessions/this`, Search from what is typed into it
  * (`../query`) and `GET /api/search/suggest` or `GET /api/search`, whose book rows ask through
  * `POST /api/requests` and whose song rows' menus keep through `POST /api/keep`, looking again
@@ -154,7 +154,7 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * Requests draws its failed state when its list failed to load, with a way to ask again. Now Playing
  * reads the player itself. Every other page draws empty, keeping only its own words,
  * until its milestone serves it: a member never sees the canvas's samples. A page loading shows
- * its lists empty, a library home's or show's sort bar naming the sort its address asks; on a server nobody
+ * its lists empty, a library home's or podcast's sort bar naming the sort its address asks; on a server nobody
  * can sign in to, every page keeps its canvas placeholder (`access.ts`); a request refused for
  * want of a sign-in goes to sign in.
  */
@@ -218,11 +218,11 @@ interface Screen<T, L = T> {
   /** What the page draws when a tap on the ref `failed` did not make its request. */
   requestFailed?(data: T, failed: string): T;
   /**
-   * For a page with subscribe controls, the show `ref` names followed or unfollowed as its control
+   * For a page with subscribe controls, the podcast `ref` names followed or unfollowed as its control
    * says: the page loads again after.
    */
   follows?(api: ApiClient, ref: string, following: boolean): Promise<void>;
-  /** What the page says when a show could not be followed or unfollowed. */
+  /** What the page says when a podcast could not be followed or unfollowed. */
   followFailure?: string;
   /** For a page of switches, a setting set to what its switch says: the page loads again after. */
   toggles?(api: ApiClient, setting: ToggleSetting, next: boolean): Promise<void>;
@@ -282,7 +282,7 @@ const listPath = pathOf('list');
 const podcastsPath = pathOf('podcasts');
 const musicPath = pathOf('music');
 const playlistPath = pathOf('playlist');
-const showPath = pathOf('show');
+const podcastPath = pathOf('podcast');
 
 /** A seed for a fresh shuffle: any unsigned 32-bit whole number. */
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -313,19 +313,19 @@ const bookVerbs = async (api: ApiClient, ref: string, key: string) => {
   return { reload: true };
 };
 
-/** What a page says when a show could not be followed or unfollowed. */
+/** What a page says when a podcast could not be followed or unfollowed. */
 const FOLLOW_FAILED = 'Subscribing didn’t go through. Try again in a moment.';
 
 /**
- * A show's verbs: its sort menu's order is kept for the show and replaces the page's address, which loads
+ * A podcast's verbs: its sort menu's order is kept for the podcast and replaces the page's address, which loads
  * its episodes in that order; any other key is its menu's, an item's verb.
  */
-const showVerbs = async (api: ApiClient, ref: string, key: string) => {
+const podcastVerbs = async (api: ApiClient, ref: string, key: string) => {
   const sort = episodeAsk({ sort: key }).sort;
   if (sort === undefined) return itemVerbs(api, ref, key);
-  await sortShow(api, ref, sort);
+  await sortPodcast(api, ref, sort);
   return {
-    open: `${generatePath(showPath, { ref })}?${new URLSearchParams({ sort })}`,
+    open: `${generatePath(podcastPath, { ref })}?${new URLSearchParams({ sort })}`,
     replace: true,
   };
 };
@@ -422,23 +422,23 @@ const screens: Screen<never>[] = [
     verbs: bookVerbs,
   } satisfies Screen<typeof bookFrame.placeholder>,
   {
-    name: 'show',
-    Page: Show,
-    frame: showFrame,
-    empty: (params) => showAwaited(showFrame.placeholder, episodeAsk(params).sort),
+    name: 'podcast',
+    Page: Podcast,
+    frame: podcastFrame,
+    empty: (params) => podcastAwaited(podcastFrame.placeholder, episodeAsk(params).sort),
     load: async (api, params) => {
       const [item, lists] = await Promise.all([
         loadItem(api, params.ref, episodeAsk(params)),
         listsOrNone(api),
       ]);
       return {
-        ...showData(item, showFrame.placeholder),
+        ...podcastData(item, podcastFrame.placeholder),
         menu: addMenu(lists, ['digest', 'mix', 'listening']),
       };
     },
-    verbs: showVerbs,
-    follows: followShow,
-  } satisfies Screen<typeof showFrame.placeholder>,
+    verbs: podcastVerbs,
+    follows: followPodcast,
+  } satisfies Screen<typeof podcastFrame.placeholder>,
   {
     name: 'episode',
     Page: Episode,
@@ -484,7 +484,7 @@ const screens: Screen<never>[] = [
     verbs: searchVerb,
     offers: searchOffers,
     requestFailed: searchRequestFailed,
-    follows: followShow,
+    follows: followPodcast,
     followFailure: FOLLOW_FAILED,
     heard: searchHeard,
   } satisfies Screen<SearchData, SearchLoaded>,
@@ -771,7 +771,7 @@ function requestsOf<T>(
 
 /**
  * A page's follows for it to hand down: none on the canvas, or for a page with no subscribe control.
- * A show takes no tap while its last one is under way.
+ * A podcast takes no tap while its last one is under way.
  */
 function followsOf<T, L>(
   screen: Screen<T, L>,

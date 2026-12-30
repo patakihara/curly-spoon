@@ -1,6 +1,6 @@
 /**
  * How a library list is put in order. By title: title, then `sub`, then the ref. By artist: `sub`
- * (a book's authors, a show's host, an album's artists), then title, then the ref, with no `sub`,
+ * (a book's authors, a podcast's host, an album's artists), then title, then the ref, with no `sub`,
  * or an empty one, last. Names compare as the household reads them, in Finnish, so Å, Ä and Ö
  * come after Z; case is ignored and numbers read as numbers. No leading article is dropped, since
  * the index holds no sort names. Random puts the entries in ref order first, so

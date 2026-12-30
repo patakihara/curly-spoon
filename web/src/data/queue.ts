@@ -107,7 +107,7 @@ export function queueData(session: SessionView): QueueData {
       ...next,
     ],
     autoplay: {
-      title: (going === null || going.kind === 'show' ? null : going.title) ?? '',
+      title: (going === null || going.kind === 'podcast' ? null : going.title) ?? '',
       items: session.upcoming.filter((e) => e.autoplay).map(rowOf),
     },
   };

@@ -22,8 +22,8 @@
  * that playlist's row alone, while playlists can be imported (catalogues/playlists.ts), and its cover
  * by Spotify image id.
  *
- * While shows can be requested, a search also lists the podcasts iTunes finds, each naming the
- * household's show when it holds it (catalogues/shows.ts), and their covers by iTunes id. A search
+ * While podcasts can be requested, a search also lists the podcasts iTunes finds, each naming the
+ * household's podcast when it holds it (catalogues/podcasts.ts), and their covers by iTunes id. A search
  * for a feed address then searches nothing else either and keeps no recent search: it answers that
  * show alone once the feed guard has read its feed, so the address reaches no other upstream.
  */
@@ -31,7 +31,7 @@ import {
   getSearch,
   getArtistAlbums,
   getSearchAlbum,
-  getSearchShow,
+  getSearchPodcast,
   getSearchSuggest,
   mediaRefKey,
   searchAlbumArt,
@@ -39,12 +39,12 @@ import {
   searchBookArt,
   searchChannelArt,
   searchPlaylistArt,
-  searchShowArt,
-  searchIndexShowArt,
+  searchPodcastArt,
+  searchIndexPodcastArt,
   type SearchAlbum,
   type SearchArtist,
   type SearchFrom,
-  type SearchShow,
+  type SearchPodcast,
   type SearchSong,
   type SearchBook,
   type SearchKind,
@@ -62,7 +62,12 @@ import { clientGone, Refusal, serve, serveStream } from '../route.js';
 import { librarySource } from '../search/library.js';
 import { bestOf } from '../search/best.js';
 import { playlistRows, type SpotifyPlaylistSource } from '../catalogues/playlists.js';
-import { holdsAny, isFeedAddress, showRows, type ShowCatalogue } from '../catalogues/shows.js';
+import {
+  holdsAny,
+  isFeedAddress,
+  podcastRows,
+  type PodcastCatalogue,
+} from '../catalogues/podcasts.js';
 import { rank, type SearchSource } from '../search/sources.js';
 import { suggest } from '../search/suggest.js';
 import type { Db } from '../store/connection.js';
@@ -125,13 +130,13 @@ export function searchRoutes(
     outside?: OutsideMusic | null;
     /** Spotify, while a playlist can be imported: `importable` says whether it can now. */
     spotify?: { source: SpotifyPlaylistSource; importable: () => boolean } | null;
-    /** The shows iTunes finds, while shows can be requested. */
-    shows?: ShowCatalogue;
-    /** The person's own Audiobookshelf, which says what shows they have begun. */
+    /** The podcasts iTunes finds, while podcasts can be requested. */
+    podcasts?: PodcastCatalogue;
+    /** The person's own Audiobookshelf, which says which podcasts they have begun. */
     reach: Reach;
   },
 ): void {
-  const { db, now, catalogue, albumCatalogue, shows } = options;
+  const { db, now, catalogue, albumCatalogue, podcasts } = options;
   const { reach } = options;
   const music = options.music ?? null;
   const outside = options.outside ?? null;
@@ -194,7 +199,7 @@ export function searchRoutes(
   };
 
   /** Read after the channels are, as finding them may be what YouTube refused. */
-  const resting = () => (shows?.youtubeResting() === true ? { youtubeResting: true } : {});
+  const resting = () => (podcasts?.youtubeResting() === true ? { youtubeResting: true } : {});
 
   /** The rows for this search; none for a search of other kinds, or when anything goes wrong. */
   const books = async (
@@ -265,27 +270,27 @@ export function searchRoutes(
   };
 
   /** The rows for this search; none for a search of other kinds, or when anything goes wrong. */
-  const podcasts = async (
+  const podcastsFound = async (
     request: FastifyRequest,
     q: string,
     kinds: readonly SearchKind[] | undefined,
     user: User,
     gone: AbortSignal,
     says: Says,
-  ): Promise<SearchShow[]> => {
-    if (kinds !== undefined && !kinds.includes('show')) return [];
-    if (shows === undefined) return none(says, 'off');
+  ): Promise<SearchPodcast[]> => {
+    if (kinds !== undefined && !kinds.includes('podcast')) return [];
+    if (podcasts === undefined) return none(says, 'off');
     const failed = () => says('failed');
     try {
       const found = isFeedAddress(q)
-        ? await shows.pasted(q, gone, failed)
-        : await shows.search(q, gone, failed);
-      // A held show they have begun on their own Audiobookshelf is theirs once that is read.
+        ? await podcasts.pasted(q, gone, failed)
+        : await podcasts.search(q, gone, failed);
+      // A held podcast they have begun on their own Audiobookshelf is theirs once that is read.
       if (holdsAny(db, found)) await reach.ownAbs(user).catch(() => null);
-      return showRows(db, user.id, found);
+      return podcastRows(db, user.id, found);
     } catch (err) {
       failed();
-      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
+      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no podcast rows');
       return [];
     }
   };
@@ -330,14 +335,21 @@ export function searchRoutes(
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
-    if (shows !== undefined && isFeedAddress(query.q) && looks('podcasts')) {
+    if (podcasts !== undefined && isFeedAddress(query.q) && looks('podcasts')) {
       return {
         query: query.q,
         hasRequests: requestsListed(db, user.id).length > 0,
         results: [],
         books: [],
         albums: [],
-        podcasts: await podcasts(request, query.q, query.kinds, user, gone, noting('podcasts')),
+        podcasts: await podcastsFound(
+          request,
+          query.q,
+          query.kinds,
+          user,
+          gone,
+          noting('podcasts'),
+        ),
         ...resting(),
         songs: [],
         artists: [],
@@ -383,11 +395,11 @@ export function searchRoutes(
         return { ...result, inYourLibrary };
       });
     };
-    const [results, found, foundAlbums, foundShows, streamed, artists] = await Promise.all([
+    const [results, found, foundAlbums, foundPodcasts, streamed, artists] = await Promise.all([
       rows('library', held),
       rows('books', (stop, says) => books(request, q, kinds, user.id, stop, says)),
       rows('albums', (stop, says) => albums(request, q, kinds, user.id, stop, says)),
-      rows('podcasts', (stop, says) => podcasts(request, q, kinds, user, stop, says)),
+      rows('podcasts', (stop, says) => podcastsFound(request, q, kinds, user, stop, says)),
       rows('songs', (stop, says) => songs(request, q, kinds, user, stop, says)),
       rows('artists', (stop, says) => artistsFound(q, kinds, stop, says)),
     ]);
@@ -404,7 +416,7 @@ export function searchRoutes(
       hasRequests: requestsListed(db, user.id).length > 0,
       books: found.shown,
       albums: foundAlbums.shown,
-      podcasts: foundShows.shown,
+      podcasts: foundPodcasts.shown,
       ...resting(),
       songs: streamed.shown,
       artists: artists.shown,
@@ -415,7 +427,7 @@ export function searchRoutes(
               results: results.ranked,
               books: found.ranked,
               albums: foundAlbums.ranked,
-              podcasts: foundShows.ranked,
+              podcasts: foundPodcasts.ranked,
               songs: streamed.ranked,
               artists: artists.ranked,
             }),
@@ -428,7 +440,7 @@ export function searchRoutes(
     };
   });
 
-  serve(app, getSearchShow, async (request, reply, _body, { query }) => {
+  serve(app, getSearchPodcast, async (request, reply, _body, { query }) => {
     const user = signedIn(request);
     if ((query.feedUrl === undefined) === (query.youtubeChannelId === undefined)) {
       throw new Refusal('one_address');
@@ -438,17 +450,17 @@ export function searchRoutes(
     }
     let page;
     try {
-      page = (await shows?.page(query, clientGone(reply))) ?? null;
+      page = (await podcasts?.page(query, clientGone(reply))) ?? null;
     } catch (err) {
       if (err instanceof YoutubeResting) throw new Refusal('youtube_resting');
-      request.log.warn({ err: err instanceof Error ? err.name : 'unknown' }, 'no show page');
+      request.log.warn({ err: err instanceof Error ? err.name : 'unknown' }, 'no podcast page');
       throw new Refusal('upstream_unavailable');
     }
     if (page === null) throw new Refusal('not_found');
-    if (holdsAny(db, [page.show])) await reach.ownAbs(user).catch(() => null);
-    const [show] = showRows(db, user.id, [page.show]);
-    if (show === undefined) throw new Refusal('not_found');
-    return { show, description: page.description, episodes: page.episodes };
+    if (holdsAny(db, [page.podcast])) await reach.ownAbs(user).catch(() => null);
+    const [podcast] = podcastRows(db, user.id, [page.podcast]);
+    if (podcast === undefined) throw new Refusal('not_found');
+    return { podcast, description: page.description, episodes: page.episodes };
   });
 
   serveStream(app, searchBookArt, async (request, { params, signal }) => {
@@ -520,9 +532,9 @@ export function searchRoutes(
     };
   });
 
-  serveStream(app, searchShowArt, async (request, { params, signal }) => {
+  serveStream(app, searchPodcastArt, async (request, { params, signal }) => {
     signedIn(request);
-    const art = await shows?.art(params.itunesId, signal);
+    const art = await podcasts?.art(params.itunesId, signal);
     if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
@@ -535,9 +547,9 @@ export function searchRoutes(
     };
   });
 
-  serveStream(app, searchIndexShowArt, async (request, { params, signal }) => {
+  serveStream(app, searchIndexPodcastArt, async (request, { params, signal }) => {
     signedIn(request);
-    const art = await shows?.indexArt(params.indexId, signal);
+    const art = await podcasts?.indexArt(params.indexId, signal);
     if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,
@@ -552,7 +564,7 @@ export function searchRoutes(
 
   serveStream(app, searchChannelArt, async (request, { params, signal }) => {
     signedIn(request);
-    const art = await shows?.channelArt(params.channelId, signal);
+    const art = await podcasts?.channelArt(params.channelId, signal);
     if (art === undefined || art === null) throw new Refusal('not_found');
     return {
       status: 200,

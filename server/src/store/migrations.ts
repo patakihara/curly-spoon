@@ -2288,6 +2288,37 @@ export const migrations: readonly Migration[] = [
         UPDATE runs SET seen_at = heard_at WHERE kind = 'show';
       `),
   },
+  {
+    // A podcast is called one everywhere: in the kinds, in the names of tables and columns, and in the two
+    // JSON values that have it by name.
+    id: 89,
+    name: 'podcasts_by_name',
+    up: (db) => {
+      const kinds = ['index_items', 'saved_shuffles', 'runs', 'queue_groups', 'queue_going'];
+      renameKind(db, kinds, 'show', 'podcast');
+      db.exec(`
+        ALTER TABLE show_unfollows RENAME TO podcast_unfollows;
+        ALTER TABLE left_shows RENAME TO left_podcasts;
+        ALTER TABLE episode_sorts RENAME COLUMN show_id TO podcast_id;
+        ALTER TABLE lists RENAME COLUMN all_shows TO all_podcasts;
+        ALTER TABLE feed_episodes RENAME COLUMN show_id TO podcast_id;
+        ALTER TABLE feed_episodes RENAME COLUMN show_title TO podcast_title;
+        DROP INDEX idx_feed_episodes_show;
+        CREATE INDEX idx_feed_episodes_podcast ON feed_episodes(podcast_id);
+
+        UPDATE listening_sessions
+          SET spoken_radio = json_set(
+            json_remove(spoken_radio, '$.shows'),
+            '$.podcasts', json_extract(spoken_radio, '$.shows') -> '$')
+          WHERE json_type(spoken_radio, '$.shows') IS NOT NULL;
+        UPDATE requests
+          SET release = json_set(
+            json_remove(release, '$.details.show'),
+            '$.details.podcast', json_extract(release, '$.details.show') -> '$')
+          WHERE medium = 'podcast' AND json_type(release, '$.details.show') IS NOT NULL;
+      `);
+    },
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
@@ -2812,6 +2843,39 @@ function writeSpoken(db: Database.Database, device: string, queue: SpokenRows): 
   db.prepare(
     'UPDATE listening_sessions SET cleared_spoken = ?, autoplay_at = NULL, rev = rev + 1 WHERE device_id = ?',
   ).run(Number(queue.cleared), device);
+}
+
+/**
+ * Calls the kind `old` `name` in `tables`, whose CHECKs name it. SQLite cannot alter a CHECK, and building
+ * index_items again would take with it all that hangs from it, so each definition is changed where SQLite keeps
+ * it, as its documentation has it for a CHECK, and then the rows.
+ */
+function renameKind(
+  db: Database.Database,
+  tables: readonly string[],
+  old: string,
+  name: string,
+): void {
+  const version = db.pragma('schema_version', { simple: true }) as number;
+  db.unsafeMode(true);
+  try {
+    db.pragma('writable_schema = ON');
+    const rewrite = db.prepare(
+      `UPDATE sqlite_master SET sql = replace(sql, @old, @name)
+       WHERE type = 'table' AND name = @table AND instr(sql, @old) > 0`,
+    );
+    for (const table of tables) {
+      const { changes } = rewrite.run({ table, old: `'${old}'`, name: `'${name}'` });
+      if (changes !== 1) throw new Error(`${table}: its kinds are not as known`);
+    }
+    db.pragma(`schema_version = ${version + 1}`);
+    db.pragma('writable_schema = RESET');
+  } finally {
+    db.unsafeMode(false);
+  }
+  for (const table of tables) {
+    db.prepare(`UPDATE ${table} SET kind = ? WHERE kind = ?`).run(name, old);
+  }
 }
 
 /**

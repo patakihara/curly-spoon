@@ -1,5 +1,5 @@
 /**
- * Browse's shelves (`GET /api/feed`): Up next, then your second most recent book and show, each
+ * Browse's shelves (`GET /api/feed`): Up next, then your second most recent book and podcast, each
  * a card for a book or episode to play next. Only what you own is served, and music never is.
  */
 import { CardFields, StandingFields } from './card.js';
@@ -11,7 +11,7 @@ export const UP_NEXT_MAX = 10;
 
 /**
  * `up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the
- * show you played second most recently, as far as Up next lacks them.
+ * podcast you played second most recently, as far as Up next lacks them.
  */
 export const FeedShelfId = z.enum(['up-next', 'second-recent']).openapi('FeedShelfId');
 export type FeedShelfId = z.infer<typeof FeedShelfId>;
@@ -27,7 +27,7 @@ export const FeedCard = z
     kind: FeedCardKind,
     ...CardFields,
     ...StandingFields,
-    /** A book's `creators`, in one line, or an episode's show; null when nobody is named. */
+    /** A book's `creators`, in one line, or an episode's podcast; null when nobody is named. */
     sub: z.string().nullable(),
   })
   .openapi('FeedCard');

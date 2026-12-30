@@ -1,9 +1,9 @@
 /**
  * PodcastIndex's podcast search (`new PodcastIndexClient({ baseUrl, key, secret, fetch })`), which lists
- * independent shows Apple's directory lacks. Each call is signed: `Authorization` is the SHA-1 of the
+ * independent podcasts Apple's directory lacks. Each call is signed: `Authorization` is the SHA-1 of the
  * key, the secret and the time, which is sent beside it, so the secret itself never leaves the server.
  *
- * `searchShows(words)` answers the shows that can be subscribed to, those named by the words first. A
+ * `searchPodcasts(words)` answers the podcasts that can be subscribed to, those named by the words first. A
  * row is dropped when PodcastIndex no longer reads its feed, when it counts no episodes, or when the
  * feed's address alone is refused (`publicFeedUrl`). A failure is an `AdapterError`.
  */
@@ -18,8 +18,8 @@ const SEARCH_LIMIT = 25;
 const LIMIT_MS = 10_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/** A show a person can subscribe to, as PodcastIndex lists it. */
-export interface PodcastIndexShow {
+/** A podcast a person can subscribe to, as PodcastIndex lists it. */
+export interface IndexPodcast {
   /** PodcastIndex's own id, digits. */
   indexId: string;
   title: string;
@@ -47,7 +47,7 @@ function coverOf(address: string | null | undefined): string | null {
   return named === null ? null : named.replace(/^http:/, 'https:');
 }
 
-function showOf(row: PodcastIndexRow): PodcastIndexShow | null {
+function podcastOf(row: PodcastIndexRow): IndexPodcast | null {
   const feedUrl = publicFeedUrl(row.url);
   if (feedUrl === null || row.dead === 1 || !row.episodeCount) return null;
   return {
@@ -64,7 +64,7 @@ function showOf(row: PodcastIndexRow): PodcastIndexShow | null {
 export class PodcastIndexClient {
   constructor(private readonly opts: PodcastIndexClientOptions) {}
 
-  async searchShows(words: string): Promise<PodcastIndexShow[]> {
+  async searchPodcasts(words: string): Promise<IndexPodcast[]> {
     const { baseUrl, key, secret, fetch, now = Date.now } = this.opts;
     const url = new URL(`${baseUrl}/search/byterm`);
     url.searchParams.set('q', words);
@@ -86,6 +86,6 @@ export class PodcastIndexClient {
       },
       searchAnswerSchema,
     );
-    return rows.flatMap((row) => showOf(row) ?? []);
+    return rows.flatMap((row) => podcastOf(row) ?? []);
   }
 }

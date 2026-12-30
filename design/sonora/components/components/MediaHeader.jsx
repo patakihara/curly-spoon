@@ -5,7 +5,7 @@ const NS=()=>(typeof window!=='undefined'&&window.SonoraDesignSystem_6c1435)||{}
 /**
  * Detail-page header for an album, book, podcast or artist. Switches between the stacked/centred
  * and side-by-side layouts at its own width, not the window's. `actions` swaps the default
- * Play/Next/Last cluster for a page whose verbs aren't a queue — a podcast show's Follow/notify/
+ * Play/Next/Last cluster for a page whose verbs aren't a queue — a podcast's Follow/notify/
  * settings/overflow, an episode's saved/downloaded/share/overflow. `progress` states how far into
  * a part-finished item the listener already is. A label given as null leaves its button out, and
  * `menu` follows the actions; with no title, the page's own heading names the item. `partOf` names

@@ -1,11 +1,11 @@
 /**
- * A show's public podcast feed: what ordering its episodes needs. The XML is parsed into a plain
+ * A podcast's public podcast feed: what ordering its episodes needs. The XML is parsed into a plain
  * object, which zod then reads, so nothing past this file sees the feed's raw shape.
  *
  * - `order`: the channel's `itunes:type`, `serial` or `episodic`; null when the feed names
  *   neither, and the reader picks the default.
  * - Each item's title, date, guid and enclosure URL, in feed order, so an episode Audiobookshelf holds
- *   can be matched to its item. Audiobookshelf's own dates can be wrong (recorded: show 1's first
+ *   can be matched to its item. Audiobookshelf's own dates can be wrong (recorded: podcast 1's first
  *   part is dated by its year alone, 1 January), so the feed's are the ones that order.
  */
 import { XMLParser } from 'fast-xml-parser';
@@ -14,7 +14,7 @@ import { AdapterError } from '../http/fetch.js';
 import { type FeedFetch, FeedRefused, readCapped } from '../http/publicFetch.js';
 
 /**
- * A feed larger than this is refused rather than read. Two of the household's shows list every episode in
+ * A feed larger than this is refused rather than read. Two of the household's podcasts list every episode in
  * 9 and 11 MB.
  */
 export const FEED_MAX_BYTES = 32 * 1024 * 1024;
@@ -22,7 +22,7 @@ export const FEED_MAX_BYTES = 32 * 1024 * 1024;
 /** A feed that takes longer than this, every hop and the body together, fails. */
 export const FEED_TIMEOUT_MS = 15_000;
 
-/** How a show says its episodes are heard: in order from the first, or each by itself. */
+/** How a podcast says its episodes are heard: in order from the first, or each by itself. */
 export type FeedOrder = 'serial' | 'episodic';
 
 export interface FeedEpisode {
@@ -148,7 +148,7 @@ export function parseFeed(xml: string): Feed {
 export const readNamedFeed = (fetch: FeedFetch, url: string, limits?: ReadLimits) =>
   readNamedAs(parseFeed, fetch, url, limits);
 
-/** The same as a function of the address alone, for the shows the household holds. */
+/** The same as a function of the address alone, for the podcasts the household holds. */
 export const feedReader =
   (fetch: FeedFetch, limits?: ReadLimits) =>
   async (url: string): Promise<Feed> =>

@@ -15,12 +15,18 @@
  * Whose it is counts, not on which device: only what is queued, what played there, and which run of a title
  * it is on, is a device's own.
  */
-import type { EpisodeOrder, ItemListen, MediaRef, QueuePosition, ShowSort } from '@auralis/schema';
+import type {
+  EpisodeOrder,
+  ItemListen,
+  MediaRef,
+  QueuePosition,
+  PodcastSort,
+} from '@auralis/schema';
 import {
   type EpisodeSpan,
   episodeSpans,
   indexedRow,
-  type ShowSpans,
+  type PodcastSpans,
   type StoredRow,
 } from '../libraryIndex/store.js';
 import { arrivals, type Stories } from '../libraryIndex/parts.js';
@@ -49,24 +55,24 @@ import {
   playOn,
   resume,
   type Run,
-  type Show,
+  type Podcast,
   turned,
   type Went,
 } from './rules.js';
 import { queued } from '../store/queueEntries.js';
 
-/** In which order the page of a show has its episodes. */
-export type ShowPage = {
-  sort?: ShowSort | undefined;
+/** In which order the page of a podcast has its episodes. */
+export type PodcastPage = {
+  sort?: PodcastSort | undefined;
   /** What a random `sort` is made of; undefined from a player that does not say. */
   seed?: number | undefined;
 };
 
 const same = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
 
-/** A show with the person's runs of it, the latest first, as `rules.ts` takes them. */
+/** A podcast with the person's runs of it, the latest first, as `rules.ts` takes them. */
 interface Known {
-  show: Show;
+  podcast: Podcast;
   runs: Run[];
   stored: StoredRun[];
 }
@@ -78,7 +84,7 @@ export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): b
 /** A place this near the end, in seconds, played to it: Play then starts over, and does not go on. */
 export const ENDED_WITHIN_S = 2;
 
-/** A show's run as `rules.ts` takes it, the episode it is on heard to its end when `done`. */
+/** A podcast's run as `rules.ts` takes it, the episode it is on heard to its end when `done`. */
 const asRun = (run: StoredRun, done: boolean): Run => ({
   id: run.id,
   at: run.episode!,
@@ -100,7 +106,7 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
 export class Reads {
   private times: FinishedTimes | null = null;
   private kept: ((episode: string) => string) | null = null;
-  private readonly shows = new Map<string, ShowSpans>();
+  private readonly podcasts = new Map<string, PodcastSpans>();
 
   constructor(
     readonly db: Db,
@@ -136,10 +142,10 @@ export class Reads {
     this.times = null;
   }
 
-  /** A show's episodes, in both orders, and their stories. */
-  episodes(showId: string): Readonly<ShowSpans> {
-    const read = this.shows.get(showId) ?? episodeSpans(this.db, showId);
-    this.shows.set(showId, read);
+  /** A podcast's episodes, in both orders, and their stories. */
+  episodes(podcastId: string): Readonly<PodcastSpans> {
+    const read = this.podcasts.get(podcastId) ?? episodeSpans(this.db, podcastId);
+    this.podcasts.set(podcastId, read);
     return read;
   }
 }
@@ -174,32 +180,32 @@ function withGone(
 }
 
 /** The order of a page that says `sort` and `seed`, where the person's own is `kept`. */
-const pageOf = (sort: ShowPage['sort'], seed: number | undefined, kept: Sorted): Sorted => {
+const pageOf = (sort: PodcastPage['sort'], seed: number | undefined, kept: Sorted): Sorted => {
   if (sort === undefined) return kept;
   if (sort !== 'random') return { sort, seed: null };
   return seed === undefined ? kept : { sort, seed };
 };
 
 /**
- * What is known of a show for a person, on the device `s` is of; none of `without` is ever picked. An
- * episode a run is on that the show no longer has keeps its place among the others, and is never picked.
- * Null for a show the index lacks.
+ * What is known of a podcast for a person, on the device `s` is of; none of `without` is ever picked. An
+ * episode a run is on that the podcast no longer has keeps its place among the others, and is never picked.
+ * Null for a podcast the index lacks.
  */
 function known(
   reads: Reads,
-  showId: string,
+  podcastId: string,
   s: SessionValue | null,
-  { without, unknown, sort, seed }: Beyond & Pick<ShowPage, 'sort' | 'seed'> = {},
+  { without, unknown, sort, seed }: Beyond & Pick<PodcastPage, 'sort' | 'seed'> = {},
 ): Known | null {
   const { db, userId } = reads;
-  const row = indexedRow(db, 'abs', showId);
-  if (row?.kind !== 'show') return null;
-  const spans = reads.episodes(showId);
+  const row = indexedRow(db, 'abs', podcastId);
+  if (row?.kind !== 'podcast') return null;
+  const spans = reads.episodes(podcastId);
   const lengths = new Map(spans.oldest.map(({ id, duration }) => [id, duration]));
   const finished = reads.finished();
   const spoken = s?.queues.spoken;
   const held = spoken === undefined ? [] : [spoken.current, ...queued(spoken)];
-  const stored = openRuns(db, userId, showId);
+  const stored = openRuns(db, userId, podcastId);
   const runs = stored.map((run) =>
     asRun(run, isDone(run, lengths.get(run.episode!) ?? null, finished.get(run.episode!))),
   );
@@ -221,7 +227,7 @@ function known(
     newest = withGone(newest, dates, spans.stories, 'newest', run, published);
     dates.set(run.at, published);
   }
-  const show: Show = {
+  const podcast: Podcast = {
     oldest,
     newest,
     stories: spans.stories,
@@ -242,7 +248,7 @@ function known(
       ...(without === undefined ? [] : spans.oldest.filter(without).map(({ id }) => id)),
     ]),
   };
-  return { stored, runs: sort === undefined ? runs : turned(runs, show), show };
+  return { stored, runs: sort === undefined ? runs : turned(runs, podcast), podcast };
 }
 
 /** Whether a mix of the person's own runs, so no digest, keeps the spoken queue of `s` going and has `title`. */
@@ -253,7 +259,7 @@ const isMixed = ({ db, userId }: Reads, s: SessionValue, title: string): boolean
 };
 
 /**
- * The runs of the show `id`, the latest first, but of those on one episode the one this device is on, as
+ * The runs of the podcast `id`, the latest first, but of those on one episode the one this device is on, as
  * what it tells of that episode is of that listen.
  */
 function hereFirst({ db, deviceId }: Reads, id: string, { runs, stored }: Known): Run[] {
@@ -273,7 +279,7 @@ export interface Beyond {
 
 /**
  * The next `most` episodes that play by themselves after `after` on the device `s` is of, with the runs
- * as each plays: those of the show its queue keeps going with, else of the show `after` is of, or was
+ * as each plays: those of the podcast its queue keeps going with, else of the podcast `after` is of, or was
  * while its server had it. Null when no episode follows.
  */
 export function episodesAhead(
@@ -283,7 +289,7 @@ export function episodesAhead(
   most: number,
   now: number,
   beyond: Beyond = {},
-): { show: string; steps: Went[] } | null {
+): { podcast: string; steps: Went[] } | null {
   const { db, userId } = reads;
   const row = indexedRow(db, after.source, after.id);
   const spoken = s?.queues.spoken;
@@ -298,53 +304,53 @@ export function episodesAhead(
   );
   const played = item ?? s?.history.findLast(({ ref }) => same(ref, after));
   const going = s?.queueStyle === 'auralis' ? s.queues.spoken.going : null;
-  const goes = going?.kind === 'show' ? going.ref.id : null;
-  for (const show of new Set([goes, own])) {
-    const of = show === null ? null : known(reads, show, s, beyond);
+  const goes = going?.kind === 'podcast' ? going.ref.id : null;
+  for (const podcast of new Set([goes, own])) {
+    const of = podcast === null ? null : known(reads, podcast, s, beyond);
     if (of === null) continue;
-    const runs = hereFirst(reads, show!, of);
+    const runs = hereFirst(reads, podcast!, of);
     // One queued starts its run as it is put there: what is marked played meanwhile is passed over. A digest's
     // turn has no run of the person's, and what follows it is no relisten though it is finished by then.
-    const first = played?.list === undefined ? undefined : of.show.firstFinished.get(after.id);
+    const first = played?.list === undefined ? undefined : of.podcast.firstFinished.get(after.id);
     const since = first === undefined ? item?.addedAt : Math.min(now, first - 1);
-    const steps = ahead(runs, show === own ? after.id : null, of.show, most, now, {
-      keepsGoing: show === goes,
+    const steps = ahead(runs, podcast === own ? after.id : null, of.podcast, most, now, {
+      keepsGoing: podcast === goes,
       ...(since === undefined ? {} : { since }),
     });
-    if (steps.length > 0) return { show: show!, steps };
+    if (steps.length > 0) return { podcast: podcast!, steps };
   }
   return null;
 }
 
 /**
- * The next `most` episodes of a show on the listening list, as its latest run plays on, on the device `s`
+ * The next `most` episodes of a podcast on the listening list, as its latest run plays on, on the device `s`
  * is of: the one it is on while that is unfinished, then its next. None for one with nothing to play.
  */
-export function showAhead(
+export function podcastAhead(
   reads: Reads,
   s: SessionValue | null,
-  showId: string,
+  podcastId: string,
   most: number,
   now: number,
   beyond: Beyond = {},
 ): Went[] {
-  const of = known(reads, showId, s, beyond);
-  return of === null ? [] : ahead(of.runs, null, of.show, most, now, { resumes: true });
+  const of = known(reads, podcastId, s, beyond);
+  return of === null ? [] : ahead(of.runs, null, of.podcast, most, now, { resumes: true });
 }
 
 /**
- * The episode Play on a show plays on the device `s` is of, on a page sorted as `page` says, else as the
- * person has it; null for a show with none, or no show.
+ * The episode Play on a podcast plays on the device `s` is of, on a page sorted as `page` says, else as the
+ * person has it; null for a podcast with none, or no podcast.
  */
-export function showPlays(
+export function podcastPlays(
   reads: Reads,
   s: SessionValue,
-  show: MediaRef,
+  podcast: MediaRef,
   now: number,
-  { sort, seed }: ShowPage = {},
+  { sort, seed }: PodcastPage = {},
 ): MediaRef | null {
-  const of = show.source === 'abs' ? known(reads, show.id, unheld(s), { sort, seed }) : null;
-  const went = of === null ? null : resume(of.runs, of.show, now);
+  const of = podcast.source === 'abs' ? known(reads, podcast.id, unheld(s), { sort, seed }) : null;
+  const went = of === null ? null : resume(of.runs, of.podcast, now);
   return went === null ? null : { source: 'abs', id: went.episode };
 }
 
@@ -358,10 +364,10 @@ export const unheld = (s: SessionValue): SessionValue => ({
 });
 
 /**
- * How what plays now came to: Play on an item, on its show, from a place in it, or on several at once,
+ * How what plays now came to: Play on an item, on its podcast, from a place in it, or on several at once,
  * which makes no run; the listen a person picked, a run by its id or a `new` one; else the queue moved to it.
  */
-export type Came = 'play' | 'show' | 'from' | 'several' | 'moved' | { listen: string };
+export type Came = 'play' | 'podcast' | 'from' | 'several' | 'moved' | { listen: string };
 
 /** Where it plays, when the session does not say yet. */
 export interface Spot {
@@ -371,7 +377,7 @@ export interface Spot {
 
 /**
  * Notes in the person's runs that the device went from `before` to `after` at `at`.
- * `page` says how the show's page it was played on is sorted. True when a run changed.
+ * `page` says how the podcast's page it was played on is sorted. True when a run changed.
  */
 export function followPlay(
   reads: Reads,
@@ -380,7 +386,7 @@ export function followPlay(
   came: Came,
   at: number,
   spot?: Spot,
-  page: ShowPage = {},
+  page: PodcastPage = {},
 ): boolean {
   const { db } = reads;
   const { current: item, position } = after.queues.spoken;
@@ -411,7 +417,7 @@ export function followPlay(
   }
   const { sort, seed } = page;
   const isPicked = typeof came === 'object';
-  const isAnew = came === 'show' || isPicked;
+  const isAnew = came === 'podcast' || isPicked;
   const of = known(reads, row.parentId, isAnew ? unheld(before) : before, { sort, seed });
   if (of === null) return false;
   if (isPicked) {
@@ -439,13 +445,13 @@ export function followPlay(
     ms !== null &&
     ms > 0 &&
     ms < (length - ENDED_WITHIN_S) * 1000;
-  const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
+  const shown = came === 'podcast' ? resume(of.runs, of.podcast, at) : null;
   const went =
     shown?.episode === row.id
       ? shown
-      : playOn(of.runs, row.id, of.show, at, { goesOn: isSamePlay });
+      : playOn(of.runs, row.id, of.podcast, at, { goesOn: isSamePlay });
   // The one gone on with may be a run before the latest.
-  if (sort !== undefined) went.runs = turned(went.runs, of.show);
+  if (sort !== undefined) went.runs = turned(went.runs, of.podcast);
   keep(reads, row, { went, stored: of.stored }, ms, at);
   return true;
 }
@@ -472,14 +478,14 @@ const placeOf = (
 ) => (ms > 0 ? ms : Math.ceil(((chapters?.[chapter ?? 0] ?? span)?.start ?? 0) * 1000));
 
 /**
- * What going on with `run` of the show `of` plays: the episode it is on while it did not hear that to
+ * What going on with `run` of the podcast `of` plays: the episode it is on while it did not hear that to
  * the end itself, whatever other runs did since, else its next. Null with nothing left its way.
  */
 function goesOn(reads: Reads, of: Known, run: StoredRun): Went | null {
   const length = reads.episodes(run.title).oldest.find(({ id }) => id === run.episode)?.duration;
   // It goes on from its own place, whatever came out since.
-  const show = { ...of.show, arrived: new Map<string, number>() };
-  const went = resume([asRun(run, isDone(run, length ?? null))], show, run.heardAt);
+  const podcast = { ...of.podcast, arrived: new Map<string, number>() };
+  const went = resume([asRun(run, isDone(run, length ?? null))], podcast, run.heardAt);
   return went?.runs[0]!.id === run.id ? went : null;
 }
 
@@ -490,17 +496,17 @@ const LISTEN_COUNTS_S = 60;
 const LISTENS_SHOWN = 10;
 
 /**
- * Whether anyone would look for `run` again. One of a show with nothing counted may be from before
+ * Whether anyone would look for `run` again. One of a podcast with nothing counted may be from before
  * listening was (migration 57), and then its place says so.
  */
 const isHeard = ({ kind, listened, ms }: StoredRun): boolean =>
   listened >= LISTEN_COUNTS_S ||
-  (kind === 'show' && listened === 0 && ms >= LISTEN_COUNTS_S * 1000);
+  (kind === 'podcast' && listened === 0 && ms >= LISTEN_COUNTS_S * 1000);
 
 /**
- * The person's listens of a book or a show before the latest, the one heard last first, each at what
+ * The person's listens of a book or a podcast before the latest, the one heard last first, each at what
  * going on with it plays. None heard for less than a minute, or with nothing left to play, and of a
- * show's on one episode the last alone. `chapters` are the book's, as shown.
+ * podcast's on one episode the last alone. `chapters` are the book's, as shown.
  */
 export function earlierListens(
   reads: Reads,
@@ -560,9 +566,9 @@ export interface Picked {
 }
 
 /**
- * What the listen `id` of a book or a show plays: from its own place, whatever others have been to since,
+ * What the listen `id` of a book or a podcast plays: from its own place, whatever others have been to since,
  * or from the start of a book for a `new` one. `chapters` are the book's. Null for a listen that is not
- * the person's or not of that title, and a new one of a show, which begins with Play on an episode.
+ * the person's or not of that title, and a new one of a podcast, which begins with Play on an episode.
  */
 export function listenPlays(
   reads: Reads,
@@ -661,7 +667,7 @@ function movedTo(
   of: Known,
   at: number,
 ): Found | null {
-  const { show, stored } = of;
+  const { podcast, stored } = of;
   const runs = hereFirst(reads, episode.parentId!, of);
   const { current: left } = s.queues.spoken;
   const picks = s.autoplay.spoken;
@@ -679,14 +685,14 @@ function movedTo(
   const isQueued = was !== undefined || line.some(({ ref }) => same(ref, item.ref));
   if (!isQueued && item.replayOf === undefined) {
     // Autoplay's: the runs go on as they did when it was picked, over those a jump passed. One after a
-    // book is of a show on the listening list, and a mix's goes by its own show's runs alone.
+    // book is of a podcast on the listening list, and a mix's goes by its own podcast's runs alone.
     const from = isMixed(reads, after, episode.parentId!)
       ? undefined
       : (picks?.after.ref ?? left?.ref);
     const most = 1 + (picks?.picks.length ?? 0);
     const stepsTo = (beyond?: Beyond): Went[] => {
       const found = from === undefined ? null : episodesAhead(reads, s, from, most, at, beyond);
-      const steps = found?.steps ?? showAhead(reads, s, episode.parentId!, most, at, beyond);
+      const steps = found?.steps ?? podcastAhead(reads, s, episode.parentId!, most, at, beyond);
       return steps.slice(0, 1 + steps.findIndex((step) => step.episode === episode.id));
     };
     // What came since those were picked was not passed over.
@@ -711,14 +717,16 @@ function movedTo(
     return leaves === undefined ? null : onto(leaves);
   }
   if (isQueued) {
-    const went = playOn(runs, episode.id, show, at);
+    const went = playOn(runs, episode.id, podcast, at);
     return went.runs[0]!.id === null ? null : { went, stored };
   }
-  return leaves === undefined ? { went: playOn(runs, episode.id, show, at), stored } : onto(leaves);
+  return leaves === undefined
+    ? { went: playOn(runs, episode.id, podcast, at), stored }
+    : onto(leaves);
 }
 
 /**
- * The person is done with `episode` of a show, however much of it they heard, and something else plays on
+ * The person is done with `episode` of a podcast, however much of it they heard, and something else plays on
  * the device `s` is of: their latest run, while it is on that episode, moves on to its next. With none it
  * stays, heard to the end, and goes on once there is one; so does one going to older ones, whose next is
  * what comes out until then.
@@ -731,7 +739,7 @@ export function endEpisode(reads: Reads, s: SessionValue, episode: StoredRow, at
   const of = known(reads, episode.parentId!, without);
   const [run] = of?.runs ?? [];
   if (of === null || run?.at !== episode.id || !isHereStill(of.stored[0]!, at)) return;
-  const [went] = ahead([{ ...run, done: true }], null, of.show, 1, at);
+  const [went] = ahead([{ ...run, done: true }], null, of.podcast, 1, at);
   const waits = run.direction === 'older' && run.seed === null && episode.duration !== null;
   const isIts = !waits && went?.runs[0]!.id === run.id;
   const next = isIts ? indexedRow(db, 'abs', went.episode) : undefined;
@@ -777,7 +785,7 @@ function endHere({ db, userId }: Reads, run: StoredRun, length: number | null, a
 
 /**
  * Where the person was left in an entry autoplay plays. In a chapter, the place of their latest run of the
- * book, while that is on it. In an episode, that of a run before the latest of its show, which takes over: the
+ * book, while that is on it. In an episode, that of a run before the latest of its podcast, which takes over: the
  * run's own place, at `now` when the latest has been through the episode since, so its place there does not
  * stand. Null for an entry no such run is on, and one played from its start.
  */
@@ -804,7 +812,7 @@ export function placeLeft(
   const of = at < 1 ? null : known(reads, row.parentId, s);
   if (of === null || of.runs[at]!.done) return null;
   const { ms, heardAt } = of.stored[at]!;
-  const isPassed = of.runs.slice(0, at).some((run) => isBehind(run, id, of.show));
+  const isPassed = of.runs.slice(0, at).some((run) => isBehind(run, id, of.podcast));
   if (isPassed) return { ms, takenAt: now };
   // One it was only just started in says nothing of where the person was before.
   return ms === 0 ? null : { ms, takenAt: heardAt };
@@ -851,7 +859,7 @@ function keep(
   const place = stays && at < was.heardAt ? was.ms : ms;
   const kept = keepRun(db, userId, {
     id: run!.id,
-    kind: 'show',
+    kind: 'podcast',
     title: episode.parentId!,
     episode: episode.id,
     published: episode.publishedAt,
@@ -928,7 +936,7 @@ function followBook(
   const goes = (run: StoredRun): boolean => {
     if (done) return false;
     // From its start again, though the run was past it: it was finished elsewhere.
-    if (came === 'play' || came === 'show') return ms > 0 || run.ms === 0;
+    if (came === 'play' || came === 'podcast') return ms > 0 || run.ms === 0;
     // Moved on to from something else, past its start, it is the rest of what was playing.
     return run.chapter === chapter || (came === 'moved' && !atStart);
   };

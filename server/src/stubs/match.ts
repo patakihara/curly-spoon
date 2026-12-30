@@ -1,5 +1,5 @@
 /**
- * Whether a file holds a feed item's episode. A shared title proves nothing: a show can have two
+ * Whether a file holds a feed item's episode. A shared title proves nothing: a podcast can have two
  * "Q&A"s, and a feed that lists only its newest episodes hides the older one. So the address in the
  * file's own tags decides, and where the feed has none such, its length and date.
  */

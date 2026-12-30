@@ -86,10 +86,10 @@ import {
   SearchArtistParams,
   SearchPlaylistParams,
   SearchChannelParams,
-  SearchShowParams,
-  SearchIndexShowParams,
-  SearchShowPage,
-  SearchShowPageQuery,
+  SearchPodcastParams,
+  SearchIndexPodcastParams,
+  SearchPodcastPage,
+  SearchPodcastPageQuery,
   SearchBookParams,
   SearchQuery,
   SearchResults,
@@ -496,7 +496,7 @@ export const createRequest = {
   operationId: 'createRequest',
   summary: 'Request something for the household, or join the request already under way for it',
   description:
-    "Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A show the household holds already is followed at once.",
+    "Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A podcast the household holds already is followed at once.",
   responseDescription: 'The request, made, joined, or already in the library.',
   response: RequestView,
   access: 'member',
@@ -524,7 +524,7 @@ export const listRequests = {
   operationId: 'listRequests',
   summary: "The signed-in person's requests under way",
   responseDescription:
-    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.',
+    'Requests under way, those waiting for a choice of release, and the podcasts being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.',
   response: RequestList,
   access: 'member',
   errors: [],
@@ -688,7 +688,7 @@ export const listLibrary = {
   method: 'GET',
   path: '/api/library/{medium}',
   operationId: 'listLibrary',
-  summary: "The signed-in person's books, podcast shows or albums",
+  summary: "The signed-in person's books, podcasts or albums",
   responseDescription:
     'Theirs are those they asked for, added, follow or have played; with their setting `showEveryonesLibrary` on, all the household holds.',
   response: LibraryList,
@@ -716,7 +716,7 @@ export const getFeed = {
   operationId: 'getFeed',
   summary: 'What to go on with: the next of what the person listened to lately',
   responseDescription:
-    'Up next, then their second most recent book and show: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves.',
+    'Up next, then their second most recent book and podcast: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves.',
   response: Feed,
   access: 'member',
   errors: ['upstream_failed'],
@@ -742,7 +742,7 @@ export const getFeedShelves = {
   description:
     'A job gathers the cards from what the person listened to, and there are none until it has run. This asks no other service and answers fast.',
   responseDescription:
-    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.',
+    'Shelves of songs, albums, books and podcasts from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.',
   response: Browse,
   access: 'member',
   errors: [],
@@ -776,9 +776,9 @@ export const getItem = {
   method: 'GET',
   path: '/api/items/{ref}',
   operationId: 'getItem',
-  summary: 'One book, show, episode or album the signed-in person may open',
+  summary: 'One book, podcast, episode or album the signed-in person may open',
   description:
-    'A book has its chapters, a show its episodes, an album its tracks, and an episode its show and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.',
+    'A book has its chapters, a podcast its episodes, an album its tracks, and an episode its podcast and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.',
   responseDescription: 'The page: a header every kind has, then what its kind has.',
   response: ItemDetail,
   access: 'member',
@@ -793,20 +793,20 @@ export const getFollowing = {
   operationId: 'getFollowing',
   summary: 'What plays by itself after an episode or a book',
   responseDescription:
-    'The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows.',
+    'The episodes this device goes on to after it, as the person last listened to its podcast, or the next book of the series, worked out now; empty when nothing follows.',
   response: Following,
   access: 'member',
   params: ItemParams,
   errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
-export const sortShow = {
+export const sortPodcast = {
   method: 'PUT',
   path: '/api/items/{ref}/sort',
-  operationId: 'sortShow',
-  summary: "Choose the order of a show's episodes, for yourself on every device",
+  operationId: 'sortPodcast',
+  summary: "Choose the order of a podcast's episodes, for yourself on every device",
   description:
-    "The show's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the show is left to go on with.",
+    "The podcast's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the podcast is left to go on with.",
   responseDescription: 'The order is kept.',
   body: SortBody,
   response: Ok,
@@ -815,27 +815,28 @@ export const sortShow = {
   errors: ['not_found'],
 } as const satisfies Route;
 
-export const followShow = {
+export const followPodcast = {
   method: 'PUT',
   path: '/api/subscriptions/{ref}',
-  operationId: 'followShow',
-  summary: 'Follow a show the household holds: it joins your library and The Digest',
-  description: 'For a show the household lacks, `POST /api/requests` asks for it, and follows it.',
-  responseDescription: 'You follow the show.',
+  operationId: 'followPodcast',
+  summary: 'Follow a podcast the household holds: it joins your library and The Digest',
+  description:
+    'For a podcast the household lacks, `POST /api/requests` asks for it, and follows it.',
+  responseDescription: 'You follow the podcast.',
   response: Ok,
   access: 'member',
   params: ItemParams,
   errors: ['not_found'],
 } as const satisfies Route;
 
-export const unfollowShow = {
+export const unfollowPodcast = {
   method: 'DELETE',
   path: '/api/subscriptions/{ref}',
-  operationId: 'unfollowShow',
-  summary: 'Unfollow a show: it leaves your library and your digests, for you alone',
+  operationId: 'unfollowPodcast',
+  summary: 'Unfollow a podcast: it leaves your library and your digests, for you alone',
   description:
     'It stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then.',
-  responseDescription: 'You no longer follow the show.',
+  responseDescription: 'You no longer follow the podcast.',
   response: Ok,
   access: 'member',
   params: ItemParams,
@@ -952,15 +953,15 @@ export const getArtistAlbums = {
   errors: ['catalogue_busy'],
 } as const satisfies Route;
 
-export const getSearchShow = {
+export const getSearchPodcast = {
   method: 'GET',
-  path: '/api/search/shows',
-  operationId: 'getSearchShow',
+  path: '/api/search/podcasts',
+  operationId: 'getSearchPodcast',
   summary: 'A podcast or YouTube channel a search found, to look at before following it',
   responseDescription: 'Its row, what it says of itself and its newest episodes.',
-  response: SearchShowPage,
+  response: SearchPodcastPage,
   access: 'member',
-  query: SearchShowPageQuery,
+  query: SearchPodcastPageQuery,
   errors: ['one_address', 'not_an_address', 'not_found', 'upstream_unavailable', 'youtube_resting'],
 } as const satisfies Route;
 
@@ -1007,29 +1008,29 @@ export const searchPlaylistArt = {
   errors: ['not_found'],
 } as const satisfies Route;
 
-export const searchShowArt = {
+export const searchPodcastArt = {
   method: 'GET',
-  path: '/api/search/shows/{itunesId}/art',
-  operationId: 'getSearchShowArt',
+  path: '/api/search/podcasts/{itunesId}/art',
+  operationId: 'getSearchPodcastArt',
   summary: "The cover of a podcast iTunes' search found, from Apple's image hosts",
   responseDescription: 'The image, as Apple holds it.',
   response: ImageBytes,
   access: 'member',
-  params: SearchShowParams,
+  params: SearchPodcastParams,
   query: ArtQuery,
   stream: 'image',
   errors: ['not_found'],
 } as const satisfies Route;
 
-export const searchIndexShowArt = {
+export const searchIndexPodcastArt = {
   method: 'GET',
-  path: '/api/search/index-shows/{indexId}/art',
-  operationId: 'getSearchIndexShowArt',
+  path: '/api/search/index-podcasts/{indexId}/art',
+  operationId: 'getSearchIndexPodcastArt',
   summary: 'The cover of a podcast PodcastIndex found, from the address it gave',
   responseDescription: 'The image, as its host holds it.',
   response: ImageBytes,
   access: 'member',
-  params: SearchIndexShowParams,
+  params: SearchIndexPodcastParams,
   query: ArtQuery,
   stream: 'image',
   errors: ['not_found'],
@@ -1110,7 +1111,7 @@ export const createList = {
   operationId: 'createList',
   summary: 'Make a listening list, a podcast playlist, a mix or a custom digest',
   description:
-    'Any list but a digest starts empty. `not_found` is for a show named that is not indexed or not yours to open.',
+    'Any list but a digest starts empty. `not_found` is for a podcast named that is not indexed or not yours to open.',
   responseDescription: 'The list made.',
   response: ListDetail,
   access: 'member',
@@ -1124,7 +1125,7 @@ export const getList = {
   operationId: 'getList',
   summary: "One of the signed-in person's lists, with its entries as they stand now",
   responseDescription:
-    "Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
+    "Its summary, a digest's podcasts, and its entries: a digest's podcasts with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
   response: ListDetail,
   access: 'member',
   params: ListParams,
@@ -1135,9 +1136,9 @@ export const updateList = {
   method: 'PATCH',
   path: '/api/lists/{id}',
   operationId: 'updateList',
-  summary: "Rename a list, change a digest's order, or choose a custom digest's shows",
+  summary: "Rename a list, change a digest's order, or choose a custom digest's podcasts",
   description:
-    'A refused change changes nothing. The Digest and In Progress keep their name and shows; only a digest has an order and shows.',
+    'A refused change changes nothing. The Digest and In Progress keep their name and podcasts; only a digest has an order and podcasts.',
   responseDescription: 'The list as it now is.',
   response: ListDetail,
   access: 'member',
@@ -1165,7 +1166,7 @@ export const addListItem = {
   operationId: 'addListItem',
   summary: 'Add an entry to the end of a list',
   description:
-    'A listening list and a mix take books and shows, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.',
+    'A listening list and a mix take books and podcasts, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.',
   responseDescription: 'The list as it now is.',
   response: ListDetail,
   access: 'member',
@@ -1289,9 +1290,9 @@ export const routes: readonly Route[] = [
   getArtists,
   getItem,
   getFollowing,
-  sortShow,
-  followShow,
-  unfollowShow,
+  sortPodcast,
+  followPodcast,
+  unfollowPodcast,
   markPlayed,
   markUnplayed,
   mediaArt,
@@ -1302,10 +1303,10 @@ export const routes: readonly Route[] = [
   getSearchAlbum,
   searchAlbumArt,
   searchArtistArt,
-  getSearchShow,
+  getSearchPodcast,
   searchPlaylistArt,
-  searchShowArt,
-  searchIndexShowArt,
+  searchPodcastArt,
+  searchIndexPodcastArt,
   searchChannelArt,
   getLyrics,
   getSkips,

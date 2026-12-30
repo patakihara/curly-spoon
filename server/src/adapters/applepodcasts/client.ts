@@ -1,5 +1,5 @@
 /**
- * Apple Podcasts' "You Might Also Like" for a show, read from its public page
+ * Apple Podcasts' "You Might Also Like" for a podcast, read from its public page
  * (`new ApplePodcastsClient({ baseUrl, fetch, timeoutMs? })`): no key, no account. Apple's own API
  * for it needs a developer token, and iTunes' search has no such list. It answers iTunes ids;
  * `ItunesClient.lookup` says which feed each one is.
@@ -23,7 +23,7 @@ export interface ApplePodcastsClientOptions {
 export class ApplePodcastsClient {
   constructor(private readonly opts: ApplePodcastsClientOptions) {}
 
-  /** The iTunes ids of the shows this one's listeners also like, best first. */
+  /** The iTunes ids of the podcasts this one's listeners also like, best first. */
   alsoLike(itunesId: string): Promise<string[]> {
     const base = this.opts.baseUrl.endsWith('/') ? this.opts.baseUrl : `${this.opts.baseUrl}/`;
     return requestJson(

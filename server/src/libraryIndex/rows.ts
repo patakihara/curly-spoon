@@ -1,23 +1,27 @@
 /**
  * What the index keeps of each upstream item, and how each upstream's answer maps onto it. One
- * row per book, show, episode, album or track, keyed like a `MediaRef`: its source and its id
+ * row per book, podcast, episode, album or track, keyed like a `MediaRef`: its source and its id
  * there. `ids` holds the external ids matching needs later (ASIN, feed URL, MusicBrainz ids).
  */
 import { basename, extname } from 'node:path';
-import type { BookSummary, ItemSummary, ShowSummary } from '../adapters/audiobookshelf/schemas.js';
+import type {
+  BookSummary,
+  ItemSummary,
+  PodcastSummary,
+} from '../adapters/audiobookshelf/schemas.js';
 import type { FeedOrder, Feed, FeedEpisode } from '../adapters/feed/client.js';
 import { mimeOfContainer } from '../adapters/jellyfin/formats.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { searchTokens } from '../text/fold.js';
 
 export type IndexSource = 'abs' | 'jellyfin';
-export type IndexKind = 'book' | 'show' | 'episode' | 'album' | 'track';
+export type IndexKind = 'book' | 'podcast' | 'episode' | 'album' | 'track';
 
 /**
- * A show's episode order as the index holds it: its feed's, or `unknown` while no read of its
- * feed has succeeded. Autoplay plays an unknown show newest first, as for episodic.
+ * A podcast's episode order as the index holds it: its feed's, or `unknown` while no read of its
+ * feed has succeeded. Autoplay plays an unknown podcast newest first, as for episodic.
  */
-export type ShowEpisodeOrder = FeedOrder | 'unknown';
+export type PodcastEpisodeOrder = FeedOrder | 'unknown';
 
 export interface Creator {
   /** The upstream's own id for the person, where it has one. */
@@ -44,7 +48,7 @@ export interface IndexRow {
   source: IndexSource;
   id: string;
   kind: IndexKind;
-  /** The show or album this belongs to, from the same source; null for a top-level item. */
+  /** The podcast or album this belongs to, from the same source; null for a top-level item. */
   parentId: string | null;
   /** The upstream library it sits in, where the upstream has libraries the index pages. */
   libraryId: string | null;
@@ -58,38 +62,38 @@ export interface IndexRow {
   /** Seconds. */
   duration: number | null;
   year: number | null;
-  /** Milliseconds since the epoch; an episode's from its show's feed where the feed lists it. */
+  /** Milliseconds since the epoch; an episode's from its podcast's feed where the feed lists it. */
   publishedAt: number | null;
   /** The upstream's own change marker: ABS `updatedAt`, Jellyfin `Etag`. */
   upstreamVersion: string | null;
   /** External ids by scheme: `asin`, `feed_url`, `musicbrainz_album`, ... */
   ids: Record<string, string>;
-  /** A show's episode order; null on every other row. */
-  episodeOrder: ShowEpisodeOrder | null;
+  /** A podcast's episode order; null on every other row. */
+  episodeOrder: PodcastEpisodeOrder | null;
   /**
-   * Whether the upstream has art for the item: a book's or show's cover, an album's primary
-   * image. False on episodes and tracks, whose art is their show's or album's.
+   * Whether the upstream has art for the item: a book's or podcast's cover, an album's primary
+   * image. False on episodes and tracks, whose art is their podcast's or album's.
    */
   hasArt: boolean;
   /** Whether the upstream holds lyrics for a track: Jellyfin's `HasLyrics`. False on every other row. */
   hasLyrics: boolean;
   /**
    * The files a book, an episode or a track plays, in play order: the tracks `/api/media` serves for
-   * it, by their index. Absent on a show or an album, and where the answer lists none.
+   * it, by their index. Absent on a podcast or an album, and where the answer lists none.
    */
   files?: IndexFile[];
 }
 
-/** Apple's default for a feed that names no order, and for a show with no feed: newest first. */
+/** Apple's default for a feed that names no order, and for a podcast with no feed: newest first. */
 export const DEFAULT_EPISODE_ORDER: FeedOrder = 'episodic';
 
 /**
- * How a show's episodes are ordered: its order, and each episode's date by Audiobookshelf
+ * How a podcast's episodes are ordered: its order, and each episode's date by Audiobookshelf
  * episode id where its feed lists it. An episode the feed doesn't list keeps Audiobookshelf's
  * date: feeds often carry only the latest episodes.
  */
-export interface ShowOrdering {
-  order: ShowEpisodeOrder;
+export interface PodcastOrdering {
+  order: PodcastEpisodeOrder;
   publishedAt: ReadonlyMap<string, number>;
   /** The audio address the feed gives each episode Audiobookshelf holds none for. */
   enclosureUrl?: ReadonlyMap<string, string>;
@@ -102,16 +106,16 @@ const fileName = (path: string | undefined): string | undefined =>
   path === undefined ? undefined : basename(path, extname(path));
 
 /**
- * Matches each of the show's episodes to its feed item, by enclosure URL, else by guid. One that
+ * Matches each of the podcast's episodes to its feed item, by enclosure URL, else by guid. One that
  * Audiobookshelf found as a file has neither until something fills them in: it keeps the address it was
  * `known` by, else it is the one feed item whose title its file is named after, or its own title says. An
  * item that two such episodes could be, or that another episode is already, is neither's.
  */
 export function orderingFromFeed(
-  item: ShowSummary,
+  item: PodcastSummary,
   feed: Feed,
-  known?: Pick<ShowOrdering, 'publishedAt' | 'enclosureUrl'>,
-): ShowOrdering {
+  known?: Pick<PodcastOrdering, 'publishedAt' | 'enclosureUrl'>,
+): PodcastOrdering {
   const byUrl = new Map<string, FeedEpisode>();
   const byGuid = new Map<string, FeedEpisode>();
   const byName = new Map<string, FeedEpisode | null>();
@@ -233,7 +237,7 @@ function bookTree(item: BookSummary): IndexTree {
   };
 }
 
-function showTree(item: ShowSummary, ordering: ShowOrdering | undefined): IndexTree {
+function podcastTree(item: PodcastSummary, ordering: PodcastOrdering | undefined): IndexTree {
   const meta = item.media.metadata;
   const hosts: Creator[] = present(meta.author) ? [{ name: meta.author, role: 'host' }] : [];
   return {
@@ -241,7 +245,7 @@ function showTree(item: ShowSummary, ordering: ShowOrdering | undefined): IndexT
       ...base,
       source: 'abs',
       id: item.id,
-      kind: 'show',
+      kind: 'podcast',
       libraryId: item.libraryId,
       title: meta.title,
       creators: hosts,
@@ -279,11 +283,11 @@ function showTree(item: ShowSummary, ordering: ShowOrdering | undefined): IndexT
 }
 
 /**
- * A book with no children, or a show with its episodes, ordered by `ordering` where given, else
+ * A book with no children, or a podcast with its episodes, ordered by `ordering` where given, else
  * by the default order and Audiobookshelf's own dates.
  */
-export function absTree(item: ItemSummary, ordering?: ShowOrdering): IndexTree {
-  return item.mediaType === 'book' ? bookTree(item) : showTree(item, ordering);
+export function absTree(item: ItemSummary, ordering?: PodcastOrdering): IndexTree {
+  return item.mediaType === 'book' ? bookTree(item) : podcastTree(item, ordering);
 }
 
 /** `MusicBrainzReleaseGroup` becomes `musicbrainz_release_group`, `AudioDbAlbum` `audiodb_album`. */

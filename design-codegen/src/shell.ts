@@ -45,7 +45,7 @@ const Shell = z
         duration: z.number().positive(),
         /** The sleep timer's state, "Off" or what is left of it. */
         sleep: z.string().min(1),
-        /** The about card under the player: the artist, show or book of what is loaded. */
+        /** The about card under the player: the artist, podcast or book of what is loaded. */
         about: z
           .object({
             title: z.string().min(1),

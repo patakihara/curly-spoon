@@ -34,15 +34,15 @@ import { type Expansion, type ItemKind, queued } from '../store/queueEntries.js'
 
 /** What a player knows of an item, from its page: which queue it plays in and the entries it is. */
 interface CaseThing {
-  kind: 'song' | 'album' | 'episode' | 'show' | 'book' | 'list';
+  kind: 'song' | 'album' | 'episode' | 'podcast' | 'book' | 'list';
   queue: QueueType;
   ref?: MediaRef;
   list?: string;
   title: string;
-  /** Its entries, a chapter with where it starts in the book; a show's are not queued by adding it. */
+  /** Its entries, a chapter with where it starts in the book; a podcast's are not queued by adding it. */
   entries: { ref: MediaRef; chapter?: number; startMs?: number }[];
-  /** An episode's show. */
-  show?: MediaRef;
+  /** An episode's podcast. */
+  podcast?: MediaRef;
 }
 
 type CaseQueue = Omit<ShownQueue, 'type' | 'position' | 'digest' | 'rev'>;
@@ -101,13 +101,13 @@ const album = (id: string, title: string, tracks: string): CaseThing => ({
   title,
   entries: songsOf(tracks),
 });
-const episode = (id: string, show: string): CaseThing => ({
+const episode = (id: string, podcast: string): CaseThing => ({
   kind: 'episode',
   queue: 'spoken',
   ref: spoken(id),
   title: `Episode ${id}`,
   entries: [{ ref: spoken(id) }],
-  show: spoken(show),
+  podcast: spoken(podcast),
 });
 
 /** Everything the cases play, by the name they call it. */
@@ -129,20 +129,20 @@ const THINGS: Record<string, CaseThing> = {
     title: 'A mix',
     entries: songsOf('s1 a2 s2 b3'),
   },
-  ...Object.fromEntries(['e1', 'e2', 'e3'].map((id) => [id, episode(id, 'showE')])),
-  ...Object.fromEntries(['f1', 'f2'].map((id) => [id, episode(id, 'showF')])),
-  showE: {
-    kind: 'show',
+  ...Object.fromEntries(['e1', 'e2', 'e3'].map((id) => [id, episode(id, 'podcastE')])),
+  ...Object.fromEntries(['f1', 'f2'].map((id) => [id, episode(id, 'podcastF')])),
+  podcastE: {
+    kind: 'podcast',
     queue: 'spoken',
-    ref: spoken('showE'),
-    title: 'Show E',
+    ref: spoken('podcastE'),
+    title: 'Podcast E',
     entries: ['e1', 'e2', 'e3'].map((id) => ({ ref: spoken(id) })),
   },
-  showF: {
-    kind: 'show',
+  podcastF: {
+    kind: 'podcast',
     queue: 'spoken',
-    ref: spoken('showF'),
-    title: 'Show F',
+    ref: spoken('podcastF'),
+    title: 'Podcast F',
     entries: ['f1', 'f2'].map((id) => ({ ref: spoken(id) })),
   },
   book: {
@@ -170,7 +170,7 @@ const thingOf = (ref: MediaRef): CaseThing | undefined =>
 
 const fromOf = (thing: CaseThing): GroupFrom | null => {
   if (thing.kind === 'list') return { kind: 'list', list: thing.list! };
-  if (thing.kind === 'episode') return { kind: 'show', ref: thing.show! };
+  if (thing.kind === 'episode') return { kind: 'podcast', ref: thing.podcast! };
   return thing.kind === 'song' ? null : { kind: thing.kind, ref: thing.ref! };
 };
 
@@ -178,12 +178,12 @@ const KINDS: Record<CaseThing['kind'], ItemKind | null> = {
   song: 'track',
   album: 'album',
   episode: 'episode',
-  show: null,
+  podcast: null,
   book: 'book',
   list: null,
 };
 
-/** The engine's own lookup of `thing`; null for a show, which no player queues whole. */
+/** The engine's own lookup of `thing`; null for a podcast, which no player queues whole. */
 function expansionOf(thing: CaseThing): Expansion | null {
   const kind =
     thing.kind === 'list' ? (thing.queue === 'music' ? 'track' : 'episode') : KINDS[thing.kind];
@@ -224,7 +224,7 @@ const add = (
       ? {}
       : {
           of: {
-            kind: page.kind as 'album' | 'show' | 'list',
+            kind: page.kind as 'album' | 'podcast' | 'list',
             ...(page.ref === undefined ? { list: page.list! } : { ref: page.ref }),
             ...(at === undefined ? {} : { at }),
           },
@@ -312,7 +312,7 @@ const PLACEMENT: CaseOf[] = HOWS.flatMap(([how, button]) => [
   ...(
     [
       ['an episode', add('f2', how)],
-      ['an episode on its show’s page', add('e3', how, { on: 'showE' })],
+      ['an episode on its podcast’s page', add('e3', how, { on: 'podcastE' })],
       ['a book', add('book', how)],
       ['a playlist of episodes', add('', how, { on: 'commute' })],
       ['an episode on a playlist', add('e1', how, { on: 'commute', at: 1 })],
@@ -578,24 +578,24 @@ const CASES: CaseOf[] = [
     then: back,
   },
   {
-    name: 'Play on an episode on its show’s page over several, some added',
+    name: 'Play on an episode on its podcast’s page over several, some added',
     first: [add('e1 f1 e2'), add('f2', 'next'), add('book', 'end')],
-    then: add('e3', 'now', { on: 'showE' }),
+    then: add('e3', 'now', { on: 'podcastE' }),
   },
   {
-    name: 'Play on an episode on its show’s page over a book',
+    name: 'Play on an episode on its podcast’s page over a book',
     first: BOOK,
-    then: add('e3', 'now', { on: 'showE' }),
+    then: add('e3', 'now', { on: 'podcastE' }),
   },
   {
-    name: 'Play on the episode that plays, on its show’s page',
+    name: 'Play on the episode that plays, on its podcast’s page',
     first: [add('e1 f1 e2')],
-    then: add('e1', 'now', { on: 'showE' }),
+    then: add('e1', 'now', { on: 'podcastE' }),
   },
   {
-    name: 'Play next on an episode on its show’s page, which plays at once as the music is over',
+    name: 'Play next on an episode on its podcast’s page, which plays at once as the music is over',
     first: [add('book'), add('s1'), next],
-    then: add('e3', 'next', { on: 'showE' }),
+    then: add('e3', 'next', { on: 'podcastE' }),
   },
   {
     name: 'Play last on a book, which plays at once as the music is over',
@@ -725,7 +725,7 @@ const CASES: CaseOf[] = [
   { name: 'Clear', first: MUSIC_LONG, then: clear('music') },
   {
     name: 'Clear a podcast queue',
-    first: [...SPOKEN, add('e3', 'now', { on: 'showE' })],
+    first: [...SPOKEN, add('e3', 'now', { on: 'podcastE' })],
     then: clear('spoken'),
   },
   {

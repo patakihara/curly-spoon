@@ -9,7 +9,7 @@
  * - `STUBS_REQUESTS` (default `/requests`): where the server asks for a pass (requests.ts);
  * - `STUBS_MODE=passive`: allow every read, hydrate nothing, and so return nothing to a stub;
  * - `STUBS_DRY_RUN=1`: a pass says what it would do and changes nothing;
- * - `STUBS_BACK_FROM_PATREON`: shows back on their public feed, `<item id>=<YYYY-MM-DD>` by commas,
+ * - `STUBS_BACK_FROM_PATREON`: podcasts back on their public feed, `<item id>=<YYYY-MM-DD>` by commas,
  *   each with the day it came back;
  * - `ABS_URL` and `ABS_PROVISION_KEY_FILE`: Audiobookshelf; without both, no pass ever runs;
  * - `FEEDS_ORIGIN`: this household's own channel feeds, the one private address read from.
@@ -33,7 +33,7 @@ export interface StubsSettings {
 }
 
 function backFromPatreon(text: string): Map<string, number> {
-  const shows = new Map<string, number>();
+  const podcasts = new Map<string, number>();
   for (const entry of text.split(',').map((part) => part.trim())) {
     if (entry === '') continue;
     const [, id, day] = /^([\w-]+)=(\d{4}-\d{2}-\d{2})$/.exec(entry) ?? [];
@@ -41,9 +41,9 @@ function backFromPatreon(text: string): Map<string, number> {
     if (id === undefined || Number.isNaN(at)) {
       throw new Error('STUBS_BACK_FROM_PATREON takes <item id>=<YYYY-MM-DD>, separated by commas');
     }
-    shows.set(id, at);
+    podcasts.set(id, at);
   }
-  return shows;
+  return podcasts;
 }
 
 export function stubsSettings(env: Readonly<Record<string, string | undefined>>): StubsSettings {

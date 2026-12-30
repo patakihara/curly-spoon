@@ -3,7 +3,7 @@
  * chapters and place that a plan of it would name (`play.ts`), without opening a play. A plan makes the item the
  * device's current one and closes what it plays, which a download must not. The files themselves come from
  * `GET /api/media/{ref}/tracks/{n}`, a YouTube episode's straight from YouTube while Audiobookshelf has none, and
- * one a radio named from its show's feed.
+ * one a radio named from its podcast's feed.
  */
 import { type Download, getDownload, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
@@ -78,16 +78,16 @@ export function downloadRoutes(
   const episodeOf = async (
     abs: AbsClient,
     row: StoredRow,
-    show: StoredRow,
+    podcast: StoredRow,
     key: string,
   ): Promise<Kept> => {
-    const names = { title: row.title, sub: show.title };
+    const names = { title: row.title, sub: podcast.title };
     if (awaitedVideo({ source: 'abs', id: row.id }) !== null) {
       // What YouTube sends says its own type.
       const tracks = tracksOf(key, [{ mime: 'audio/webm', duration: row.duration }]);
       return { ...names, tracks, chapters: [] };
     }
-    const summary = await abs.getItemSummary(show.id);
+    const summary = await abs.getItemSummary(podcast.id);
     const episodes = summary.mediaType === 'podcast' ? summary.media.episodes : [];
     const episode = episodes.find(({ id }) => id === row.id);
     if (!episode?.audioFile) throw new Refusal('not_found');
@@ -116,16 +116,16 @@ export function downloadRoutes(
       };
     }
     const row = ref?.source === 'abs' ? indexedRow(db, 'abs', ref.id) : undefined;
-    const show =
+    const podcast =
       row?.kind === 'episode' && row.parentId ? indexedRow(db, 'abs', row.parentId) : null;
-    if (!ref || row === undefined || (row.kind !== 'book' && !show)) {
+    if (!ref || row === undefined || (row.kind !== 'book' && !podcast)) {
       throw new Refusal('not_found');
     }
-    const { acting, own } = await reach.pickAbs(user, show ?? row).catch(refusalFor);
+    const { acting, own } = await reach.pickAbs(user, podcast ?? row).catch(refusalFor);
     if (acting === null) throw new Refusal('not_found');
     const key = mediaRefKey(ref);
     const { title, sub, tracks, chapters } = await (
-      show ? episodeOf(acting.client, row, show, key) : bookOf(acting.client, row, key)
+      podcast ? episodeOf(acting.client, row, podcast, key) : bookOf(acting.client, row, key)
     ).catch(refusalFor);
     const place = placeOf(new Reads(db, user.id), ref, {
       own: own?.stand(ref.id) ?? null,
@@ -134,7 +134,7 @@ export function downloadRoutes(
     const speed = speedOf(db, user.id, ref);
     return {
       ref,
-      meta: metaOf({ ...rowCard(row, show), title, sub }, 'spoken'),
+      meta: metaOf({ ...rowCard(row, podcast), title, sub }, 'spoken'),
       tracks,
       chapters,
       ...(speed === undefined ? {} : { speed }),

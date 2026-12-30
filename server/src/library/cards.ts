@@ -1,7 +1,7 @@
 /**
  * A thing as every row of it shows it (`CardFields` in the schema), whatever answer the row is in: what the
- * library holds, from its index alone; an episode that plays from its show's feed; a song that streams; and what
- * can be asked for. What it is part of, its album or its show, is read once with it, for its picture, its
+ * library holds, from its index alone; an episode that plays from its podcast's feed; a song that streams; and what
+ * can be asked for. What it is part of, its album or its podcast, is read once with it, for its picture, its
  * `parent` and whether it is from YouTube.
  */
 import type {
@@ -42,7 +42,7 @@ export interface Card {
 /** Who a row names, by what it is of. */
 const CREATOR_ROLE: Record<IndexKind, Creator['role']> = {
   book: 'author',
-  show: 'host',
+  podcast: 'host',
   episode: 'host',
   album: 'album-artist',
   track: 'artist',
@@ -78,13 +78,13 @@ export const metaOf = (
 type Indexed = Pick<StoredRow, 'source' | 'id' | 'kind' | 'title' | 'creators' | 'hasArt'>;
 type Holder = Pick<StoredRow, 'source' | 'id' | 'title' | 'hasArt'>;
 
-/** An album or a show, as what is in it names it, and its picture. */
+/** An album or a podcast, as what is in it names it, and its picture. */
 const holding = ({ source, id, title, hasArt }: Holder) => ({
   parent: { ref: { source, id }, title },
   art: hasArt ? artUrl({ source, id }) : null,
 });
 
-/** The card of an item of the index, `of` being the album or the show it is in. */
+/** The card of an item of the index, `of` being the album or the podcast it is in. */
 export function indexCard<Row extends Indexed>(
   row: Row,
   of: Holder | null,
@@ -110,17 +110,17 @@ export function indexCard<Row extends Indexed>(
 export const rowCard = (row: StoredRow, of: StoredRow | null = null) =>
   indexCard(row, of, channelOfFeed((of ?? row).ids['feed_url'] ?? '') !== null);
 
-/** The album or the show an item of the index is in; null for one in neither. */
+/** The album or the podcast an item of the index is in; null for one in neither. */
 export const holderOf = (db: Db, row: StoredRow): StoredRow | null =>
   row.parentId === null ? null : (indexedRow(db, row.source, row.parentId) ?? null);
 
-/** What the index holds of the album or the show `ref`, as `holding` names it; null for nothing. */
+/** What the index holds of the album or the podcast `ref`, as `holding` names it; null for nothing. */
 export function heldIn(db: Db, ref: MediaRef): ReturnType<typeof holding> | null {
   const row = indexedRow(db, ref.source, ref.id);
   return row === undefined ? null : holding(row);
 }
 
-/** A list's entry for an indexed book, show or album, `standing` being how the person stands with it. */
+/** A list's entry for an indexed book, podcast or album, `standing` being how the person stands with it. */
 export function entry(
   row: StoredRow,
   kind: LibraryEntryKind,
@@ -143,14 +143,14 @@ export const albumEntry = ({ row, title, cover }: WholeAlbum): LibraryEntry => (
   art: cover === null ? null : artUrl({ source: cover.source, id: cover.id }),
 });
 
-/** An episode that plays from its show's feed. That show has no page, so `sub` alone names it. */
-export function feedCard({ id, title, showTitle, artUrl: picture }: FeedEpisode) {
+/** An episode that plays from its podcast's feed. That podcast has no page, so `sub` alone names it. */
+export function feedCard({ id, title, podcastTitle, artUrl: picture }: FeedEpisode) {
   const ref: MediaRef = { source: 'abs', id };
   return {
     ref,
     kind: 'episode' as const,
     title,
-    sub: showTitle,
+    sub: podcastTitle,
     creators: [],
     parent: null,
     art: picture === null ? null : artUrl(ref),
@@ -215,7 +215,7 @@ const REQUESTED: Record<StoredRequest['medium'], CardKind> = {
   book: 'book',
   album: 'album',
   song: 'track',
-  podcast: 'show',
+  podcast: 'podcast',
 };
 
 /** What was asked for, its picture that of the item it became. */

@@ -1,9 +1,9 @@
 /**
- * A show's public feed as what plays of it: its order, and each full episode with its audio's address. What
+ * A podcast's public feed as what plays of it: its order, and each full episode with its audio's address. What
  * the feed itself calls a trailer or a bonus (`itunes:episodeType`) is left out, and so is what has no
  * audio. Reading one takes this process a moment in which it does nothing else, so of a feed past `HEAD_BYTES`
  * only the start is read, up to its last whole episode: most begin with the newest, so only old ones are
- * lost. A serial show's first are at the end, so its feed is read whole, and past `SERIAL_BYTES` answers none.
+ * lost. A serial podcast's first are at the end, so its feed is read whole, and past `SERIAL_BYTES` answers none.
  */
 import { z } from 'zod';
 import { AdapterError } from '../http/fetch.js';
@@ -32,9 +32,9 @@ export interface AudioEpisode {
 
 export interface EpisodesFeed {
   order: FeedOrder;
-  /** The show's own picture. */
+  /** The podcast's own picture. */
   art: string | null;
-  /** In the order to be heard: a serial show's from the first on, any other's from the newest back. */
+  /** In the order to be heard: a serial podcast's from the first on, any other's from the newest back. */
   episodes: AudioEpisode[];
 }
 

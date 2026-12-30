@@ -1,6 +1,6 @@
 /**
- * A person's runs of shows and books (migration 57): where they are in each listen of one, on
- * whichever device. The API calls a run a listen, the word a person sees. A show's names the episode it is on and which way it goes; a book's, its chapter. Which run
+ * A person's runs of podcasts and books (migration 57): where they are in each listen of one, on
+ * whichever device. The API calls a run a listen, the word a person sees. A podcast's names the episode it is on and which way it goes; a book's, its chapter. Which run
  * a play starts, goes on with or moves is `runs/follow.ts`'s to say.
  *
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
@@ -8,8 +8,8 @@
  * Each device is on one run of a title (`device_runs`, migration 73): the one it last started or went on
  * with there, which need not be the latest once another device has played.
  *
- * A digest's own run (`list_id`), at most one of a show, is no listen of the person's: what finds their
- * runs here passes it over, so it is never a show's latest. It says only where the digest is in the show;
+ * A digest's own run (`list_id`), at most one of a podcast, is no listen of the person's: what finds their
+ * runs here passes it over, so it is never a podcast's latest. It says only where the digest is in the podcast;
  * how it moves is `lists/digests.ts`'s to say.
  */
 import { randomUUID } from 'node:crypto';
@@ -20,7 +20,7 @@ import { statement } from './statements.js';
 const Row = z
   .object({
     id: z.string(),
-    kind: z.enum(['show', 'book']),
+    kind: z.enum(['podcast', 'book']),
     title_id: z.string(),
     episode_id: z.string().nullable(),
     published_at: z.number().nullable(),
@@ -45,15 +45,15 @@ const Row = z
   .transform((row) => ({
     id: row.id,
     kind: row.kind,
-    /** The show or the book. */
+    /** The podcast or the book. */
     title: row.title_id,
-    /** The episode a show's is on; null in a book. */
+    /** The episode a podcast's is on; null in a book. */
     episode: row.episode_id,
-    /** When that came out, its place in the show should its server no longer have it; null if unknown. */
+    /** When that came out, its place in the podcast should its server no longer have it; null if unknown. */
     published: row.published_at,
-    /** The episode a show's began on; null in a book. */
+    /** The episode a podcast's began on; null in a book. */
     began: row.began_on,
-    /** The chapter a book's is in; null in a show, and in a book of no chapters. */
+    /** The chapter a book's is in; null in a podcast, and in a book of no chapters. */
     chapter: row.chapter,
     /** Where that lies in the book, in seconds; null where it was not known as the run came to it. */
     span:
@@ -62,9 +62,9 @@ const Row = z
         : { start: row.chapter_start, end: row.chapter_end },
     /** Where in the episode, or from the start of the book; 0 in one that is only on its chapter so far. */
     ms: row.position_ms,
-    /** Which way a show's goes; null in a book. */
+    /** Which way a podcast's goes; null in a book. */
     direction: row.direction,
-    /** What the random order a show's goes in is made of; null for one that goes by date, and a book's. */
+    /** What the random order a podcast's goes in is made of; null for one that goes by date, and a book's. */
     seed: row.seed,
     /** It passes over every episode ever played. */
     unplayedOnly: row.unplayed_only === 1,
@@ -75,9 +75,9 @@ const Row = z
     startedAt: row.started_at,
     heardAt: row.heard_at,
     endedAt: row.ended_at,
-    /** What of a show reached the index up to then is no news to it; null in a book. */
+    /** What of a podcast reached the index up to then is no news to it; null in a book. */
     seen: row.seen_at,
-    /** While a show's plays what came out since: where it goes on from, when that came out, and after when it was news. */
+    /** While a podcast's plays what came out since: where it goes on from, when that came out, and after when it was news. */
     aside:
       row.aside_from === null
         ? null
@@ -87,7 +87,7 @@ export type StoredRun = z.infer<typeof Row>;
 
 const read = (rows: unknown[]) => z.array(Row).parse(rows);
 
-/** The person's runs of a show or a book that have not ended, the latest first. */
+/** The person's runs of a podcast or a book that have not ended, the latest first. */
 export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
   return read(
     statement(
@@ -159,13 +159,15 @@ export function runHere(
   return row && runs.find(({ id }) => id === row.id);
 }
 
-/** The run of `show` that the digest `list` has of its own; null for none. */
-export function digestRun(db: Db, list: string, show: string): StoredRun | null {
-  const rows = db.prepare('SELECT * FROM runs WHERE list_id = ? AND title_id = ?').all(list, show);
+/** The run of `podcast` that the digest `list` has of its own; null for none. */
+export function digestRun(db: Db, list: string, podcast: string): StoredRun | null {
+  const rows = db
+    .prepare('SELECT * FROM runs WHERE list_id = ? AND title_id = ?')
+    .all(list, podcast);
   return read(rows)[0] ?? null;
 }
 
-/** Takes the digest `list`'s runs of all shows but `kept` away. */
+/** Takes the digest `list`'s runs of all podcasts but `kept` away. */
 export function dropDigestRuns(db: Db, list: string, kept: readonly string[] = []): void {
   db.prepare(
     `DELETE FROM runs WHERE list_id = ? AND title_id NOT IN (SELECT value FROM json_each(?))`,
@@ -173,8 +175,8 @@ export function dropDigestRuns(db: Db, list: string, kept: readonly string[] = [
 }
 
 /**
- * The digest `list` is played anew, from `episode`: what it was in the middle of is where each show begins, and
- * a show whose run ended goes from its first again. That of `episode` begins there, wherever it was.
+ * The digest `list` is played anew, from `episode`: what it was in the middle of is where each podcast begins, and
+ * a podcast whose run ended goes from its first again. That of `episode` begins there, wherever it was.
  */
 export function restartDigestRuns(db: Db, list: string, episode: string): void {
   db.prepare(

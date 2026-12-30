@@ -221,7 +221,7 @@ fun ShelfReviewPage(navController: NavController, actions: PageActions) {
                                             ResultRowProps(
                                                 title = "Signal & Noise",
                                                 meta = "Podcast · Apple Podcasts",
-                                                detail = "Under You Might Also Like on The Long Read's show page.",
+                                                detail = "Under You Might Also Like on The Long Read's podcast page.",
                                                 status = null,
                                                 tone = null,
                                                 image = "/art/signal-noise.jpg",

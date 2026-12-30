@@ -240,8 +240,8 @@ export default function Search({ data }) {
                 />
               </Each>
             </Each>
-            <Each of={data.outside.podcasts} as="show">
-              <Each of={show.asking} as="asking">
+            <Each of={data.outside.podcasts} as="podcast">
+              <Each of={podcast.asking} as="asking">
                 <ResultRow
                   title={asking.title}
                   meta={asking.meta}
@@ -256,14 +256,14 @@ export default function Search({ data }) {
                   }
                 />
               </Each>
-              <Each of={show.follows} as="follows">
+              <Each of={podcast.follows} as="follows">
                 <ResultRow
                   title={follows.title}
                   meta={follows.meta}
                   image={follows.image}
                   status={follows.status}
                   tone={follows.tone}
-                  onClick={<Open page="show" ref={follows.item} />}
+                  onClick={<Open page="podcast" ref={follows.item} />}
                   divider
                   trailing={
                     <FollowButton

@@ -116,11 +116,11 @@
           },
           {
             "name": "Up next",
-            "holds": "The next episode or chapter of each book and show you have been playing, like Jellyfin's Next Up, newest first."
+            "holds": "The next episode or chapter of each book and podcast you have been playing, like Jellyfin's Next Up, newest first."
           },
           {
             "name": "Still listening",
-            "holds": "Your second most recent book and your second most recent show, each as its next chapter or episode, so a paused one stays visible however much came after it."
+            "holds": "Your second most recent book and your second most recent podcast, each as its next chapter or episode, so a paused one stays visible however much came after it."
           },
           {
             "name": "Context shelves",
@@ -144,7 +144,7 @@
           }
         ],
         "empty": "A new account with no listening yet: the filter and one \"Are you feeling lucky?\" pick per type. Shelves appear once there is history to seed them. Open: the wording.",
-        "links": ["shelf", "requests", "album", "artist", "book", "author", "show", "episode"]
+        "links": ["shelf", "requests", "album", "artist", "book", "author", "podcast", "episode"]
       },
       "filter": {
         "all": "All",
@@ -215,7 +215,7 @@
           }
         ],
         "empty": "A shelf with no items is never offered on Browse. Reached by an old link, it says the shelf has gone.",
-        "links": ["album", "artist", "book", "author", "show", "episode"]
+        "links": ["album", "artist", "book", "author", "podcast", "episode"]
       }
     },
     {
@@ -554,19 +554,19 @@
         "kickoff": "podcasts"
       },
       "structure": {
-        "purpose": "The shows you subscribe to, YouTube channels among them, and your lists.",
+        "purpose": "The podcasts you subscribe to, YouTube channels among them, and your lists.",
         "sections": [
           {
             "name": "Local search",
-            "holds": "A bar that appears as you scroll and searches only your shows and their episodes."
+            "holds": "A bar that appears as you scroll and searches only your podcasts and their episodes."
           },
           {
             "name": "Sort and view",
             "holds": "Sort, a grid or list toggle, and on the phone a Downloaded filter that opens Downloads."
           },
           {
-            "name": "Shows",
-            "holds": "Every subscribed show, with its unplayed count."
+            "name": "Podcasts",
+            "holds": "Every subscribed podcast, with its unplayed count."
           },
           {
             "name": "Lists",
@@ -574,12 +574,12 @@
             "provisional": true
           }
         ],
-        "empty": "No podcasts yet: says the library shows the shows you've played, subscribed to or requested, and points to Search.",
-        "links": ["show", "list", "downloads", "search"]
+        "empty": "No podcasts yet: says the library shows the podcasts you've played, subscribed to or requested, and points to Search.",
+        "links": ["podcast", "list", "downloads", "search"]
       }
     },
     {
-      "id": "show",
+      "id": "podcast",
       "route": "/podcasts/:ref?sort",
       "params": {
         "ref": "ItemRef"
@@ -587,14 +587,14 @@
       "lights": "podcasts",
       "close": "opener",
       "presentation": "screen",
-      "title": "Show",
+      "title": "Podcast",
       "sources": {
         "sonora": ["card:episode-rows"],
         "spotify": ["S01", "S02"],
         "kickoff": "show"
       },
       "structure": {
-        "purpose": "One podcast show: its episodes, and whether you follow it. You subscribe to listen.",
+        "purpose": "One podcast: its episodes, and whether you follow it. You subscribe to listen.",
         "sections": [
           {
             "name": "Header",
@@ -602,7 +602,7 @@
           },
           {
             "name": "Local search",
-            "holds": "A bar that appears as you scroll and searches only this show's episodes."
+            "holds": "A bar that appears as you scroll and searches only this podcast's episodes."
           },
           {
             "name": "Earlier listens",
@@ -610,11 +610,11 @@
           },
           {
             "name": "Episodes",
-            "holds": "Newest or oldest first (serial shows oldest first); greyed while you don't follow the show."
+            "holds": "Newest or oldest first (serial podcasts oldest first); greyed while you don't follow the podcast."
           },
           {
             "name": "About",
-            "holds": "The show's description."
+            "holds": "The podcast's description."
           },
           {
             "name": "YouTube settings",
@@ -622,7 +622,7 @@
             "provisional": true
           },
           {
-            "name": "Related shows",
+            "name": "Related podcasts",
             "holds": "Apple Podcasts' \"You might also like\".",
             "provisional": true
           }
@@ -651,24 +651,24 @@
         "sections": [
           {
             "name": "Header",
-            "holds": "Show art, title, the show, date, length and progress."
+            "holds": "Podcast art, title, the podcast, date, length and progress."
           },
           {
             "name": "Actions",
             "holds": "Play, Play next, add to a list, download on the phone."
           },
           {
-            "name": "Show notes",
+            "name": "Episode notes",
             "holds": "The episode's description."
           },
           {
-            "name": "More from the show",
-            "holds": "Other episodes of the same show.",
+            "name": "More from the podcast",
+            "holds": "Other episodes of the same podcast.",
             "provisional": true
           }
         ],
-        "empty": "An episode of a show you don't follow: greyed, and playing it subscribes you.",
-        "links": ["show", "list"]
+        "empty": "An episode of a podcast you don't follow: greyed, and playing it subscribes you.",
+        "links": ["podcast", "list"]
       }
     },
     {
@@ -690,11 +690,11 @@
         "sections": [
           {
             "name": "Header",
-            "holds": "Its name and kind, and Play; Play next too, but not on a mix or a digest. For a digest, its shows and whether it plays oldest or newest first."
+            "holds": "Its name and kind, and Play; Play next too, but not on a mix or a digest. For a digest, its podcasts and whether it plays oldest or newest first."
           },
           {
             "name": "Items",
-            "holds": "A mix holds books and shows, each with what it plays next. A listening list crosses off finished items; a playlist or digest drops an episode once played."
+            "holds": "A mix holds books and podcasts, each with what it plays next. A listening list crosses off finished items; a playlist or digest drops an episode once played."
           },
           {
             "name": "Add next",
@@ -702,8 +702,8 @@
             "provisional": true
           }
         ],
-        "empty": "An empty list says what fills it: a book's, show's or episode's menu, or the digest's shows.",
-        "links": ["book", "show", "episode"]
+        "empty": "An empty list says what fills it: a book's, podcast's or episode's menu, or the digest's podcasts.",
+        "links": ["book", "podcast", "episode"]
       }
     },
     {
@@ -739,11 +739,11 @@
           },
           {
             "name": "Outside your library",
-            "holds": "Music plays from YouTube Music; books get Request and podcasts Subscribe, with live status; more releases fold away. A YouTube channel comes up among the podcasts, found by name or from its pasted link, and Subscribe adds it as a show."
+            "holds": "Music plays from YouTube Music; books get Request and podcasts Subscribe, with live status; more releases fold away. A YouTube channel comes up among the podcasts, found by name or from its pasted link, and Subscribe adds it as a podcast."
           }
         ],
         "empty": "No query: recent searches. No results: says nothing matched, in your library or outside it.",
-        "links": ["album", "artist", "book", "author", "series", "show", "episode", "requests"]
+        "links": ["album", "artist", "book", "author", "series", "podcast", "episode", "requests"]
       }
     },
     {
@@ -778,7 +778,7 @@
           },
           {
             "name": "About cards",
-            "holds": "The artist, show or book below the player.",
+            "holds": "The artist, podcast or book below the player.",
             "provisional": true
           },
           {
@@ -788,7 +788,7 @@
           }
         ],
         "empty": "Nothing loaded: Now Playing has nothing to open, and the mini-player is hidden.",
-        "links": ["queue", "lyrics", "album", "artist", "book", "show"]
+        "links": ["queue", "lyrics", "album", "artist", "book", "podcast"]
       }
     },
     {

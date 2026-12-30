@@ -1,15 +1,15 @@
 /**
- * The radio of an episode or a show: episodes of shows its listeners also like, by Apple Podcasts, one of
- * each in turn, the best match first. Once each of those was picked from, the shows like them take turns with further
+ * The radio of an episode or a podcast: episodes of podcasts its listeners also like, by Apple Podcasts, one of
+ * each in turn, the best match first. Once each of those was picked from, the podcasts like them take turns with further
  * episodes of the ones used so far, so it goes on without end and stays near where it began.
  *
- * What a show gives is an episode the person has not finished, nor been given by this radio: the first such
- * of a serial show, the newest of any other. Of a show they follow it is the library's own. Of any other,
- * in the household or not, it plays straight from the show's feed (`store/feedEpisodes.ts`), since
- * Audiobookshelf counts whoever plays its episode among the show's followers.
+ * What a podcast gives is an episode the person has not finished, nor been given by this radio: the first such
+ * of a serial podcast, the newest of any other. Of a podcast they follow it is the library's own. Of any other,
+ * in the household or not, it plays straight from the podcast's feed (`store/feedEpisodes.ts`), since
+ * Audiobookshelf counts whoever plays its episode among the podcast's followers.
  *
- * A seed Apple has no such shows for, as a YouTube channel or a private feed, gives way to the shows the person
- * follows, the most listened to first, and shows like those by turns. A channel nobody added is never named.
+ * A seed Apple has no such podcasts for, as a YouTube channel or a private feed, gives way to the podcasts the person
+ * follows, the most listened to first, and podcasts like those by turns. A channel nobody added is never named.
  *
  * A pick asks at most `AT_ONCE` feeds, so the first are known within seconds; `next` is asked again for the
  * rest (`Sessions.prepare`). What Apple says is kept in Browse's pool for a week, and a feed read a few hours.
@@ -23,7 +23,7 @@ import type { PodcastSource } from '../sources.js';
 import { storiesOf, together } from '../../libraryIndex/parts.js';
 import { episodesInOrder, indexedRow, topLevelOf } from '../../libraryIndex/store.js';
 import type { SpokenRadio } from '../../queues/autoplay.js';
-import { feedKey, heldShow } from '../../library/heldShows.js';
+import { feedKey, heldPodcast } from '../../library/heldPodcasts.js';
 import {
   askedAt,
   type Candidate,
@@ -36,37 +36,37 @@ import type { Db } from '../../store/connection.js';
 import {
   feedEpisode,
   feedEpisodeId,
-  feedShowId,
+  feedPodcastId,
   isFeedEpisode,
   rememberFeedEpisode,
 } from '../../store/feedEpisodes.js';
-import type { RadioShow, SpokenRun } from '../../store/listeningSessions.js';
+import type { RadioPodcast, SpokenRun } from '../../store/listeningSessions.js';
 import { finishedTimes } from '../../store/played.js';
 import type { FeedAudio } from '../../adapters/feed/audio.js';
 
-/** The most shows one pick reads, side by side. */
+/** The most podcasts one pick reads, side by side. */
 const AT_ONCE = 4;
 /** How long Apple may take, every step of the asking together. */
 const APPLE_MS = 12_000;
 const FEED_MS = 10_000;
 const FEED_KEPT_MS = 3 * 60 * 60_000;
 const MOST_FEEDS = 60;
-/** How many episodes of one show are tried before the radio goes on to the next. */
+/** How many episodes of one podcast are tried before the radio goes on to the next. */
 const TRIES = 3;
-/** How many of the shows like one already used join, so none leads the radio off by itself. */
+/** How many of the podcasts like one already used join, so none leads the radio off by itself. */
 const MOST_LIKE_ONE = 8;
-/** How many shows Apple is asked about, one after another, in search of a new one. */
+/** How many podcasts Apple is asked about, one after another, in search of a new one. */
 const MOST_ASKED = 3;
-/** The followed shows a radio starts from where Apple does not know its seed. */
+/** The followed podcasts a radio starts from where Apple does not know its seed. */
 const MOST_FOLLOWED = 12;
 const MOST_FOLLOWED_ASKED = 3;
-/** A show comes again only after this many others, where there are as many. */
+/** A podcast comes again only after this many others, where there are as many. */
 const APART = 5;
 const MOST_GIVEN = 2_000;
-/** How long the shows read beside the first that had something may still take. */
+/** How long the podcasts read beside the first that had something may still take. */
 const LATE_MS = 700;
 
-/** A show Apple named, as the pool keeps it (`ItunesShow`). */
+/** A podcast Apple named, as the pool keeps it (`ItunesPodcast`). */
 const Named = z.object({
   itunesId: z.string(),
   title: z.string(),
@@ -87,7 +87,7 @@ export interface RadioDeps {
 /** One asking of `next`: whose, and what is not to be picked. */
 interface Asking {
   userId: string;
-  /** What the seed's own show goes by. */
+  /** What the seed's own podcast goes by. */
   seeds: ReadonlySet<string>;
   given: Set<string>;
   finished: Set<string>;
@@ -160,7 +160,9 @@ export class PodcastRadio implements SpokenRadio {
     ]);
     run.ahead = run.ahead.filter((ref) => !passed.has(key(ref)) && this.plays(ref));
     if (run.ahead.length < most) {
-      const own = run.shows.some((show) => show.own !== null) ? await this.known(finished) : [];
+      const own = run.podcasts.some((podcast) => podcast.own !== null)
+        ? await this.known(finished)
+        : [];
       const asked: Asking = {
         userId,
         seeds,
@@ -171,7 +173,7 @@ export class PodcastRadio implements SpokenRadio {
         // Everything it can reach was given: it all comes round again, but for what is queued and the last few.
         run.given = run.given.slice(Math.ceil(run.given.length / 2));
         run.since = this.deps.now();
-        for (const show of run.shows) [show.given, show.isDone] = [0, false];
+        for (const podcast of run.podcasts) [podcast.given, podcast.isDone] = [0, false];
         const again = { ...asked, given: new Set([...held, ...run.given.map(key)]) };
         await this.add(run, { ...again, finished: new Set() }, most);
       }
@@ -199,21 +201,21 @@ export class PodcastRadio implements SpokenRadio {
       : indexedRow(db, ref.source, ref.id) !== undefined;
   }
 
-  /** Adds an episode of each of the next shows; false when none had any. */
+  /** Adds an episode of each of the next podcasts; false when none had any. */
   private async add(run: SpokenRun, asked: Asking, most: number): Promise<boolean> {
     for (;;) {
-      const shows: RadioShow[] = [];
-      while (shows.length < Math.min(AT_ONCE, most - run.ahead.length)) {
-        const show = await this.nextShow(run, asked, shows);
-        if (show === null) break;
-        show.given += 1;
-        shows.push(show);
+      const podcasts: RadioPodcast[] = [];
+      while (podcasts.length < Math.min(AT_ONCE, most - run.ahead.length)) {
+        const podcast = await this.nextPodcast(run, asked, podcasts);
+        if (podcast === null) break;
+        podcast.given += 1;
+        podcasts.push(podcast);
       }
-      if (shows.length === 0) return false;
+      if (podcasts.length === 0) return false;
       const found = await soonest(
-        shows.map((show) =>
-          this.episodeOf(show, asked).catch((err: unknown) => {
-            this.deps.log.warn({ err: reasonOf(err) }, 'a radio could not read a show');
+        podcasts.map((podcast) =>
+          this.episodeOf(podcast, asked).catch((err: unknown) => {
+            this.deps.log.warn({ err: reasonOf(err) }, 'a radio could not read a podcast');
             return null;
           }),
         ),
@@ -222,11 +224,11 @@ export class PodcastRadio implements SpokenRadio {
       for (const [n, ref] of found.entries()) {
         if (ref === undefined) {
           // Too late for now, it has its turn first the next time.
-          shows[n]!.given -= 1;
+          podcasts[n]!.given -= 1;
           continue;
         }
         if (ref === null) {
-          shows[n]!.isDone = true;
+          podcasts[n]!.isDone = true;
           continue;
         }
         any = true;
@@ -239,63 +241,66 @@ export class PodcastRadio implements SpokenRadio {
   }
 
   /**
-   * Whose turn it is, none of `taken`: a show like the seed not used yet; then by turns one that is like
-   * those used, and the one used least. Null when there is no show left.
+   * Whose turn it is, none of `taken`: a podcast like the seed not used yet; then by turns one that is like
+   * those used, and the one used least. Null when there is no podcast left.
    */
-  private async nextShow(
+  private async nextPodcast(
     run: SpokenRun,
     asked: Asking,
-    taken: readonly RadioShow[],
-  ): Promise<RadioShow | null> {
-    const open = () => run.shows.filter((show) => !show.isDone && !taken.includes(show));
+    taken: readonly RadioPodcast[],
+  ): Promise<RadioPodcast | null> {
+    const open = () =>
+      run.podcasts.filter((podcast) => !podcast.isDone && !taken.includes(podcast));
     const near = open().find(({ given, isNear }) => isNear && given === 0);
     if (near !== undefined) return near;
     const fresh = async () =>
       open().find(({ given }) => given === 0) ?? (await this.wider(run, asked, taken));
     const used = () => {
-      const lately = new Set(taken.map((show) => show.key));
-      const last = run.given.slice(-APART).map((ref) => this.showKeyOf(ref));
+      const lately = new Set(taken.map((podcast) => podcast.key));
+      const last = run.given.slice(-APART).map((ref) => this.podcastKeyOf(ref));
       const all = open().filter(({ given }) => given > 0);
-      const apart = all.filter((show) => !lately.has(show.key) && !last.includes(show.key));
+      const apart = all.filter(
+        (podcast) => !lately.has(podcast.key) && !last.includes(podcast.key),
+      );
       const from = apart.length > 0 ? apart : all;
       return from.sort((a, b) => a.given - b.given)[0] ?? null;
     };
-    const turns = run.shows.reduce((sum, { given }) => sum + given, 0);
+    const turns = run.podcasts.reduce((sum, { given }) => sum + given, 0);
     return turns % 2 === 0 ? ((await fresh()) ?? used()) : (used() ?? (await fresh()));
   }
 
-  /** What the show of an episode it gave goes by. */
-  private showKeyOf(ref: MediaRef): string | null {
+  /** What the podcast of an episode it gave goes by. */
+  private podcastKeyOf(ref: MediaRef): string | null {
     const { db } = this.deps;
     const known = feedEpisode(db, ref);
     return known === undefined ? key(topLevelOf(db, ref)) : feedKey(known.feedUrl);
   }
 
-  /** The first of the shows like the next used one Apple was not asked about; they join behind the others. */
+  /** The first of the podcasts like the next used one Apple was not asked about; they join behind the others. */
   private async wider(
     run: SpokenRun,
     { userId, seeds }: Asking,
-    taken: readonly RadioShow[],
-  ): Promise<RadioShow | null> {
+    taken: readonly RadioPodcast[],
+  ): Promise<RadioPodcast | null> {
     for (let n = 0; n < MOST_ASKED; n += 1) {
-      const from = run.shows.find(
-        (show) => show.given > 0 && !show.isAsked && !taken.includes(show),
+      const from = run.podcasts.find(
+        (podcast) => podcast.given > 0 && !podcast.isAsked && !taken.includes(podcast),
       );
       if (from === undefined) return null;
       from.isAsked = true;
       const like = await this.like(from).catch((err: unknown) => {
-        this.deps.log.warn({ err: reasonOf(err) }, 'a radio could not ask for shows like one');
+        this.deps.log.warn({ err: reasonOf(err) }, 'a radio could not ask for podcasts like one');
         return [];
       });
-      const known = new Set([...seeds, ...run.shows.map((show) => show.key)]);
-      const fresh = this.shows(userId, like, false).filter((show) => !known.has(show.key));
-      run.shows.push(...fresh.slice(0, MOST_LIKE_ONE));
+      const known = new Set([...seeds, ...run.podcasts.map((podcast) => podcast.key)]);
+      const fresh = this.podcasts(userId, like, false).filter((podcast) => !known.has(podcast.key));
+      run.podcasts.push(...fresh.slice(0, MOST_LIKE_ONE));
       if (fresh.length > 0) return fresh[0]!;
     }
     return null;
   }
 
-  /** What the show of `seed` goes by: its feed, and in the library its own id. */
+  /** What the podcast of `seed` goes by: its feed, and in the library its own id. */
   private keysOf(seed: MediaRef): Set<string> {
     const { db } = this.deps;
     const top = topLevelOf(db, seed);
@@ -304,7 +309,7 @@ export class PodcastRadio implements SpokenRadio {
     return new Set([key(top), ...(feedKey(url ?? '') === null ? [] : [feedKey(url ?? '')!])]);
   }
 
-  /** A run at its start: the shows like `seed`, else those the person follows with shows like them. */
+  /** A run at its start: the podcasts like `seed`, else those the person follows with podcasts like them. */
   private async begin(
     userId: string,
     seed: MediaRef,
@@ -313,25 +318,25 @@ export class PodcastRadio implements SpokenRadio {
     const { db, log } = this.deps;
     const own = feedEpisode(db, seed);
     const top = topLevelOf(db, seed);
-    let near: RadioShow[] = [];
+    let near: RadioPodcast[] = [];
     try {
       const found =
         own === undefined
           ? await this.similar(key(top), () => this.deps.source.itunesIdOf(top))
           : await this.like({ own: null, itunesId: own.itunesId });
-      near = this.shows(userId, found, true);
+      near = this.podcasts(userId, found, true);
     } catch (err) {
-      log.warn({ err: reasonOf(err) }, 'a radio could not ask for shows like its seed');
+      log.warn({ err: reasonOf(err) }, 'a radio could not ask for podcasts like its seed');
     }
-    near = near.filter((show) => !seeds.has(show.key));
+    near = near.filter((podcast) => !seeds.has(podcast.key));
     if (near.length === 0) {
-      near = (await this.followed(userId)).filter((show) => !seeds.has(show.key));
+      near = (await this.followed(userId)).filter((podcast) => !seeds.has(podcast.key));
     }
-    return { ahead: [], given: [], shows: near };
+    return { ahead: [], given: [], podcasts: near };
   }
 
-  /** The shows a person follows, the most listened to first, by turns with shows like those Apple knows. */
-  private async followed(userId: string): Promise<RadioShow[]> {
+  /** The podcasts a person follows, the most listened to first, by turns with podcasts like those Apple knows. */
+  private async followed(userId: string): Promise<RadioPodcast[]> {
     const { db, log } = this.deps;
     const claimed = claimsOf(db, userId)
       .reverse()
@@ -342,28 +347,28 @@ export class PodcastRadio implements SpokenRadio {
     const mine = new Set(claimed.map(key));
     const refs = [...heard.filter((ref) => mine.has(key(ref))), ...claimed];
     const own = [...new Map(refs.map((ref) => [key(ref), ref])).values()]
-      .flatMap((ref) => this.ownShow(ref) ?? [])
+      .flatMap((ref) => this.ownPodcast(ref) ?? [])
       .slice(0, MOST_FOLLOWED);
-    const like: RadioShow[][] = [];
-    for (const show of own) {
+    const like: RadioPodcast[][] = [];
+    for (const podcast of own) {
       if (like.length >= MOST_FOLLOWED_ASKED) break;
       try {
-        const found = this.shows(userId, await this.like(show), true);
+        const found = this.podcasts(userId, await this.like(podcast), true);
         if (found.length > 0) like.push(found);
-        show.isAsked = true;
+        podcast.isAsked = true;
       } catch (err) {
-        log.warn({ err: reasonOf(err) }, 'a radio could not ask for shows like a followed one');
+        log.warn({ err: reasonOf(err) }, 'a radio could not ask for podcasts like a followed one');
         break;
       }
     }
     const all = byTurns([own, byTurns(like)]);
-    return [...new Map(all.map((show) => [show.key, show])).values()];
+    return [...new Map(all.map((podcast) => [podcast.key, podcast])).values()];
   }
 
-  /** A show the person follows, as the radio goes to it; null for no show of the library's. */
-  private ownShow(ref: MediaRef): RadioShow | null {
+  /** A podcast the person follows, as the radio goes to it; null for no podcast of the library's. */
+  private ownPodcast(ref: MediaRef): RadioPodcast | null {
     const row = indexedRow(this.deps.db, ref.source, ref.id);
-    if (row?.kind !== 'show') return null;
+    if (row?.kind !== 'podcast') return null;
     return {
       key: key(ref),
       feedUrl: null,
@@ -379,26 +384,26 @@ export class PodcastRadio implements SpokenRadio {
   }
 
   /** What Apple named, as the radio goes to it, each once: one the person follows is the library's own. */
-  private shows(userId: string, found: readonly Candidate[], isNear: boolean): RadioShow[] {
+  private podcasts(userId: string, found: readonly Candidate[], isNear: boolean): RadioPodcast[] {
     const { db } = this.deps;
     const mine = new Set(claimsOf(db, userId).map(({ ref }) => key(ref)));
-    const shows = found.flatMap(({ item }): RadioShow[] => {
+    const podcasts = found.flatMap(({ item }): RadioPodcast[] => {
       const named = Named.safeParse(item);
       if (!named.success) return [];
       const { itunesId, title, feedUrl, art } = named.data;
       const feed = feedKey(feedUrl);
       if (feed === null) return [];
-      const own = heldShow(db, { itunesId, feedUrl });
-      const followed = own !== null && mine.has(key(own)) ? this.ownShow(own) : null;
+      const own = heldPodcast(db, { itunesId, feedUrl });
+      const followed = own !== null && mine.has(key(own)) ? this.ownPodcast(own) : null;
       if (followed !== null) return [{ ...followed, itunesId, isNear }];
       const standing = { isNear, given: 0, isAsked: false, isDone: false };
       return [{ key: feed, feedUrl, itunesId, title, art, own: null, ...standing }];
     });
-    return [...new Map(shows.map((show) => [show.key, show])).values()];
+    return [...new Map(podcasts.map((podcast) => [podcast.key, podcast])).values()];
   }
 
-  /** The shows like one of the radio's. */
-  private like({ own, itunesId }: Pick<RadioShow, 'own' | 'itunesId'>): Promise<Candidate[]> {
+  /** The podcasts like one of the radio's. */
+  private like({ own, itunesId }: Pick<RadioPodcast, 'own' | 'itunesId'>): Promise<Candidate[]> {
     if (own === null) {
       return itunesId === null
         ? Promise.resolve([])
@@ -432,19 +437,22 @@ export class PodcastRadio implements SpokenRadio {
     });
   }
 
-  /** The episode a show gives now; null for none left, or none that plays. */
-  private async episodeOf(show: RadioShow, { given, finished }: Asking): Promise<MediaRef | null> {
+  /** The episode a podcast gives now; null for none left, or none that plays. */
+  private async episodeOf(
+    podcast: RadioPodcast,
+    { given, finished }: Asking,
+  ): Promise<MediaRef | null> {
     const { db, audio, now } = this.deps;
     const isLeft = (id: string) => !given.has(key({ source: 'abs', id })) && !finished.has(id);
-    if (show.own !== null) {
-      const row = episodesInOrder(db, show.own.id).find(({ id }) => isLeft(id));
+    if (podcast.own !== null) {
+      const row = episodesInOrder(db, podcast.own.id).find(({ id }) => isLeft(id));
       return row === undefined ? null : { source: 'abs', id: row.id };
     }
-    const feed = show.feedUrl === null ? null : await this.read(show.feedUrl);
+    const feed = podcast.feedUrl === null ? null : await this.read(podcast.feedUrl);
     if (feed === null) return null;
     const episodes = feed.episodes.map((episode) => ({
       ...episode,
-      id: feedEpisodeId(show.key, episode.guid),
+      id: feedEpisodeId(podcast.key, episode.guid),
     }));
     const left = together(episodes, storiesOf(episodes), ({ id }) => id).filter(({ id }) =>
       isLeft(id),
@@ -464,11 +472,11 @@ export class PodcastRadio implements SpokenRadio {
           ...episode,
           ...measured,
           id,
-          showId: feedShowId(show.key),
-          showTitle: show.title,
-          feedUrl: show.feedUrl!,
-          itunesId: show.itunesId,
-          artUrl: show.art ?? feed.art,
+          podcastId: feedPodcastId(podcast.key),
+          podcastTitle: podcast.title,
+          feedUrl: podcast.feedUrl!,
+          itunesId: podcast.itunesId,
+          artUrl: podcast.art ?? feed.art,
         },
         now(),
       );

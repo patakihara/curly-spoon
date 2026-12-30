@@ -27,7 +27,7 @@ const placeholder = {
     },
     {
       "title": "Deep Inertia Radio",
-      "page": "show",
+      "page": "podcast",
       "ref": "deep-inertia-radio",
       "sub": "Podcast · 24 min left",
       "image": "/art/deep-inertia-radio.jpg"
@@ -136,7 +136,7 @@ const placeholder = {
     },
     {
       "title": "Tears of Ice",
-      "page": "show",
+      "page": "podcast",
       "ref": "tears-of-ice",
       "sub": "Podcast · 88 episodes",
       "image": "/art/tears-of-ice.jpg",
@@ -160,7 +160,7 @@ const placeholder = {
     },
     {
       "title": "Signal & Noise",
-      "page": "show",
+      "page": "podcast",
       "ref": "signal-noise",
       "sub": "Podcast · 64 episodes",
       "image": "/art/signal-noise.jpg",
@@ -231,7 +231,7 @@ const placeholder = {
     },
     {
       "title": "Deep Inertia Radio",
-      "page": "show",
+      "page": "podcast",
       "ref": "deep-inertia-radio",
       "sub": "Podcast · 212 episodes",
       "image": "/art/deep-inertia-radio.jpg",
@@ -247,7 +247,7 @@ const placeholder = {
     },
     {
       "title": "The Long Read",
-      "page": "show",
+      "page": "podcast",
       "ref": "the-long-read",
       "sub": "Podcast · 212 episodes",
       "image": "/art/the-long-read.jpg",
@@ -304,7 +304,7 @@ const routes: Record<string, string> = {
   "artist": "/music/artists/:ref",
   "book": "/books/:ref",
   "author": "/books/authors/:ref",
-  "show": "/podcasts/:ref",
+  "podcast": "/podcasts/:ref",
   "episode": "/podcasts/episodes/:ref",
   "browse": "/"
 };

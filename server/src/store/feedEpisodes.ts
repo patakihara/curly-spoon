@@ -1,5 +1,5 @@
 /**
- * Episodes of shows the household need not have, which play straight from their show's public feed: those a
+ * Episodes of podcasts the household need not have, which play straight from their podcast's public feed: those a
  * radio has named (`recommend/podcastRadio/`). A client can name nothing else, so no ref can reach an arbitrary
  * address. Each has an id of Auralis's own, `feed-` and a hash, with source `abs`, and is in no index: no
  * library, search, shelf or list has it. A row is what a queue, a label, a page and a plan show of it.
@@ -13,12 +13,12 @@ import { statement } from './statements.js';
 
 export interface FeedEpisode {
   id: string;
-  /** What everything kept for its show goes by, such as a speed; no item of its own. */
-  showId: string;
-  showTitle: string;
-  /** Where its show's feed is. */
+  /** What everything kept for its podcast goes by, such as a speed; no item of its own. */
+  podcastId: string;
+  podcastTitle: string;
+  /** Where its podcast's feed is. */
   feedUrl: string;
-  /** The show's id in iTunes, where it is known by one. */
+  /** The podcast's id in iTunes, where it is known by one. */
   itunesId: string | null;
   guid: string;
   title: string;
@@ -31,7 +31,7 @@ export interface FeedEpisode {
   audioUrl: string;
   /** The type its audio says it is; the feed's word where that says nothing. */
   mime: string;
-  /** Its show's picture. */
+  /** Its podcast's picture. */
   artUrl: string | null;
 }
 
@@ -42,7 +42,7 @@ const hashed = (...parts: string[]) =>
 
 /** The id of the episode `guid` of the feed known by `feed` (`feedKey`). */
 export const feedEpisodeId = (feed: string, guid: string) => `feed-${hashed(feed, guid)}`;
-export const feedShowId = (feed: string) => `feedshow-${hashed(feed)}`;
+export const feedPodcastId = (feed: string) => `feedshow-${hashed(feed)}`;
 
 /** Whether `ref` names an episode that plays from its feed, known still or not: no upstream has it. */
 export const isFeedEpisode = ({ source, id }: MediaRef): boolean => source === 'abs' && ID.test(id);
@@ -50,8 +50,8 @@ export const isFeedEpisode = ({ source, id }: MediaRef): boolean => source === '
 const Row = z
   .object({
     id: z.string(),
-    show_id: z.string(),
-    show_title: z.string(),
+    podcast_id: z.string(),
+    podcast_title: z.string(),
     feed_url: z.string(),
     itunes_id: z.string().nullable(),
     guid: z.string(),
@@ -65,8 +65,8 @@ const Row = z
   })
   .transform((row): FeedEpisode => ({
     id: row.id,
-    showId: row.show_id,
-    showTitle: row.show_title,
+    podcastId: row.podcast_id,
+    podcastTitle: row.podcast_title,
     feedUrl: row.feed_url,
     itunesId: row.itunes_id,
     guid: row.guid,
@@ -85,18 +85,18 @@ export function feedEpisode(db: Db, ref: MediaRef): FeedEpisode | undefined {
   return row === undefined ? undefined : Row.parse(row);
 }
 
-/** Whether any episode is known of the show that `id` is what is kept for. */
-export const isFeedShow = (db: Db, id: string): boolean =>
-  statement(db, 'SELECT 1 FROM feed_episodes WHERE show_id = ? LIMIT 1').get(id) !== undefined;
+/** Whether any episode is known of the podcast that `id` is what is kept for. */
+export const isFeedPodcast = (db: Db, id: string): boolean =>
+  statement(db, 'SELECT 1 FROM feed_episodes WHERE podcast_id = ? LIMIT 1').get(id) !== undefined;
 
 export function rememberFeedEpisode(db: Db, episode: FeedEpisode, now: number): void {
   statement(
     db,
-    `INSERT INTO feed_episodes (id, show_id, show_title, feed_url, itunes_id, guid, title, description,
+    `INSERT INTO feed_episodes (id, podcast_id, podcast_title, feed_url, itunes_id, guid, title, description,
        published_at, duration, audio_url, mime, art_url, seen_at)
-     VALUES (@id, @showId, @showTitle, @feedUrl, @itunesId, @guid, @title, @description,
+     VALUES (@id, @podcastId, @podcastTitle, @feedUrl, @itunesId, @guid, @title, @description,
        @publishedAt, @duration, @audioUrl, @mime, @artUrl, @now)
-     ON CONFLICT (id) DO UPDATE SET show_title = excluded.show_title, feed_url = excluded.feed_url,
+     ON CONFLICT (id) DO UPDATE SET podcast_title = excluded.podcast_title, feed_url = excluded.feed_url,
        itunes_id = excluded.itunes_id, title = excluded.title, description = excluded.description,
        published_at = excluded.published_at, duration = excluded.duration,
        audio_url = excluded.audio_url, mime = excluded.mime, art_url = excluded.art_url,

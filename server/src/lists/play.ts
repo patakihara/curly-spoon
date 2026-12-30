@@ -1,9 +1,9 @@
 /**
  * What playing a listening list or a playlist plays: its unplayed entries in its order, from the
  * one asked for onwards, as one item for the spoken queue. A book enters as its chapters (read
- * beforehand, as for any play), a show as its unplayed episodes in the show's own order, and an
- * episode as itself. A finished book, a show with nothing left, and a played episode are left out,
- * unless it is the one asked for: that plays from its beginning, a show as all its episodes. A
+ * beforehand, as for any play), a podcast as its unplayed episodes in the podcast's own order, and an
+ * episode as itself. A finished book, a podcast with nothing left, and a played episode are left out,
+ * unless it is the one asked for: that plays from its beginning, a podcast as all its episodes. A
  * music list plays its songs in its order, as one item for the music queue, all of them, so that a list
  * kept shuffled takes in those before the one asked for too: a song is never skipped as played. A list
  * play plays from the list.
@@ -16,9 +16,11 @@ import type { Expansion } from '../store/queueEntries.js';
 
 const refOf = (row: StoredRow): MediaRef => ({ source: row.source, id: row.id });
 
-/** Whether a row has something left to play: a show an unplayed episode, else itself unplayed. */
+/** Whether a row has something left to play: a podcast an unplayed episode, else itself unplayed. */
 const left = (r: Reader, row: StoredRow): boolean =>
-  row.kind === 'show' ? episodesInOrder(r.db, row.id).some((e) => !played(r, e)) : !played(r, row);
+  row.kind === 'podcast'
+    ? episodesInOrder(r.db, row.id).some((e) => !played(r, e))
+    : !played(r, row);
 
 /** One of a list's entries, tapped where its page showed it `at`, by index. */
 export interface Tapped {
@@ -92,7 +94,7 @@ export function listRun(
     first,
     ...found.things.slice(found.index + 1).filter((row) => left(r, row)),
   ].flatMap((row) =>
-    row.kind === 'show'
+    row.kind === 'podcast'
       ? episodesInOrder(r.db, row.id)
           .filter((e) => (again && row === first) || !played(r, e))
           .map(refOf)

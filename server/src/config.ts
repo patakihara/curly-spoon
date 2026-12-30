@@ -99,7 +99,7 @@ const envSchema = z.object({
   // SponsorBlock, the public service that says what players pass over in a YouTube episode, keyless;
   // empty plays every episode whole.
   SPONSORBLOCK_URL: serviceUrl(SPONSORBLOCK_URL),
-  // PodcastIndex, the public directory of podcasts, whose shows Search lists beside Apple's: the file with
+  // PodcastIndex, the public directory of podcasts, whose podcasts Search lists beside Apple's: the file with
   // PODCASTINDEX_API_KEY and PODCASTINDEX_API_SECRET. Unset, or without them, Apple's are all there are.
   PODCASTINDEX_KEY_FILE: z.string().min(1).optional(),
   // The lyrics backfill: how often it runs (0 turns it off), and LRCLIB, the public lyrics

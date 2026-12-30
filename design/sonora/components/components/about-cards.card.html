@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="1200x820" name="About Cards & Long Text" subtitle="AboutCard for an episode, a show and a person, ExpandableText, and MediaHeader with a custom action cluster" -->
+<!-- @dsCard group="Components" viewport="1200x820" name="About Cards & Long Text" subtitle="AboutCard for an episode, a podcast and a person, ExpandableText, and MediaHeader with a custom action cluster" -->
 <link rel="stylesheet" href="../../styles.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
@@ -17,7 +17,7 @@ const glyph = (name, size) => <span style={{fontFamily:'Material Symbols Rounded
 function Demo(){
   return <div style={{display:'flex',flexDirection:'column',gap:'var(--spacing-xl)'}}>
     <div>
-      <Caption>AboutCard for the three subjects a player page scrolls past: an episode (with a played-check Badge), a show (Follow as its action), and a person (round art, no action).</Caption>
+      <Caption>AboutCard for the three subjects a player page scrolls past: an episode (with a played-check Badge), a podcast (Follow as its action), and a person (round art, no action).</Caption>
       <div style={{display:'flex',gap:'var(--spacing-lg)',flexWrap:'wrap',alignItems:'flex-start'}}>
         <div style={{width:340}}>
           <AboutCard
@@ -30,7 +30,7 @@ function Demo(){
         </div>
         <div style={{width:340}}>
           <AboutCard
-            title="About the show"
+            title="About the podcast"
             heading="Static & Signal"
             meta="True crime · 214 episodes"
             body="A true-crime podcast built entirely from found audio — 911 calls, answering-machine tapes, dispatch recordings — read straight, with as little narration laid over the top as the story allows."

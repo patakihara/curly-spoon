@@ -22,9 +22,9 @@ import {
   retryRequest,
   type Wake,
 } from '../requests/job.js';
-import { heldShow } from '../library/heldShows.js';
+import { heldPodcast } from '../library/heldPodcasts.js';
 import { Refusal, serve } from '../route.js';
-import { requestOf, requestsListed, showsUnderWay } from '../store/requests.js';
+import { requestOf, requestsListed, podcastsUnderWay } from '../store/requests.js';
 import { signedIn } from './auth.js';
 import { type RequestDoorDeps, pastCancel, requestDoor } from '../requests/ask.js';
 
@@ -85,12 +85,12 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
     const { itunesId: _unvouched, ...feedOnly } = ref.target.ids;
     const ids =
       youtubeChannelId === undefined
-        ? (deps.shows?.confirmed(ref.target.ids) ?? feedOnly)
+        ? (deps.podcasts?.confirmed(ref.target.ids) ?? feedOnly)
         : { youtubeChannelId };
     const vouched = { ...ref, target: { ...ref.target, ids } };
-    // A show the household holds is followed at once, asking no upstream.
-    const asked = await askFor(signedIn(request).id, vouched, heldShow(db, ids));
-    // Following a show downloads nothing, so it is done now, not on the job's next turn.
+    // A podcast the household holds is followed at once, asking no upstream.
+    const asked = await askFor(signedIn(request).id, vouched, heldPodcast(db, ids));
+    // Following a podcast downloads nothing, so it is done now, not on the job's next turn.
     deps.wake?.now();
     return viewOf(asked);
   });
@@ -99,7 +99,7 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
     const { id } = signedIn(request);
     const views = requestsListed(db, id, log).map(viewOf);
     return {
-      subscribing: showsUnderWay(db, id, log).map(viewOf),
+      subscribing: podcastsUnderWay(db, id, log).map(viewOf),
       inFlight: views.filter((view) => view.status !== 'needsChoice'),
       needsChoice: views.filter((view) => view.status === 'needsChoice'),
     };

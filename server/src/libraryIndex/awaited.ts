@@ -1,6 +1,6 @@
 /**
- * A channel's videos as episodes before Audiobookshelf has them, so a channel just followed shows
- * whole, and plays, at once. Each is an indexed episode of the channel's show under an id of its own
+ * A channel's videos as episodes before Audiobookshelf has them, so a channel just followed podcasts
+ * whole, and plays, at once. Each is an indexed episode of the channel's podcast under an id of its own
  * (`youtube-<video>`), and plays straight from YouTube. A video read only from the channel's list has
  * its title and length; its date and notes come as it is made ready (`youtube/channels.ts`), and until then it
  * is ordered as YouTube lists it, after the dated ones. One newer than every dated one is left out
@@ -54,7 +54,7 @@ export const awaitedVideo = (ref: MediaRef): string | null =>
 
 /**
  * Whether Auralis alone has this episode, as Audiobookshelf has none of it: a channel's not there yet, or
- * one that plays from its show's feed. Nothing done with it is told there.
+ * one that plays from its podcast's feed. Nothing done with it is told there.
  */
 export const isAuralisOwn = (ref: MediaRef): boolean =>
   awaitedVideo(ref) !== null || isFeedEpisode(ref);
@@ -104,7 +104,7 @@ export function renameRefs(db: Db, sent: unknown): unknown {
 const LENGTH_OFF_S = 3;
 
 /**
- * Which of a show's episodes is which video: by the address or the guid its feed gave it. One that has
+ * Which of a podcast's episodes is which video: by the address or the guid its feed gave it. One that has
  * neither stays the video it was; else it is the one video of its title and length, and no video at
  * all where another would fit as well, since what is held of the one then moves to the other.
  */
@@ -144,17 +144,17 @@ function arrivals(
   return found;
 }
 
-function awaitedRow(show: IndexRow, video: ListedVideo): IndexRow {
+function awaitedRow(podcast: IndexRow, video: ListedVideo): IndexRow {
   return {
     source: 'abs',
     id: awaitedId(video.id),
     kind: 'episode',
-    parentId: show.id,
-    libraryId: show.libraryId,
+    parentId: podcast.id,
+    libraryId: podcast.libraryId,
     title: video.title,
-    creators: show.creators,
+    creators: podcast.creators,
     series: [],
-    genres: show.genres,
+    genres: podcast.genres,
     // Undated ones keep YouTube's order, in which a later place is an older video.
     position: video.publishedAt === null ? -video.place : null,
     disc: null,
@@ -201,7 +201,7 @@ function moveAll(db: Db, moves: readonly RefMove[]): void {
 }
 
 /**
- * Writes an Audiobookshelf item as `applyTree` does. A followed channel's show also gets its videos
+ * Writes an Audiobookshelf item as `applyTree` does. A followed channel's podcast also gets its videos
  * Audiobookshelf has no episode of yet, and an episode it has now takes the awaited one's place.
  */
 export function applyAbsTree(db: Db, tree: IndexTree, now: number, counts: IndexCounts): void {
@@ -252,11 +252,11 @@ export function applyAbsTree(db: Db, tree: IndexTree, now: number, counts: Index
   })();
 }
 
-/** Writes a channel's show again from what is known of its videos now, asking nothing. */
-export function showAwaited(db: Db, showId: string, now: number, counts: IndexCounts): void {
-  const top = indexedRow(db, 'abs', showId);
+/** Writes a channel's podcast again from what is known of its videos now, asking nothing. */
+export function podcastAwaited(db: Db, podcastId: string, now: number, counts: IndexCounts): void {
+  const top = indexedRow(db, 'abs', podcastId);
   if (top === undefined) return;
-  const children = indexedChildren(db, { source: 'abs', id: showId }).filter(
+  const children = indexedChildren(db, { source: 'abs', id: podcastId }).filter(
     ({ source, id }) => awaitedVideo({ source, id }) === null,
   );
   applyAbsTree(db, { top, children }, now, counts);

@@ -1,7 +1,7 @@
 /**
  * Who says what a listener of one thing also likes: YouTube Music's radio for a song, Audible's
  * similar books, and Apple Podcasts' "You Might Also Like". Browse's job asks them; a radio of an episode asks
- * the last as well, for shows the pool has no late answer for (`recommend/podcastRadio/`).
+ * the last as well, for podcasts the pool has no late answer for (`recommend/podcastRadio/`).
  *
  * A seed is looked up by its id at the service before its title: a book without an Audible id is
  * searched for by title and author once, and what was found is kept.
@@ -15,7 +15,7 @@ import type { ReleaseGroupHit as ReleaseGroup } from '../adapters/musicbrainz/sc
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Music } from '../streaming/index.js';
 import { isOwned, ownedBook } from '../catalogues/books.js';
-import { feedKey } from '../library/heldShows.js';
+import { feedKey } from '../library/heldPodcasts.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { searchFold } from '../text/fold.js';
@@ -103,16 +103,16 @@ export function bookSource(deps: {
 }
 
 export interface PodcastSource extends BrowseSource {
-  /** An indexed show's id in iTunes; null for one that has none, such as a YouTube channel. */
-  itunesIdOf(show: MediaRef): Promise<string | null>;
-  /** What listeners of the show of this iTunes id also like, best first. */
+  /** An indexed podcast's id in iTunes; null for one that has none, such as a YouTube channel. */
+  itunesIdOf(podcast: MediaRef): Promise<string | null>;
+  /** What listeners of the podcast of this iTunes id also like, best first. */
   alsoLike(itunesId: string): Promise<Candidate[]>;
 }
 
 export function podcastSource(deps: {
   db: Db;
   apple: Pick<ApplePodcastsClient, 'alsoLike'>;
-  itunes: Pick<ItunesClient, 'searchShows' | 'lookup'>;
+  itunes: Pick<ItunesClient, 'searchPodcasts' | 'lookup'>;
 }): PodcastSource {
   const { db, apple, itunes } = deps;
 
@@ -125,15 +125,15 @@ export function podcastSource(deps: {
     if (channelOfFeed(row.ids['feed_url'] ?? '') !== null) return null;
     const feed = feedKey(row.ids['feed_url'] ?? '');
     if (feed === null) return null;
-    const shows = await itunes.searchShows(row.title);
-    return shows.find(({ feedUrl }) => feedKey(feedUrl) === feed)?.itunesId ?? null;
+    const podcasts = await itunes.searchPodcasts(row.title);
+    return podcasts.find(({ feedUrl }) => feedKey(feedUrl) === feed)?.itunesId ?? null;
   };
 
   const alsoLike = async (itunesId: string): Promise<Candidate[]> =>
-    (await itunes.lookup(await apple.alsoLike(itunesId))).map((show) => ({
+    (await itunes.lookup(await apple.alsoLike(itunesId))).map((podcast) => ({
       source: 'applepodcasts',
-      id: show.itunesId,
-      item: show,
+      id: podcast.itunesId,
+      item: podcast,
     }));
 
   return {

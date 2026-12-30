@@ -11,7 +11,7 @@ the app shell; `list/canvas-phone-mix.png` and `list/canvas-desktop-mix.png`, a 
 read in light and dark and, on the phone, scrolled to its last title. Sonora UI kit renders, the design
 this page is compared against: `sonora/kit-mobile-collection.png` and
 `sonora/kit-desktop-collection.png`. nav.json names no Spotify screen. Also looked at: the Episode
-Rows card and the drawn Show page.
+Rows card and the drawn Podcast page.
 
 ## What the Sonora UI kit renders show
 
@@ -22,25 +22,25 @@ Rows card and the drawn Show page.
 ## What the canvas page draws
 
 **A digest.** The heading is its name, "Morning", led by the close control. A `MediaHeader`
-over a 2×2 mosaic of its episodes' covers, with "DIGEST" and "4 shows · 6 episodes · oldest first",
-Play, which plays the digest on its own, and the menu (Play newest first, Choose shows, Remove Sonic
-Tales, Rename, Delete digest), whose verbs act on the digest. Then "Shows", a shelf of its
-four shows, each opening its page, then "Episodes": a `SortFilterBar` "Oldest first" and six
-`EpisodeRow`s in the order it plays them, one of each show in turn, each naming its show, one
+over a 2×2 mosaic of its episodes' covers, with "DIGEST" and "4 podcasts · 6 episodes · oldest first",
+Play, which plays the digest on its own, and the menu (Play newest first, Choose podcasts, Remove Sonic
+Tales, Rename, Delete digest), whose verbs act on the digest. Then "Podcasts", a shelf of its
+four podcasts, each opening its page, then "Episodes": a `SortFilterBar` "Oldest first" and six
+`EpisodeRow`s in the order it plays them, one of each podcast in turn, each naming its podcast, one
 part-played with the time left, each opening its episode and playing the digest from there.
 
-**A mix** (`placeholders/list.mix.json`), the same page: "Evenings", "MIX" and "2 books · 2 shows ·
+**A mix** (`placeholders/list.mix.json`), the same page: "Evenings", "MIX" and "2 books · 2 podcasts ·
 taking turns" over its titles' covers, Play, and a menu that removes a title, renames or deletes it.
-No Shows section and no sort row; its rows stand under "Titles", in its own order, each a book or a
-show with its author or host, a book's length and how much is left, and, last, what it plays next.
+No Podcasts section and no sort row; its rows stand under "Titles", in its own order, each a book or a
+podcast with its author or host, a book's length and how much is left, and, last, what it plays next.
 A row opens the title's page, and its Play plays the mix from that title.
 
-**The other kinds**, in data only: a **podcast playlist** has no Shows section and no sort row, and
+**The other kinds**, in data only: a **podcast playlist** has no Podcasts section and no sort row, and
 lists its episodes in your order, dropping each once played; a **listening list** holds books and
-limited-run shows, crosses off finished items instead of dropping them, and ends in "Add next",
+limited-run podcasts, crosses off finished items instead of dropping them, and ends in "Add next",
 recommendations to add, filterable by type. Both have Play next. No list takes away what you added
 to your queue.
-**Empty**: says what fills it, a book's, show's or episode's menu, or the digest's shows.
+**Empty**: says what fills it, a book's, podcast's or episode's menu, or the digest's podcasts.
 
 ## Differences
 
@@ -49,7 +49,7 @@ to your queue.
   disabled state). Part C of the states item binds each such control or leaves it deliberately
   disabled.
 - Changed on purpose: rows, not the kit's grid of covers; a list is read in order, and each episode
-  needs its synopsis and show.
+  needs its synopsis and podcast.
 - Changed on purpose: a `MediaHeader` heads it with Play; the kit's collection has no header. Play
   plays the list as its own source (`<Play … source>`), what you added to your queue kept. Play next
   puts a playlist or a listening list after what is playing (the web draws it disabled for now); a mix

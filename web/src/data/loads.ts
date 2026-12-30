@@ -22,7 +22,7 @@ import { SignedOut } from './store';
 
 /**
  * What the pages read from the API, each answer parsed with the schema's zod: a library list, one
- * book, show or album, Browse's shelves, your lists, this device's queues, and search's suggestions
+ * book, podcast or album, Browse's shelves, your lists, this device's queues, and search's suggestions
  * and results. A refusal for want of a sign-in throws `SignedOut`; any other failure throws too,
  * and the page keeps what it had.
  */
@@ -90,7 +90,7 @@ export const loadLibrary = (
     LibraryList.parse(d),
   );
 
-/** Browse's shelves: Up next, then your second most recent book and show. */
+/** Browse's shelves: Up next, then your second most recent book and podcast. */
 export const loadFeed = (api: ApiClient): Promise<Feed> =>
   answer(api.GET('/api/feed'), (d) => Feed.parse(d));
 
@@ -115,8 +115,8 @@ export async function loadLibraries(api: ApiClient): Promise<LibraryList[]> {
 }
 
 /**
- * The order a show's address asks its episodes in (`?sort`): oldest or newest first, else none,
- * the show's own; anything else is ignored rather than refused, so a stale address still draws.
+ * The order a podcast's address asks its episodes in (`?sort`): oldest or newest first, else none,
+ * the podcast's own; anything else is ignored rather than refused, so a stale address still draws.
  */
 export function episodeAsk(params: Readonly<Record<string, string | undefined>>): {
   sort?: EpisodeOrder;
@@ -126,7 +126,7 @@ export function episodeAsk(params: Readonly<Record<string, string | undefined>>)
 }
 
 /**
- * The book, show, episode or album `ref` names, as it sits in the page's address, a show's
+ * The book, podcast, episode or album `ref` names, as it sits in the page's address, a podcast's
  * episodes in the order `ask` names; else none.
  */
 export const loadItem = (
@@ -164,8 +164,8 @@ export const listsOrNone = (api: ApiClient): Promise<ListSummary[] | null> =>
   });
 
 /**
- * The Podcasts page's shows and lists. Lists that fail are null, so the shows still draw; a
- * refusal for want of a sign-in still throws, and so do shows that fail.
+ * The Podcasts page's podcasts and lists. Lists that fail are null, so the podcasts still draw; a
+ * refusal for want of a sign-in still throws, and so do podcasts that fail.
  */
 export async function loadPodcasts(
   api: ApiClient,

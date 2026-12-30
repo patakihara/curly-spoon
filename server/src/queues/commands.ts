@@ -19,7 +19,7 @@ import {
 import { type Tapped, tappedIn } from '../lists/play.js';
 import type { ComingEntry, SessionItem, SessionValue } from '../store/listeningSessions.js';
 import { bookPicked } from './autoplay.js';
-import type { Came, Picked, ShowPage } from '../runs/follow.js';
+import type { Came, Picked, PodcastPage } from '../runs/follow.js';
 import {
   actionOf,
   addEntries,
@@ -56,8 +56,8 @@ export interface PlayDeps extends AddDeps {
 }
 
 export interface CommandDeps extends PlayDeps {
-  /** The episode Play on a show plays, its page being as `page` says; null for one with none, or anything else. */
-  episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
+  /** The episode Play on a podcast plays, its page being as `page` says; null for one with none, or anything else. */
+  episodeOf(session: SessionValue, ref: MediaRef, page: PodcastPage): MediaRef | null;
   /** What a listen of the title `ref` plays, by its id or `new`; null for none. */
   listen(session: SessionValue, ref: MediaRef, listen: string): Picked | null;
   /**
@@ -66,7 +66,7 @@ export interface CommandDeps extends PlayDeps {
    * longer holds what was tapped and nothing says where it was.
    */
   list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
-  /** Whether a radio of an episode or a show can be played. */
+  /** Whether a radio of an episode or a podcast can be played. */
   hasSpokenRadio: boolean;
 }
 
@@ -95,8 +95,8 @@ export interface Applied {
   entries?: QueueItem[];
   /** How what plays now came to, when an `add` plays something now. */
   came?: Came;
-  /** The page of the show it was played on. */
-  page?: ShowPage;
+  /** The page of the podcast it was played on. */
+  page?: PodcastPage;
   /** The turn of a digest an `add` plays that anew from. */
   digest?: ComingEntry;
 }
@@ -175,7 +175,7 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
  * The entry its queue is on already plays on, under the id it came with, and another chapter of that book is a
  * seek (`seekTo`), unless it starts over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
- * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
+ * turn plays whole from there. The podcast of an episode keeps the queue going, as one Play was pressed on its
  * `page` or elsewhere does, and a mix it takes the place of ends. Put next or last, and playing now only as
  * nothing else did, it takes the place of nothing. Played `anew`, it is another play even of what its
  * queue is on. `keeps` is as `addEntries` has it.
@@ -228,9 +228,9 @@ function playFrom(
     played = added;
   }
   if (!mixStays) played = endGoing(played);
-  if (expansion.from?.kind === 'show') {
-    const show = { kind: 'show', ref: expansion.from.ref } as const;
-    played = goOnWith(played, show, { page, keeps, mixStays });
+  if (expansion.from?.kind === 'podcast') {
+    const podcast = { kind: 'podcast', ref: expansion.from.ref } as const;
+    played = goOnWith(played, podcast, { page, keeps, mixStays });
   }
   const { spoken } = played.queues;
   // One a radio picked is the person's own from here on.
@@ -307,7 +307,7 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
   const tapped = of.ref !== undefined && first && isSame(first.ref, of.ref) ? undefined : first;
   const itself = of.ref === undefined ? [] : [{ ...first, ref: of.ref }];
   const refs = tapped === undefined ? itself : command.refs;
-  if (of.kind === 'show') return addNamed(session, { ...command, refs }, deps, of);
+  if (of.kind === 'podcast') return addNamed(session, { ...command, refs }, deps, of);
   if (of.kind === 'book') return addNamed(session, { ...command, refs }, deps);
   if (tapped !== undefined) {
     const kind = deps.expand(tapped.ref)?.kind ?? 'episode';
@@ -322,7 +322,7 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
   return alone.outcome === 'dropped' ? alone : { ...alone, reason: 'gone' };
 }
 
-/** Plays the book or show an `add` names in its listen `listen`, as Play on the title's page does. */
+/** Plays the book or podcast an `add` names in its listen `listen`, as Play on the title's page does. */
 function addListen(
   session: SessionValue,
   command: Add,
@@ -363,7 +363,7 @@ function wholeOf(
 }
 
 /**
- * Plays a mix, which keeps the spoken queue going from then on, as Play on a show's page has the show do. It
+ * Plays a mix, which keeps the spoken queue going from then on, as Play on a podcast's page has the podcast do. It
  * begins with `entry`, which plays on when it plays already, where the person is in it. A mix has no end, so
  * it goes in nowhere behind what plays: put next or last, it is not found.
  */
@@ -409,8 +409,8 @@ function playMix(
 }
 
 /**
- * Plays the radio of `seed`, a song, an episode or a show: that song or episode, which plays on when its queue
- * is on it already, or what Play on the show plays, then the radio, which keeps that queue going from then
+ * Plays the radio of `seed`, a song, an episode or a podcast: that song or episode, which plays on when its queue
+ * is on it already, or what Play on the podcast plays, then the radio, which keeps that queue going from then
  * on, as `playMix` has a mix do. While music's whole queue repeated, nothing but that would follow, so repeat
  * goes off. An episode begins where the person is in it. Not found for anything else, nor for an episode while
  * the server has no such radio.
@@ -424,9 +424,10 @@ function playRadio(
   const { id, how, refs } = command;
   const dropped: Applied = { session, outcome: 'dropped', reason: 'not_found' };
   if (seed === undefined || refs.some(({ ref }) => !isSame(ref, seed))) return dropped;
-  const ofShow = deps.episodeOf(session, seed, {});
-  const item = deps.expand(ofShow ?? seed);
-  if (item?.kind === 'episode') return playSpokenRadio(session, command, seed, item, ofShow, deps);
+  const ofPodcast = deps.episodeOf(session, seed, {});
+  const item = deps.expand(ofPodcast ?? seed);
+  if (item?.kind === 'episode')
+    return playSpokenRadio(session, command, seed, item, ofPodcast, deps);
   if (item?.kind !== 'track' || actionOf(session, how, 'track') !== 'now') return dropped;
   const own = session.repeat === 'queue' ? setRepeat(session, 'off', deps) : session;
   const keeps = how !== 'now';
@@ -443,13 +444,13 @@ function playRadio(
   };
 }
 
-/** That of an episode, or of the show whose episode `ofShow` is. The episode is played as Play has it. */
+/** That of an episode, or of the podcast whose episode `ofPodcast` is. The episode is played as Play has it. */
 function playSpokenRadio(
   session: SessionValue,
   { id, how, refs }: Add,
   seed: MediaRef,
   item: Expansion,
-  ofShow: MediaRef | null,
+  ofPodcast: MediaRef | null,
   deps: CommandDeps,
 ): Applied {
   if (!deps.hasSpokenRadio || actionOf(session, how, 'episode') !== 'now') {
@@ -472,7 +473,7 @@ function playSpokenRadio(
     session: goOnWith({ ...played, queues }, { kind: 'radio', ref: seed }, { page: true, keeps }),
     outcome: 'applied',
     entries: [named(current)],
-    came: ofShow === null ? 'play' : 'show',
+    came: ofPodcast === null ? 'play' : 'podcast',
   };
 }
 
@@ -530,8 +531,8 @@ function addWhole(
 }
 
 /**
- * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. A show on
- * its own played now is the episode its run goes on with. `of` is the show whose page it was played on.
+ * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. A podcast on
+ * its own played now is the episode its run goes on with. `of` is the podcast whose page it was played on.
  */
 function addNamed(
   session: SessionValue,
@@ -541,7 +542,7 @@ function addNamed(
 ): Applied {
   const { how, start } = command;
   const [only] = command.refs;
-  const page: ShowPage = of === null ? {} : { sort: of.sort, seed: of.seed };
+  const page: PodcastPage = of === null ? {} : { sort: of.sort, seed: of.seed };
   const plays =
     command.refs.length === 1 && actionOf(session, how, 'episode') === 'now'
       ? deps.episodeOf(session, only!.ref, page)
@@ -563,8 +564,8 @@ function addNamed(
   const lone = type === 'spoken' && refs.length === 1;
   if (lone && actionOf(session, how, first.expansion.kind) === 'now') {
     const { from } = first.expansion;
-    const onPage = of?.ref !== undefined && from?.kind === 'show' && isSame(from.ref, of.ref);
-    const came = plays !== null ? 'show' : command.from === undefined ? 'play' : 'from';
+    const onPage = of?.ref !== undefined && from?.kind === 'podcast' && isSame(from.ref, of.ref);
+    const came = plays !== null ? 'podcast' : command.from === undefined ? 'play' : 'from';
     const played = playFrom(session, command, first, first.expansion, deps, {
       page: plays !== null || onPage,
       came,

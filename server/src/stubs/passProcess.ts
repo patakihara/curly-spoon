@@ -28,11 +28,11 @@ export interface PassProcess {
 
 /**
  * A pass's heap, in MB: the feeds it reads leave much behind, and uncapped it grew past 330 MB in all.
- * With 96 it still got through every show of the household; this leaves room for longer feeds.
+ * With 96 it still got through every podcast of the household; this leaves room for longer feeds.
  */
 const HEAP_MB = 160;
 
-/** Starts `script` as a pass, over every show or the one named, answering what it asks. */
+/** Starts `script` as a pass, over every podcast or the one named, answering what it asks. */
 export function startPass(
   script: string | URL,
   dehydrate: (file: DueFile) => Promise<DehydrateOutcome>,

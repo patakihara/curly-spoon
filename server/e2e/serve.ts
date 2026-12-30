@@ -1,7 +1,7 @@
 /**
  * `pnpm --filter @auralis/server e2e:serve`: the recorded-upstreams server, listening on loopback
  * until it is stopped. It prints where the app and the sign-on are, the test user, the items
- * that play (a book, a four-file book and a Jellyfin track), the show the library lists and its
+ * that play (a book, a four-file book and a Jellyfin track), the podcast the library lists and its
  * episode that plays, the album it lists, then `ready`. Request logs go to stderr.
  *
  * AURALIS_E2E_ADDRESS is the host clients put in URLs (the emulator's `10.0.2.2` in CI);
@@ -12,7 +12,7 @@
  * AURALIS_E2E_KEPT_ALBUM=1 makes every track of the album it lists a song kept from YouTube Music;
  * AURALIS_E2E_WHOLE_BOOK=1 serves the four-file book's files as long as they were recorded, not 5 s each;
  * AURALIS_E2E_SPOTIFY=1 imports Spotify playlists from the recorded one, with YouTube Music on.
- * AURALIS_E2E_SHOWS=1 finds shows in iTunes' recorded searches, and a show asked for arrives.
+ * AURALIS_E2E_PODCASTS=1 finds podcasts in iTunes' recorded searches, and a podcast asked for arrives.
  */
 import { mediaRefKey } from '@auralis/schema';
 import { z } from 'zod';
@@ -29,7 +29,7 @@ const env = z
     AURALIS_E2E_KEPT_ALBUM: z.literal('1').optional(),
     AURALIS_E2E_WHOLE_BOOK: z.literal('1').optional(),
     AURALIS_E2E_SPOTIFY: z.literal('1').optional(),
-    AURALIS_E2E_SHOWS: z.literal('1').optional(),
+    AURALIS_E2E_PODCASTS: z.literal('1').optional(),
   })
   .parse(process.env);
 
@@ -43,7 +43,7 @@ const server = await recordedServer({
   keptAlbum: env.AURALIS_E2E_KEPT_ALBUM === '1',
   wholeBook: env.AURALIS_E2E_WHOLE_BOOK === '1',
   spotify: env.AURALIS_E2E_SPOTIFY === '1',
-  shows: env.AURALIS_E2E_SHOWS === '1',
+  podcasts: env.AURALIS_E2E_PODCASTS === '1',
   ...(env.AURALIS_E2E_MUSIC === undefined ? {} : { music: env.AURALIS_E2E_MUSIC }),
 });
 
@@ -62,7 +62,7 @@ out(`  user:     ${server.user.username} (${server.user.groups.join(', ')}), any
 out(`  playable: ${mediaRefKey(server.playable)}`);
 out(`  four files: ${mediaRefKey(server.multiFile)}`);
 out(`  music:    ${mediaRefKey(server.music)}`);
-out(`  show:     ${mediaRefKey(server.show)}`);
+out(`  podcast:  ${mediaRefKey(server.podcast)}`);
 out(`  episode:  ${mediaRefKey(server.episode)}`);
 out(`  album:    ${mediaRefKey(server.album)}`);
 out('ready');

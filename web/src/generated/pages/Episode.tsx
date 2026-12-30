@@ -12,8 +12,8 @@ const placeholder = {
   "title": "The Night Ferry",
   "ref": "the-night-ferry",
   "kind": "Episode",
-  "show": "The Long Read",
-  "showRef": "the-long-read",
+  "podcast": "The Long Read",
+  "podcastRef": "the-long-read",
   "meta": "12 Aug 2026 · 52 min · 31 min left",
   "progress": 0.4,
   "image": "/art/the-long-read.jpg",
@@ -25,8 +25,8 @@ const placeholder = {
       "icon": "check_circle"
     },
     {
-      "key": "show",
-      "label": "Go to show",
+      "key": "podcast",
+      "label": "Go to podcast",
       "icon": "podcasts"
     },
     {
@@ -296,8 +296,8 @@ export default function Episode({ data = placeholder, state = 'full' }: EpisodeP
       <Section platform={platform}>
         <MediaHeader
           kindLabel={data.kind}
-          subtitle={data.show}
-          onSubtitle={data.showRef ? () => navigate(generatePath('/podcasts/:ref', { ref: data.showRef })) : undefined}
+          subtitle={data.podcast}
+          onSubtitle={data.podcastRef ? () => navigate(generatePath('/podcasts/:ref', { ref: data.podcastRef })) : undefined}
           meta={data.meta}
           progress={data.progress}
           image={data.image}
@@ -312,11 +312,11 @@ export default function Episode({ data = placeholder, state = 'full' }: EpisodeP
           platform={platform}
         />
       </Section>
-      <Section title="Show notes" platform={platform}>
+      <Section title="Episode notes" platform={platform}>
         <ExpandableText text={data.notes} lines={4} />
       </Section>
       {data.more.length > 0 && (
-        <Section title="More from the show" last={true} platform={platform}>
+        <Section title="More from the podcast" last={true} platform={platform}>
           {data.more.map((other, i) => (
             <Fragment key={i}>
               <EpisodeRow title={other.title} description={other.description} meta={other.meta} image={other.image} progress={other.progress} finished={other.finished} onClick={other.ref ? () => navigate(generatePath('/podcasts/episodes/:ref', { ref: other.ref })) : undefined} onPlay={play(other.ref, 'spoken', 'now')} divider={true} platform={platform} />

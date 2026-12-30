@@ -5,7 +5,7 @@ import { ExpandableText } from '../basic/ExpandableText.jsx';
 const sx=(s)=>Object.fromEntries(String(s).split(';').filter(d=>d.trim()).map(d=>{const i=d.indexOf(':');const k=d.slice(0,i).trim();return [k.startsWith('--')?k:k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),d.slice(i+1).trim()];}));
 
 /**
- * Learn about what you're listening to without leaving the player — about the episode, the show,
+ * Learn about what you're listening to without leaving the player — about the episode, the podcast,
  * the person, stacked beneath the transport. Sonora's player scrolls to lyrics and queue previews
  * and nothing else, so there was nowhere for an item's own description to live.
  */

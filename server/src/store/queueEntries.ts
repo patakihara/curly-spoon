@@ -13,7 +13,7 @@ export interface Expansion {
   kind: ItemKind;
   /** An album's tracks, a book's chapters, or the one track or episode. */
   entries: QueueEntry[];
-  /** What it is: its album, its book, its list, an episode's show; null for a song, or several items. */
+  /** What it is: its album, its book, its list, an episode's podcast; null for a song, or several items. */
   from: GroupFrom | null;
   /** Several items added as one: each of them, their entries together being `entries`. */
   parts?: readonly Expansion[];

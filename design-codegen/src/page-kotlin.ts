@@ -376,7 +376,7 @@ class PageWriter extends KotlinValues {
       // prop is left out and Sonora draws the control disabled.
       case 'import':
         return undefined;
-      // Android follows no show until M5. A subscribe control doing nothing would seem to work, so
+      // Android follows no podcast until M5. A subscribe control doing nothing would seem to work, so
       // the prop is left out and Sonora draws the control disabled.
       case 'follow':
         return undefined;

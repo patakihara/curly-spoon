@@ -9,7 +9,7 @@
  */
 import { searchTokens } from '../text/fold.js';
 
-/** What tells the parts of a story, of an episode of one show. */
+/** What tells the parts of a story, of an episode of one podcast. */
 export interface Titled {
   id: string;
   title: string;
@@ -39,7 +39,7 @@ const PART = new RegExp(
 /** "(1/3)", "(1 of 3)", "1 of 3". */
 const OF = /[([]\s*(\d{1,2})\s*(?:\/|of)\s*(\d{1,2})\s*[)\]]|\b(\d{1,2}) of (\d{1,2})\b/i;
 
-/** What numbers an episode in its show, at the front of its title: "Episode 28:", "Ep. 125 -", "S2 E3:", "12." */
+/** What numbers an episode in its podcast, at the front of its title: "Episode 28:", "Ep. 125 -", "S2 E3:", "12." */
 const NUMBERED =
   /^\s*(?:(?:s(?:eason)?\s*\d+\W*)?\b(?:episode|ep|e)\.?\s*#?\d+(?:\.\d+)?|#?\d+(?:\.\d+)?(?=\s*[-–—:.|)]))[\s\-–—:.|)]*/i;
 /** Notes in brackets at the end: "[TEASER]", "(Encore)". */
@@ -130,7 +130,7 @@ function toldAgain(story: readonly Part[]): Part[][] {
   return rounds;
 }
 
-/** The stories among `episodes`, all those of one show, in any order. */
+/** The stories among `episodes`, all those of one podcast, in any order. */
 export function storiesOf(episodes: readonly Titled[]): Stories {
   // Two without a date are NaN apart, and so go by their ids too.
   const oldest = episodes
@@ -205,7 +205,7 @@ export function together<T>(items: readonly T[], stories: Stories, idOf: (item: 
   });
 }
 
-/** How long after it came out an episode may reach the index and still be news, and not a show's back catalogue. */
+/** How long after it came out an episode may reach the index and still be news, and not a podcast's back catalogue. */
 const LATE_MS = 14 * DAY_MS;
 
 /** When each of `episodes` that was news then reached the index, by its id. */

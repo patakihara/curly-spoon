@@ -133,7 +133,7 @@ const retries = (node: PageTree) =>
 const imports = (node: PageTree) =>
   node.kind === 'element' && Object.values(node.props).some((v) => v.kind === 'import');
 
-/** Whether an element follows a show, a `<Follow ref>` in a handler prop. */
+/** Whether an element follows a podcast, a `<Follow ref>` in a handler prop. */
 const follows = (node: PageTree) =>
   node.kind === 'element' && Object.values(node.props).some((v) => v.kind === 'follow');
 
@@ -301,7 +301,7 @@ function propLines(
     if (from === undefined) throw new Error(`${owner}.${name}: Import needs from={…}`);
     return [`${name}={importFrom(${pathCode(from)})}`];
   }
-  // Following goes to what the page is given, none while nothing can follow this show.
+  // Following goes to what the page is given, none while nothing can follow this podcast.
   if (value.kind === 'follow') {
     const ref = value.params['ref'];
     if (ref === undefined) throw new Error(`${owner}.${name}: Follow needs ref={…}`);

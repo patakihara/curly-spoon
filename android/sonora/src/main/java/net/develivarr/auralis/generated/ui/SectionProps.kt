@@ -23,7 +23,7 @@ data class SectionProps(
     val eyebrow: String? = null,
     /** Forwarded to SectionHeader — subject artwork, leading the header. */
     val image: String? = null,
-    /** Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a show or a genre. */
+    /** Forwarded to SectionHeader — circular thumbnail for an artist or a person; square for a podcast or a genre. */
     val round: Boolean? = null,
     /** Forwarded to SectionHeader — makes the eyebrow+title block a link to the subject. */
     val onSubject: (() -> Unit)? = null,

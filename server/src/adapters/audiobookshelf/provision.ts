@@ -61,8 +61,8 @@ export const KEY_NAME = 'Auralis';
 
 /**
  * `POST /api/podcasts/feed {rssFeed}` (ABS 2.37.2, admin only): Audiobookshelf fetches and parses
- * the feed itself, through its own private-address filter, and answers the show (recorded). Only
- * what its web app carries into a new show is read.
+ * the feed itself, through its own private-address filter, and answers the podcast (recorded). Only
+ * what its web app carries into a new podcast is read.
  */
 const text = z.string().nullish().catch(null);
 export const absPodcastFeedSchema = z.object({
@@ -83,7 +83,7 @@ export const absPodcastFeedSchema = z.object({
 });
 export type AbsPodcastFeed = z.infer<typeof absPodcastFeedSchema>['podcast']['metadata'];
 
-/** A new show's metadata, as `POST /api/podcasts` takes it. */
+/** A new podcast's metadata, as `POST /api/podcasts` takes it. */
 export interface NewPodcastMetadata {
   title: string;
   author: string;
@@ -98,7 +98,7 @@ export interface NewPodcastMetadata {
 }
 
 /**
- * A show's metadata from its feed as Audiobookshelf read it, as ABS's own web app fills it
+ * A podcast's metadata from its feed as Audiobookshelf read it, as ABS's own web app fills it
  * (`NewModal.vue`'s `init`), with the feed address read and its iTunes id when known.
  */
 export function newPodcastMetadata(
@@ -119,10 +119,10 @@ export function newPodcastMetadata(
   };
 }
 
-/** `POST /api/podcasts`: the library item made for the show. */
+/** `POST /api/podcasts`: the library item made for the podcast. */
 export const absPodcastCreatedSchema = z.object({ id: z.string().min(1) }).passthrough();
 
-/** What `POST /api/podcasts` takes: the library, its folder, the show's folder, and its media. */
+/** What `POST /api/podcasts` takes: the library, its folder, the podcast's folder, and its media. */
 export interface NewPodcast {
   libraryId: string;
   folderId: string;
@@ -142,7 +142,7 @@ export const absLibrariesSchema = z.object({
   libraries: z.array(z.object({ id: z.string(), mediaType: z.string() }).passthrough()),
 });
 
-/** `GET /api/libraries/{id}/items` on a Podcasts library (recorded): each show's folder and feed. */
+/** `GET /api/libraries/{id}/items` on a Podcasts library (recorded): each podcast's folder and feed. */
 export const absPodcastItemsSchema = z.object({
   results: z.array(
     z.object({
@@ -154,16 +154,16 @@ export const absPodcastItemsSchema = z.object({
   ),
 });
 
-/** A show the stubbing job walks: its item, its folder as ABS names it, and its feed. */
-export interface PodcastShow {
+/** A podcast the stubbing job walks: its item, its folder as ABS names it, and its feed. */
+export interface StubbedPodcast {
   id: string;
   title: string | null;
   path: string;
   feedUrl: string | null;
 }
 
-/** `GET /api/items/{id}?expanded=1` on a show (recorded): what each episode holds on disk. */
-export const absShowEpisodesSchema = z.object({
+/** `GET /api/items/{id}?expanded=1` on a podcast (recorded): what each episode holds on disk. */
+export const absPodcastEpisodesSchema = z.object({
   media: z.object({
     episodes: z.array(
       z
@@ -194,7 +194,7 @@ export const absShowEpisodesSchema = z.object({
   }),
 });
 
-/** An episode ABS already holds, as the stubs compare it with its show's feed. */
+/** An episode ABS already holds, as the stubs compare it with its podcast's feed. */
 export interface HeldEpisode {
   id: string;
   title: string | null;
@@ -229,16 +229,16 @@ export const absUserProgressSchema = z.object({
   ),
 });
 
-/** How long making a show may take: Audiobookshelf downloads its cover before it answers. */
+/** How long making a podcast may take: Audiobookshelf downloads its cover before it answers. */
 const CREATE_TIMEOUT_MS = 60_000;
 
-/** How long deleting a show may take: its files, a thousand of them maybe, go one by one. */
+/** How long deleting a podcast may take: its files, a thousand of them maybe, go one by one. */
 const DELETE_TIMEOUT_MS = 5 * 60_000;
 
 /** Where one person is in one podcast episode. */
 export interface ListenerProgress {
   userId: string;
-  showId: string;
+  podcastId: string;
   episodeId: string;
   isFinished: boolean;
   /** Seconds listened. */
@@ -247,7 +247,7 @@ export interface ListenerProgress {
   updatedAt: number | null;
 }
 
-/** What `PATCH /api/podcasts/{show}/episode/{id}` writes over an episode; what is absent stays. */
+/** What `PATCH /api/podcasts/{podcast}/episode/{id}` writes over an episode; what is absent stays. */
 export interface EpisodeFill {
   title?: string;
   description?: string;
@@ -350,7 +350,7 @@ export class AbsProvisioner {
   }
 
   /**
-   * The show a feed holds, as Audiobookshelf reads it; null when it could not (recorded: 404 for a
+   * The podcast a feed holds, as Audiobookshelf reads it; null when it could not (recorded: 404 for a
    * feed that is not RSS, and for one its private-address filter refuses).
    */
   async podcastFeed(rssFeed: string): Promise<AbsPodcastFeed | null> {
@@ -369,7 +369,7 @@ export class AbsProvisioner {
   }
 
   /**
-   * Makes the show's library item in its own folder, as ABS's web app does; ABS downloads its
+   * Makes the podcast's library item in its own folder, as ABS's web app does; ABS downloads its
    * cover there and no episode. `exists` when an item already sits at that path (recorded).
    */
   async createPodcast(podcast: NewPodcast): Promise<{ id: string } | 'exists'> {
@@ -385,13 +385,13 @@ export class AbsProvisioner {
     return { id };
   }
 
-  /** Every show in every Podcasts library, with its folder and feed. */
-  async podcastShows(): Promise<PodcastShow[]> {
-    const shows: PodcastShow[] = [];
+  /** Every podcast in every Podcasts library, with its folder and feed. */
+  async stubbedPodcasts(): Promise<StubbedPodcast[]> {
+    const podcasts: StubbedPodcast[] = [];
     for (const library of await this.podcastLibraryIds()) {
-      shows.push(...(await this.podcastShowsIn(library)));
+      podcasts.push(...(await this.stubbedPodcastsIn(library)));
     }
-    return shows;
+    return podcasts;
   }
 
   /** The ids of the Podcasts libraries this key reaches. */
@@ -405,8 +405,8 @@ export class AbsProvisioner {
     return libraries.filter((l) => l.mediaType === 'podcast').map((l) => l.id);
   }
 
-  /** The shows in one Podcasts library. */
-  async podcastShowsIn(libraryId: string): Promise<PodcastShow[]> {
+  /** The podcasts in one Podcasts library. */
+  async stubbedPodcastsIn(libraryId: string): Promise<StubbedPodcast[]> {
     const { results } = await requestJson(
       this.opts.fetch,
       this.url(`api/libraries/${encodeURIComponent(libraryId)}/items`),
@@ -421,14 +421,14 @@ export class AbsProvisioner {
     }));
   }
 
-  /** The episodes a show already holds, with each one's file name and length. */
-  async showEpisodes(itemId: string): Promise<HeldEpisode[]> {
+  /** The episodes a podcast already holds, with each one's file name and length. */
+  async podcastEpisodes(itemId: string): Promise<HeldEpisode[]> {
     const { media } = await requestJson(
       this.opts.fetch,
       this.url(`api/items/${encodeURIComponent(itemId)}?expanded=1`),
-      // A show can hold well over a thousand episodes.
+      // A podcast can hold well over a thousand episodes.
       { headers: this.headers, timeoutMs: 60_000 },
-      absShowEpisodesSchema,
+      absPodcastEpisodesSchema,
     );
     return media.episodes.map((episode) => ({
       id: episode.id,
@@ -459,7 +459,7 @@ export class AbsProvisioner {
         if (!episodeId) continue;
         rows.push({
           userId,
-          showId: libraryItemId,
+          podcastId: libraryItemId,
           episodeId,
           isFinished,
           currentTime: currentTime ?? 0,
@@ -471,8 +471,8 @@ export class AbsProvisioner {
   }
 
   /**
-   * Rescans one show's folder, never the library: a library scan re-probes every episode of every
-   * show. ABS answers at once and probes on its own after.
+   * Rescans one podcast's folder, never the library: a library scan re-probes every episode of every
+   * podcast. ABS answers at once and probes on its own after.
    */
   async scanItem(itemId: string): Promise<void> {
     await requestJson(
@@ -483,20 +483,20 @@ export class AbsProvisioner {
     );
   }
 
-  /** Writes over what ABS says of one episode of a show. */
-  async fillEpisode(showId: string, episodeId: string, fill: EpisodeFill): Promise<void> {
+  /** Writes over what ABS says of one episode of a podcast. */
+  async fillEpisode(podcastId: string, episodeId: string, fill: EpisodeFill): Promise<void> {
     await requestJson(
       this.opts.fetch,
       this.url(
-        `api/podcasts/${encodeURIComponent(showId)}/episode/${encodeURIComponent(episodeId)}`,
+        `api/podcasts/${encodeURIComponent(podcastId)}/episode/${encodeURIComponent(episodeId)}`,
       ),
       { method: 'PATCH', headers: this.headers, json: fill },
       z.unknown(),
     );
   }
 
-  /** Deletes a show with its files, as only an admin may; one that is already gone is fine. */
-  async deleteShow(itemId: string): Promise<void> {
+  /** Deletes a podcast with its files, as only an admin may; one that is already gone is fine. */
+  async deletePodcast(itemId: string): Promise<void> {
     await this.remove(`api/items/${encodeURIComponent(itemId)}?hard=1`, DELETE_TIMEOUT_MS);
   }
 

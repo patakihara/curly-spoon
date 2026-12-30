@@ -24,7 +24,7 @@ export const HealthResponse = z
      */
     libraryDiffers: z.boolean().optional(),
     /**
-     * True where an `add` may start the radio of an episode or a show (`AddedOf`); left out where only a song
+     * True where an `add` may start the radio of an episode or a podcast (`AddedOf`); left out where only a song
      * has one.
      */
     episodeRadio: z.boolean().optional(),

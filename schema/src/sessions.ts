@@ -57,11 +57,11 @@ export type QueueItem = z.infer<typeof QueueItem>;
 
 /** What kind of whole thing it is. `playlist` is any of the person's own lists. */
 export const PlayingFromKind = z
-  .enum(['album', 'playlist', 'show', 'book'])
+  .enum(['album', 'playlist', 'podcast', 'book'])
   .openapi('PlayingFromKind');
 export type PlayingFromKind = z.infer<typeof PlayingFromKind>;
 
-/** An album, a playlist, a show or a book, by its ref. */
+/** An album, a playlist, a podcast or a book, by its ref. */
 export const PlayingFrom = z
   .object({ kind: PlayingFromKind, ref: MediaRef })
   .openapi('PlayingFrom');
@@ -71,7 +71,7 @@ export type PlayingFrom = z.infer<typeof PlayingFrom>;
 export const QueueFrom = z
   .object({
     kind: PlayingFromKind,
-    /** The album, the show or the book; left out on a list. */
+    /** The album, the podcast or the book; left out on a list. */
     ref: MediaRef.optional(),
     /** The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
     list: z.string().optional(),
@@ -81,8 +81,8 @@ export const QueueFrom = z
   .openapi('QueueFrom');
 export type QueueFrom = z.infer<typeof QueueFrom>;
 
-/** `show`; `playlist`, a mix or a digest; or `radio`. */
-export const QueueGoingKind = z.enum(['show', 'playlist', 'radio']).openapi('QueueGoingKind');
+/** `podcast`; `playlist`, a mix or a digest; or `radio`. */
+export const QueueGoingKind = z.enum(['podcast', 'playlist', 'radio']).openapi('QueueGoingKind');
 export type QueueGoingKind = z.infer<typeof QueueGoingKind>;
 
 /** What keeps a queue going once nothing is left in it. */
@@ -90,7 +90,7 @@ export const QueueGoing = z
   .object({
     ...QueueFrom.shape,
     kind: QueueGoingKind,
-    /** The show, or what a radio was started from: a song, or an episode or a show. Left out on a mix or a digest. */
+    /** The podcast, or what a radio was started from: a song, or an episode or a podcast. Left out on a mix or a digest. */
     ref: MediaRef.optional(),
   })
   .openapi('QueueGoing');
@@ -277,15 +277,15 @@ export const EntryLabel = {
    */
   title: z.string(),
   /**
-   * Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null
+   * Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null
    * when nobody is named, or it cannot be read now.
    */
   sub: z.string().nullable(),
   /** How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
   duration: z.number().nonnegative().nullable(),
-  /** The path of its picture on this server, or of its album's or its show's; null when it has none. */
+  /** The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
   art: ArtUrl.nullable(),
-  /** The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+  /** The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
   parent: Parent.nullable(),
   youtube: YoutubeFlag,
 };

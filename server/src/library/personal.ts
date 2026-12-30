@@ -11,7 +11,7 @@ import { readSettings } from '../store/settings.js';
 export interface PersonalView {
   /** Whether the person sees everything indexed. */
   everyone: boolean;
-  /** Whether a top-level book, show or album is theirs. */
+  /** Whether a top-level book, podcast or album is theirs. */
   holds(ref: MediaRef): boolean;
   /** The refs of everyone and everything their claimed items name: people and series. */
   names(): Set<string>;
@@ -39,7 +39,7 @@ export function personalView(db: Db, userId: string): PersonalView {
   };
 }
 
-/** The indexed books, shows or albums in a person's own library. */
+/** The indexed books, podcasts or albums in a person's own library. */
 export function personalRows(db: Db, userId: string, kind: LibraryEntryKind): StoredRow[] {
   const view = personalView(db, userId);
   return topLevelOfKind(db, kind).filter((row) => view.holds({ source: row.source, id: row.id }));

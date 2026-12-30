@@ -10,6 +10,7 @@ part: How it's built
 **Every route**
 
 - Sits under `/api`; no name says "browse", so the UI name can change.
+- Calls a podcast `podcast`, as every screen does, never a show.
 - Stays: routes and fields are only added, until no installed client needs one.
 - Counts new fields in seconds, unless named `…Ms` or, for a moment, `…At`.
 - Refuses with `{ error }`, a declared code; clients accept unknown ones.
@@ -30,5 +31,5 @@ part: How it's built
 
 - `/people/{ref}`, `/series/{ref}`, `/feed/shelves/{id}`; `?refresh` on each screen
 - `POST /sessions/{id}/continue-here`; `/media/{ref}/preview`; `POST /requests` by `query`
-- `/shows/{ref}/youtube` (SponsorBlock categories, Shorts, livestreams); the artist-page catalogue in `/settings`
+- `/podcasts/{ref}/youtube` (SponsorBlock categories, Shorts, livestreams); the artist-page catalogue in `/settings`
 - `/admin/providers` (CRUD, test); `/admin/settings` (paths, approval)

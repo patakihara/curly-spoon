@@ -12,7 +12,7 @@ export const HOME_QUICK_MAX = 6;
 export const HOME_FORGOTTEN_MAX = 15;
 
 /** What the card is of. */
-export const HomeCardKind = z.enum(['album', 'book', 'show']).openapi('HomeCardKind');
+export const HomeCardKind = z.enum(['album', 'book', 'podcast']).openapi('HomeCardKind');
 export type HomeCardKind = z.infer<typeof HomeCardKind>;
 
 /** An album, a book or a podcast to go back to; never a song or an episode. */

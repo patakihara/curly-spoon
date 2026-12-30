@@ -36,12 +36,13 @@ export const ERRORS = {
   use_keep: { status: 400, means: 'A song is asked for with `POST /api/keep`.' },
   one_address: {
     status: 400,
-    means: 'Name the show by exactly one of `feedUrl` and `youtubeChannelId`.',
+    means: 'Name the podcast by exactly one of `feedUrl` and `youtubeChannelId`.',
   },
   not_an_address: { status: 400, means: '`feedUrl` is not the address of a feed.' },
   wrong_kind: {
     status: 400,
-    means: 'This kind of list does not take that kind of entry, or has no shows or order to set.',
+    means:
+      'This kind of list does not take that kind of entry, or has no podcasts or order to set.',
   },
   fixed_list: {
     status: 400,

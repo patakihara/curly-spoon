@@ -1,7 +1,7 @@
 /**
- * Each person's lists that aren't queues: listening lists and mixes of books and shows, podcast
- * playlists of episodes, and digests over shows. The Digest, over every subscription, is made once per person
- * and stays: it cannot be renamed, given shows or deleted, only turned to play newest first. In Progress, a
+ * Each person's lists that aren't queues: listening lists and mixes of books and podcasts, podcast
+ * playlists of episodes, and digests over podcasts. The Digest, over every subscription, is made once per person
+ * and stays: it cannot be renamed, given podcasts or deleted, only turned to play newest first. In Progress, a
  * mix whose titles Auralis keeps (`home/inProgress.ts`), stays as it does. Also
  * the episodes Auralis marked played for a person, newest mark kept, and whether Audiobookshelf
  * took it. Only the store's rules live
@@ -40,13 +40,13 @@ export interface StoredList {
   inProgress: boolean;
   /** A digest's play order; null on every other list. */
   order: EpisodeOrder | null;
-  /** A list's entries in order, or a custom digest's shows; The Digest's are always empty. */
+  /** A list's entries in order, or a custom digest's podcasts; The Digest's are always empty. */
   items: MediaRef[];
   createdAt: number;
   updatedAt: number;
 }
 
-/** A change The Digest and In Progress refuse: a new name, chosen shows or titles, or deletion. */
+/** A change The Digest and In Progress refuse: a new name, chosen podcasts or titles, or deletion. */
 export class FixedList extends Error {
   constructor(readonly listId: string) {
     super(`list ${listId} is Auralis's own, which keeps its name and what it holds`);
@@ -59,7 +59,7 @@ const ListRow = z.object({
   user_id: z.string(),
   kind: ListKind,
   name: z.string(),
-  all_shows: z.union([z.literal(0), z.literal(1)]),
+  all_podcasts: z.union([z.literal(0), z.literal(1)]),
   in_progress: z.union([z.literal(0), z.literal(1)]),
   play_order: EpisodeOrder.nullable(),
   created_at: z.number().int(),
@@ -67,7 +67,7 @@ const ListRow = z.object({
 });
 type ListRow = z.infer<typeof ListRow>;
 
-const isFixed = (row: ListRow) => row.all_shows === 1 || row.in_progress === 1;
+const isFixed = (row: ListRow) => row.all_podcasts === 1 || row.in_progress === 1;
 
 const ItemRow = z
   .object({ source: MediaSource, upstream_id: z.string() })
@@ -84,7 +84,7 @@ const stored = (db: Db, row: ListRow): StoredList => ({
   userId: row.user_id,
   kind: row.kind,
   name: row.name,
-  theDigest: row.all_shows === 1,
+  theDigest: row.all_podcasts === 1,
   inProgress: row.in_progress === 1,
   order: row.play_order,
   items: itemsOf(db, row.id),
@@ -179,11 +179,11 @@ export function dropImported(db: Db, listId: string): void {
 /** This person's The Digest, made oldest first on the first ask. */
 export function ensureTheDigest(db: Db, userId: string, now: number = Date.now()): StoredList {
   db.prepare(
-    `INSERT INTO lists (id, user_id, kind, name, all_shows, play_order, created_at, updated_at)
+    `INSERT INTO lists (id, user_id, kind, name, all_podcasts, play_order, created_at, updated_at)
      VALUES (?, ?, 'digest', ?, 1, 'oldest', ?, ?)
-     ON CONFLICT (user_id) WHERE all_shows = 1 DO NOTHING`,
+     ON CONFLICT (user_id) WHERE all_podcasts = 1 DO NOTHING`,
   ).run(randomUUID(), userId, THE_DIGEST_NAME, now, now);
-  const raw = db.prepare('SELECT * FROM lists WHERE user_id = ? AND all_shows = 1').get(userId);
+  const raw = db.prepare('SELECT * FROM lists WHERE user_id = ? AND all_podcasts = 1').get(userId);
   return stored(db, ListRow.parse(raw));
 }
 
@@ -209,7 +209,7 @@ export function createList(
   const order = list.kind === 'digest' ? (list.order ?? 'oldest') : null;
   return db.transaction(() => {
     db.prepare(
-      `INSERT INTO lists (id, user_id, kind, name, all_shows, play_order, created_at, updated_at)
+      `INSERT INTO lists (id, user_id, kind, name, all_podcasts, play_order, created_at, updated_at)
        VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
     ).run(id, userId, list.kind, list.name, order, now, now);
     writeItems(db, id, list.items ?? []);
@@ -223,7 +223,7 @@ export function listLists(db: Db, userId: string): StoredList[] {
     db
       .prepare(
         `SELECT * FROM lists WHERE user_id = ?
-           ORDER BY all_shows DESC, in_progress DESC, created_at, rowid`,
+           ORDER BY all_podcasts DESC, in_progress DESC, created_at, rowid`,
       )
       .all(userId),
   );
@@ -294,7 +294,7 @@ export function updateList(
 }
 
 /**
- * Sets a list's entries, or a custom digest's shows, whole and in order. Throws `FixedList` on one of
+ * Sets a list's entries, or a custom digest's podcasts, whole and in order. Throws `FixedList` on one of
  * Auralis's own; null when the list is not this person's.
  */
 export function setListItems(
@@ -329,7 +329,7 @@ export function setInProgress(
 function setItems(db: Db, row: ListRow, items: readonly MediaRef[], now: number): StoredList {
   const { id } = row;
   if (row.kind === 'mix' || row.kind === 'digest') {
-    // A digest's shows are in no order of their own.
+    // A digest's podcasts are in no order of their own.
     reworkTurns(db, id, itemsOf(db, id), items, { inOrder: row.kind === 'mix' });
   }
   if (row.kind === 'digest') {

@@ -71,13 +71,13 @@ export type Availability = z.infer<typeof Availability>;
 export const CardFields = {
   title: z.string(),
   /**
-   * Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an
-   * episode's show. Empty when nobody is named.
+   * Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an
+   * episode's podcast. Empty when nobody is named.
    */
   creators: z.array(z.string()),
-  /** The path of its picture on this server, or of its album's or its show's; null when it has none. */
+  /** The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
   art: ArtUrl.nullable(),
-  /** The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+  /** The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
   parent: Parent.nullable(),
   availability: Availability,
   youtube: YoutubeFlag,
@@ -88,8 +88,8 @@ export const StandingFields = {
   /** How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
   progress: Fraction.nullable(),
   /**
-   * Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a
-   * show whose episodes the answer does not go through, and when it cannot be read now.
+   * Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a
+   * podcast whose episodes the answer does not go through, and when it cannot be read now.
    */
   finished: z.boolean().optional(),
 };

@@ -3,7 +3,7 @@
   "info": {
     "title": "Auralis API",
     "version": "0.0.0",
-    "description": "Auralis plays the audiobooks, podcasts and music a household keeps on its own servers (Audiobookshelf for books and podcasts, Jellyfin for music), and songs from YouTube Music, and fetches what the library lacks. This is all its server does for a client. Every path begins at the server's own address. Bodies and answers are JSON, but for sound and pictures.\n\n## Signing in\n\nPeople sign in at the household's own sign-on, which the server sends them to. Each browser or app is a _device_ of theirs, with queues of its own.\n\n- **A web page** sends the browser to `/api/auth/login?return_to=/where/it/was`. It comes back there with a session cookie, which every later call carries by itself. A sign-in that failed comes back to `/sign-in?error=<code>&return_to=…`. The page must be served from the server's own address: there is no CORS, and a write from another site is refused.\n- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=…&code_challenge=…&app_state=…`. `client` is its id, one of `ClientId`, whatever kind of device it is on: the server knows each app by it, and sends the browser back to that app's own address and no other, as `auralis://auth/callback?code=…&state=…` for `android`. The app then swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`. A new app is first added to the server's list (`server/src/auth/clients.ts`).\n\nA 401 on any call means signing in again. `GET /api/health` needs no sign-in, and says which release the server is.\n\n## Rules that hold everywhere\n\n- **Refs.** An item is named by a `MediaRef`, `{ source, id }`; in a path or a query it is written `source:id`. Keep it as it comes.\n- **Units.** New fields are in seconds, or, where the name ends in `Ms`, in milliseconds; a name that ends in `At` is a moment, in milliseconds since the epoch. Some fields of today are otherwise, such as `startAt` and `endAt`, which are seconds into an item, and `ms`, `from` and `at`; each says its own.\n- **One card.** Every row that shows a thing says `kind`, `title`, `creators`, `art`, `parent` (an episode's show, a song's album), `availability` and `youtube` by those names, so one card draws them all; one of the library also says `progress` and `finished`. Other names beside them, such as `sub` and `artist`, say the same in another form. Three things differ: a list calls a `track` a `song`; a thing to ask for has in `ref` what to ask by, in `item` what it became, and in `progress` its download; and a page's own episodes and tracks say only what the page does not.\n- **Nothing there.** A field that is always sent is null when it has nothing to say, and its description says when that is. One that is not required is left out.\n- **Words.** Titles and names are as their source has them. All else a person reads is the client's to say: states and reasons come as fixed words.\n- **Pictures and sound** come as ready addresses, each a path on this server (`art`, `url`), and need the sign-in like any call. Every `art` takes `?size=` `small`, `medium` or `large`.\n- **It only grows.** Routes and fields are added, and none is taken away while an installed client needs it. Ignore a field you do not know. A route the server does not have answers 404 `no_such_route`.\n\n## Refusals\n\nAnything but a success is `{ \"error\": \"<code>\" }`. Each route lists its codes, and `ErrorCode` all of them. More are added in time: go by the status for one you do not know. 401 is for signing in again; 502 and 503 are for trying again later; a 429 or 503 may say in `Retry-After` how many seconds later.\n\n## Playing\n\nThere are two ways to play, and a player keeps to one of them.\n\n**By plans, with no queue of its own.** `POST /api/play` with an item answers a `PlaybackPlan`: the files, the chapters, where to start, and the play it has opened (`progressTarget`). Play the files; report to `POST /api/progress` every 10 seconds or so, and at each pause and seek; stop where an answer says `endAt`. When the item ends, plan the plan's `next`. `POST /api/play/{playId}/close` ends it. The server moves the device's queues along by itself.\n\n**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. It tells `position` every 10 seconds or so, and at each pause and seek. As it goes on to the next entry by itself, it tells a last `position` at the end of the one that is over, then `started`, in one batch. Without that `position` the listening since the one before is lost, and an episode or a book last told of more than 30 seconds from its end is not finished. With nothing to go on to, the `position` is all there is to tell. A seek into another chapter of the book that plays is told going forward as `started`, which is at the chapter's start, then a `position` with the exact place; and going back as a `position` with `backTo`.\n\nA session's answer is all it takes to begin anything: what `currents` has says what it is, of which show, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:\n\n- **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.\n- **An open play**, which makes one listen of what is told. To have one:\n\n1. Send the commands first, so that the queue is on it.\n2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Keep the place the session gave, and not the plan's.\n3. Tell where you are by `position` alone, and not by `POST /api/progress` too: the server passes it on to the open play.\n4. A play that nothing is told of closes by itself, after an hour, or sooner for a transcode. Plan again when going on after that.\n\nPlaying need not wait for the plan. Without one the place is kept all the same, but the listening reaches Audiobookshelf in pieces.\n\nAn entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. When the plan or a file is refused with 404, 409 or 422, the entry cannot play: send `next`. It is then listed as played, with no listening counted, though of a digest it is marked played. With 502 or 503 it may play later, so stay on it and try again. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.\n\nNothing is pushed to a client. A device's session changes by its own commands and plays, and besides when the person changes a setting or a list it plays from; so read it again when the app is opened, or has been paused for long.\n\n## The queues\n\nA device has two queues, `music` and `spoken`, and the controls drive the `active` one. After its current item a queue plays three lists in turn: `user`, `context` and `line`. Then comes what keeps it `going`, such as a radio or a mix, or else autoplay, where the person has that on. What came in together, as an album's songs did, is one of its `groups`.\n\nWhere an added item lands goes by the person's queue style. A _whole thing_ is an album, a book, a list, or several loose songs or episodes added at once; of one that is played now, the first entry plays and the table says where the rest goes. \"Next\" stands for the entries at the front that were put there with Play next.\n\n|                          | `youtube`                                        | `spotify`                                         | `auralis`                                           |\n| ------------------------ | ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------- |\n| Play, a whole thing      | front of `user`; what the queue played from goes | front of `context`, whose old rest plays after it | front of `context`; what the queue played from goes |\n| Play next, one item      | front of `user`                                  | front of `user`                                   | `user`, after its Next                              |\n| Play next, a whole thing | front of `user`                                  | front of `user`                                   | `line`, after its Next                              |\n| Play last, anything      | end of `user`                                    | end of `user`                                     | end of `line`                                       |\n\nPlaying one song or episode moves nothing else, but an episode played from its show's page takes the place of what the queue played from, as a whole thing does.\n\nWhat is put next in the queue that is not active plays once the current item ends, and the controls move there (`switchAfterCurrent`); what is put last there waits until the active queue has nothing left but autoplay (`called`, `switchAtEnd`).\n\n## Playing with no connection\n\nA player can wait for each answer and hold only what it says. One that goes on when the server is out of reach, or slow, does more by itself:\n\n- it plays through `upcoming`, and tells `started` as it goes on;\n- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once; one refused with 400 is sent again a command at a time, and the command refused then is dropped;\n- it moves its own copy of the queues as each command will, by what the commands say of themselves and the table above;\n- it loops the one song that repeats;\n- it finds the files of what it has just added, which only an answer names, at `/api/media/{ref}/tracks/0` for a song or an episode, and in `GET /api/downloads/{ref}` for a book.\n\nThe server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a show holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.\n\nOf a list longer than those, a player adds to `more` what lands past them. When a whole thing played now takes the place of entries past them, only the answer says how many went, so `more` stays as it is till then. When a whole thing in a cut `line` is reached, what `more` counts there goes along to `context`, as only the server knows how much of it is of that thing.\n\n**Ids.** An entry added with no `itemId`, or as part of a whole thing, gets an id that the player can work out as well. It is the command's id in lower case, its last 48 bits XORed with a hash of the text `source:id:chapter:n`: the entry's ref, its chapter or nothing, and how many of the same came before it in the command. The group the command makes has the command's own id; the `n`th one after it, from 1, that id changed in the same way by `group:n`.\n\nThe hash goes over the text's UTF-16 units `c`, all of it on unsigned 32-bit numbers that wrap. Begin with `a = 0x811c9dc5` and `b = 0x41c6ce57`. For each `c`: `a = (a ^ c) * 0x9e3779b1`, `b = (b ^ c) * 0x5f356495`. Then `a = ((a ^ a >>> 16) * 0x85ebca6b) ^ ((b ^ b >>> 13) * 0xc2b2ae35)`, and with that `a`, `b = ((b ^ b >>> 16) * 0x85ebca6b) ^ ((a ^ a >>> 13) * 0xc2b2ae35)`. The 48 bits are the upper 16 of `b`, then all of `a`. So the song `jellyfin:0123456789abcdef0123456789abcdef`, added by the command `11111111-1111-4111-8111-111111111111`, gets `11111111-1111-4111-8111-75b7ac70df1f`.\n\nThe repository has `schema/cases/queue.json`: what the server's queues do with one command after another, for a player to be tried against. `schema/README.md` says how to read it."
+    "description": "Auralis plays the audiobooks, podcasts and music a household keeps on its own servers (Audiobookshelf for books and podcasts, Jellyfin for music), and songs from YouTube Music, and fetches what the library lacks. This is all its server does for a client. Every path begins at the server's own address. Bodies and answers are JSON, but for sound and pictures.\n\n## Signing in\n\nPeople sign in at the household's own sign-on, which the server sends them to. Each browser or app is a _device_ of theirs, with queues of its own.\n\n- **A web page** sends the browser to `/api/auth/login?return_to=/where/it/was`. It comes back there with a session cookie, which every later call carries by itself. A sign-in that failed comes back to `/sign-in?error=<code>&return_to=…`. The page must be served from the server's own address: there is no CORS, and a write from another site is refused.\n- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=…&code_challenge=…&app_state=…`. `client` is its id, one of `ClientId`, whatever kind of device it is on: the server knows each app by it, and sends the browser back to that app's own address and no other, as `auralis://auth/callback?code=…&state=…` for `android`. The app then swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`. A new app is first added to the server's list (`server/src/auth/clients.ts`).\n\nA 401 on any call means signing in again. `GET /api/health` needs no sign-in, and says which release the server is.\n\n## Rules that hold everywhere\n\n- **Refs.** An item is named by a `MediaRef`, `{ source, id }`; in a path or a query it is written `source:id`. Keep it as it comes.\n- **Units.** New fields are in seconds, or, where the name ends in `Ms`, in milliseconds; a name that ends in `At` is a moment, in milliseconds since the epoch. Some fields of today are otherwise, such as `startAt` and `endAt`, which are seconds into an item, and `ms`, `from` and `at`; each says its own.\n- **One card.** Every row that shows a thing says `kind`, `title`, `creators`, `art`, `parent` (an episode's podcast, a song's album), `availability` and `youtube` by those names, so one card draws them all; one of the library also says `progress` and `finished`. Other names beside them, such as `sub` and `artist`, say the same in another form. Three things differ: a list calls a `track` a `song`; a thing to ask for has in `ref` what to ask by, in `item` what it became, and in `progress` its download; and a page's own episodes and tracks say only what the page does not.\n- **Nothing there.** A field that is always sent is null when it has nothing to say, and its description says when that is. One that is not required is left out.\n- **Words.** Titles and names are as their source has them. All else a person reads is the client's to say: states and reasons come as fixed words.\n- **Pictures and sound** come as ready addresses, each a path on this server (`art`, `url`), and need the sign-in like any call. Every `art` takes `?size=` `small`, `medium` or `large`.\n- **It only grows.** Routes and fields are added, and none is taken away while an installed client needs it. Ignore a field you do not know. A route the server does not have answers 404 `no_such_route`.\n\n## Refusals\n\nAnything but a success is `{ \"error\": \"<code>\" }`. Each route lists its codes, and `ErrorCode` all of them. More are added in time: go by the status for one you do not know. 401 is for signing in again; 502 and 503 are for trying again later; a 429 or 503 may say in `Retry-After` how many seconds later.\n\n## Playing\n\nThere are two ways to play, and a player keeps to one of them.\n\n**By plans, with no queue of its own.** `POST /api/play` with an item answers a `PlaybackPlan`: the files, the chapters, where to start, and the play it has opened (`progressTarget`). Play the files; report to `POST /api/progress` every 10 seconds or so, and at each pause and seek; stop where an answer says `endAt`. When the item ends, plan the plan's `next`. `POST /api/play/{playId}/close` ends it. The server moves the device's queues along by itself.\n\n**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. It tells `position` every 10 seconds or so, and at each pause and seek. As it goes on to the next entry by itself, it tells a last `position` at the end of the one that is over, then `started`, in one batch. Without that `position` the listening since the one before is lost, and an episode or a book last told of more than 30 seconds from its end is not finished. With nothing to go on to, the `position` is all there is to tell. A seek into another chapter of the book that plays is told going forward as `started`, which is at the chapter's start, then a `position` with the exact place; and going back as a `position` with `backTo`.\n\nA session's answer is all it takes to begin anything: what `currents` has says what it is, of which podcast, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:\n\n- **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.\n- **An open play**, which makes one listen of what is told. To have one:\n\n1. Send the commands first, so that the queue is on it.\n2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Keep the place the session gave, and not the plan's.\n3. Tell where you are by `position` alone, and not by `POST /api/progress` too: the server passes it on to the open play.\n4. A play that nothing is told of closes by itself, after an hour, or sooner for a transcode. Plan again when going on after that.\n\nPlaying need not wait for the plan. Without one the place is kept all the same, but the listening reaches Audiobookshelf in pieces.\n\nAn entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. When the plan or a file is refused with 404, 409 or 422, the entry cannot play: send `next`. It is then listed as played, with no listening counted, though of a digest it is marked played. With 502 or 503 it may play later, so stay on it and try again. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.\n\nNothing is pushed to a client. A device's session changes by its own commands and plays, and besides when the person changes a setting or a list it plays from; so read it again when the app is opened, or has been paused for long.\n\n## The queues\n\nA device has two queues, `music` and `spoken`, and the controls drive the `active` one. After its current item a queue plays three lists in turn: `user`, `context` and `line`. Then comes what keeps it `going`, such as a radio or a mix, or else autoplay, where the person has that on. What came in together, as an album's songs did, is one of its `groups`.\n\nWhere an added item lands goes by the person's queue style. A _whole thing_ is an album, a book, a list, or several loose songs or episodes added at once; of one that is played now, the first entry plays and the table says where the rest goes. \"Next\" stands for the entries at the front that were put there with Play next.\n\n|                          | `youtube`                                        | `spotify`                                         | `auralis`                                           |\n| ------------------------ | ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------- |\n| Play, a whole thing      | front of `user`; what the queue played from goes | front of `context`, whose old rest plays after it | front of `context`; what the queue played from goes |\n| Play next, one item      | front of `user`                                  | front of `user`                                   | `user`, after its Next                              |\n| Play next, a whole thing | front of `user`                                  | front of `user`                                   | `line`, after its Next                              |\n| Play last, anything      | end of `user`                                    | end of `user`                                     | end of `line`                                       |\n\nPlaying one song or episode moves nothing else, but an episode played from its podcast's page takes the place of what the queue played from, as a whole thing does.\n\nWhat is put next in the queue that is not active plays once the current item ends, and the controls move there (`switchAfterCurrent`); what is put last there waits until the active queue has nothing left but autoplay (`called`, `switchAtEnd`).\n\n## Playing with no connection\n\nA player can wait for each answer and hold only what it says. One that goes on when the server is out of reach, or slow, does more by itself:\n\n- it plays through `upcoming`, and tells `started` as it goes on;\n- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once; one refused with 400 is sent again a command at a time, and the command refused then is dropped;\n- it moves its own copy of the queues as each command will, by what the commands say of themselves and the table above;\n- it loops the one song that repeats;\n- it finds the files of what it has just added, which only an answer names, at `/api/media/{ref}/tracks/0` for a song or an episode, and in `GET /api/downloads/{ref}` for a book.\n\nThe server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a podcast holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.\n\nOf a list longer than those, a player adds to `more` what lands past them. When a whole thing played now takes the place of entries past them, only the answer says how many went, so `more` stays as it is till then. When a whole thing in a cut `line` is reached, what `more` counts there goes along to `context`, as only the server knows how much of it is of that thing.\n\n**Ids.** An entry added with no `itemId`, or as part of a whole thing, gets an id that the player can work out as well. It is the command's id in lower case, its last 48 bits XORed with a hash of the text `source:id:chapter:n`: the entry's ref, its chapter or nothing, and how many of the same came before it in the command. The group the command makes has the command's own id; the `n`th one after it, from 1, that id changed in the same way by `group:n`.\n\nThe hash goes over the text's UTF-16 units `c`, all of it on unsigned 32-bit numbers that wrap. Begin with `a = 0x811c9dc5` and `b = 0x41c6ce57`. For each `c`: `a = (a ^ c) * 0x9e3779b1`, `b = (b ^ c) * 0x5f356495`. Then `a = ((a ^ a >>> 16) * 0x85ebca6b) ^ ((b ^ b >>> 13) * 0xc2b2ae35)`, and with that `a`, `b = ((b ^ b >>> 16) * 0x85ebca6b) ^ ((a ^ a >>> 13) * 0xc2b2ae35)`. The 48 bits are the upper 16 of `b`, then all of `a`. So the song `jellyfin:0123456789abcdef0123456789abcdef`, added by the command `11111111-1111-4111-8111-111111111111`, gets `11111111-1111-4111-8111-75b7ac70df1f`.\n\nThe repository has `schema/cases/queue.json`: what the server's queues do with one command after another, for a player to be tried against. `schema/README.md` says how to read it."
   },
   "components": {
     "securitySchemes": {
@@ -94,7 +94,7 @@
           "catalogue_busy",
           "spotify_unavailable"
         ],
-        "description": "Why a request was refused, each with the one status it comes with. More codes are added in time, so take one you do not know by its status alone, and never fail to read an answer over it.\n\n- 400 `bad_request`: The body, the query or the path does not parse.\n- 400 `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- 400 `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.\n- 400 `code_challenge_required`: An app started signing in without a `code_challenge`.\n- 400 `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.\n- 400 `sign_on_refused`: The household sign-on did not let the person in.\n- 400 `bad_token`: What the household sign-on said of the person does not verify.\n- 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.\n- 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.\n- 400 `use_keep`: A song is asked for with `POST /api/keep`.\n- 400 `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.\n- 400 `not_an_address`: `feedUrl` is not the address of a feed.\n- 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- 400 `list_full`: The list would hold more than the most it can, 1,000 entries.\n- 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.\n- 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.\n- 403 `forbidden`: Only an admin may do this.\n- 403 `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.\n- 403 `wrong_code`: The one-time setup code is missing or wrong.\n- 403 `not_household`: The person is signed on, but is not of this household.\n- 403 `bad_username`: Auralis cannot take the person's username at the sign-on.\n- 403 `username_taken`: The username is another person's here.\n- 404 `not_found`: It is not there, or is not the person's to open; the answer does not say which.\n- 404 `no_such_route`: This server has no such route, as one older than the route does not.\n- 404 `sign_on_off`: The server has no household sign-on, so nobody can sign in.\n- 404 `youtube_gone`: YouTube no longer has the video this episode plays from.\n- 404 `playlist_not_found`: The Spotify playlist is gone, or is private.\n- 404 `song_live`: The song is a live stream, which cannot play.\n- 404 `song_premiere`: The song has not premiered yet.\n- 404 `song_no_length`: The song has no set length, so it cannot play.\n- 404 `song_region_blocked`: The song is not available in the server's country.\n- 404 `song_members_only`: The song is for its channel's members only.\n- 408 `request_timeout`: The request took too long to arrive.\n- 409 `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be.\n- 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied: read it again, and send what still makes sense of it.\n- 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied, nor ever will be while they are: throw them away.\n- 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.\n- 409 `not_failed`: Only a failed request can be retried.\n- 409 `in_library`: The request is done: what it asked for is in the library.\n- 409 `past_cancel`: The song is being put in the library already, so it is too late to cancel.\n- 409 `not_offered`: The request does not offer this candidate, or no longer.\n- 409 `importing`: The list's import is running; wait until it is done.\n- 409 `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.\n- 413 `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.\n- 415 `unsupported_media_type`: The body is not `application/json`.\n- 416 `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known.\n- 422 `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays.\n- 422 `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched.\n- 422 `no_youtube_cookies`: The text holds no sign-in to YouTube.\n- 422 `youtube_signed_out`: YouTube no longer takes this sign-in.\n- 429 `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again.\n- 429 `too_many_requests`: The person has as many requests under way as one may; wait until some are done.\n- 431 `request_header_fields_too_large`: The headers are too long.\n- 500 `internal`: The server failed. Its log says how.\n- 502 `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.\n- 502 `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later.\n- 502 `sign_on_unavailable`: The household sign-on failed or did not answer.\n- 503 `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.\n- 503 `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.\n- 503 `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon.\n- 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer."
+        "description": "Why a request was refused, each with the one status it comes with. More codes are added in time, so take one you do not know by its status alone, and never fail to read an answer over it.\n\n- 400 `bad_request`: The body, the query or the path does not parse.\n- 400 `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- 400 `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.\n- 400 `code_challenge_required`: An app started signing in without a `code_challenge`.\n- 400 `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.\n- 400 `sign_on_refused`: The household sign-on did not let the person in.\n- 400 `bad_token`: What the household sign-on said of the person does not verify.\n- 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.\n- 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.\n- 400 `use_keep`: A song is asked for with `POST /api/keep`.\n- 400 `one_address`: Name the podcast by exactly one of `feedUrl` and `youtubeChannelId`.\n- 400 `not_an_address`: `feedUrl` is not the address of a feed.\n- 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.\n- 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- 400 `list_full`: The list would hold more than the most it can, 1,000 entries.\n- 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.\n- 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.\n- 403 `forbidden`: Only an admin may do this.\n- 403 `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.\n- 403 `wrong_code`: The one-time setup code is missing or wrong.\n- 403 `not_household`: The person is signed on, but is not of this household.\n- 403 `bad_username`: Auralis cannot take the person's username at the sign-on.\n- 403 `username_taken`: The username is another person's here.\n- 404 `not_found`: It is not there, or is not the person's to open; the answer does not say which.\n- 404 `no_such_route`: This server has no such route, as one older than the route does not.\n- 404 `sign_on_off`: The server has no household sign-on, so nobody can sign in.\n- 404 `youtube_gone`: YouTube no longer has the video this episode plays from.\n- 404 `playlist_not_found`: The Spotify playlist is gone, or is private.\n- 404 `song_live`: The song is a live stream, which cannot play.\n- 404 `song_premiere`: The song has not premiered yet.\n- 404 `song_no_length`: The song has no set length, so it cannot play.\n- 404 `song_region_blocked`: The song is not available in the server's country.\n- 404 `song_members_only`: The song is for its channel's members only.\n- 408 `request_timeout`: The request took too long to arrive.\n- 409 `not_linked`: It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be.\n- 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied: read it again, and send what still makes sense of it.\n- 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied, nor ever will be while they are: throw them away.\n- 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.\n- 409 `not_failed`: Only a failed request can be retried.\n- 409 `in_library`: The request is done: what it asked for is in the library.\n- 409 `past_cancel`: The song is being put in the library already, so it is too late to cancel.\n- 409 `not_offered`: The request does not offer this candidate, or no longer.\n- 409 `importing`: The list's import is running; wait until it is done.\n- 409 `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.\n- 413 `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.\n- 415 `unsupported_media_type`: The body is not `application/json`.\n- 416 `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known.\n- 422 `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays.\n- 422 `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched.\n- 422 `no_youtube_cookies`: The text holds no sign-in to YouTube.\n- 422 `youtube_signed_out`: YouTube no longer takes this sign-in.\n- 429 `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again.\n- 429 `too_many_requests`: The person has as many requests under way as one may; wait until some are done.\n- 431 `request_header_fields_too_large`: The headers are too long.\n- 500 `internal`: The server failed. Its log says how.\n- 502 `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.\n- 502 `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later.\n- 502 `sign_on_unavailable`: The household sign-on failed or did not answer.\n- 503 `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.\n- 503 `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.\n- 503 `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon.\n- 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer."
       },
       "JobDirect": {
         "type": "object",
@@ -129,7 +129,7 @@
           "jellyfin",
           "ytmusic"
         ],
-        "description": "Which service an item is from: `abs`, Audiobookshelf (books, shows and episodes); `jellyfin` (albums and tracks); or `ytmusic`, YouTube Music (songs, by the video's id)."
+        "description": "Which service an item is from: `abs`, Audiobookshelf (books, podcasts and episodes); `jellyfin` (albums and tracks); or `ytmusic`, YouTube Music (songs, by the video's id)."
       },
       "MediaRef": {
         "type": "object",
@@ -147,7 +147,7 @@
           "source",
           "id"
         ],
-        "description": "A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its show's own feed."
+        "description": "A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its podcast's own feed."
       },
       "Parent": {
         "type": "object",
@@ -163,7 +163,7 @@
           "ref",
           "title"
         ],
-        "description": "The album a song is on, or the show an episode is of."
+        "description": "The album a song is on, or the podcast an episode is of."
       },
       "RequestFailure": {
         "type": "string",
@@ -240,11 +240,11 @@
       "QueueGoingKind": {
         "type": "string",
         "enum": [
-          "show",
+          "podcast",
           "playlist",
           "radio"
         ],
-        "description": "`show`; `playlist`, a mix or a digest; or `radio`."
+        "description": "`podcast`; `playlist`, a mix or a digest; or `radio`."
       },
       "QueueGoing": {
         "type": "object",
@@ -254,7 +254,7 @@
           },
           "ref": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "The show, or what a radio was started from: a song, or an episode or a show. Left out on a mix or a digest."
+            "description": "The podcast, or what a radio was started from: a song, or an episode or a podcast. Left out on a mix or a digest."
           },
           "list": {
             "type": "string",
@@ -279,7 +279,7 @@
         "enum": [
           "album",
           "playlist",
-          "show",
+          "podcast",
           "book"
         ],
         "description": "What kind of whole thing it is. `playlist` is any of the person's own lists."
@@ -292,7 +292,7 @@
           },
           "ref": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "The album, the show or the book; left out on a list."
+            "description": "The album, the podcast or the book; left out on a list."
           },
           "list": {
             "type": "string",
@@ -316,7 +316,7 @@
         "type": "string",
         "enum": [
           "book",
-          "show",
+          "podcast",
           "episode",
           "album",
           "track"
@@ -392,7 +392,7 @@
               "string",
               "null"
             ],
-            "description": "Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
+            "description": "Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
           },
           "duration": {
             "type": [
@@ -407,7 +407,7 @@
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -418,11 +418,11 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
@@ -501,7 +501,7 @@
               "string",
               "null"
             ],
-            "description": "Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
+            "description": "Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
           },
           "duration": {
             "type": [
@@ -516,7 +516,7 @@
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -527,11 +527,11 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
@@ -550,7 +550,7 @@
         "properties": {
           "of": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "What the speed is kept for: the book, or the show the episode is of, so that all its episodes share it. The command names this."
+            "description": "What the speed is kept for: the book, or the podcast the episode is of, so that all its episodes share it. The command names this."
           },
           "rate": {
             "type": "number",
@@ -664,7 +664,7 @@
               "string",
               "null"
             ],
-            "description": "Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
+            "description": "Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
           },
           "duration": {
             "type": [
@@ -679,7 +679,7 @@
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -690,11 +690,11 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "queue": {
             "$ref": "#/components/schemas/QueueType",
@@ -896,7 +896,7 @@
         "additionalProperties": false,
         "description": "What can be asked for. Every row of a search from outside the library has one, to send as it is."
       },
-      "ShowSort": {
+      "PodcastSort": {
         "type": "string",
         "enum": [
           "oldest",
@@ -960,14 +960,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -978,7 +978,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -986,7 +986,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artist": {
             "type": [
@@ -1310,7 +1310,7 @@
           },
           "episodeRadio": {
             "type": "boolean",
-            "description": "True where an `add` may start the radio of an episode or a show (`AddedOf`); left out where only a song has one."
+            "description": "True where an `add` may start the radio of an episode or a podcast (`AddedOf`); left out where only a song has one."
           }
         },
         "required": [
@@ -1795,7 +1795,7 @@
               "string",
               "null"
             ],
-            "description": "Its artists, its authors, or an episode's show; null when nobody is named."
+            "description": "Its artists, its authors, or an episode's podcast; null when nobody is named."
           },
           "art": {
             "type": [
@@ -1813,14 +1813,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "variant": {
             "$ref": "#/components/schemas/PlaybackVariant"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
@@ -2150,7 +2150,7 @@
           "title",
           "createdAt"
         ],
-        "description": "A named place in an item. A podcast episode's is kept on its show."
+        "description": "A named place in an item. A podcast episode's is kept on its podcast."
       },
       "BookmarkList": {
         "type": "object",
@@ -2276,7 +2276,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
@@ -2294,14 +2294,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "creator": {
             "type": [
@@ -2436,7 +2436,7 @@
             "items": {
               "$ref": "#/components/schemas/RequestView"
             },
-            "description": "The shows they have asked to follow and are not following yet, also those that failed, which are in neither of the others. Left out by an older server."
+            "description": "The podcasts they have asked to follow and are not following yet, also those that failed, which are in neither of the others. Left out by an older server."
           }
         },
         "required": [
@@ -2684,7 +2684,7 @@
               "string",
               "null"
             ],
-            "description": "Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
+            "description": "Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now."
           },
           "duration": {
             "type": [
@@ -2699,7 +2699,7 @@
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -2710,11 +2710,11 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           }
         },
         "required": [
@@ -3089,11 +3089,11 @@
         "enum": [
           "album",
           "book",
-          "show",
+          "podcast",
           "list",
           "radio"
         ],
-        "description": "What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode or a show, without end."
+        "description": "What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode or a podcast, without end."
       },
       "AddedOf": {
         "type": "object",
@@ -3103,7 +3103,7 @@
           },
           "ref": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "The album, the book or the show, or what a radio starts from. Needed for any `kind` but `list`."
+            "description": "The album, the book or the podcast, or what a radio starts from. Needed for any `kind` but `list`."
           },
           "list": {
             "type": "string",
@@ -3115,20 +3115,20 @@
             "description": "The tapped item's index in the thing as the player showed it. It tells apart one the thing holds twice, counting only when that item is there. And once the thing no longer holds the item, that item still plays, then what is there now from that place on; without `at`, it plays on its own."
           },
           "sort": {
-            "$ref": "#/components/schemas/ShowSort",
-            "description": "How the page of a show is sorted: what stands below on it plays next. Play on the show begins at its top while no listen of it is under way, and a listen under way that goes on turns to this order. Without it, the order the person has for the show counts, and a listen under way keeps its own."
+            "$ref": "#/components/schemas/PodcastSort",
+            "description": "How the page of a podcast is sorted: what stands below on it plays next. Play on the podcast begins at its top while no listen of it is under way, and a listen under way that goes on turns to this order. Without it, the order the person has for the podcast counts, and a listen under way keeps its own."
           },
           "seed": {
             "type": "integer",
             "minimum": 0,
             "maximum": 4294967295,
-            "description": "The page's own `seed`, of its random order, which counts even if the show was shuffled again since. Without it, the order it has now does."
+            "description": "The page's own `seed`, of its random order, which counts even if the podcast was shuffled again since. Without it, the order it has now does."
           }
         },
         "required": [
           "kind"
         ],
-        "description": "The whole thing an `add` is of: the page an item was tapped on, or what is added whole. The server reads what it holds as the command applies, so a list edited while a player was offline goes in as it is now.\n\nA radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not, by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the rest soon after. Only when no source has anything does the queue stop.\n\nAn episode of a show the person does not follow plays straight from the show's feed. Its ref is `abs:feed-…`, an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played as any other, but it is in no library, search or list, and playing it follows nothing.\n\nTo start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify` style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health` says that the server has an episode's; one without it answers `not_found`.\n\nAnother radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but Play on a show's own page takes a spoken one's place."
+        "description": "The whole thing an `add` is of: the page an item was tapped on, or what is added whole. The server reads what it holds as the command applies, so a list edited while a player was offline goes in as it is now.\n\nA radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed. An episode's or a podcast's plays in the spoken queue: that episode, from where the person is in it, or what Play on the podcast plays, then an episode each of similar podcasts, followed or not, by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the rest soon after. Only when no source has anything does the queue stop.\n\nAn episode of a podcast the person does not follow plays straight from the podcast's feed. Its ref is `abs:feed-…`, an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played as any other, but it is in no library, search or list, and playing it follows nothing.\n\nTo start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or podcast, with the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify` style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health` says that the server has an episode's; one without it answers `not_found`.\n\nAnother radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but Play on a podcast's own page takes a spoken one's place."
       },
       "AddCommand": {
         "type": "object",
@@ -3173,7 +3173,7 @@
           "listen": {
             "type": "string",
             "minLength": 1,
-            "description": "Plays the one book or show in `refs` in another listen of it than the latest; with `how` `now`, and without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place another listen or Audiobookshelf has, and in a show what follows is what follows in it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then on, unless another was heard after `at`, and the listens before it keep their places. It is a new play, even of the book or episode playing. One the server does not know, or a book it cannot start, is not found."
+            "description": "Plays the one book or podcast in `refs` in another listen of it than the latest; with `how` `now`, and without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place another listen or Audiobookshelf has, and in a podcast what follows is what follows in it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then on, unless another was heard after `at`, and the listens before it keep their places. It is a new play, even of the book or episode playing. One the server does not know, or a book it cannot start, is not found."
           },
           "of": {
             "$ref": "#/components/schemas/AddedOf",
@@ -3181,7 +3181,7 @@
           },
           "shuffle": {
             "type": "boolean",
-            "description": "How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says nothing of loose songs, a book or a show."
+            "description": "How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says nothing of loose songs, a book or a podcast."
           }
         },
         "required": [
@@ -3191,7 +3191,7 @@
           "refs",
           "how"
         ],
-        "description": "Items put into their queue as one block, in the order given; all of one queue, else the command is dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes next. With nothing playing, all four play. Where each lands is by the queue's style (\"The queues\", at the top).\n\nSeveral songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.\n\nPlay on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an episode from elsewhere takes the place of nothing.\n\nWhat of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.\n\nWith `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing itself says too:\n\n| To play | `refs` | `of` |\n|---|---|---|\n| a song or an episode from anywhere | it | |\n| an album or a book, whole | the album or book | |\n| a song on its album's page | the song | the album |\n| an episode on its show's page | the episode | the show |\n| a show: its latest listen goes on, or one begins at the top of its page | the show | the show |\n| a list, whole | nothing | the list |\n| a song or an episode on a list's page | it | the list |\n| a title of a mix or a digest | the title | the list |\n| a song, an episode or a show, then its radio | the same, or nothing | the radio |\n\n`of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.\n\nWhile what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`."
+        "description": "Items put into their queue as one block, in the order given; all of one queue, else the command is dropped. `how` is Play (`now`), Play next (`next`), Play last (`end`), or whatever the item's plain button does (`default`): with nothing playing it plays; while music plays, a song goes next and an album or a list of songs last, and while a podcast or a book plays, either plays now; an episode, a book or a list of them goes next. With nothing playing, all four play. Where each lands is by the queue's style (\"The queues\", at the top).\n\nSeveral songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.\n\nPlay on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a podcast, or on an episode on its podcast's page; an episode from elsewhere takes the place of nothing.\n\nWhat of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.\n\nWith `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the thing itself says too:\n\n| To play | `refs` | `of` |\n|---|---|---|\n| a song or an episode from anywhere | it | |\n| an album or a book, whole | the album or book | |\n| a song on its album's page | the song | the album |\n| an episode on its podcast's page | the episode | the podcast |\n| a podcast: its latest listen goes on, or one begins at the top of its page | the podcast | the podcast |\n| a list, whole | nothing | the list |\n| a song or an episode on a list's page | it | the list |\n| a title of a mix or a digest | the title | the list |\n| a song, an episode or a podcast, then its radio | the same, or nothing | the radio |\n\n`of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its podcast's page, in the order of `sort`, else of the one the person has for the podcast: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its podcasts, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.\n\nWhile what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`."
       },
       "NextCommand": {
         "type": "object",
@@ -3621,7 +3621,7 @@
           },
           "of": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "The book or the show, as an entry's or a plan's `speed` names it."
+            "description": "The book or the podcast, as an entry's or a plan's `speed` names it."
           },
           "rate": {
             "type": "number",
@@ -3637,7 +3637,7 @@
           "of",
           "rate"
         ],
-        "description": "How fast the person plays a book, or a show's episodes, from now on and on every device. It changes no queue. The newest `at` wins, whichever device it is from."
+        "description": "How fast the person plays a book, or a podcast's episodes, from now on and on every device. It changes no queue. The newest `at` wins, whichever device it is from."
       },
       "Command": {
         "oneOf": [
@@ -3876,10 +3876,10 @@
         "type": "string",
         "enum": [
           "book",
-          "show",
+          "podcast",
           "album"
         ],
-        "description": "What a library list holds: books, podcast shows, or albums."
+        "description": "What a library list holds: books, podcasts, or albums."
       },
       "LibraryEntry": {
         "type": "object",
@@ -3898,14 +3898,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -3916,14 +3916,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -3936,7 +3936,7 @@
           },
           "finished": {
             "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now."
           },
           "sub": {
             "type": [
@@ -3957,7 +3957,7 @@
           "progress",
           "sub"
         ],
-        "description": "A book, a show or an album in a list."
+        "description": "A book, a podcast or an album in a list."
       },
       "RequestedEntry": {
         "type": "object",
@@ -3978,14 +3978,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -3996,7 +3996,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -4004,7 +4004,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "sub": {
             "type": [
@@ -4072,7 +4072,7 @@
           "sort",
           "seed"
         ],
-        "description": "The person's books, shows or albums."
+        "description": "The person's books, podcasts or albums."
       },
       "LibraryMedium": {
         "type": "string",
@@ -4081,7 +4081,7 @@
           "podcasts",
           "music"
         ],
-        "description": "`books`, `podcasts` (shows) or `music` (albums)."
+        "description": "`books`, `podcasts` (podcasts) or `music` (albums)."
       },
       "LibraryTrack": {
         "type": "object",
@@ -4204,7 +4204,7 @@
           "up-next",
           "second-recent"
         ],
-        "description": "`up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the show you played second most recently, as far as Up next lacks them."
+        "description": "`up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the podcast you played second most recently, as far as Up next lacks them."
       },
       "FeedCardKind": {
         "type": "string",
@@ -4231,14 +4231,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4249,14 +4249,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -4269,14 +4269,14 @@
           },
           "finished": {
             "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now."
           },
           "sub": {
             "type": [
               "string",
               "null"
             ],
-            "description": "A book's `creators`, in one line, or an episode's show; null when nobody is named."
+            "description": "A book's `creators`, in one line, or an episode's podcast; null when nobody is named."
           }
         },
         "required": [
@@ -4335,7 +4335,7 @@
         "enum": [
           "album",
           "book",
-          "show"
+          "podcast"
         ],
         "description": "What the card is of."
       },
@@ -4364,14 +4364,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4382,7 +4382,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -4390,7 +4390,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -4403,7 +4403,7 @@
           },
           "finished": {
             "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now."
           },
           "sub": {
             "type": [
@@ -4482,14 +4482,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4500,14 +4500,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artists": {
             "type": "array",
@@ -4566,14 +4566,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4584,7 +4584,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -4592,7 +4592,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artist": {
             "type": [
@@ -4695,14 +4695,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4713,7 +4713,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -4721,7 +4721,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
@@ -4795,7 +4795,7 @@
         ],
         "description": "A book to ask for, as Search lists it, and why it is here."
       },
-      "BrowseShow": {
+      "BrowsePodcast": {
         "type": "object",
         "properties": {
           "ref": {
@@ -4814,14 +4814,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -4832,7 +4832,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -4840,7 +4840,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "host": {
             "type": [
@@ -4877,7 +4877,7 @@
                 "type": "null"
               }
             ],
-            "description": "The household's show; null while it has none."
+            "description": "The household's podcast; null while it has none."
           },
           "following": {
             "type": "boolean",
@@ -4907,7 +4907,7 @@
           "following",
           "because"
         ],
-        "description": "A show to ask for, as Search lists it, and why it is here."
+        "description": "A podcast to ask for, as Search lists it, and why it is here."
       },
       "BrowseShelf": {
         "type": "object",
@@ -4950,13 +4950,13 @@
             "maxItems": 20,
             "description": "The shelf's books, in order."
           },
-          "shows": {
+          "podcasts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BrowseShow"
+              "$ref": "#/components/schemas/BrowsePodcast"
             },
             "maxItems": 20,
-            "description": "The shelf's shows, in order."
+            "description": "The shelf's podcasts, in order."
           }
         },
         "required": [
@@ -4965,7 +4965,7 @@
           "songs",
           "albums",
           "books",
-          "shows"
+          "podcasts"
         ],
         "description": "A row of cards, at most 20 of a kind. Only `lucky` has more than one kind."
       },
@@ -4988,14 +4988,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -5006,7 +5006,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -5014,7 +5014,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
@@ -5126,12 +5126,12 @@
           "added",
           "features3",
           "ownBooks",
-          "ownShows",
+          "ownPodcasts",
           "books",
           "podcasts",
           "lucky"
         ],
-        "description": "A row of a home page, and what fills it:\n\n- `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of shows in `podcasts`.\n- `features1`, `features2` and `features3`: two of `features` each, in turn.\n- `topSongs` and `topAlbums`: `GET /api/feed/top`.\n- `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.\n- `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from its library and `GET /api/feed`.\n- `ownBooks` and `ownShows`: the household's books and shows, from `GET /api/library/{medium}`.\n- `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.\n- `pinned`: what the person pinned, which only the client knows."
+        "description": "A row of a home page, and what fills it:\n\n- `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of podcasts in `podcasts`.\n- `features1`, `features2` and `features3`: two of `features` each, in turn.\n- `topSongs` and `topAlbums`: `GET /api/feed/top`.\n- `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.\n- `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from its library and `GET /api/feed`.\n- `ownBooks` and `ownPodcasts`: the household's books and podcasts, from `GET /api/library/{medium}`.\n- `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.\n- `pinned`: what the person pinned, which only the client knows."
       },
       "Browse": {
         "type": "object",
@@ -5192,14 +5192,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -5210,7 +5210,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -5218,7 +5218,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artists": {
             "type": "array",
@@ -5289,14 +5289,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -5307,7 +5307,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -5315,7 +5315,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artist": {
             "type": "string",
@@ -5412,7 +5412,7 @@
         "type": "string",
         "enum": [
           "book",
-          "show",
+          "podcast",
           "episode",
           "album"
         ],
@@ -5468,7 +5468,7 @@
           },
           "absent": {
             "type": "boolean",
-            "description": "True when you do not follow its show, and players draw it greyed out. Playing it follows the show."
+            "description": "True when you do not follow its podcast, and players draw it greyed out. Playing it follows the podcast."
           }
         },
         "required": [
@@ -5482,7 +5482,7 @@
           "played",
           "absent"
         ],
-        "description": "An episode, as its show's page lists it."
+        "description": "An episode, as its podcast's page lists it."
       },
       "ItemTrack": {
         "type": "object",
@@ -5582,21 +5582,21 @@
           "duration",
           "heardAt"
         ],
-        "description": "An earlier listen of a book or a show: a place the person left it at. An `add` with its `id` as `listen` goes on with it."
+        "description": "An earlier listen of a book or a podcast: a place the person left it at. An `add` with its `id` as `listen` goes on with it."
       },
       "ItemEpisodeAbout": {
         "type": "object",
         "properties": {
-          "show": {
+          "podcast": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that show is in no library."
+            "description": "Its podcast, as `parent` has it. An episode that plays from its podcast's own feed names itself here, as that podcast is in no library."
           },
           "description": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Its notes, as the show's feed gives them, which may be HTML; null when it has none."
+            "description": "Its notes, as the podcast's feed gives them, which may be HTML; null when it has none."
           },
           "publishedAt": {
             "type": [
@@ -5615,7 +5615,7 @@
           }
         },
         "required": [
-          "show",
+          "podcast",
           "description",
           "publishedAt",
           "finished",
@@ -5640,14 +5640,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -5658,14 +5658,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -5678,14 +5678,14 @@
           },
           "finished": {
             "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now."
           },
           "sub": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The `creators` in one line, or an episode's show; null when nobody is named."
+            "description": "The `creators` in one line, or an episode's podcast; null when nobody is named."
           },
           "duration": {
             "type": [
@@ -5693,7 +5693,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "How long it is, in seconds; null on a show, and when it is not known."
+            "description": "How long it is, in seconds; null on a podcast, and when it is not known."
           },
           "chapters": {
             "type": "array",
@@ -5707,7 +5707,7 @@
             "items": {
               "$ref": "#/components/schemas/ItemEpisode"
             },
-            "description": "Of a show, in the order of `sort`."
+            "description": "Of a podcast, in the order of `sort`."
           },
           "tracks": {
             "type": "array",
@@ -5721,25 +5721,25 @@
             "items": {
               "$ref": "#/components/schemas/ItemListen"
             },
-            "description": "Of a book or a show: the person's earlier listens of it, the one heard last first. The latest is not among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for less than a minute."
+            "description": "Of a book or a podcast: the person's earlier listens of it, the one heard last first. The latest is not among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for less than a minute."
           },
           "episode": {
             "$ref": "#/components/schemas/ItemEpisodeAbout",
             "description": "There on an episode's page, and on no other."
           },
           "sort": {
-            "$ref": "#/components/schemas/ShowSort",
-            "description": "The order `episodes` are in; there on a show's page, and on no other."
+            "$ref": "#/components/schemas/PodcastSort",
+            "description": "The order `episodes` are in; there on a podcast's page, and on no other."
           },
           "seed": {
             "type": "integer",
             "minimum": 0,
             "maximum": 4294967295,
-            "description": "What the order is made of, on a show in random order; else left out. An `add` from the page sends it along."
+            "description": "What the order is made of, on a podcast in random order; else left out. An `add` from the page sends it along."
           },
           "following": {
             "type": "boolean",
-            "description": "Whether you follow the show; there on a show's page, and on no other. Every show counts as followed while your setting `showEveryonesLibrary` is on."
+            "description": "Whether you follow the podcast; there on a podcast's page, and on no other. Every podcast counts as followed while your setting `showEveryonesLibrary` is on."
           },
           "request": {
             "anyOf": [
@@ -5770,7 +5770,7 @@
           "listens",
           "request"
         ],
-        "description": "The page of a book, a show, an episode or an album: what every page has, then what only its kind has. A list that is not its kind's is empty."
+        "description": "The page of a book, a podcast, an episode or an album: what every page has, then what only its kind has. A list that is not its kind's is empty."
       },
       "Following": {
         "type": "object",
@@ -5795,19 +5795,19 @@
           "sort": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ShowSort"
+                "$ref": "#/components/schemas/PodcastSort"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Null puts the show's own order back. `random` is one order that holds until `random` is asked for again, which makes another."
+            "description": "Null puts the podcast's own order back. `random` is one order that holds until `random` is asked for again, which makes another."
           }
         },
         "required": [
           "sort"
         ],
-        "description": "The order a person wants a show's episodes in."
+        "description": "The order a person wants a podcast's episodes in."
       },
       "ArtSize": {
         "type": "string",
@@ -5827,7 +5827,7 @@
           "book",
           "author",
           "series",
-          "show",
+          "podcast",
           "episode",
           "recent"
         ],
@@ -5874,7 +5874,7 @@
           },
           "hasRequests": {
             "type": "boolean",
-            "description": "Whether the person has any request under way, but for shows."
+            "description": "Whether the person has any request under way, but for podcasts."
           }
         },
         "required": [
@@ -5892,7 +5892,7 @@
           "book",
           "author",
           "series",
-          "show",
+          "podcast",
           "episode"
         ],
         "description": "What a result is. A `track` is a song."
@@ -5914,14 +5914,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -5932,7 +5932,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -5940,7 +5940,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "duration": {
             "type": [
@@ -5966,7 +5966,7 @@
           },
           "inYourLibrary": {
             "type": "boolean",
-            "description": "Whether it is yours, and not just the household's: a track or an episode by its album or show, a person or a series by what of yours names them."
+            "description": "Whether it is yours, and not just the household's: a track or an episode by its album or podcast, a person or a series by what of yours names them."
           }
         },
         "required": [
@@ -6003,14 +6003,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -6021,7 +6021,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -6029,7 +6029,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "author": {
             "type": [
@@ -6099,7 +6099,7 @@
         ],
         "description": "A book the library lacks. One the household holds is not listed, unless the person's own request brought it."
       },
-      "SearchShow": {
+      "SearchPodcast": {
         "type": "object",
         "properties": {
           "ref": {
@@ -6118,14 +6118,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -6136,7 +6136,7 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability",
@@ -6144,7 +6144,7 @@
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "host": {
             "type": [
@@ -6181,7 +6181,7 @@
                 "type": "null"
               }
             ],
-            "description": "The household's show; null while it has none."
+            "description": "The household's podcast; null while it has none."
           },
           "following": {
             "type": "boolean",
@@ -6227,14 +6227,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -6245,14 +6245,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "artists": {
             "type": "array",
@@ -6371,7 +6371,7 @@
             "description": "As in `albums`."
           },
           "podcast": {
-            "$ref": "#/components/schemas/SearchShow",
+            "$ref": "#/components/schemas/SearchPodcast",
             "description": "As in `podcasts`."
           },
           "song": {
@@ -6464,7 +6464,7 @@
           "podcasts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SearchShow"
+              "$ref": "#/components/schemas/SearchPodcast"
             },
             "description": "Podcasts and YouTube channels."
           },
@@ -6512,7 +6512,7 @@
           },
           "hasRequests": {
             "type": "boolean",
-            "description": "Whether the person has any request under way, but for shows."
+            "description": "Whether the person has any request under way, but for podcasts."
           }
         },
         "required": [
@@ -6601,13 +6601,13 @@
           "publishedAt",
           "duration"
         ],
-        "description": "An episode of a show the library lacks: to read about, not to play."
+        "description": "An episode of a podcast the library lacks: to read about, not to play."
       },
-      "SearchShowPage": {
+      "SearchPodcastPage": {
         "type": "object",
         "properties": {
-          "show": {
-            "$ref": "#/components/schemas/SearchShow",
+          "podcast": {
+            "$ref": "#/components/schemas/SearchPodcast",
             "description": "Its row, as a search lists it."
           },
           "description": {
@@ -6626,11 +6626,11 @@
           }
         },
         "required": [
-          "show",
+          "podcast",
           "description",
           "episodes"
         ],
-        "description": "A show, to look at before following it."
+        "description": "A podcast, to look at before following it."
       },
       "LyricsStatus": {
         "type": "string",
@@ -6762,7 +6762,7 @@
           "music",
           "mix"
         ],
-        "description": "`listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14 days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too."
+        "description": "`listening`: books and podcasts to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and podcasts that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some podcasts: those with an unplayed episode of the last 14 days, which play them in turn. A podcast or an episode that comes out joins by itself, while it plays too."
       },
       "ListCounts": {
         "type": "object",
@@ -6772,10 +6772,10 @@
             "minimum": 0,
             "description": "Books."
           },
-          "show": {
+          "podcast": {
             "type": "integer",
             "minimum": 0,
-            "description": "Shows."
+            "description": "Podcasts."
           },
           "episode": {
             "type": "integer",
@@ -6785,7 +6785,7 @@
         },
         "required": [
           "book",
-          "show",
+          "podcast",
           "episode"
         ],
         "description": "How many of a list's entries are of each kind. Songs are in the list's `count` alone."
@@ -6804,7 +6804,7 @@
           },
           "theDigest": {
             "type": "boolean",
-            "description": "True on The Digest, the one every person has, of every show they follow."
+            "description": "True on The Digest, the one every person has, of every podcast they follow."
           },
           "fixed": {
             "type": "boolean",
@@ -6819,12 +6819,12 @@
                 "type": "null"
               }
             ],
-            "description": "Which of a show's episodes a digest plays first; null on any other list."
+            "description": "Which of a podcast's episodes a digest plays first; null on any other list."
           },
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "How many entries it shows now; of a digest, the shows with something new."
+            "description": "How many entries it shows now; of a digest, the podcasts with something new."
           },
           "counts": {
             "$ref": "#/components/schemas/ListCounts"
@@ -6835,7 +6835,7 @@
               "type": "string"
             },
             "maxItems": 4,
-            "description": "Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows."
+            "description": "Pictures for its card, at most 4, none twice: of its entries, or of a digest's podcasts."
           },
           "importedFrom": {
             "type": [
@@ -6887,7 +6887,7 @@
         "type": "string",
         "enum": [
           "book",
-          "show",
+          "podcast",
           "episode",
           "song"
         ],
@@ -6898,7 +6898,7 @@
         "properties": {
           "ref": {
             "$ref": "#/components/schemas/MediaRef",
-            "description": "The book, or the show's episode."
+            "description": "The book, or the podcast's episode."
           },
           "chapter": {
             "type": "integer",
@@ -6933,14 +6933,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named."
           },
           "art": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+            "description": "The path of its picture on this server, or of its album's or its podcast's; null when it has none."
           },
           "parent": {
             "anyOf": [
@@ -6951,14 +6951,14 @@
                 "type": "null"
               }
             ],
-            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+            "description": "The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that."
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
           },
           "youtube": {
             "type": "boolean",
-            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+            "description": "True on a podcast that is a YouTube channel, and on its episodes; left out on everything else."
           },
           "progress": {
             "type": [
@@ -6971,14 +6971,14 @@
           },
           "finished": {
             "type": "boolean",
-            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song."
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a podcast. Never true of a song."
           },
           "sub": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The `creators` in one line, or an episode's show; null when nobody is named."
+            "description": "The `creators` in one line, or an episode's podcast; null when nobody is named."
           },
           "publishedAt": {
             "type": [
@@ -6993,7 +6993,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "In seconds; null on a show, and when it is not known."
+            "description": "In seconds; null on a podcast, and when it is not known."
           },
           "next": {
             "$ref": "#/components/schemas/ListItemNext",
@@ -7030,7 +7030,7 @@
           },
           "theDigest": {
             "type": "boolean",
-            "description": "True on The Digest, the one every person has, of every show they follow."
+            "description": "True on The Digest, the one every person has, of every podcast they follow."
           },
           "fixed": {
             "type": "boolean",
@@ -7045,12 +7045,12 @@
                 "type": "null"
               }
             ],
-            "description": "Which of a show's episodes a digest plays first; null on any other list."
+            "description": "Which of a podcast's episodes a digest plays first; null on any other list."
           },
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "How many entries it shows now; of a digest, the shows with something new."
+            "description": "How many entries it shows now; of a digest, the podcasts with something new."
           },
           "counts": {
             "$ref": "#/components/schemas/ListCounts"
@@ -7061,7 +7061,7 @@
               "type": "string"
             },
             "maxItems": 4,
-            "description": "Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows."
+            "description": "Pictures for its card, at most 4, none twice: of its entries, or of a digest's podcasts."
           },
           "importedFrom": {
             "type": [
@@ -7078,19 +7078,19 @@
             "minimum": 0,
             "description": "When its name, order or entries were last changed, in milliseconds since the epoch; left out on a list Auralis works out, which can change by itself."
           },
-          "shows": {
+          "podcasts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LibraryEntry"
             },
-            "description": "A digest's shows: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list."
+            "description": "A digest's podcasts: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list."
           },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ListItem"
             },
-            "description": "Its entries in order. A digest's are those of its shows with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out."
+            "description": "Its entries in order. A digest's are those of its podcasts with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out."
           },
           "import": {
             "anyOf": [
@@ -7115,7 +7115,7 @@
           "counts",
           "covers",
           "importedFrom",
-          "shows",
+          "podcasts",
           "items",
           "import"
         ],
@@ -7133,17 +7133,17 @@
             "maxLength": 200,
             "description": "1 to 200 characters, without the spaces around them."
           },
-          "shows": {
+          "podcasts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MediaRef"
             },
             "maxItems": 1000,
-            "description": "A digest's shows, at most 1,000; refused on any other kind."
+            "description": "A digest's podcasts, at most 1,000; refused on any other kind."
           },
           "order": {
             "$ref": "#/components/schemas/EpisodeOrder",
-            "description": "Which of a show's episodes a digest plays first, the oldest unless given; refused on any other kind."
+            "description": "Which of a podcast's episodes a digest plays first, the oldest unless given; refused on any other kind."
           }
         },
         "required": [
@@ -7165,13 +7165,13 @@
             "$ref": "#/components/schemas/EpisodeOrder",
             "description": "A digest's alone."
           },
-          "shows": {
+          "podcasts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MediaRef"
             },
             "maxItems": 1000,
-            "description": "A custom digest's alone: all its shows from now on, at most 1,000."
+            "description": "A custom digest's alone: all its podcasts from now on, at most 1,000."
           }
         },
         "description": "A change to a list: only what is named changes."
@@ -9806,7 +9806,7 @@
     "/api/requests": {
       "post": {
         "summary": "Request something for the household, or join the request already under way for it",
-        "description": "Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A show the household holds already is followed at once.",
+        "description": "Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A podcast the household holds already is followed at once.",
         "security": [
           {
             "session": []
@@ -9942,7 +9942,7 @@
         "operationId": "listRequests",
         "responses": {
           "200": {
-            "description": "Requests under way, those waiting for a choice of release, and the shows being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.",
+            "description": "Requests under way, those waiting for a choice of release, and the podcasts being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11131,7 +11131,7 @@
     },
     "/api/library/{medium}": {
       "get": {
-        "summary": "The signed-in person's books, podcast shows or albums",
+        "summary": "The signed-in person's books, podcasts or albums",
         "security": [
           {
             "session": []
@@ -11293,7 +11293,7 @@
         "operationId": "getFeed",
         "responses": {
           "200": {
-            "description": "Up next, then their second most recent book and show: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves.",
+            "description": "Up next, then their second most recent book and podcast: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11426,7 +11426,7 @@
         "operationId": "getFeedShelves",
         "responses": {
           "200": {
-            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.",
+            "description": "Shelves of songs, albums, books and podcasts from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11603,8 +11603,8 @@
     },
     "/api/items/{ref}": {
       "get": {
-        "summary": "One book, show, episode or album the signed-in person may open",
-        "description": "A book has its chapters, a show its episodes, an album its tracks, and an episode its show and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.",
+        "summary": "One book, podcast, episode or album the signed-in person may open",
+        "description": "A book has its chapters, a podcast its episodes, an album its tracks, and an episode its podcast and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.",
         "security": [
           {
             "session": []
@@ -11632,7 +11632,7 @@
             "required": false,
             "name": "sort",
             "in": "query",
-            "description": "The order, for this answer alone. Without it, the one the person chose for the show (`PUT /api/items/{ref}/sort`), else the show's own: the oldest first for a serial, the newest first for any other. Any other page ignores it."
+            "description": "The order, for this answer alone. Without it, the one the person chose for the podcast (`PUT /api/items/{ref}/sort`), else the podcast's own: the oldest first for a serial, the newest first for any other. Any other page ignores it."
           }
         ],
         "responses": {
@@ -11725,7 +11725,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows.",
+            "description": "The episodes this device goes on to after it, as the person last listened to its podcast, or the next book of the series, worked out now; empty when nothing follows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11789,8 +11789,8 @@
     },
     "/api/items/{ref}/sort": {
       "put": {
-        "summary": "Choose the order of a show's episodes, for yourself on every device",
-        "description": "The show's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the show is left to go on with.",
+        "summary": "Choose the order of a podcast's episodes, for yourself on every device",
+        "description": "The podcast's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the podcast is left to go on with.",
         "security": [
           {
             "session": []
@@ -11799,7 +11799,7 @@
             "bearer": []
           }
         ],
-        "operationId": "sortShow",
+        "operationId": "sortPodcast",
         "parameters": [
           {
             "schema": {
@@ -11908,8 +11908,8 @@
     },
     "/api/subscriptions/{ref}": {
       "put": {
-        "summary": "Follow a show the household holds: it joins your library and The Digest",
-        "description": "For a show the household lacks, `POST /api/requests` asks for it, and follows it.",
+        "summary": "Follow a podcast the household holds: it joins your library and The Digest",
+        "description": "For a podcast the household lacks, `POST /api/requests` asks for it, and follows it.",
         "security": [
           {
             "session": []
@@ -11918,7 +11918,7 @@
             "bearer": []
           }
         ],
-        "operationId": "followShow",
+        "operationId": "followPodcast",
         "parameters": [
           {
             "schema": {
@@ -11933,7 +11933,7 @@
         ],
         "responses": {
           "200": {
-            "description": "You follow the show.",
+            "description": "You follow the podcast.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11995,7 +11995,7 @@
         }
       },
       "delete": {
-        "summary": "Unfollow a show: it leaves your library and your digests, for you alone",
+        "summary": "Unfollow a podcast: it leaves your library and your digests, for you alone",
         "description": "It stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then.",
         "security": [
           {
@@ -12005,7 +12005,7 @@
             "bearer": []
           }
         ],
-        "operationId": "unfollowShow",
+        "operationId": "unfollowPodcast",
         "parameters": [
           {
             "schema": {
@@ -12020,7 +12020,7 @@
         ],
         "responses": {
           "200": {
-            "description": "You no longer follow the show.",
+            "description": "You no longer follow the podcast.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13261,7 +13261,7 @@
         }
       }
     },
-    "/api/search/shows": {
+    "/api/search/podcasts": {
       "get": {
         "summary": "A podcast or YouTube channel a search found, to look at before following it",
         "security": [
@@ -13272,7 +13272,7 @@
             "bearer": []
           }
         ],
-        "operationId": "getSearchShow",
+        "operationId": "getSearchPodcast",
         "parameters": [
           {
             "schema": {
@@ -13312,13 +13312,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SearchShowPage"
+                  "$ref": "#/components/schemas/SearchPodcastPage"
                 }
               }
             }
           },
           "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.\n- `not_an_address`: `feedUrl` is not the address of a feed.",
+            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `one_address`: Name the podcast by exactly one of `feedUrl` and `youtubeChannelId`.\n- `not_an_address`: `feedUrl` is not the address of a feed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13518,7 +13518,7 @@
         }
       }
     },
-    "/api/search/shows/{itunesId}/art": {
+    "/api/search/podcasts/{itunesId}/art": {
       "get": {
         "summary": "The cover of a podcast iTunes' search found, from Apple's image hosts",
         "security": [
@@ -13529,7 +13529,7 @@
             "bearer": []
           }
         ],
-        "operationId": "getSearchShowArt",
+        "operationId": "getSearchPodcastArt",
         "parameters": [
           {
             "schema": {
@@ -13615,7 +13615,7 @@
             "bearer": []
           }
         ],
-        "operationId": "getSearchShowArtHead",
+        "operationId": "getSearchPodcastArtHead",
         "parameters": [
           {
             "schema": {
@@ -13656,7 +13656,7 @@
         }
       }
     },
-    "/api/search/index-shows/{indexId}/art": {
+    "/api/search/index-podcasts/{indexId}/art": {
       "get": {
         "summary": "The cover of a podcast PodcastIndex found, from the address it gave",
         "security": [
@@ -13667,7 +13667,7 @@
             "bearer": []
           }
         ],
-        "operationId": "getSearchIndexShowArt",
+        "operationId": "getSearchIndexPodcastArt",
         "parameters": [
           {
             "schema": {
@@ -13753,7 +13753,7 @@
             "bearer": []
           }
         ],
-        "operationId": "getSearchIndexShowArtHead",
+        "operationId": "getSearchIndexPodcastArtHead",
         "parameters": [
           {
             "schema": {
@@ -14177,7 +14177,7 @@
       },
       "post": {
         "summary": "Make a listening list, a podcast playlist, a mix or a custom digest",
-        "description": "Any list but a digest starts empty. `not_found` is for a show named that is not indexed or not yours to open.",
+        "description": "Any list but a digest starts empty. `not_found` is for a podcast named that is not indexed or not yours to open.",
         "security": [
           {
             "session": []
@@ -14209,7 +14209,7 @@
             }
           },
           "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
+            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14318,7 +14318,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
+            "description": "Its summary, a digest's podcasts, and its entries: a digest's podcasts with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14380,8 +14380,8 @@
         }
       },
       "patch": {
-        "summary": "Rename a list, change a digest's order, or choose a custom digest's shows",
-        "description": "A refused change changes nothing. The Digest and In Progress keep their name and shows; only a digest has an order and shows.",
+        "summary": "Rename a list, change a digest's order, or choose a custom digest's podcasts",
+        "description": "A refused change changes nothing. The Digest and In Progress keep their name and podcasts; only a digest has an order and podcasts.",
         "security": [
           {
             "session": []
@@ -14426,7 +14426,7 @@
             }
           },
           "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
+            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14609,7 +14609,7 @@
     "/api/lists/{id}/items": {
       "post": {
         "summary": "Add an entry to the end of a list",
-        "description": "A listening list and a mix take books and shows, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.",
+        "description": "A listening list and a mix take books and podcasts, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.",
         "security": [
           {
             "session": []
@@ -14654,7 +14654,7 @@
             }
           },
           "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
+            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14782,7 +14782,7 @@
             }
           },
           "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
+            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.\n- `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- `list_full`: The list would hold more than the most it can, 1,000 entries.",
             "content": {
               "application/json": {
                 "schema": {

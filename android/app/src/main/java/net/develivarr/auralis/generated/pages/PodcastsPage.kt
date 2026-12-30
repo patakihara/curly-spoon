@@ -56,7 +56,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                 ),
                             )
                         },
-                        search = "Search your shows and their episodes",
+                        search = "Search your podcasts and their episodes",
                         platform = Platform.MOBILE,
                     ),
                 )
@@ -67,7 +67,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                         spy = true,
                         sections = listOf(
                             FrontLayerHeaderSection(title = ""),
-                            FrontLayerHeaderSection(title = "Shows"),
+                            FrontLayerHeaderSection(title = "Podcasts"),
                             FrontLayerHeaderSection(title = "Lists"),
                         ),
                         platform = Platform.MOBILE,
@@ -143,7 +143,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                             )
                             Section(
                                 SectionProps(
-                                    title = "Shows",
+                                    title = "Podcasts",
                                     platform = Platform.MOBILE,
                                     children = {
                                         LayoutGrid(
@@ -158,7 +158,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "deep-inertia-radio"))
+                                                                navController.navigate(Route.Podcast(ref = "deep-inertia-radio"))
                                                             },
                                                             unplayed = true,
                                                             status = null,
@@ -173,7 +173,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/deep-inertia-radio.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "tide-tables"))
+                                                                navController.navigate(Route.Podcast(ref = "tide-tables"))
                                                             },
                                                             unplayed = false,
                                                             status = "Searching…",
@@ -188,7 +188,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/fleeting-verses.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "fleeting-verses"))
+                                                                navController.navigate(Route.Podcast(ref = "fleeting-verses"))
                                                             },
                                                             unplayed = true,
                                                             status = null,
@@ -203,7 +203,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/signal-noise.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "signal-noise"))
+                                                                navController.navigate(Route.Podcast(ref = "signal-noise"))
                                                             },
                                                             unplayed = false,
                                                             status = null,
@@ -218,7 +218,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/sonic-tales.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "sonic-tales"))
+                                                                navController.navigate(Route.Podcast(ref = "sonic-tales"))
                                                             },
                                                             unplayed = true,
                                                             status = null,
@@ -233,7 +233,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/tears-of-ice.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "tears-of-ice"))
+                                                                navController.navigate(Route.Podcast(ref = "tears-of-ice"))
                                                             },
                                                             unplayed = false,
                                                             status = null,
@@ -248,7 +248,7 @@ fun PodcastsPage(navController: NavController, actions: PageActions) {
                                                             width = "100%",
                                                             image = "/art/the-long-read.jpg",
                                                             onClick = {
-                                                                navController.navigate(Route.Show(ref = "the-long-read"))
+                                                                navController.navigate(Route.Podcast(ref = "the-long-read"))
                                                             },
                                                             unplayed = true,
                                                             status = null,

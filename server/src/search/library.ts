@@ -9,7 +9,7 @@
  * query starting a word of the title (2); or matched through people, series or words spread
  * across them (3). The artists, authors and series that matching rows name become results of
  * their own when their name holds every word, tiered on their name the same way; narrators and
- * hosts have no id upstream, so they don't. Within a tier, albums, books, shows, people and series
+ * hosts have no id upstream, so they don't. Within a tier, albums, books, podcasts, people and series
  * come before tracks and episodes; then the closer match: in the tiers a title or name decides,
  * the fewer words, and through people or series, bm25; then the title's words, the kind and the
  * ref: one order over every row, so a kinds filter only hides rows.
@@ -31,7 +31,7 @@ import { searchTokens } from '../text/fold.js';
 import type { NameKind, SearchName } from '../libraryIndex/searchText.js';
 import { RESULT_LIMIT, type Ranked, type SearchSource, type SourceResult } from './sources.js';
 
-const ITEM_KINDS: readonly IndexKind[] = ['book', 'show', 'episode', 'album', 'track'];
+const ITEM_KINDS: readonly IndexKind[] = ['book', 'podcast', 'episode', 'album', 'track'];
 
 /** Kinds that rank after the others of their tier: an album beats its title track. */
 const LATER_KINDS: readonly IndexKind[] = ['track', 'episode'];

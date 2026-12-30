@@ -11,11 +11,11 @@ import { answer } from './loads';
 
 /**
  * What the pages' menus do with your lists, through `/api/lists`. A list's own menu turns a digest
- * round, takes a show off a custom digest or a title off a mix, imports a list from Spotify again once its import is
+ * round, takes a podcast off a custom digest or a title off a mix, imports a list from Spotify again once its import is
  * not running, and renames or deletes any list but Auralis's own. A pasted playlist link imports a
  * new one (`importPlaylist`). A book's,
- * a show's or an episode's menu adds it to each of your lists that takes it, or to a new one: a
- * playlist takes episodes, a listening list or a mix books and shows, a custom digest shows. The shell has
+ * a podcast's or an episode's menu adds it to each of your lists that takes it, or to a new one: a
+ * playlist takes episodes, a listening list or a mix books and podcasts, a custom digest podcasts. The shell has
  * no field or dialog of its own, so a name is asked for, and a deletion confirmed, through `Ask`:
  * the browser's own prompt in the app.
  */
@@ -65,9 +65,9 @@ const NEW: Record<ListKind, string> = {
 const reimportable = ({ import: of }: ListDetail) =>
   of !== null && (of.state === 'stopped' || (of.state === 'done' && !of.fromFile));
 
-/** What `list`'s menu takes off it: a digest's shows, a mix's titles; no other list has a Remove. */
+/** What `list`'s menu takes off it: a digest's podcasts, a mix's titles; no other list has a Remove. */
 const titlesOf = (list: ListDetail): readonly { ref: MediaRef; title: string }[] =>
-  list.kind === 'digest' ? list.shows : list.kind === 'mix' ? list.items : [];
+  list.kind === 'digest' ? list.podcasts : list.kind === 'mix' ? list.items : [];
 
 /** List `list`'s own menu. */
 export function listMenu(list: ListDetail): MenuItem[] {
@@ -112,7 +112,7 @@ const opened = (api: ApiClient, id: string) =>
 const changed = (
   api: ApiClient,
   id: string,
-  body: { name?: string; order?: 'oldest' | 'newest'; shows?: MediaRef[] },
+  body: { name?: string; order?: 'oldest' | 'newest'; podcasts?: MediaRef[] },
 ) =>
   answer(api.PATCH('/api/lists/{id}', { params: { path: { id } }, body }), (d) =>
     ListDetail.parse(d),
@@ -161,7 +161,7 @@ export async function listVerb(
     const refs = titlesOf(list)
       .map(({ ref }) => ref)
       .filter((ref) => mediaRefKey(ref) !== dropped);
-    if (list.kind === 'digest') await changed(api, id, { shows: refs });
+    if (list.kind === 'digest') await changed(api, id, { podcasts: refs });
     else {
       await answer(
         api.PUT('/api/lists/{id}/items', { params: { path: { id } }, body: { refs } }),
@@ -202,7 +202,7 @@ export async function itemVerb(
     const id = key.slice('add:'.length);
     const list = await opened(api, id);
     if (list.kind === 'digest') {
-      await changed(api, id, { shows: [...list.shows.map((show) => show.ref), item] });
+      await changed(api, id, { podcasts: [...list.podcasts.map((podcast) => podcast.ref), item] });
     } else await addTo(api, id, item);
     return null;
   }
@@ -212,7 +212,7 @@ export async function itemVerb(
     if (name === null) return null;
     const made = await answer(
       api.POST('/api/lists', {
-        body: kind === 'digest' ? { kind, name, shows: [item] } : { kind, name },
+        body: kind === 'digest' ? { kind, name, podcasts: [item] } : { kind, name },
       }),
       (d) => ListDetail.parse(d),
     );

@@ -13,7 +13,7 @@ A 401 on any call means signing in again. `GET /api/health` needs no sign-in, an
 
 - **Refs.** An item is named by a `MediaRef`, `{ source, id }`; in a path or a query it is written `source:id`. Keep it as it comes.
 - **Units.** New fields are in seconds, or, where the name ends in `Ms`, in milliseconds; a name that ends in `At` is a moment, in milliseconds since the epoch. Some fields of today are otherwise, such as `startAt` and `endAt`, which are seconds into an item, and `ms`, `from` and `at`; each says its own.
-- **One card.** Every row that shows a thing says `kind`, `title`, `creators`, `art`, `parent` (an episode's show, a song's album), `availability` and `youtube` by those names, so one card draws them all; one of the library also says `progress` and `finished`. Other names beside them, such as `sub` and `artist`, say the same in another form. Three things differ: a list calls a `track` a `song`; a thing to ask for has in `ref` what to ask by, in `item` what it became, and in `progress` its download; and a page's own episodes and tracks say only what the page does not.
+- **One card.** Every row that shows a thing says `kind`, `title`, `creators`, `art`, `parent` (an episode's podcast, a song's album), `availability` and `youtube` by those names, so one card draws them all; one of the library also says `progress` and `finished`. Other names beside them, such as `sub` and `artist`, say the same in another form. Three things differ: a list calls a `track` a `song`; a thing to ask for has in `ref` what to ask by, in `item` what it became, and in `progress` its download; and a page's own episodes and tracks say only what the page does not.
 - **Nothing there.** A field that is always sent is null when it has nothing to say, and its description says when that is. One that is not required is left out.
 - **Words.** Titles and names are as their source has them. All else a person reads is the client's to say: states and reasons come as fixed words.
 - **Pictures and sound** come as ready addresses, each a path on this server (`art`, `url`), and need the sign-in like any call. Every `art` takes `?size=` `small`, `medium` or `large`.
@@ -31,7 +31,7 @@ There are two ways to play, and a player keeps to one of them.
 
 **By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. It tells `position` every 10 seconds or so, and at each pause and seek. As it goes on to the next entry by itself, it tells a last `position` at the end of the one that is over, then `started`, in one batch. Without that `position` the listening since the one before is lost, and an episode or a book last told of more than 30 seconds from its end is not finished. With nothing to go on to, the `position` is all there is to tell. A seek into another chapter of the book that plays is told going forward as `started`, which is at the chapter's start, then a `position` with the exact place; and going back as a `position` with `backTo`.
 
-A session's answer is all it takes to begin anything: what `currents` has says what it is, of which show, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:
+A session's answer is all it takes to begin anything: what `currents` has says what it is, of which podcast, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:
 
 - **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.
 - **An open play**, which makes one listen of what is told. To have one:
@@ -60,7 +60,7 @@ Where an added item lands goes by the person's queue style. A _whole thing_ is a
 | Play next, a whole thing | front of `user`                                  | front of `user`                                   | `line`, after its Next                              |
 | Play last, anything      | end of `user`                                    | end of `user`                                     | end of `line`                                       |
 
-Playing one song or episode moves nothing else, but an episode played from its show's page takes the place of what the queue played from, as a whole thing does.
+Playing one song or episode moves nothing else, but an episode played from its podcast's page takes the place of what the queue played from, as a whole thing does.
 
 What is put next in the queue that is not active plays once the current item ends, and the controls move there (`switchAfterCurrent`); what is put last there waits until the active queue has nothing left but autoplay (`called`, `switchAtEnd`).
 
@@ -74,7 +74,7 @@ A player can wait for each answer and hold only what it says. One that goes on w
 - it loops the one song that repeats;
 - it finds the files of what it has just added, which only an answer names, at `/api/media/{ref}/tracks/0` for a song or an episode, and in `GET /api/downloads/{ref}` for a book.
 
-The server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a show holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.
+The server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a podcast holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.
 
 Of a list longer than those, a player adds to `more` what lands past them. When a whole thing played now takes the place of entries past them, only the answer says how many went, so `more` stays as it is till then. When a whole thing in a cut `line` is reached, what `more` counts there goes along to `context`, as only the server knows how much of it is of that thing.
 

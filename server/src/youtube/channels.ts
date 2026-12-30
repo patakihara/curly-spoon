@@ -1,5 +1,5 @@
 /**
- * YouTube channels as shows. A channel someone follows is read a few times a day, and each of its
+ * YouTube channels as podcasts. A channel someone follows is read a few times a day, and each of its
  * new videos is made ready one at a time: its details asked, its audio resolved and its first bytes
  * fetched, so its feed names an exact length and Audiobookshelf's episode shows without the whole
  * file being downloaded. The rest is fetched when somebody plays it. Until Audiobookshelf has an episode
@@ -41,7 +41,7 @@ import {
 } from '../store/youtube.js';
 import { emptyCounts } from '../libraryIndex/store.js';
 import { channelFeedUrl } from '../libraryIndex/channelFeed.js';
-import { awaitedInUse, showAwaited } from '../libraryIndex/awaited.js';
+import { awaitedInUse, podcastAwaited } from '../libraryIndex/awaited.js';
 import { channelFeed } from './feed.js';
 import { type FollowedChannel, followedChannels } from '../libraryIndex/youtube.js';
 
@@ -50,7 +50,7 @@ export const READ_EVERY_MS = 6 * 3_600_000;
 /** How often the job takes a turn, so a hundred videos take about 35 minutes. */
 export const TURN_EVERY_MS = 20_000;
 const REINDEX_EVERY_MS = 10 * 60_000;
-/** How often a show is read again, and for how long, once the stubs were told of new episodes in it. */
+/** How often a podcast is read again, and for how long, once the stubs were told of new episodes in it. */
 const REINDEX_SOON_MS = 30_000;
 const SOON_FOR_MS = 5 * 60_000;
 const TELL_AT_TIMES = 10;
@@ -105,8 +105,8 @@ export interface ChannelsDeps {
   music: Pick<Music, 'openEpisode' | 'holdsEpisode'>;
   /** Where Audiobookshelf reaches the feeds, with no trailing slash. */
   origin: string;
-  /** Reads one show from Audiobookshelf into the library index now; absent, its hourly job does. */
-  reindex?: (showId: string) => Promise<void>;
+  /** Reads one podcast from Audiobookshelf into the library index now; absent, its hourly job does. */
+  reindex?: (podcastId: string) => Promise<void>;
   /** Tells the podcast stubs that a feed lists new episodes; absent, they find them on their own time. */
   tell?: () => Promise<void>;
   now: () => number;
@@ -157,7 +157,7 @@ export class Channels {
   /** Whether the last audio asked for was refused at its address. */
   private addressRefused = false;
 
-  /** When each show was last read into the index from here. */
+  /** When each podcast was last read into the index from here. */
   private readonly reindexed = new Map<string, number>();
 
   /** Per followed channel, how many episodes the stubs were last told of, and when. */
@@ -235,18 +235,18 @@ export class Channels {
 
   /** One turn of the job: a channel read, or a video made ready, or nothing. */
   async turn(): Promise<void> {
-    const shows = followedChannels(this.deps.db);
-    await this.tellNew(shows);
-    await this.reindexBehind(shows);
+    const podcasts = followedChannels(this.deps.db);
+    await this.tellNew(podcasts);
+    await this.reindexBehind(podcasts);
     if (this.resting() !== null) return;
-    const followed = shows.map(({ channelId }) => channelId);
+    const followed = podcasts.map(({ channelId }) => channelId);
     try {
       const due = channelDue(this.deps.db, followed, this.deps.now());
       if (due !== null) await this.read(due);
       const channelId = due ?? (await this.readyOne(followed));
-      const show = shows.find((one) => one.channelId === channelId);
-      if (show !== undefined) {
-        showAwaited(this.deps.db, show.showId, this.deps.now(), emptyCounts());
+      const podcast = podcasts.find((one) => one.channelId === channelId);
+      if (podcast !== undefined) {
+        podcastAwaited(this.deps.db, podcast.podcastId, this.deps.now(), emptyCounts());
       }
     } catch (error) {
       if (!(error instanceof YoutubeResting)) throw error;
@@ -254,13 +254,13 @@ export class Channels {
   }
 
   /** Tells the stubs once for all channels that have enough new episodes to be worth a run. */
-  private async tellNew(shows: readonly FollowedChannel[]): Promise<void> {
+  private async tellNew(podcasts: readonly FollowedChannel[]): Promise<void> {
     const { db, now, tell, log } = this.deps;
     if (tell === undefined) return;
     const before = this.told;
     this.told = new Map();
     let worthIt = false;
-    for (const { channelId, showId, indexed } of shows) {
+    for (const { channelId, podcastId, indexed } of podcasts) {
       // After a restart, what the index holds is what the stubs have listed.
       const last = before.get(channelId) ?? { episodes: indexed, at: -Infinity };
       const episodes = readyVideos(db, channelId).length;
@@ -272,7 +272,7 @@ export class Channels {
       this.told.set(channelId, enough ? { episodes, at: now() } : last);
       if (!enough) continue;
       worthIt = true;
-      this.reindexed.set(showId, now());
+      this.reindexed.set(podcastId, now());
     }
     if (!worthIt) return;
     await tell().catch((error: unknown) =>
@@ -281,25 +281,28 @@ export class Channels {
   }
 
   /**
-   * Shows Audiobookshelf may have found new episodes of since the index was last written: those with
-   * fewer episodes indexed than their feed lists, one show a turn, each at most every ten minutes, or
+   * Podcasts Audiobookshelf may have found new episodes of since the index was last written: those with
+   * fewer episodes indexed than their feed lists, one podcast a turn, each at most every ten minutes, or
    * more often just after the stubs were told of it.
    */
-  private async reindexBehind(shows: readonly FollowedChannel[]): Promise<void> {
+  private async reindexBehind(podcasts: readonly FollowedChannel[]): Promise<void> {
     const { db, now, reindex } = this.deps;
     const every = (channelId: string) =>
       now() - (this.told.get(channelId)?.at ?? -Infinity) < SOON_FOR_MS
         ? REINDEX_SOON_MS
         : REINDEX_EVERY_MS;
-    const show = shows.find(
-      ({ channelId, showId, indexed }) =>
-        now() - (this.reindexed.get(showId) ?? -Infinity) >= every(channelId) &&
+    const podcast = podcasts.find(
+      ({ channelId, podcastId, indexed }) =>
+        now() - (this.reindexed.get(podcastId) ?? -Infinity) >= every(channelId) &&
         indexed < readyVideos(db, channelId).length,
     );
-    if (reindex === undefined || show === undefined) return;
-    this.reindexed.set(show.showId, now());
-    await reindex(show.showId).catch((error: unknown) =>
-      this.deps.log.warn({ reason: reasonOf(error) }, 'a channel’s show could not be read again'),
+    if (reindex === undefined || podcast === undefined) return;
+    this.reindexed.set(podcast.podcastId, now());
+    await reindex(podcast.podcastId).catch((error: unknown) =>
+      this.deps.log.warn(
+        { reason: reasonOf(error) },
+        'a channel’s podcast could not be read again',
+      ),
     );
   }
 

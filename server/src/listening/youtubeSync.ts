@@ -255,14 +255,14 @@ export class YoutubeSync {
     await Promise.all(this.turns.values());
   }
 
-  /** The channels a person has added, and when: the shows they hold a claim on, whatever else they see. */
+  /** The channels a person has added, and when: the podcasts they hold a claim on, whatever else they see. */
   private channelsOf(userId: string): { id: string; at: number }[] {
     const { db } = this.deps;
-    const shows = new Map(
+    const podcasts = new Map(
       claimsOf(db, userId).flatMap(({ ref, at }) => (ref.source === 'abs' ? [[ref.id, at]] : [])),
     );
-    return followedChannels(db).flatMap(({ showId, channelId }) => {
-      const at = shows.get(showId);
+    return followedChannels(db).flatMap(({ podcastId, channelId }) => {
+      const at = podcasts.get(podcastId);
       return at === undefined ? [] : [{ id: channelId, at }];
     });
   }

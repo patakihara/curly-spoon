@@ -1,7 +1,7 @@
 /**
- * The signed-in person's library lists: their books, podcast shows or albums, from the whole
+ * The signed-in person's library lists: their books, podcasts or albums, from the whole
  * household's index. Theirs means what they requested, added, subscribed to or played: the claims
- * in the store, what their own Audiobookshelf says they have begun or finished (a show once any
+ * in the store, what their own Audiobookshelf says they have begun or finished (a podcast once any
  * episode is), and the albums of what their own Jellyfin says they have played. With the
  * `showEveryonesLibrary` setting, it means everything indexed. Their requests still on the way sit
  * beside the list, with their status. A list comes by title, by author, host or artist, or shuffled
@@ -77,7 +77,7 @@ async function playedAlbums(jellyfin: JellyfinClient): Promise<string[]> {
 /** What each list holds, and which requests wait to land in it. */
 const LISTS: Record<LibraryMedium, { kind: LibraryEntryKind; requests: RequestMedium[] }> = {
   books: { kind: 'book', requests: ['book'] },
-  podcasts: { kind: 'show', requests: ['podcast'] },
+  podcasts: { kind: 'podcast', requests: ['podcast'] },
   music: { kind: 'album', requests: ['album', 'song'] },
 };
 

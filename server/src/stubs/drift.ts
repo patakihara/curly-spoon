@@ -3,7 +3,7 @@
  * reconciler (`get_size_drifted_files`). A host that puts adverts in afresh serves another length
  * each time, so a hydrated file is often longer or shorter than the stub Audiobookshelf probed. It
  * does not notice a change inside a file, so the episode would keep the stub's length and never
- * finish. A scan of the show puts it right. Only sizes are read, so nothing hydrates.
+ * finish. A scan of the podcast puts it right. Only sizes are read, so nothing hydrates.
  */
 import { statSync } from 'node:fs';
 import type { HeldEpisode } from '../adapters/audiobookshelf/provision.js';
@@ -14,8 +14,8 @@ import { describe } from './logs.js';
 export const RESCAN_TIMEOUT_MS = 15 * 60 * 1000;
 export const RESCAN_POLL_MS = 15_000;
 
-/** A show's episodes, as Audiobookshelf holds them. */
-export interface HeldShow {
+/** A podcast's episodes, as Audiobookshelf holds them. */
+export interface HeldPodcast {
   readonly id: string;
   readonly name: string;
   readonly episodes: readonly HeldEpisode[];
@@ -46,7 +46,7 @@ export function drifted(
 
 export interface RescanOptions {
   readonly abs: {
-    showEpisodes(itemId: string): Promise<HeldEpisode[]>;
+    podcastEpisodes(itemId: string): Promise<HeldEpisode[]>;
     scanItem(itemId: string): Promise<void>;
   };
   readonly local: (absPath: string) => string | null;
@@ -60,12 +60,12 @@ export interface RescanOptions {
 }
 
 /**
- * Scans each show holding a drifted file, unless this pass has `scanned` it already, then waits until
+ * Scans each podcast holding a drifted file, unless this pass has `scanned` it already, then waits until
  * Audiobookshelf knows every one's size. Those still unknown after 15 minutes are noted, so that one
  * file it will not probe cannot hold hydration back every hour. Answers how many files had drifted.
  */
 export async function rescanDrifted(
-  shows: readonly HeldShow[],
+  podcasts: readonly HeldPodcast[],
   scanned: readonly string[],
   options: RescanOptions,
 ): Promise<number> {
@@ -74,7 +74,7 @@ export async function rescanDrifted(
   const stuck = readNotes(options.stuckFile);
   const waiting = new Map<string, Map<string, number>>();
   let count = 0;
-  for (const { id, name, episodes } of shows) {
+  for (const { id, name, episodes } of podcasts) {
     const files = drifted(episodes, local);
     for (const [path, size] of files) if (stuck[path] === size) files.delete(path);
     if (files.size === 0) continue;
@@ -96,14 +96,14 @@ export async function rescanDrifted(
   for (;;) {
     for (const [id, files] of waiting) {
       try {
-        const left = drifted(await abs.showEpisodes(id), local);
+        const left = drifted(await abs.podcastEpisodes(id), local);
         for (const path of files.keys()) {
           const size = left.get(path);
           if (size === undefined) files.delete(path);
           else files.set(path, size);
         }
       } catch (error) {
-        log(`stubs job: a show being scanned could not be read: ${describe(error)}`);
+        log(`stubs job: a podcast being scanned could not be read: ${describe(error)}`);
       }
       if (files.size === 0) waiting.delete(id);
     }

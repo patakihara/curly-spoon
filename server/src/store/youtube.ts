@@ -1,5 +1,5 @@
 /**
- * YouTube channels followed as shows, and their videos: what each channel's feed is written from,
+ * YouTube channels followed as podcasts, and their videos: what each channel's feed is written from,
  * and what is still to be looked up. Every write is one statement or one transaction.
  */
 import { z } from 'zod';

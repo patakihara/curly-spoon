@@ -414,7 +414,7 @@ export interface paths {
         put?: never;
         /**
          * Request something for the household, or join the request already under way for it
-         * @description Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A show the household holds already is followed at once.
+         * @description Asks for a book, an album or a podcast the library lacks, named by a search row's `ref`. The same thing asked for by somebody else is one request, which you join. A podcast the household holds already is followed at once.
          */
         post: operations["createRequest"];
         delete?: never;
@@ -618,7 +618,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's books, podcast shows or albums */
+        /** The signed-in person's books, podcasts or albums */
         get: operations["listLibrary"];
         put?: never;
         post?: never;
@@ -741,8 +741,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One book, show, episode or album the signed-in person may open
-         * @description A book has its chapters, a show its episodes, an album its tracks, and an episode its show and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.
+         * One book, podcast, episode or album the signed-in person may open
+         * @description A book has its chapters, a podcast its episodes, an album its tracks, and an episode its podcast and notes. A song has no page: `not_found`, as is an artist, an author or a series, which Search names by a ref.
          */
         get: operations["getItem"];
         put?: never;
@@ -779,10 +779,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Choose the order of a show's episodes, for yourself on every device
-         * @description The show's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the show is left to go on with.
+         * Choose the order of a podcast's episodes, for yourself on every device
+         * @description The podcast's page lists its episodes in this order, and an episode played from now on is followed by those below it there; with the newest first, one that comes out later goes before them. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the podcast is left to go on with.
          */
-        put: operations["sortShow"];
+        put: operations["sortPodcast"];
         post?: never;
         delete?: never;
         options?: never;
@@ -799,16 +799,16 @@ export interface paths {
         };
         get?: never;
         /**
-         * Follow a show the household holds: it joins your library and The Digest
-         * @description For a show the household lacks, `POST /api/requests` asks for it, and follows it.
+         * Follow a podcast the household holds: it joins your library and The Digest
+         * @description For a podcast the household lacks, `POST /api/requests` asks for it, and follows it.
          */
-        put: operations["followShow"];
+        put: operations["followPodcast"];
         post?: never;
         /**
-         * Unfollow a show: it leaves your library and your digests, for you alone
+         * Unfollow a podcast: it leaves your library and your digests, for you alone
          * @description It stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then.
          */
-        delete: operations["unfollowShow"];
+        delete: operations["unfollowPodcast"];
         options?: never;
         head?: never;
         patch?: never;
@@ -987,7 +987,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/search/shows": {
+    "/api/search/podcasts": {
         parameters: {
             query?: never;
             header?: never;
@@ -995,7 +995,7 @@ export interface paths {
             cookie?: never;
         };
         /** A podcast or YouTube channel a search found, to look at before following it */
-        get: operations["getSearchShow"];
+        get: operations["getSearchPodcast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1022,7 +1022,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/search/shows/{itunesId}/art": {
+    "/api/search/podcasts/{itunesId}/art": {
         parameters: {
             query?: never;
             header?: never;
@@ -1030,17 +1030,17 @@ export interface paths {
             cookie?: never;
         };
         /** The cover of a podcast iTunes' search found, from Apple's image hosts */
-        get: operations["getSearchShowArt"];
+        get: operations["getSearchPodcastArt"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         /** The cover of a podcast iTunes' search found, from Apple's image hosts */
-        head: operations["getSearchShowArtHead"];
+        head: operations["getSearchPodcastArtHead"];
         patch?: never;
         trace?: never;
     };
-    "/api/search/index-shows/{indexId}/art": {
+    "/api/search/index-podcasts/{indexId}/art": {
         parameters: {
             query?: never;
             header?: never;
@@ -1048,13 +1048,13 @@ export interface paths {
             cookie?: never;
         };
         /** The cover of a podcast PodcastIndex found, from the address it gave */
-        get: operations["getSearchIndexShowArt"];
+        get: operations["getSearchIndexPodcastArt"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         /** The cover of a podcast PodcastIndex found, from the address it gave */
-        head: operations["getSearchIndexShowArtHead"];
+        head: operations["getSearchIndexPodcastArtHead"];
         patch?: never;
         trace?: never;
     };
@@ -1128,7 +1128,7 @@ export interface paths {
         put?: never;
         /**
          * Make a listening list, a podcast playlist, a mix or a custom digest
-         * @description Any list but a digest starts empty. `not_found` is for a show named that is not indexed or not yours to open.
+         * @description Any list but a digest starts empty. `not_found` is for a podcast named that is not indexed or not yours to open.
          */
         post: operations["createList"];
         delete?: never;
@@ -1156,8 +1156,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a list, change a digest's order, or choose a custom digest's shows
-         * @description A refused change changes nothing. The Digest and In Progress keep their name and shows; only a digest has an order and shows.
+         * Rename a list, change a digest's order, or choose a custom digest's podcasts
+         * @description A refused change changes nothing. The Digest and In Progress keep their name and podcasts; only a digest has an order and podcasts.
          */
         patch: operations["updateList"];
         trace?: never;
@@ -1177,7 +1177,7 @@ export interface paths {
         put: operations["setListItems"];
         /**
          * Add an entry to the end of a list
-         * @description A listening list and a mix take books and shows, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.
+         * @description A listening list and a mix take books and podcasts, a playlist episodes, and a music list songs. A digest takes none. An entry already on the list stays where it is.
          */
         post: operations["addListItem"];
         delete?: never;
@@ -1269,9 +1269,9 @@ export interface components {
          *     - 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.
          *     - 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.
          *     - 400 `use_keep`: A song is asked for with `POST /api/keep`.
-         *     - 400 `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.
+         *     - 400 `one_address`: Name the podcast by exactly one of `feedUrl` and `youtubeChannelId`.
          *     - 400 `not_an_address`: `feedUrl` is not the address of a feed.
-         *     - 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+         *     - 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.
          *     - 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
          *     - 400 `list_full`: The list would hold more than the most it can, 1,000 entries.
          *     - 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.
@@ -1334,17 +1334,17 @@ export interface components {
             at: number;
         };
         /**
-         * @description Which service an item is from: `abs`, Audiobookshelf (books, shows and episodes); `jellyfin` (albums and tracks); or `ytmusic`, YouTube Music (songs, by the video's id).
+         * @description Which service an item is from: `abs`, Audiobookshelf (books, podcasts and episodes); `jellyfin` (albums and tracks); or `ytmusic`, YouTube Music (songs, by the video's id).
          * @enum {string}
          */
         MediaSource: "abs" | "jellyfin" | "ytmusic";
-        /** @description A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its show's own feed. */
+        /** @description A pointer to an item, wherever it is named: where it is from, and its id there. In a path or a query it is written `<source>:<id>`. Keep it as it comes, and compare both parts. An `abs` id that begins with `feed-` is an episode that plays from its podcast's own feed. */
         MediaRef: {
             source: components["schemas"]["MediaSource"];
             /** @description The item's id at its source. */
             id: string;
         };
-        /** @description The album a song is on, or the show an episode is of. */
+        /** @description The album a song is on, or the podcast an episode is of. */
         Parent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1392,14 +1392,14 @@ export interface components {
             takenAt: number;
         };
         /**
-         * @description `show`; `playlist`, a mix or a digest; or `radio`.
+         * @description `podcast`; `playlist`, a mix or a digest; or `radio`.
          * @enum {string}
          */
-        QueueGoingKind: "show" | "playlist" | "radio";
+        QueueGoingKind: "podcast" | "playlist" | "radio";
         /** @description What keeps a queue going once nothing is left in it. */
         QueueGoing: {
             kind: components["schemas"]["QueueGoingKind"];
-            /** @description The show, or what a radio was started from: a song, or an episode or a show. Left out on a mix or a digest. */
+            /** @description The podcast, or what a radio was started from: a song, or an episode or a podcast. Left out on a mix or a digest. */
             ref?: components["schemas"]["MediaRef"];
             /** @description The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
             list?: string;
@@ -1410,11 +1410,11 @@ export interface components {
          * @description What kind of whole thing it is. `playlist` is any of the person's own lists.
          * @enum {string}
          */
-        PlayingFromKind: "album" | "playlist" | "show" | "book";
+        PlayingFromKind: "album" | "playlist" | "podcast" | "book";
         /** @description A whole thing, as a queue names it: by its `ref`, or a list of the person's by `list`. */
         QueueFrom: {
             kind: components["schemas"]["PlayingFromKind"];
-            /** @description The album, the show or the book; left out on a list. */
+            /** @description The album, the podcast or the book; left out on a list. */
             ref?: components["schemas"]["MediaRef"];
             /** @description The id of the list, as `GET /api/lists/{id}` takes it; left out on anything else. */
             list?: string;
@@ -1425,7 +1425,7 @@ export interface components {
          * @description What a thing is. A `track` is a song, whichever source it is from.
          * @enum {string}
          */
-        CardKind: "book" | "show" | "episode" | "album" | "track";
+        CardKind: "book" | "podcast" | "episode" | "album" | "track";
         /**
          * @description How the person put an entry in its queue: with Play next (`next`), or with Play last (`last`).
          * @enum {string}
@@ -1457,15 +1457,15 @@ export interface components {
             kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
-            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
+            /** @description Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
         /**
@@ -1492,20 +1492,20 @@ export interface components {
             kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
-            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
+            /** @description Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
         /** @description How fast a book or an episode plays for this person, on every device. The command `speed` changes it. */
         Speed: {
-            /** @description What the speed is kept for: the book, or the show the episode is of, so that all its episodes share it. The command names this. */
+            /** @description What the speed is kept for: the book, or the podcast the episode is of, so that all its episodes share it. The command names this. */
             of: components["schemas"]["MediaRef"];
             /** @description How many times normal speed: 1 until the person chooses. */
             rate: number;
@@ -1551,15 +1551,15 @@ export interface components {
             kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
-            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
+            /** @description Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The queue it is in. */
             queue: components["schemas"]["QueueType"];
@@ -1648,7 +1648,7 @@ export interface components {
          * @description By when each was published, the `oldest` or the `newest` first, or at `random`. In each, the parts of one story, as their titles number them, stand together, Part One first, where the order comes to one of them.
          * @enum {string}
          */
-        ShowSort: "oldest" | "newest" | "random";
+        PodcastSort: "oldest" | "newest" | "random";
         /**
          * @description `owned`: in the household's library, and plays. `streamable`: outside it, and plays all the same; `POST /api/keep` brings it in. `requested`: asked for and not there yet, `status` saying how far, or that it `failed`. `external`: neither.
          * @enum {string}
@@ -1671,15 +1671,15 @@ export interface components {
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The `creators` in one line, as the album credits them; null when nobody is named. */
             artist: string | null;
@@ -1789,7 +1789,7 @@ export interface components {
             signOn: boolean;
             /** @description True while the library index holds other numbers of albums or songs than Jellyfin does; else left out. */
             libraryDiffers?: boolean;
-            /** @description True where an `add` may start the radio of an episode or a show (`AddedOf`); left out where only a song has one. */
+            /** @description True where an `add` may start the radio of an episode or a podcast (`AddedOf`); left out where only a song has one. */
             episodeRadio?: boolean;
         };
         /** @description How everything but a success is answered. */
@@ -1973,14 +1973,14 @@ export interface components {
             kind: components["schemas"]["CardKind"];
             /** @description Of the book, the episode, the song or the album. */
             title: string;
-            /** @description Its artists, its authors, or an episode's show; null when nobody is named. */
+            /** @description Its artists, its authors, or an episode's podcast; null when nobody is named. */
             sub: string | null;
             /** @description The path of its picture on this server. Null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             variant: components["schemas"]["PlaybackVariant"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
         /** @description A named span of the whole item, across its files: a chapter in the second file starts after the whole first file. A track's `offset` finds the file it falls in. */
@@ -2083,7 +2083,7 @@ export interface components {
             /** @description Where the person is in it, and since when: at 0 once finished, and left out when never begun. */
             place?: components["schemas"]["QueuePosition"];
         };
-        /** @description A named place in an item. A podcast episode's is kept on its show. */
+        /** @description A named place in an item. A podcast episode's is kept on its podcast. */
         Bookmark: {
             ref: components["schemas"]["MediaRef"];
             /** @description Where in the item, in seconds from its start. It tells an item's bookmarks apart. Those made here are at whole seconds; one made by another client of Audiobookshelf may not be. */
@@ -2135,14 +2135,14 @@ export interface components {
             /** @description What it is, as `medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
             /** @description The path of the item's picture on this server; null until the library shows the item, and when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The one of the `creators`; null when nobody is named. */
             creator: string | null;
@@ -2177,7 +2177,7 @@ export interface components {
             inFlight: components["schemas"]["RequestView"][];
             /** @description Those that wait for the person to choose a release. */
             needsChoice: components["schemas"]["RequestView"][];
-            /** @description The shows they have asked to follow and are not following yet, also those that failed, which are in neither of the others. Left out by an older server. */
+            /** @description The podcasts they have asked to follow and are not following yet, also those that failed, which are in neither of the others. Left out by an older server. */
             subscribing?: components["schemas"]["RequestView"][];
         };
         /** @description A choice of release. */
@@ -2263,15 +2263,15 @@ export interface components {
             kind: components["schemas"]["CardKind"] | null;
             /** @description Of the song, the episode or the book, or of the chapter where the entry is one. Empty when it cannot be read now. */
             title: string;
-            /** @description Its artists, its show or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
+            /** @description Its artists, its podcast or its authors, in one line, or the book's title where the entry is a chapter; null when nobody is named, or it cannot be read now. */
             sub: string | null;
             /** @description How long the entry is, in seconds: the chapter, where it is one. Null when it is not known. */
             duration: number | null;
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
         /** @description A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest. */
@@ -2388,32 +2388,32 @@ export interface components {
          */
         QueueHow: "now" | "next" | "end" | "default";
         /**
-         * @description What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode or a show, without end.
+         * @description What an `add` is of. A `list` is any of the person's own lists; a `radio` is what is like a song, an episode or a podcast, without end.
          * @enum {string}
          */
-        AddedOfKind: "album" | "book" | "show" | "list" | "radio";
+        AddedOfKind: "album" | "book" | "podcast" | "list" | "radio";
         /**
          * @description The whole thing an `add` is of: the page an item was tapped on, or what is added whole. The server reads what it holds as the command applies, so a list edited while a player was offline goes in as it is now.
          *
-         *     A radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed. An episode's or a show's plays in the spoken queue: that episode, from where the person is in it, or what Play on the show plays, then an episode each of similar podcasts, followed or not, by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the rest soon after. Only when no source has anything does the queue stop.
+         *     A radio plays on from what it is started from. A song's plays in the music queue: that song, then songs like it without end, those the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed. An episode's or a podcast's plays in the spoken queue: that episode, from where the person is in it, or what Play on the podcast plays, then an episode each of similar podcasts, followed or not, by turns without end. What plays is autoplay's picks, listed in `upcoming` as they are worked out, whether that queue's autoplay is on or off. Of an episode's the first come some seconds after it was started, and the rest soon after. Only when no source has anything does the queue stop.
          *
-         *     An episode of a show the person does not follow plays straight from the show's feed. Its ref is `abs:feed-…`, an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played as any other, but it is in no library, search or list, and playing it follows nothing.
+         *     An episode of a podcast the person does not follow plays straight from the podcast's feed. Its ref is `abs:feed-…`, an episode Auralis alone has: its place is kept, and it can be played, queued, downloaded and marked played as any other, but it is in no library, search or list, and playing it follows nothing.
          *
-         *     To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or show, with the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify` style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health` says that the server has an episode's; one without it answers `not_found`.
+         *     To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, episode or podcast, with the `itemId` its entry is to get, or nothing. It plays on where it is if its queue is on it already. The queue's `going` is the radio from then on. It takes the place of what the queue played from, but in `spotify` style, where the rest of that plays before the radio goes on. Repeat of music's whole queue is turned off by a song's, and turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first, and then the radio goes on as if nothing had been in between. `episodeRadio` in `GET /api/health` says that the server has an episode's; one without it answers `not_found`.
          *
-         *     Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but Play on a show's own page takes a spoken one's place.
+         *     Another radio, or in the spoken queue a mix, takes its place, and Clear ends it. Play on anything else in its queue ends it in `youtube` and `spotify` style; in `auralis` style that plays first, and the radio goes on after it, but Play on a podcast's own page takes a spoken one's place.
          */
         AddedOf: {
             kind: components["schemas"]["AddedOfKind"];
-            /** @description The album, the book or the show, or what a radio starts from. Needed for any `kind` but `list`. */
+            /** @description The album, the book or the podcast, or what a radio starts from. Needed for any `kind` but `list`. */
             ref?: components["schemas"]["MediaRef"];
             /** @description The list's id. Needed when `kind` is `list`. */
             list?: string;
             /** @description The tapped item's index in the thing as the player showed it. It tells apart one the thing holds twice, counting only when that item is there. And once the thing no longer holds the item, that item still plays, then what is there now from that place on; without `at`, it plays on its own. */
             at?: number;
-            /** @description How the page of a show is sorted: what stands below on it plays next. Play on the show begins at its top while no listen of it is under way, and a listen under way that goes on turns to this order. Without it, the order the person has for the show counts, and a listen under way keeps its own. */
-            sort?: components["schemas"]["ShowSort"];
-            /** @description The page's own `seed`, of its random order, which counts even if the show was shuffled again since. Without it, the order it has now does. */
+            /** @description How the page of a podcast is sorted: what stands below on it plays next. Play on the podcast begins at its top while no listen of it is under way, and a listen under way that goes on turns to this order. Without it, the order the person has for the podcast counts, and a listen under way keeps its own. */
+            sort?: components["schemas"]["PodcastSort"];
+            /** @description The page's own `seed`, of its random order, which counts even if the podcast was shuffled again since. Without it, the order it has now does. */
             seed?: number;
         };
         /**
@@ -2421,7 +2421,7 @@ export interface components {
          *
          *     Several songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them, each item is its own.
          *
-         *     Play on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page; an episode from elsewhere takes the place of nothing.
+         *     Play on a whole thing takes the place of what the queue played from, in all but `spotify` style: what is left of that goes, and what was added stays. So does Play on a podcast, or on an episode on its podcast's page; an episode from elsewhere takes the place of nothing.
          *
          *     What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by the last `position` told, does not, and neither does a song.
          *
@@ -2432,14 +2432,14 @@ export interface components {
          *     | a song or an episode from anywhere | it | |
          *     | an album or a book, whole | the album or book | |
          *     | a song on its album's page | the song | the album |
-         *     | an episode on its show's page | the episode | the show |
-         *     | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
+         *     | an episode on its podcast's page | the episode | the podcast |
+         *     | a podcast: its latest listen goes on, or one begins at the top of its page | the podcast | the podcast |
          *     | a list, whole | nothing | the list |
          *     | a song or an episode on a list's page | it | the list |
          *     | a title of a mix or a digest | the title | the list |
-         *     | a song, an episode or a show, then its radio | the same, or nothing | the radio |
+         *     | a song, an episode or a podcast, then its radio | the same, or nothing | the radio |
          *
-         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the show: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its shows, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
+         *     `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the thing after it is what the queue plays from; those before it neither play nor count as passed over. After an episode come those below it on its podcast's page, in the order of `sort`, else of the one the person has for the podcast: older ones on a page with the newest first, once one that came out since was offered. An episode played from anywhere else goes on so too. Finished ones are passed over, unless the one it began with was finished too. Put next or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue going from then on; its coming turns are autoplay's. In `youtube` and `spotify` style Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not found. A digest is a mix in all of this; the item tapped is one of its podcasts, or a new episode of one, and Play on it again begins it anew, with what was jumped past in it back. A radio has no end either, so put next or last while something plays it is not found, and nor is one of an album or a book.
          *
          *     While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list: while it is on, those played now go in shuffled, and those added last but in `auralis` style. An offline player sends its own choice: this, then `shuffle` with its `order`.
          */
@@ -2463,11 +2463,11 @@ export interface components {
             start?: number;
             /** @description Where to start a lone book or episode played now, in milliseconds from its start (past its end, a book's last chapter starts). Without it, it starts where the person is in it, or over when it is finished. A book enters from the chapter that falls in: those before it neither played nor were skipped, and are reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the spoken queue is on already plays on there, as the same play; in another of its chapters that is a seek, as `started` has it, and what was put next stays right after it. Any other `add` ignores this. */
             from?: number;
-            /** @description Plays the one book or show in `refs` in another listen of it than the latest; with `how` `now`, and without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place another listen or Audiobookshelf has, and in a show what follows is what follows in it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then on, unless another was heard after `at`, and the listens before it keep their places. It is a new play, even of the book or episode playing. One the server does not know, or a book it cannot start, is not found. */
+            /** @description Plays the one book or podcast in `refs` in another listen of it than the latest; with `how` `now`, and without `of` or `from`. The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place another listen or Audiobookshelf has, and in a podcast what follows is what follows in it. `new`, for a book, starts it again from its beginning. Either is the title's latest listen from then on, unless another was heard after `at`, and the listens before it keep their places. It is a new play, even of the book or episode playing. One the server does not know, or a book it cannot start, is not found. */
             listen?: string;
             /** @description What the items are of. */
             of?: components["schemas"]["AddedOf"];
-            /** @description How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says nothing of loose songs, a book or a show. */
+            /** @description How the albums and lists of songs added go in, shuffled or in their order, whatever they were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`. It says nothing of loose songs, a book or a podcast. */
             shuffle?: boolean;
         };
         /** @description Next: what follows the current item plays, the first of `upcoming`. */
@@ -2696,7 +2696,7 @@ export interface components {
             type: "repeat";
             mode: components["schemas"]["RepeatMode"];
         };
-        /** @description How fast the person plays a book, or a show's episodes, from now on and on every device. It changes no queue. The newest `at` wins, whichever device it is from. */
+        /** @description How fast the person plays a book, or a podcast's episodes, from now on and on every device. It changes no queue. The newest `at` wins, whichever device it is from. */
         SpeedCommand: {
             /**
              * Format: uuid
@@ -2710,7 +2710,7 @@ export interface components {
              * @enum {string}
              */
             type: "speed";
-            /** @description The book or the show, as an entry's or a plan's `speed` names it. */
+            /** @description The book or the podcast, as an entry's or a plan's `speed` names it. */
             of: components["schemas"]["MediaRef"];
             /** @description How many times normal speed: 1 until the person chooses. */
             rate: number;
@@ -2783,27 +2783,27 @@ export interface components {
             cookies: string;
         };
         /**
-         * @description What a library list holds: books, podcast shows, or albums.
+         * @description What a library list holds: books, podcasts, or albums.
          * @enum {string}
          */
-        LibraryEntryKind: "book" | "show" | "album";
-        /** @description A book, a show or an album in a list. */
+        LibraryEntryKind: "book" | "podcast" | "album";
+        /** @description A book, a podcast or an album in a list. */
         LibraryEntry: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["LibraryEntryKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
-            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now. */
             finished?: boolean;
             /** @description The `creators` in one line; null when nobody is named. */
             sub: string | null;
@@ -2815,15 +2815,15 @@ export interface components {
             /** @description What was asked for, as `GET /api/requests` has it: beside the albums, a song being kept is a `track`. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Always `requested`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The one of the `creators`; null when nobody is named. */
             sub: string | null;
@@ -2833,7 +2833,7 @@ export interface components {
          * @enum {string}
          */
         LibrarySort: "title" | "artist" | "random";
-        /** @description The person's books, shows or albums. */
+        /** @description The person's books, podcasts or albums. */
         LibraryList: {
             /** @description In the order asked. */
             items: components["schemas"]["LibraryEntry"][];
@@ -2845,7 +2845,7 @@ export interface components {
             seed: number | null;
         };
         /**
-         * @description `books`, `podcasts` (shows) or `music` (albums).
+         * @description `books`, `podcasts` (podcasts) or `music` (albums).
          * @enum {string}
          */
         LibraryMedium: "books" | "podcasts" | "music";
@@ -2881,7 +2881,7 @@ export interface components {
             albums: components["schemas"]["LibraryAlbum"][];
         };
         /**
-         * @description `up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the show you played second most recently, as far as Up next lacks them.
+         * @description `up-next`: what plays next of all you are in the middle of. `second-recent`: the same of the book and the podcast you played second most recently, as far as Up next lacks them.
          * @enum {string}
          */
         FeedShelfId: "up-next" | "second-recent";
@@ -2895,20 +2895,20 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["FeedCardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
-            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now. */
             finished?: boolean;
-            /** @description A book's `creators`, in one line, or an episode's show; null when nobody is named. */
+            /** @description A book's `creators`, in one line, or an episode's podcast; null when nobody is named. */
             sub: string | null;
         };
         /** @description A row of cards. */
@@ -2926,26 +2926,26 @@ export interface components {
          * @description What the card is of.
          * @enum {string}
          */
-        HomeCardKind: "album" | "book" | "show";
+        HomeCardKind: "album" | "book" | "podcast";
         /** @description An album, a book or a podcast to go back to; never a song or an episode. */
         HomeCard: {
             /** @description Null for an album the library lacks, which cannot be opened. */
             ref: components["schemas"]["MediaRef"] | null;
             kind: components["schemas"]["HomeCardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description An album the library lacks is `external`, and not `requestable`, as nothing here says what to ask for: a search finds that. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
-            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now. */
             finished?: boolean;
             /** @description The `creators` in one line; null when nobody is named. */
             sub: string | null;
@@ -2968,14 +2968,14 @@ export interface components {
             /** @description Always `track`. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The same as `creators`. */
             artists: string[];
@@ -2992,15 +2992,15 @@ export interface components {
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The `creators` in one line, as the album credits them; null when nobody is named. */
             artist: string | null;
@@ -3025,15 +3025,15 @@ export interface components {
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
@@ -3049,22 +3049,22 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
             because: components["schemas"]["BrowseReason"];
         };
-        /** @description A show to ask for, as Search lists it, and why it is here. */
-        BrowseShow: {
+        /** @description A podcast to ask for, as Search lists it, and why it is here. */
+        BrowsePodcast: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
@@ -3072,7 +3072,7 @@ export interface components {
             episodes: number | null;
             /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description The household's show; null while it has none. */
+            /** @description The household's podcast; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
             /** @description Whether the person follows it. */
             following: boolean;
@@ -3091,8 +3091,8 @@ export interface components {
             albums: components["schemas"]["BrowseAlbum"][];
             /** @description The shelf's books, in order. */
             books: components["schemas"]["BrowseBook"][];
-            /** @description The shelf's shows, in order. */
-            shows: components["schemas"]["BrowseShow"][];
+            /** @description The shelf's podcasts, in order. */
+            podcasts: components["schemas"]["BrowsePodcast"][];
         };
         /** @description A book to ask for, or one the library has that the person has not begun, with what there is to say of it. One the library has plays: `item` is that book, `availability` is `owned`, and `status` is null. */
         BrowseFeature: {
@@ -3101,15 +3101,15 @@ export interface components {
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
@@ -3137,17 +3137,17 @@ export interface components {
         /**
          * @description A row of a home page, and what fills it:
          *
-         *     - `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of shows in `podcasts`.
+         *     - `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of podcasts in `podcasts`.
          *     - `features1`, `features2` and `features3`: two of `features` each, in turn.
          *     - `topSongs` and `topAlbums`: `GET /api/feed/top`.
          *     - `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.
          *     - `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from its library and `GET /api/feed`.
-         *     - `ownBooks` and `ownShows`: the household's books and shows, from `GET /api/library/{medium}`.
+         *     - `ownBooks` and `ownPodcasts`: the household's books and podcasts, from `GET /api/library/{medium}`.
          *     - `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.
          *     - `pinned`: what the person pinned, which only the client knows.
          * @enum {string}
          */
-        HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
+        HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownPodcasts" | "books" | "podcasts" | "lucky";
         /** @description What the person might like: from outside the library, but for some of the `features`. */
         Browse: {
             /** @description An empty one is left out, and nothing is in two. */
@@ -3164,15 +3164,15 @@ export interface components {
             /** @description Always `track`. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The same as `creators`. */
             artists: string[];
@@ -3190,15 +3190,15 @@ export interface components {
             /** @description Always `album`. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description While `ref` is null, `external` and not `requestable`: a search finds what to ask for. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The one of the `creators`; empty when nobody is named. */
             artist: string;
@@ -3233,8 +3233,8 @@ export interface components {
          * @description What an item is.
          * @enum {string}
          */
-        ItemKind: "book" | "show" | "episode" | "album";
-        /** @description An episode, as its show's page lists it. */
+        ItemKind: "book" | "podcast" | "episode" | "album";
+        /** @description An episode, as its podcast's page lists it. */
         ItemEpisode: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -3250,7 +3250,7 @@ export interface components {
             finished: boolean;
             /** @description Whether you have ever finished it: true during a replay too, until it is marked unplayed. */
             played: boolean;
-            /** @description True when you do not follow its show, and players draw it greyed out. Playing it follows the show. */
+            /** @description True when you do not follow its podcast, and players draw it greyed out. Playing it follows the podcast. */
             absent: boolean;
         };
         /** @description A track, as its album's page lists it. */
@@ -3266,7 +3266,7 @@ export interface components {
             /** @description In seconds; null when it is not known. */
             duration: number | null;
         };
-        /** @description An earlier listen of a book or a show: a place the person left it at. An `add` with its `id` as `listen` goes on with it. */
+        /** @description An earlier listen of a book or a podcast: a place the person left it at. An `add` with its `id` as `listen` goes on with it. */
         ItemListen: {
             id: string;
             /** @description The book, or the episode the listen is on. */
@@ -3284,9 +3284,9 @@ export interface components {
         };
         /** @description What only an episode's page has. */
         ItemEpisodeAbout: {
-            /** @description Its show, as `parent` has it. An episode that plays from its show's own feed names itself here, as that show is in no library. */
-            show: components["schemas"]["MediaRef"];
-            /** @description Its notes, as the show's feed gives them, which may be HTML; null when it has none. */
+            /** @description Its podcast, as `parent` has it. An episode that plays from its podcast's own feed names itself here, as that podcast is in no library. */
+            podcast: components["schemas"]["MediaRef"];
+            /** @description Its notes, as the podcast's feed gives them, which may be HTML; null when it has none. */
             description: string | null;
             /** @description When it was published, in milliseconds since the epoch; null when its feed does not say. */
             publishedAt: number | null;
@@ -3295,43 +3295,43 @@ export interface components {
             /** @description Whether you have ever finished it: true during a replay too, until it is marked unplayed. */
             played: boolean;
         };
-        /** @description The page of a book, a show, an episode or an album: what every page has, then what only its kind has. A list that is not its kind's is empty. */
+        /** @description The page of a book, a podcast, an episode or an album: what every page has, then what only its kind has. A list that is not its kind's is empty. */
         ItemDetail: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ItemKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
-            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a podcast. Left out on music, on a podcast whose episodes the answer does not go through, and when it cannot be read now. */
             finished?: boolean;
-            /** @description The `creators` in one line, or an episode's show; null when nobody is named. */
+            /** @description The `creators` in one line, or an episode's podcast; null when nobody is named. */
             sub: string | null;
-            /** @description How long it is, in seconds; null on a show, and when it is not known. */
+            /** @description How long it is, in seconds; null on a podcast, and when it is not known. */
             duration: number | null;
             /** @description Of a book, in order. */
             chapters: components["schemas"]["PlaybackChapter"][];
-            /** @description Of a show, in the order of `sort`. */
+            /** @description Of a podcast, in the order of `sort`. */
             episodes: components["schemas"]["ItemEpisode"][];
             /** @description Of an album, in order. */
             tracks: components["schemas"]["ItemTrack"][];
-            /** @description Of a book or a show: the person's earlier listens of it, the one heard last first. The latest is not among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for less than a minute. */
+            /** @description Of a book or a podcast: the person's earlier listens of it, the one heard last first. The latest is not among them, as that is what Play on it goes on with, nor is one with nothing left to play, or heard for less than a minute. */
             listens: components["schemas"]["ItemListen"][];
             /** @description There on an episode's page, and on no other. */
             episode?: components["schemas"]["ItemEpisodeAbout"];
-            /** @description The order `episodes` are in; there on a show's page, and on no other. */
-            sort?: components["schemas"]["ShowSort"];
-            /** @description What the order is made of, on a show in random order; else left out. An `add` from the page sends it along. */
+            /** @description The order `episodes` are in; there on a podcast's page, and on no other. */
+            sort?: components["schemas"]["PodcastSort"];
+            /** @description What the order is made of, on a podcast in random order; else left out. An `add` from the page sends it along. */
             seed?: number;
-            /** @description Whether you follow the show; there on a show's page, and on no other. Every show counts as followed while your setting `showEveryonesLibrary` is on. */
+            /** @description Whether you follow the podcast; there on a podcast's page, and on no other. Every podcast counts as followed while your setting `showEveryonesLibrary` is on. */
             following?: boolean;
             /** @description What asks for a lossless copy of an album whose every track is a song kept from YouTube Music, with `POST /api/requests`; null on any other page, and while albums cannot be asked for. */
             request: components["schemas"]["RequestRef"] | null;
@@ -3341,10 +3341,10 @@ export interface components {
             /** @description The soonest first, at most 5; empty when nothing follows. */
             items: components["schemas"]["FeedCard"][];
         };
-        /** @description The order a person wants a show's episodes in. */
+        /** @description The order a person wants a podcast's episodes in. */
         SortBody: {
-            /** @description Null puts the show's own order back. `random` is one order that holds until `random` is asked for again, which makes another. */
-            sort: components["schemas"]["ShowSort"] | null;
+            /** @description Null puts the podcast's own order back. `random` is one order that holds until `random` is asked for again, which makes another. */
+            sort: components["schemas"]["PodcastSort"] | null;
         };
         /**
          * @description `small` for a row in a list, `medium` for a card or a page's header, `large` for a whole screen.
@@ -3355,7 +3355,7 @@ export interface components {
          * @description What a suggestion is: a kind of result, or `recent`, a search the person made before.
          * @enum {string}
          */
-        SuggestionKind: "track" | "album" | "artist" | "book" | "author" | "series" | "show" | "episode" | "recent";
+        SuggestionKind: "track" | "album" | "artist" | "book" | "author" | "series" | "podcast" | "episode" | "recent";
         /** @description Something to search for, or to open. */
         Suggestion: {
             kind: components["schemas"]["SuggestionKind"];
@@ -3368,28 +3368,28 @@ export interface components {
         SuggestionList: {
             /** @description The best first. */
             suggestions: components["schemas"]["Suggestion"][];
-            /** @description Whether the person has any request under way, but for shows. */
+            /** @description Whether the person has any request under way, but for podcasts. */
             hasRequests: boolean;
         };
         /**
          * @description What a result is. A `track` is a song.
          * @enum {string}
          */
-        SearchKind: "track" | "album" | "artist" | "book" | "author" | "series" | "show" | "episode";
+        SearchKind: "track" | "album" | "artist" | "book" | "author" | "series" | "podcast" | "episode";
         /** @description Something of the library that a search found. */
         SearchResult: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["SearchKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description `owned` means it plays. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description In seconds; null when it is not known, and on what has no length. */
             duration: number | null;
@@ -3397,7 +3397,7 @@ export interface components {
             year: number | null;
             /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when it is not known. */
             publishedAt: number | null;
-            /** @description Whether it is yours, and not just the household's: a track or an episode by its album or show, a person or a series by what of yours names them. */
+            /** @description Whether it is yours, and not just the household's: a track or an episode by its album or podcast, a person or a series by what of yours names them. */
             inYourLibrary: boolean;
         };
         /** @description A book the library lacks. One the household holds is not listed, unless the person's own request brought it. */
@@ -3407,15 +3407,15 @@ export interface components {
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The first of the `creators`; null when nobody is named. */
             author: string | null;
@@ -3431,21 +3431,21 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
         };
         /** @description A podcast or a YouTube channel, whether the household holds it or not. */
-        SearchShow: {
+        SearchPodcast: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
             /** @description What it is, as `ref.medium` says in a request's words. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             /** @description Where you stand with it: `owned` once it is in the library, as `item`. */
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The one of the `creators`: who makes it, or a channel's `@name`; null when nobody is named. */
             host: string | null;
@@ -3453,7 +3453,7 @@ export interface components {
             episodes: number | null;
             /** @description `inLibrary` for one the household holds, which is followed with `PUT /api/subscriptions/{ref}`, with `item` as the ref. Else where a request for it stands; null while there is none. */
             status: components["schemas"]["RequestStatus"] | null;
-            /** @description The household's show; null while it has none. */
+            /** @description The household's podcast; null while it has none. */
             item: components["schemas"]["MediaRef"] | null;
             /** @description Whether the person follows it. */
             following: boolean;
@@ -3466,14 +3466,14 @@ export interface components {
             /** @description Always `track`. */
             kind: components["schemas"]["CardKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description The same as `creators`. */
             artists: string[];
@@ -3514,7 +3514,7 @@ export interface components {
             /** @description As in `albums`. */
             album?: components["schemas"]["SearchAlbum"];
             /** @description As in `podcasts`. */
-            podcast?: components["schemas"]["SearchShow"];
+            podcast?: components["schemas"]["SearchPodcast"];
             /** @description As in `songs`. */
             song?: components["schemas"]["SearchSong"];
             /** @description As in `artists`. */
@@ -3551,7 +3551,7 @@ export interface components {
             /** @description Albums the library lacks. */
             albums: components["schemas"]["SearchAlbum"][];
             /** @description Podcasts and YouTube channels. */
-            podcasts: components["schemas"]["SearchShow"][];
+            podcasts: components["schemas"]["SearchPodcast"][];
             /** @description Songs outside the library that play straight away. */
             songs: components["schemas"]["SearchSong"][];
             /** @description Artists outside the library; empty unless `from` names `artists`. */
@@ -3565,7 +3565,7 @@ export interface components {
             streaming: components["schemas"]["StreamingState"];
             /** @description True when YouTube turned the server away lately, so that no channel is found or followed for now; else left out. */
             youtubeResting?: boolean;
-            /** @description Whether the person has any request under way, but for shows. */
+            /** @description Whether the person has any request under way, but for podcasts. */
             hasRequests: boolean;
         };
         /** @description What an artist made that the library lacks. */
@@ -3580,7 +3580,7 @@ export interface components {
             /** @description In the album's order. One the household holds is its own track. */
             songs: components["schemas"]["SearchSong"][];
         };
-        /** @description An episode of a show the library lacks: to read about, not to play. */
+        /** @description An episode of a podcast the library lacks: to read about, not to play. */
         SearchEpisode: {
             title: string;
             /** @description In milliseconds since the epoch; null when it is not known. */
@@ -3588,10 +3588,10 @@ export interface components {
             /** @description In seconds; null when it is not known. */
             duration: number | null;
         };
-        /** @description A show, to look at before following it. */
-        SearchShowPage: {
+        /** @description A podcast, to look at before following it. */
+        SearchPodcastPage: {
             /** @description Its row, as a search lists it. */
-            show: components["schemas"]["SearchShow"];
+            podcast: components["schemas"]["SearchPodcast"];
             /** @description What it says of itself, as plain text; null when it says nothing. */
             description: string | null;
             /** @description Its newest, the newest first, but the parts of one story by their numbers. */
@@ -3638,7 +3638,7 @@ export interface components {
             skips: components["schemas"]["Skip"][];
         };
         /**
-         * @description `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14 days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too.
+         * @description `listening`: books and podcasts to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and podcasts that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some podcasts: those with an unplayed episode of the last 14 days, which play them in turn. A podcast or an episode that comes out joins by itself, while it plays too.
          * @enum {string}
          */
         ListKind: "listening" | "playlist" | "digest" | "music" | "mix";
@@ -3646,8 +3646,8 @@ export interface components {
         ListCounts: {
             /** @description Books. */
             book: number;
-            /** @description Shows. */
-            show: number;
+            /** @description Podcasts. */
+            podcast: number;
             /** @description Episodes. */
             episode: number;
         };
@@ -3656,16 +3656,16 @@ export interface components {
             id: string;
             kind: components["schemas"]["ListKind"];
             name: string;
-            /** @description True on The Digest, the one every person has, of every show they follow. */
+            /** @description True on The Digest, the one every person has, of every podcast they follow. */
             theDigest: boolean;
             /** @description True on a list Auralis keeps itself, The Digest and In Progress (a mix of what you are in the middle of): it cannot be renamed, deleted or filled. */
             fixed: boolean;
-            /** @description Which of a show's episodes a digest plays first; null on any other list. */
+            /** @description Which of a podcast's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
-            /** @description How many entries it shows now; of a digest, the shows with something new. */
+            /** @description How many entries it shows now; of a digest, the podcasts with something new. */
             count: number;
             counts: components["schemas"]["ListCounts"];
-            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
+            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's podcasts. */
             covers: string[];
             /**
              * @description The service a music list was imported from; null for one made here.
@@ -3684,10 +3684,10 @@ export interface components {
          * @description What an entry of a list is. A `song` is what every other row calls a `track`, one that streams or the library's.
          * @enum {string}
          */
-        ListItemKind: "book" | "show" | "episode" | "song";
+        ListItemKind: "book" | "podcast" | "episode" | "song";
         /** @description What a title of a mix or a digest plays at its turn. A book with no chapters plays whole, under its own title. */
         ListItemNext: {
-            /** @description The book, or the show's episode. */
+            /** @description The book, or the podcast's episode. */
             ref: components["schemas"]["MediaRef"];
             /** @description Which chapter of the book, by its place among them, from 0; left out for an episode, and for a book with none. */
             chapter?: number;
@@ -3699,24 +3699,24 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ListItemKind"];
             title: string;
-            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a podcast's host, or that of an episode's podcast. Empty when nobody is named. */
             creators: string[];
-            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            /** @description The path of its picture on this server, or of its album's or its podcast's; null when it has none. */
             art: string | null;
-            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            /** @description The podcast an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
             parent: components["schemas"]["Parent"] | null;
             availability: components["schemas"]["Availability"];
-            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            /** @description True on a podcast that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
             /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
             progress: number | null;
-            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Never true of a song. */
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a podcast. Never true of a song. */
             finished: boolean;
-            /** @description The `creators` in one line, or an episode's show; null when nobody is named. */
+            /** @description The `creators` in one line, or an episode's podcast; null when nobody is named. */
             sub: string | null;
             /** @description When an episode was published, in milliseconds since the epoch; null on anything else, and when its feed does not say. */
             publishedAt: number | null;
-            /** @description In seconds; null on a show, and when it is not known. */
+            /** @description In seconds; null on a podcast, and when it is not known. */
             duration: number | null;
             /** @description What Play on it plays. There on the titles of a mix or a digest that has been opened, but for one of a mix with nothing left; left out on any other list. */
             next?: components["schemas"]["ListItemNext"];
@@ -3726,16 +3726,16 @@ export interface components {
             id: string;
             kind: components["schemas"]["ListKind"];
             name: string;
-            /** @description True on The Digest, the one every person has, of every show they follow. */
+            /** @description True on The Digest, the one every person has, of every podcast they follow. */
             theDigest: boolean;
             /** @description True on a list Auralis keeps itself, The Digest and In Progress (a mix of what you are in the middle of): it cannot be renamed, deleted or filled. */
             fixed: boolean;
-            /** @description Which of a show's episodes a digest plays first; null on any other list. */
+            /** @description Which of a podcast's episodes a digest plays first; null on any other list. */
             order: components["schemas"]["EpisodeOrder"] | null;
-            /** @description How many entries it shows now; of a digest, the shows with something new. */
+            /** @description How many entries it shows now; of a digest, the podcasts with something new. */
             count: number;
             counts: components["schemas"]["ListCounts"];
-            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's shows. */
+            /** @description Pictures for its card, at most 4, none twice: of its entries, or of a digest's podcasts. */
             covers: string[];
             /**
              * @description The service a music list was imported from; null for one made here.
@@ -3744,9 +3744,9 @@ export interface components {
             importedFrom: "spotify" | null;
             /** @description When its name, order or entries were last changed, in milliseconds since the epoch; left out on a list Auralis works out, which can change by itself. */
             updatedAt?: number;
-            /** @description A digest's shows: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list. */
-            shows: components["schemas"]["LibraryEntry"][];
-            /** @description Its entries in order. A digest's are those of its shows with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out. */
+            /** @description A digest's podcasts: every one followed for The Digest, by title; a custom one's in the order named. Empty on any other list. */
+            podcasts: components["schemas"]["LibraryEntry"][];
+            /** @description Its entries in order. A digest's are those of its podcasts with something new and unheard, in the order their turns come. Those the library no longer holds, or that you may no longer open, are left out. */
             items: components["schemas"]["ListItem"][];
             /** @description How far its import is; null on a list that was not imported. */
             import: components["schemas"]["ListImport"] | null;
@@ -3756,9 +3756,9 @@ export interface components {
             kind: components["schemas"]["ListKind"];
             /** @description 1 to 200 characters, without the spaces around them. */
             name: string;
-            /** @description A digest's shows, at most 1,000; refused on any other kind. */
-            shows?: components["schemas"]["MediaRef"][];
-            /** @description Which of a show's episodes a digest plays first, the oldest unless given; refused on any other kind. */
+            /** @description A digest's podcasts, at most 1,000; refused on any other kind. */
+            podcasts?: components["schemas"]["MediaRef"][];
+            /** @description Which of a podcast's episodes a digest plays first, the oldest unless given; refused on any other kind. */
             order?: components["schemas"]["EpisodeOrder"];
         };
         /** @description A change to a list: only what is named changes. */
@@ -3767,8 +3767,8 @@ export interface components {
             name?: string;
             /** @description A digest's alone. */
             order?: components["schemas"]["EpisodeOrder"];
-            /** @description A custom digest's alone: all its shows from now on, at most 1,000. */
-            shows?: components["schemas"]["MediaRef"][];
+            /** @description A custom digest's alone: all its podcasts from now on, at most 1,000. */
+            podcasts?: components["schemas"]["MediaRef"][];
         };
         /** @description An entry for the end of a list. */
         AddListItemBody: {
@@ -5942,7 +5942,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which. */
+            /** @description Requests under way, those waiting for a choice of release, and the podcasts being subscribed to. They move on about every 30 seconds, so ask no more often. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7176,7 +7176,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up next, then their second most recent book and show: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves. */
+            /** @description Up next, then their second most recent book and podcast: each card is what plays next of something they listened to, and only what the household holds. Someone with no Audiobookshelf account, where the household has none to play through either, gets no shelves. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7288,7 +7288,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page. */
+            /** @description Shelves of songs, albums, books and podcasts from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7438,7 +7438,7 @@ export interface operations {
     getItem: {
         parameters: {
             query?: {
-                /** @description The order, for this answer alone. Without it, the one the person chose for the show (`PUT /api/items/{ref}/sort`), else the show's own: the oldest first for a serial, the newest first for any other. Any other page ignores it. */
+                /** @description The order, for this answer alone. Without it, the one the person chose for the podcast (`PUT /api/items/{ref}/sort`), else the podcast's own: the oldest first for a serial, the newest first for any other. Any other page ignores it. */
                 sort?: components["schemas"]["EpisodeOrder"];
             };
             header?: never;
@@ -7521,7 +7521,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows. */
+            /** @description The episodes this device goes on to after it, as the person last listened to its podcast, or the next book of the series, worked out now; empty when nothing follows. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7580,7 +7580,7 @@ export interface operations {
             };
         };
     };
-    sortShow: {
+    sortPodcast: {
         parameters: {
             query?: never;
             header?: never;
@@ -7673,7 +7673,7 @@ export interface operations {
             };
         };
     };
-    followShow: {
+    followPodcast: {
         parameters: {
             query?: never;
             header?: never;
@@ -7685,7 +7685,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description You follow the show. */
+            /** @description You follow the podcast. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7744,7 +7744,7 @@ export interface operations {
             };
         };
     };
-    unfollowShow: {
+    unfollowPodcast: {
         parameters: {
             query?: never;
             header?: never;
@@ -7756,7 +7756,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description You no longer follow the show. */
+            /** @description You no longer follow the podcast. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8753,7 +8753,7 @@ export interface operations {
             };
         };
     };
-    getSearchShow: {
+    getSearchPodcast: {
         parameters: {
             query?: {
                 /** @description A podcast, by its feed's address. */
@@ -8775,13 +8775,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SearchShowPage"];
+                    "application/json": components["schemas"]["SearchPodcastPage"];
                 };
             };
             /**
              * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
              *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.
+             *     - `one_address`: Name the podcast by exactly one of `feedUrl` and `youtubeChannelId`.
              *     - `not_an_address`: `feedUrl` is not the address of a feed.
              */
             400: {
@@ -8959,7 +8959,7 @@ export interface operations {
             };
         };
     };
-    getSearchShowArt: {
+    getSearchPodcastArt: {
         parameters: {
             query?: {
                 /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
@@ -9024,7 +9024,7 @@ export interface operations {
             };
         };
     };
-    getSearchShowArtHead: {
+    getSearchPodcastArtHead: {
         parameters: {
             query?: {
                 /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
@@ -9079,7 +9079,7 @@ export interface operations {
             };
         };
     };
-    getSearchIndexShowArt: {
+    getSearchIndexPodcastArt: {
         parameters: {
             query?: {
                 /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
@@ -9144,7 +9144,7 @@ export interface operations {
             };
         };
     };
-    getSearchIndexShowArtHead: {
+    getSearchIndexPodcastArtHead: {
         parameters: {
             query?: {
                 /** @description Scales the picture down to fit. Without it, it comes as it is stored. */
@@ -9542,7 +9542,7 @@ export interface operations {
             /**
              * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
              *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.
              *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
              */
             400: {
@@ -9630,7 +9630,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its summary, a digest's shows, and its entries: a digest's shows with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next. */
+            /** @description Its summary, a digest's podcasts, and its entries: a digest's podcasts with something new, a playlist's unplayed ones, a listening list's with finished ones crossed off, and a mix's titles, each with what it plays next. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9798,7 +9798,7 @@ export interface operations {
             /**
              * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
              *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.
              *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
              *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
              */
@@ -9903,7 +9903,7 @@ export interface operations {
             /**
              * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
              *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.
              *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
              *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
              */
@@ -10017,7 +10017,7 @@ export interface operations {
             /**
              * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
              *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
+             *     - `wrong_kind`: This kind of list does not take that kind of entry, or has no podcasts or order to set.
              *     - `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
              *     - `list_full`: The list would hold more than the most it can, 1,000 entries.
              */

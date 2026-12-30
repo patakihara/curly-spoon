@@ -1,11 +1,11 @@
 /**
- * How a digest plays: a mix Auralis generates, of one new, unplayed episode from each of its shows in
- * turn. The show whose first episode to play came out first goes first, or last in a digest that plays
- * newest first, and shows of one moment by their ids; from then on `turns.ts` has the order.
+ * How a digest plays: a mix Auralis generates, of one new, unplayed episode from each of its podcasts in
+ * turn. The podcast whose first episode to play came out first goes first, or last in a digest that plays
+ * newest first, and podcasts of one moment by their ids; from then on `turns.ts` has the order.
  *
- * It has a run of its own in each show, whichever device it plays on, and moves no other. A run keeps what
+ * It has a run of its own in each podcast, whichever device it plays on, and moves no other. A run keeps what
  * a play of the digest passed over away until the digest is played anew: while it is where it began, all of
- * the show is still to come, that episode first; from where it moved on to, only what follows and what came
+ * the podcast is still to come, that episode first; from where it moved on to, only what follows and what came
  * out since. An episode heard out leaves by its being played, so it moves a run only where something was
  * passed over.
  */
@@ -35,14 +35,14 @@ export function digestAhead(
   const { db } = reads;
   const isHeld = new Set(held.map(({ ref }) => ref.id));
   const left = new Map<string, StoredRow[]>();
-  for (const [show, episodes] of titles.news(digest)) {
-    const its = goingOn(reads, digest, episodes, digestRun(db, digest.id, show), anew).filter(
+  for (const [podcast, episodes] of titles.news(digest)) {
+    const its = goingOn(reads, digest, episodes, digestRun(db, digest.id, podcast), anew).filter(
       (episode) => !isHeld.has(episode.id) && !titles.hasPlayed(episode),
     );
-    if (its.length > 0) left.set(show, its);
+    if (its.length > 0) left.set(podcast, its);
   }
   const direction = orderOf(digest) === 'oldest' ? 1 : -1;
-  const shows = [...left].sort(
+  const podcasts = [...left].sort(
     ([a, [first]], [b, [other]]) =>
       direction * (first!.publishedAt! - other!.publishedAt!) || (a < b ? -1 : 1),
   );
@@ -50,15 +50,15 @@ export function digestAhead(
     list === digest.id ? (indexedRow(db, ref.source, ref.id)?.parentId ?? []) : [],
   );
   return turns(
-    shows.map(([show]) => show),
+    podcasts.map(([podcast]) => podcast),
     turnsOf(db, digest.id),
     waiting,
-    (show) => left.get(show)!.shift() ?? null,
+    (podcast) => left.get(podcast)!.shift() ?? null,
     most,
   );
 }
 
-/** Those of `episodes`, a show's new ones in the digest's order, that its `run` there has yet to come to. */
+/** Those of `episodes`, a podcast's new ones in the digest's order, that its `run` there has yet to come to. */
 function goingOn(
   reads: Reads,
   digest: StoredList,
@@ -90,7 +90,7 @@ function goingOn(
     : goesOn(at);
 }
 
-/** Puts the digest's run of the show of `episode` there. `seen` is when it last passed something over. */
+/** Puts the digest's run of the podcast of `episode` there. `seen` is when it last passed something over. */
 function put(
   { db, userId }: Reads,
   digest: StoredList,
@@ -105,7 +105,7 @@ function put(
     userId,
     {
       id: run?.id ?? null,
-      kind: 'show',
+      kind: 'podcast',
       title: episode.parentId!,
       episode: episode.id,
       published: episode.publishedAt,
@@ -126,7 +126,7 @@ function put(
   );
 }
 
-/** Whether `episode` stands before what `run` is on, in the digest's order of the show. */
+/** Whether `episode` stands before what `run` is on, in the digest's order of the podcast. */
 function isBefore(reads: Reads, digest: StoredList, episode: StoredRow, run: StoredRun): boolean {
   const order = reads.episodes(episode.parentId!)[orderOf(digest)];
   const [at, on] = [episode.id, run.episode].map((id) => order.findIndex((one) => one.id === id));
@@ -134,7 +134,7 @@ function isBefore(reads: Reads, digest: StoredList, episode: StoredRow, run: Sto
 }
 
 /**
- * Notes that `episode` plays as the digest's. That starts its run of the show, or where the digest went
+ * Notes that `episode` plays as the digest's. That starts its run of the podcast, or where the digest went
  * `forward` to it, past what that run ended on, moves it there. One that came out since may stand before that.
  */
 export function beginIn(
@@ -153,7 +153,7 @@ export function beginIn(
 
 /**
  * Notes that the digest is done with `episode`: it was marked played, and leaves by that, or was passed over,
- * and so is all before it in its show.
+ * and so is all before it in its podcast.
  */
 export function endIn(
   reads: Reads,
@@ -166,7 +166,7 @@ export function endIn(
   const run = digestRun(db, digest.id, episode.parentId!);
   if (marked) {
     if (run === null || run.episode !== episode.id) return;
-    // Nothing of the show was passed over yet.
+    // Nothing of the podcast was passed over yet.
     if (run.began === episode.id) dropRun(db, run.id);
     else put(reads, digest, episode, run, at, at);
     return;

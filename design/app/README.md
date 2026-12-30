@@ -76,7 +76,7 @@ its ref binds: what each key does is the app's, so the items are the page's data
 a menu's `onSelect` or a `ButtonGroup`'s `onChange`, as Search's kinds are chosen, and the check
 refuses it elsewhere. A `SortFilterBar` given `items` is such
 a menu, its sorts the items: `items={data.sort.options} onSelect={<Choose ref={data.sort.ref} />}`
-hands the chosen sort's key to the library or show its ref names. The web gives it to the verbs the page is
+hands the chosen sort's key to the library or podcast its ref names. The web gives it to the verbs the page is
 handed, `useChoose()` in `web/src/choose`, which give none on the canvas or while the menu holds
 no item, so the menu's button draws disabled; Android leaves it unbound until it has lists to act
 on, and its menu draws disabled too. Search's song rows hold one key, `keep`, "Add to library":
@@ -99,13 +99,13 @@ handed, `useImport()` in `web/src/import`, which send `POST /api/lists/import {f
 playlist page with the list the answer names; with none, as on the canvas, the control draws
 disabled. Android leaves it unbound until M5 and it draws disabled too.
 
-`onChange={<Follow ref={data.ref} />}` follows or unfollows the show its ref binds, for the person
-alone, by the state a `FollowButton` hands its `onChange`: the show page's subscribe control and
-Search's row for a show the household holds. It takes `ref` alone, bound from the data, and goes
+`onChange={<Follow ref={data.ref} />}` follows or unfollows the podcast its ref binds, for the person
+alone, by the state a `FollowButton` hands its `onChange`: the podcast page's subscribe control and
+Search's row for a podcast the household holds. It takes `ref` alone, bound from the data, and goes
 only on a `FollowButton`'s `onChange`. The web gives it to the follows the page is handed,
 `useFollow()` in `web/src/follow`, which send `PUT` or `DELETE /api/subscriptions/{ref}` and fetch
 the page again; with none, as on the canvas, the control draws disabled. Android leaves it unbound
-until M5 and it draws disabled too. A show the household lacks is subscribed through a `<Request>`.
+until M5 and it draws disabled too. A podcast the household lacks is subscribed through a `<Request>`.
 
 `onClick={<Act ref={request.id} verb={request.verb} />}` does a request's verb to the request its
 ref binds: `retry`, `cancel`, `choose` or `pickAnother`, written or bound from the data, which the

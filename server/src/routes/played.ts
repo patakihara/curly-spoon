@@ -3,7 +3,7 @@
  * their own Audiobookshelf where it reaches the episode, else kept in Auralis (`upstream/reach.ts`),
  * and answers once that is done, so the page read next shows it. The play of it that is open on any
  * of their devices is closed first: its last report lands before the mark and never undoes it.
- * One a radio named, which plays from its show's feed, is marked in Auralis alone.
+ * One a radio named, which plays from its podcast's feed, is marked in Auralis alone.
  * Anything but that and an indexed episode they may open answers 404.
  */
 import {

@@ -11,7 +11,7 @@ export const REQUESTS_FOLDER = 'stubs-requests';
 const ALL = 'run-all';
 const ITEM = /^run-item-([\w-]{1,64})$/;
 
-/** Asks for a pass over every show, or the one named. */
+/** Asks for a pass over every podcast, or the one named. */
 export async function askForPass(dataDir: string, itemId?: string): Promise<void> {
   const folder = join(dataDir, REQUESTS_FOLDER);
   const name = itemId === undefined ? ALL : `run-item-${itemId}`;

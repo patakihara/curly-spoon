@@ -31,7 +31,7 @@
  * next reaches the album's following tracks in order (`albumRun`), so a Next or Back inside an
  * album keeps it gapless.
  *
- * What a device plays starts and moves the person's runs of shows and books, and where it is in them is
+ * What a device plays starts and moves the person's runs of podcasts and books, and where it is in them is
  * kept there too (`runs/follow.ts`). While a mix keeps the spoken queue going, whose turn it is follows what
  * plays, written with the session (`lists/mixes.ts`), and its coming turns are worked out within a batch of
  * commands too once those kept are used up, so a player back from offline is where it would be live.
@@ -138,7 +138,7 @@ import {
   pickedAt,
   placeLeft,
   Reads,
-  showPlays,
+  podcastPlays,
   type Spot,
 } from '../runs/follow.js';
 import {
@@ -447,7 +447,7 @@ export class Sessions {
       lists: (user: User, kind: ListKind, named: readonly MediaRef[]) => Promise<Reader>;
       /** YouTube Music's radio, when the server has it. */
       ytmusic?: AutoplayRadio;
-      /** The radio of an episode or a show, when the server has it. */
+      /** The radio of an episode or a podcast, when the server has it. */
       spokenRadio?: SpokenRadio;
       /** This device's queues just changed, and this is what a Next would play now; never fails. */
       onChange?: (caller: Caller, next: MediaRef | undefined) => void;
@@ -630,7 +630,7 @@ export class Sessions {
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
 
     const now = this.options.now();
-    // Nothing here changes a show's episodes; what is finished may, by a position.
+    // Nothing here changes a podcast's episodes; what is finished may, by a position.
     const reads = this.readsOf(caller);
     const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
@@ -640,7 +640,7 @@ export class Sessions {
     const deps: CommandDeps = {
       ...this.playDeps(caller, reads, (ref) => standings.get(mediaRefKey(ref)) ?? null),
       hasSpokenRadio: this.options.spokenRadio !== undefined,
-      episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
+      episodeOf: (s, ref, page) => podcastPlays(reads, s, ref, now, page),
       listen: (s, ref, listen) =>
         listenPlays(reads, s, ref, listen, this.options.lookup.chapters(ref)),
       list: (id, tapped, s) =>
@@ -942,7 +942,7 @@ export class Sessions {
     const entries = next.map(([, entry]) => entry);
     // Each is indexed, or it would have no turn, so its label asks no upstream.
     const label = await labelled(
-      { db, lookup, jellyfin: null, abs: null, showOf: () => Promise.resolve(null), log },
+      { db, lookup, jellyfin: null, abs: null, podcastOf: () => Promise.resolve(null), log },
       entries,
     );
     return new Map(next.map(([title, entry]) => [title, { ...entry, ...label(entry) }]));
@@ -1000,7 +1000,7 @@ export class Sessions {
       return [first]
         .flatMap((it) => it ?? [])
         .map(async (it) => {
-          const ref = showPlays(reads, s, it, now(), of) ?? it;
+          const ref = podcastPlays(reads, s, it, now(), of) ?? it;
           // A play just closed is dated anew there.
           await this.options.positions.settled(caller, ref);
           const own = await this.ownStand(caller, ref, 'now');
@@ -1166,7 +1166,7 @@ export class Sessions {
 
   /** Marks each episode among `left` played in Auralis, as of `at`, and answers those to be sent (`sendMarks`). */
   private notePlayed(caller: Caller, left: readonly MediaRef[], at: number): MediaRef[] {
-    const refs = left.filter((ref) => this.showOf(ref) !== null);
+    const refs = left.filter((ref) => this.podcastOf(ref) !== null);
     for (const ref of refs) markPlayed(this.options.db, caller.id, ref, at);
     return refs;
   }
@@ -1192,8 +1192,8 @@ export class Sessions {
     }
   }
 
-  /** The show an Audiobookshelf episode is of, as the index holds it; null for anything else. */
-  private showOf(ref: MediaRef): string | null {
+  /** The podcast an Audiobookshelf episode is of, as the index holds it; null for anything else. */
+  private podcastOf(ref: MediaRef): string | null {
     const row = indexedRow(this.options.db, ref.source, ref.id);
     return ref.source === 'abs' && row?.kind === 'episode' ? row.parentId : null;
   }
@@ -1219,9 +1219,9 @@ export class Sessions {
    */
   private send(caller: Caller, ref: MediaRef, endedBy: number): void {
     const { db, log } = this.options;
-    const show = this.showOf(ref);
+    const podcast = this.podcastOf(ref);
     const mark = playedMark(db, caller.id, ref);
-    if (show === null || mark === undefined) return;
+    if (podcast === null || mark === undefined) return;
     const sentAt = this.options.now();
     sendingMark(db, caller.id, ref, sentAt);
     const sending = `${caller.id} ${mediaRefKey(ref)}`;
@@ -1244,7 +1244,7 @@ export class Sessions {
         }
         if (abs === null) throw new Error('no Audiobookshelf account is linked');
         await this.options.closePlay?.(caller, ref, endedBy);
-        await abs.markEpisodeFinished(show, ref.id);
+        await abs.markEpisodeFinished(podcast, ref.id);
       } catch (err) {
         markRefused(db, caller.id, ref, mark.at);
         log.warn({ err, ref }, MARK_FAILED);
@@ -1881,10 +1881,10 @@ export class Sessions {
       entries.map((e) => e.ref),
     );
     const { abs } = this.options.reach.own(caller);
-    const showOf = async (id: string) => (await this.ownAccount(caller))?.showOf(id) ?? null;
+    const podcastOf = async (id: string) => (await this.ownAccount(caller))?.podcastOf(id) ?? null;
     const jellyfin = { getPlayable: (id: string) => this.playable(caller, id) };
     const [label, next, music, spoken] = await Promise.all([
-      labelled({ db, lookup, jellyfin, abs, showOf, log }, entries),
+      labelled({ db, lookup, jellyfin, abs, podcastOf, log }, entries),
       this.ready(caller, valueOf(s), ahead),
       this.onIn(caller, s, 'music', on.music, kept),
       this.onIn(caller, s, 'spoken', on.spoken, kept),

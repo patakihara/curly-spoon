@@ -12,7 +12,7 @@ import { AccountButton, BackLayer, BottomNav, Button, EmptyState, FrontLayerHead
 const placeholder = {
   "sections": [
     "",
-    "Shows",
+    "Podcasts",
     "Lists"
   ],
   "sort": {
@@ -324,7 +324,7 @@ export type PodcastsData = typeof placeholder;
 export const frame: PageFrame<PodcastsData> = {
   placeholder,
   chrome: CHROME,
-  back: (data, { platform, leading }) => <BackLayer title="Podcasts" leading={leading} search="Search your shows and their episodes" platform={platform} />,
+  back: (data, { platform, leading }) => <BackLayer title="Podcasts" leading={leading} search="Search your podcasts and their episodes" platform={platform} />,
   subheader: (data, { platform }) => <FrontLayerHeader spy={true} sections={data.sections} platform={platform} />,
 };
 
@@ -346,7 +346,7 @@ export default function Podcasts({ data = placeholder, state = 'full' }: Podcast
           <EmptyState
             icon="podcasts"
             title="No podcasts yet"
-            body="Your library shows the shows you’ve played, subscribed to or requested. Search is where to find one."
+            body="Your library shows the podcasts you’ve played, subscribed to or requested. Search is where to find one."
             action={
               <Button variant="secondary" onClick={() => navigate('/search')} platform={platform}>
                 {"Go to Search"}
@@ -383,12 +383,12 @@ export default function Podcasts({ data = placeholder, state = 'full' }: Podcast
               platform={platform}
             />
           </Section>
-          {data.sections.includes('Shows') && data.library.length > 0 && (
-            <Section title="Shows" platform={platform}>
+          {data.sections.includes('Podcasts') && data.library.length > 0 && (
+            <Section title="Podcasts" platform={platform}>
               <LayoutGrid platform={platform}>
-                {data.library.map((show, i) => (
+                {data.library.map((podcast, i) => (
                   <Fragment key={i}>
-                    <MediaCard width="100%" title={show.title} sub={show.sub} image={show.image} unplayed={show.unplayed} status={show.status} tone={show.tone as Exclude<ComponentProps<typeof MediaCard>['tone'], undefined>} onClick={show.ref ? () => navigate(generatePath('/podcasts/:ref', { ref: show.ref })) : undefined} platform={platform} />
+                    <MediaCard width="100%" title={podcast.title} sub={podcast.sub} image={podcast.image} unplayed={podcast.unplayed} status={podcast.status} tone={podcast.tone as Exclude<ComponentProps<typeof MediaCard>['tone'], undefined>} onClick={podcast.ref ? () => navigate(generatePath('/podcasts/:ref', { ref: podcast.ref })) : undefined} platform={platform} />
                   </Fragment>
                 ))}
               </LayoutGrid>

@@ -8,7 +8,7 @@
  *    (prefetch.ts), none of which is freed first. Both need everyone's progress: when it cannot be
  *    read, neither happens; nor does either while hydration is off (`passive`).
  *
- * A pass for one show, just subscribed to, does the stubbing and the filling in alone. A dry run says
+ * A pass for one podcast, just subscribed to, does the stubbing and the filling in alone. A dry run says
  * what a pass would do and changes nothing, on disk or in Audiobookshelf.
  */
 import { existsSync, statfsSync, statSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { z } from 'zod';
 import type { ListenerProgress } from '../adapters/audiobookshelf/provision.js';
 import { type FillAbs, fillEpisodes } from './backfill.js';
 import { readNotes, writeNotes } from './controlFile.js';
-import { drifted, type HeldShow, rescanDrifted } from './drift.js';
+import { drifted, type HeldPodcast, rescanDrifted } from './drift.js';
 import { dehydrateIfDue, type DehydrateOutcome, isStub } from './format.js';
 import { type JobAbs, type JobOptions, type JobResult, localPath, runStubJob } from './job.js';
 import { describe } from './logs.js';
@@ -82,28 +82,28 @@ export async function runPass(
   const result = { drifted: 0, filled: 0, dehydrated: 0, prefetched: 0 };
   const abs: PassAbs = dryRun
     ? {
-        podcastShows: () => options.abs.podcastShows(),
-        showEpisodes: (id) => options.abs.showEpisodes(id),
+        stubbedPodcasts: () => options.abs.stubbedPodcasts(),
+        podcastEpisodes: (id) => options.abs.podcastEpisodes(id),
         listenerProgress: () => options.abs.listenerProgress(),
         scanItem: async () => {},
         fillEpisode: async () => {},
       }
     : options.abs;
 
-  /** Every show, with its episodes as Audiobookshelf holds them now; one it cannot read is left out. */
-  const heldShows = async (): Promise<(HeldShow & { folder: string })[]> => {
-    const shows: (HeldShow & { folder: string })[] = [];
-    for (const { id, title, path } of await abs.podcastShows()) {
+  /** Every podcast, with its episodes as Audiobookshelf holds them now; one it cannot read is left out. */
+  const heldPodcasts = async (): Promise<(HeldPodcast & { folder: string })[]> => {
+    const podcasts: (HeldPodcast & { folder: string })[] = [];
+    for (const { id, title, path } of await abs.stubbedPodcasts()) {
       const folder = local(path);
       if (folder === null || !existsSync(folder)) continue;
       const name = title ?? id;
       try {
-        shows.push({ id, name, folder, episodes: await abs.showEpisodes(id) });
+        podcasts.push({ id, name, folder, episodes: await abs.podcastEpisodes(id) });
       } catch (error) {
         log(`stubs job: ${name}: its episodes could not be read: ${describe(error)}`);
       }
     }
-    return shows;
+    return podcasts;
   };
   /** One step's failure leaves the ones after it running. */
   const step = async (what: string, work: () => Promise<void>) => {
@@ -120,12 +120,12 @@ export async function runPass(
       abs,
       whilePaused: async ({ scanned }, pause) => {
         if (onlyItem !== undefined) return;
-        const shows = await heldShows();
+        const podcasts = await heldPodcasts();
         if (dryRun) {
-          for (const { episodes } of shows) result.drifted += drifted(episodes, local).size;
+          for (const { episodes } of podcasts) result.drifted += drifted(episodes, local).size;
           return;
         }
-        result.drifted = await rescanDrifted(shows, scanned, {
+        result.drifted = await rescanDrifted(podcasts, scanned, {
           abs,
           local,
           pause,
@@ -211,9 +211,9 @@ export async function runPass(
   if (onlyItem === undefined && options.passive !== true) {
     await step('the sweep and reading ahead', async () => {
       const progress = await abs.listenerProgress();
-      const shows = await heldShows();
-      const next = upcoming(shows, progress, now()).flatMap((path) => local(path) ?? []);
-      await sweep(dueFiles(shows, progress, local, now(), new Set(next.map(samePath))));
+      const podcasts = await heldPodcasts();
+      const next = upcoming(podcasts, progress, now()).flatMap((path) => local(path) ?? []);
+      await sweep(dueFiles(podcasts, progress, local, now(), new Set(next.map(samePath))));
       await readAhead(next);
     });
   }

@@ -1,5 +1,5 @@
 {
-  "sections": ["", "Shows", "Lists"],
+  "sections": ["", "Podcasts", "Lists"],
   "sort": {
     "ref": "podcasts",
     "value": "Title",

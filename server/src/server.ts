@@ -32,7 +32,7 @@ import { Positions } from './listening/positions.js';
 import { Reach } from './upstream/reach.js';
 import { RequestTurns, Wake } from './requests/job.js';
 import { Sessions } from './queues/sessions.js';
-import type { ShowCatalogue } from './catalogues/shows.js';
+import type { PodcastCatalogue } from './catalogues/podcasts.js';
 import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
 import { YoutubeSync } from './listening/youtubeSync.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
@@ -58,7 +58,7 @@ import { browseJob } from './recommend/scheduled.js';
 import { chaptersJob } from './chapters/job.js';
 import { coversJob } from './covers/job.js';
 import { indexJob } from './libraryIndex/scheduled.js';
-import { leftShowsJob } from './library/leftShows.js';
+import { leftPodcastsJob } from './library/leftPodcasts.js';
 import { lyricsJob } from './lyrics/scheduled.js';
 import { sessionSweepJob } from './store/signInSessions.js';
 
@@ -75,12 +75,12 @@ export interface Server {
 export interface ServerDeps {
   fetch: FetchLike;
   logger?: AppOptions['logger'];
-  /** Steps of other media to request; books, albums, songs and shows come from the configuration. */
+  /** Steps of other media to request; books, albums, songs and podcasts come from the configuration. */
   steps?: readonly MediumSteps[];
-  /** What Search lists of the books, the albums and the shows the library lacks. */
+  /** What Search lists of the books, the albums and the podcasts the library lacks. */
   bookCatalogue?: BookCatalogue;
   albumCatalogue?: AlbumCatalogue;
-  showCatalogue?: ShowCatalogue;
+  podcastCatalogue?: PodcastCatalogue;
   /** Songs from outside the library. */
   music?: (
     log: MusicLog,
@@ -198,8 +198,8 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
           ...(services.abs === null
             ? {}
             : {
-                reindex: async (showId: string) => {
-                  await indexOneAbsItem(db, services.abs!, showId, now(), services.feeds);
+                reindex: async (podcastId: string) => {
+                  await indexOneAbsItem(db, services.abs!, podcastId, now(), services.feeds);
                 },
               }),
         });
@@ -228,7 +228,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   const catalogues = {
     book: deps.bookCatalogue ?? ('steps' in books ? books.catalogue : null),
     album: deps.albumCatalogue ?? ('steps' in albums ? albums.catalogue : null),
-    show: deps.showCatalogue ?? ('steps' in podcasts ? podcasts.catalogue : null),
+    podcast: deps.podcastCatalogue ?? ('steps' in podcasts ? podcasts.catalogue : null),
   };
   const requests = {
     db,
@@ -237,7 +237,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     now,
     stepTimeoutMs: config.requests.stepTimeoutSeconds * 1_000,
     maxLive: config.requests.maxLive,
-    ...(catalogues.show === null ? {} : { shows: catalogues.show }),
+    ...(catalogues.podcast === null ? {} : { podcasts: catalogues.podcast }),
     outside,
     channels,
     wake,
@@ -356,7 +356,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     requests,
     bookCatalogue: steps.has('book') ? catalogues.book : null,
     albumCatalogue: steps.has('album') ? catalogues.album : null,
-    showCatalogue: steps.has('podcast') ? catalogues.show : null,
+    podcastCatalogue: steps.has('podcast') ? catalogues.podcast : null,
   });
 
   if ('off' in books) log.info({ missing: books.off }, 'Books cannot be requested');
@@ -364,7 +364,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   if ('off' in songs) log.info({ missing: songs.off }, 'Songs cannot be kept');
   if (youtube === null)
     log.info({ missing: 'FEEDS_ORIGIN' }, 'YouTube channels cannot be followed');
-  if ('off' in podcasts) log.info({ missing: podcasts.off }, 'Shows cannot be requested');
+  if ('off' in podcasts) log.info({ missing: podcasts.off }, 'Podcasts cannot be requested');
 
   if (!hasAdmin(db)) {
     issueSetupCode(db, setupCodeFile);
@@ -406,7 +406,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   );
   jobs.add(chaptersJob(config, { db, abs, audible, log }));
   jobs.add(coversJob({ db, musicBrainz, coverArt: services.coverArt, log }));
-  jobs.add(leftShowsJob(config, { db, abs: services.absAdmin, log }));
+  jobs.add(leftPodcastsJob(config, { db, abs: services.absAdmin, log }));
   jobs.add(lyricsJob(config, { db, jellyfin, lyrics, log }));
   jobs.add(forgettingJob(db));
   jobs.add(youtube?.job ?? null);

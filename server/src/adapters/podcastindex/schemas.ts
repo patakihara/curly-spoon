@@ -16,7 +16,7 @@ const rowSchema = z.object({
   /** 1 once PodcastIndex has given up on reading the feed. */
   dead: z.number().int().nullish(),
 });
-/** One show as PodcastIndex lists it. */
+/** One podcast as PodcastIndex lists it. */
 export type PodcastIndexRow = z.infer<typeof rowSchema>;
 
 export const searchAnswerSchema = z.object({ feeds: z.array(z.unknown()) }).transform(({ feeds }) =>

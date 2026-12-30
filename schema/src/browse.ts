@@ -1,10 +1,10 @@
 /**
- * Browse's recommendations (`GET /api/feed/shelves`): songs, albums, books and shows from outside the library,
+ * Browse's recommendations (`GET /api/feed/shelves`): songs, albums, books and podcasts from outside the library,
  * and books of it not begun, each with what it is suggested for. And what a person played most (`GET /api/feed/top`). Up next and the second most recent are `GET /api/feed`'s.
  */
 import { Availability, CardFields } from './card.js';
 import { CardKind, MediaRef } from './play.js';
-import { SearchAlbum, SearchBook, SearchShow, SearchSong } from './search.js';
+import { SearchAlbum, SearchBook, SearchPodcast, SearchSong } from './search.js';
 import { z } from './zod.js';
 
 /** The most cards of one kind a Browse shelf holds. */
@@ -52,11 +52,11 @@ export const BrowseAlbum = z
   .openapi('BrowseAlbum');
 export type BrowseAlbum = z.infer<typeof BrowseAlbum>;
 
-/** A show to ask for, as Search lists it, and why it is here. */
-export const BrowseShow = z
-  .object({ ...SearchShow.shape, because: BrowseReason })
-  .openapi('BrowseShow');
-export type BrowseShow = z.infer<typeof BrowseShow>;
+/** A podcast to ask for, as Search lists it, and why it is here. */
+export const BrowsePodcast = z
+  .object({ ...SearchPodcast.shape, because: BrowseReason })
+  .openapi('BrowsePodcast');
+export type BrowsePodcast = z.infer<typeof BrowsePodcast>;
 
 /** The most books Home features, two in each of its rows. */
 export const FEATURES_MAX = 6;
@@ -90,8 +90,8 @@ export const BrowseShelf = z
     albums: z.array(BrowseAlbum).max(BROWSE_SHELF_MAX),
     /** The shelf's books, in order. */
     books: z.array(BrowseBook).max(BROWSE_SHELF_MAX),
-    /** The shelf's shows, in order. */
-    shows: z.array(BrowseShow).max(BROWSE_SHELF_MAX),
+    /** The shelf's podcasts, in order. */
+    podcasts: z.array(BrowsePodcast).max(BROWSE_SHELF_MAX),
   })
   .openapi('BrowseShelf');
 export type BrowseShelf = z.infer<typeof BrowseShelf>;
@@ -100,14 +100,14 @@ export type BrowseShelf = z.infer<typeof BrowseShelf>;
  * A row of a home page, and what fills it:
  *
  * - `quick-picks`, `because`, `albums`, `books`, `podcasts` and `lucky`: the shelf of that `id` here. A
- *   `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of shows in
+ *   `because` shelf goes with the row of its kind: one of songs in `because`, of books in `books`, of podcasts in
  *   `podcasts`.
  * - `features1`, `features2` and `features3`: two of `features` each, in turn.
  * - `topSongs` and `topAlbums`: `GET /api/feed/top`.
  * - `quickPlay` and `forgotten`: `quick` and `forgotten` of `GET /api/feed/home`.
  * - `continue` and `upNext`: what is not finished, and the next episodes and books. A client makes them from
  *   its library and `GET /api/feed`.
- * - `ownBooks` and `ownShows`: the household's books and shows, from `GET
+ * - `ownBooks` and `ownPodcasts`: the household's books and podcasts, from `GET
  *   /api/library/{medium}`.
  * - `added`: the albums added last. No route says which: a client that keeps its own copy of the library knows them.
  * - `pinned`: what the person pinned, which only the client knows.
@@ -129,7 +129,7 @@ export const HomeRowId = z
     'added',
     'features3',
     'ownBooks',
-    'ownShows',
+    'ownPodcasts',
     'books',
     'podcasts',
     'lucky',

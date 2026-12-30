@@ -11,7 +11,7 @@
     "/art/deep-inertia-radio.jpg"
   ],
   "nextLabel": null,
-  "meta": "4 shows · 6 episodes · oldest first",
+  "meta": "4 podcasts · 6 episodes · oldest first",
   "menu": [
     {
       "key": "order",
@@ -19,8 +19,8 @@
       "icon": "swap_vert"
     },
     {
-      "key": "shows",
-      "label": "Choose shows",
+      "key": "podcasts",
+      "label": "Choose podcasts",
       "icon": "podcasts"
     },
     {
@@ -39,7 +39,7 @@
       "icon": "delete"
     }
   ],
-  "shows": [
+  "podcasts": [
     {
       "title": "Deep Inertia Radio",
       "sub": "Daily",

@@ -2,15 +2,15 @@
   "title": "The Night Ferry",
   "ref": "the-night-ferry",
   "kind": "Episode",
-  "show": "The Long Read",
-  "showRef": "the-long-read",
+  "podcast": "The Long Read",
+  "podcastRef": "the-long-read",
   "meta": "12 Aug 2026 · 52 min · 31 min left",
   "progress": 0.4,
   "image": "/art/the-long-read.jpg",
   "download": "idle",
   "menu": [
     { "key": "played", "label": "Mark as played", "icon": "check_circle" },
-    { "key": "show", "label": "Go to show", "icon": "podcasts" },
+    { "key": "podcast", "label": "Go to podcast", "icon": "podcasts" },
     { "key": "add:commute", "label": "Add to Commute", "icon": "playlist_add" },
     { "key": "new:playlist", "label": "New playlist", "icon": "add" }
   ],

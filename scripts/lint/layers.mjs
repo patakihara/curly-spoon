@@ -13,7 +13,7 @@ export const LAYERS = [
   ['main', 'history'],
   ['server'],
   ['app'],
-  ['routes', 'failures', 'retiredWorker'],
+  ['routes', 'failures', 'oldWords', 'retiredWorker'],
   ['recommend'],
   ['home', 'search', 'playback'],
   ['queues'],

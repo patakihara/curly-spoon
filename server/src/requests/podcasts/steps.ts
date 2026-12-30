@@ -1,5 +1,5 @@
 /**
- * A podcast request's steps: subscribing the household to a show it lacks. Nothing downloads.
+ * A podcast request's steps: subscribing the household to a podcast it lacks. Nothing downloads.
  *
  * - `search` reads the feed address the request names through Auralis's own guarded fetch, which
  *   refuses any hop off the public internet and follows redirects by hand; then asks Audiobookshelf
@@ -9,16 +9,16 @@
  *   after Auralis could fails the same only when the guard, reading it again, now finds it private:
  *   Audiobookshelf's own filter refuses such an address (recorded), but answers the same 404 for
  *   any failed read, so otherwise it is held as away.
- * - `import` makes the show in the one Podcasts library's folder, auto-download off and checked on
- *   the hour as every household show, then indexes it. With no Podcasts library it fails
+ * - `import` makes the podcast in the one Podcasts library's folder, auto-download off and checked on
+ *   the hour as every household podcast, then indexes it. With no Podcasts library it fails
  *   `noPodcastLibrary`, making nothing.
  *
- * A repeated import must make nothing twice, and a stop between Audiobookshelf making the show and
- * Auralis saving the answer leaves a show Auralis never heard of. So the import first looks in the
- * index for a show with this feed address or iTunes id, and answers with it when there is one. When
+ * A repeated import must make nothing twice, and a stop between Audiobookshelf making the podcast and
+ * Auralis saving the answer leaves a podcast Auralis never heard of. So the import first looks in the
+ * index for a podcast with this feed address or iTunes id, and answers with it when there is one. When
  * Audiobookshelf says an item sits at the path already, that item may be this request's own lost
- * show, not yet indexed: the import waits for a whole index pass begun since the request was last
- * saved, and since a try at it last failed, as Audiobookshelf may have made the show all the same. That pass
+ * podcast, not yet indexed: the import waits for a whole index pass begun since the request was last
+ * saved, and since a try at it last failed, as Audiobookshelf may have made the podcast all the same. That pass
  * finds it by its feed if it is, and only then is the next path tried.
  */
 import { z } from 'zod';
@@ -37,16 +37,16 @@ import type { Db } from '../../store/connection.js';
 import { noteHandle, type StoredRequest } from '../../store/requests.js';
 import { type ImportOutcome, type SearchOutcome, StepUnavailable } from '../steps.js';
 import type { Channels } from '../../youtube/channels.js';
-import { heldShow } from '../../library/heldShows.js';
+import { heldPodcast } from '../../library/heldPodcasts.js';
 import { PODCAST_SCHEDULE, podcastPaths } from './place.js';
 
-/** What a podcast's one release keeps: the address read, and the show as Audiobookshelf read it. */
+/** What a podcast's one release keeps: the address read, and the podcast as Audiobookshelf read it. */
 const PodcastDetails = z.object({
   feedUrl: z.string().url(),
-  show: absPodcastFeedSchema.shape.podcast.shape.metadata,
+  podcast: absPodcastFeedSchema.shape.podcast.shape.metadata,
 });
 
-/** When a try at making the show last failed, kept on the request. */
+/** When a try at making the podcast last failed, kept on the request. */
 const Tried = z.object({ failedAt: z.number() });
 
 export interface PodcastSearchDeps {
@@ -77,19 +77,19 @@ export function podcastSearch({ feed, provisioner, channels }: PodcastSearchDeps
       if (!(error instanceof AdapterError) || isAway(error)) throw error;
       return { kind: 'none', reason: 'noRelease' };
     }
-    const show = await provisioner.podcastFeed(url);
-    if (show === null) return couldNotRead(feed, url);
-    return picked('Podcast feed', url, show);
+    const podcast = await provisioner.podcastFeed(url);
+    if (podcast === null) return couldNotRead(feed, url);
+    return picked('Podcast feed', url, podcast);
   };
 }
 
 const picked = (
   source: string,
   feedUrl: string,
-  show: NonNullable<Awaited<ReturnType<AbsProvisioner['podcastFeed']>>>,
+  podcast: NonNullable<Awaited<ReturnType<AbsProvisioner['podcastFeed']>>>,
 ): SearchOutcome => ({
   kind: 'picked',
-  release: { id: 'feed', title: show.title, source, size: null, details: { feedUrl, show } },
+  release: { id: 'feed', title: podcast.title, source, size: null, details: { feedUrl, podcast } },
   others: [],
 });
 
@@ -109,8 +109,8 @@ async function channelRelease(
     throw new StepUnavailable('YouTube is not answering', { cause: error });
   }
   if (url === null) return { kind: 'none', reason: 'noRelease' };
-  const show = await provisioner.podcastFeed(url);
-  if (show !== null) return picked('YouTube', url, show);
+  const podcast = await provisioner.podcastFeed(url);
+  if (podcast !== null) return picked('YouTube', url, podcast);
   throw new StepUnavailable('Audiobookshelf could not read the channel’s feed');
 }
 
@@ -136,7 +136,7 @@ export interface PodcastImportDeps {
   abs: Pick<AbsClient, 'getLibraries' | 'getItemSummary'>;
   provisioner: Pick<AbsProvisioner, 'createPodcast'>;
   now: () => number;
-  /** Asks the stubs to list the new show's episodes at once; failing, they do within the hour. */
+  /** Asks the stubs to list the new podcast's episodes at once; failing, they do within the hour. */
   stub?: (itemId: string) => Promise<void>;
 }
 
@@ -144,9 +144,9 @@ export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImport
   return async (request: StoredRequest): Promise<ImportOutcome> => {
     const details = PodcastDetails.safeParse(request.release?.details);
     if (!details.success) return { kind: 'failed', reason: 'importFailed' };
-    const { feedUrl, show } = details.data;
+    const { feedUrl, podcast } = details.data;
     const { ids } = request.target;
-    const held = heldShow(db, ids) ?? heldShow(db, { feedUrl });
+    const held = heldPodcast(db, ids) ?? heldPodcast(db, { feedUrl });
     if (held !== null) return { kind: 'arrived', ref: held };
     const libraries = (await abs.getLibraries()).filter(({ mediaType }) => mediaType === 'podcast');
     if (libraries.length === 0) return { kind: 'failed', reason: 'noPodcastLibrary' };
@@ -155,14 +155,14 @@ export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImport
     const folderId = folder.id;
     const itunesId = ids.itunesId ?? null;
     const failedAt = Tried.safeParse(request.handle).data?.failedAt ?? 0;
-    for (const path of podcastPaths(folder.fullPath, show.title)) {
+    for (const path of podcastPaths(folder.fullPath, podcast.title)) {
       const made = await provisioner
         .createPodcast({
           libraryId: libraries[0]!.id,
           folderId,
           path,
           media: {
-            metadata: newPodcastMetadata(show, { feedUrl, itunesId }),
+            metadata: newPodcastMetadata(podcast, { feedUrl, itunesId }),
             autoDownloadEpisodes: false,
             autoDownloadSchedule: PODCAST_SCHEDULE,
           },

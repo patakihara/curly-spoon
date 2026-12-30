@@ -14,7 +14,7 @@ const rowSchema = z.object({
   trackCount: z.number().int().nonnegative().optional(),
   artworkUrl600: z.string().optional(),
 });
-/** One show as iTunes lists it. */
+/** One podcast as iTunes lists it. */
 export type ItunesRow = z.infer<typeof rowSchema>;
 
 /** The answer as text or JSON, its rows each parsed alone: a malformed row is dropped. */

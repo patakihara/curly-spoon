@@ -7,7 +7,7 @@
  * in a library they may not open is left out, like what the index no longer holds, and named in a
  * change is 404 whatever its kind. A music list's songs are streamed songs search or an import
  * named, kept in `streamed_tracks`, and Jellyfin tracks in a library the person's own Jellyfin
- * shows (any, with Auralis's own Jellyfin account set); the person's Jellyfin is asked only when a
+ * podcasts (any, with Auralis's own Jellyfin account set); the person's Jellyfin is asked only when a
  * list of theirs, or a change, names a Jellyfin track.
  */
 import {
@@ -34,7 +34,7 @@ import { digestAhead } from './digests.js';
 import type { Titles } from './mixes.js';
 import { type AbsAccess, type Reach, standingOf, withStanding } from '../upstream/reach.js';
 import { importOf, shownImport } from './import/state.js';
-import { newEpisodes, showFinished, subscribedShows } from './rules.js';
+import { newEpisodes, podcastFinished, subscribedPodcasts } from './rules.js';
 import { refusalFor } from '../upstream/access.js';
 import { entry, line, rowCard, songCard } from '../library/cards.js';
 import { liveKeeps } from '../library/keptSongs.js';
@@ -42,10 +42,10 @@ import { liveKeeps } from '../library/keptSongs.js';
 /** What each kind of list takes as an entry, by the index's kind; a music list also takes streamed songs. */
 export const TAKES: Record<ListKind, readonly string[]> = {
   playlist: ['episode'],
-  listening: ['book', 'show'],
-  digest: ['show'],
+  listening: ['book', 'podcast'],
+  digest: ['podcast'],
   music: ['track'],
-  mix: ['book', 'show'],
+  mix: ['book', 'podcast'],
 };
 
 const byTitle = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
@@ -72,7 +72,7 @@ export interface Reader {
   userId: string;
   access: AbsAccess | null;
   views?: Set<string> | 'all' | null;
-  /** What their runs of shows go by, read once however many shows are asked about. */
+  /** What their runs of podcasts go by, read once however many podcasts are asked about. */
   reads: Reads;
   now: number;
   /** Their own Audiobookshelf turned them away, so what it knows of them is not in it. */
@@ -157,7 +157,7 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
 export const knownTo = (r: Reader): Omit<Titles, 'books'> => ({
   plays: (row) => opens(r, row),
   stands: (book) => r.access?.stand(book.id) ?? null,
-  news: (digest) => newEpisodes(r.db, digestShows(r, digest), digest.order ?? 'oldest', r.now),
+  news: (digest) => newEpisodes(r.db, digestPodcasts(r, digest), digest.order ?? 'oldest', r.now),
   hasPlayed: (episode) => played(r, episode),
 });
 
@@ -167,7 +167,7 @@ const standing = (r: Reader, id: string) => r.access?.standing(id) ?? standingOf
 export const played = (r: Reader, row: Pick<StoredRow, 'id'>): boolean =>
   standing(r, row.id).finished;
 
-/** The show an episode is of, or the row itself; undefined for an episode with no show. */
+/** The podcast an episode is of, or the row itself; undefined for an episode with no podcast. */
 function holder(r: Reader, row: StoredRow): StoredRow | undefined {
   if (row.kind !== 'episode') return row;
   return row.parentId === null ? undefined : indexedRow(r.db, row.source, row.parentId);
@@ -274,12 +274,12 @@ export function checked(r: Reader, kind: ListKind, refs: readonly MediaRef[]): M
 }
 
 function episodeItem(r: Reader, row: StoredRow): ListItem {
-  const show = holder(r, row)!;
+  const podcast = holder(r, row)!;
   const { progress, finished } = standing(r, row.id);
   return {
-    ...rowCard(row, show),
+    ...rowCard(row, podcast),
     kind: 'episode',
-    sub: show.title,
+    sub: podcast.title,
     publishedAt: row.publishedAt,
     duration: row.duration,
     progress,
@@ -293,42 +293,46 @@ function listeningItem(r: Reader, row: StoredRow): ListItem {
     const book = entry(row, 'book', { progress, finished });
     return { ...book, kind: 'book', publishedAt: null, duration: row.duration, finished };
   }
-  const finished = showFinished(r.db, row, (episode) => played(r, episode));
-  return { ...entry(row, 'show'), kind: 'show', publishedAt: null, duration: null, finished };
+  const finished = podcastFinished(r.db, row, (episode) => played(r, episode));
+  return { ...entry(row, 'podcast'), kind: 'podcast', publishedAt: null, duration: null, finished };
 }
 
 /**
- * A digest's shows the person may open: every one they follow for The Digest, by title; else its
- * own, less any they unfollowed (unless they see everyone's library, where every show is followed).
+ * A digest's podcasts the person may open: every one they follow for The Digest, by title; else its
+ * own, less any they unfollowed (unless they see everyone's library, where every podcast is followed).
  */
-export function digestShows(r: Reader, list: store.StoredList): StoredRow[] {
+export function digestPodcasts(r: Reader, list: store.StoredList): StoredRow[] {
   if (list.theDigest) {
-    return subscribedShows(r.db, r.userId)
+    return subscribedPodcasts(r.db, r.userId)
       .filter((row) => opens(r, row))
       .sort((a, b) => byTitle.compare(a.title, b.title));
   }
   const everyone = personalView(r.db, r.userId).everyone;
   return reachable(r, list.items).filter(
     (row) =>
-      row.kind === 'show' &&
+      row.kind === 'podcast' &&
       (everyone || !unfollowed(r.db, r.userId, { source: row.source, id: row.id })),
   );
 }
 
 /**
- * A digest's titles now: those of its `shows` with an episode in it to play, each with the one its turn plays,
+ * A digest's titles now: those of its `podcasts` with an episode in it to play, each with the one its turn plays,
  * in the order a play of it has their turns.
  */
-const digestTitles = (r: Reader, list: store.StoredList, shows: readonly StoredRow[]): ListItem[] =>
+const digestTitles = (
+  r: Reader,
+  list: store.StoredList,
+  podcasts: readonly StoredRow[],
+): ListItem[] =>
   // The first round has each of them once.
-  digestAhead(r.reads, list, [], shows.length, knownTo(r), { anew: true })
+  digestAhead(r.reads, list, [], podcasts.length, knownTo(r), { anew: true })
     .filter(({ parentId }, n, all) => all.findIndex((one) => one.parentId === parentId) === n)
     .map(({ source, id, title, parentId }) => ({
       ...entry(
-        shows.find((show) => show.id === parentId)!,
-        'show',
+        podcasts.find((podcast) => podcast.id === parentId)!,
+        'podcast',
       ),
-      kind: 'show',
+      kind: 'podcast',
       publishedAt: null,
       duration: null,
       finished: false,
@@ -337,11 +341,11 @@ const digestTitles = (r: Reader, list: store.StoredList, shows: readonly StoredR
 
 /** A list as it stands now, by its rules. */
 export function shown(r: Reader, list: store.StoredList): ListDetail {
-  let shows: StoredRow[] = [];
+  let podcasts: StoredRow[] = [];
   let items: ListItem[];
   if (list.kind === 'digest') {
-    shows = digestShows(r, list);
-    items = digestTitles(r, list, shows);
+    podcasts = digestPodcasts(r, list);
+    items = digestTitles(r, list, podcasts);
   } else if (list.kind === 'music') {
     const keeps = liveKeeps(r.db, r.userId);
     items = songs(r, list.items).map((song) => songItem(r, song, keeps));
@@ -352,7 +356,7 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
         ? rows.filter((row) => !played(r, row)).map((row) => episodeItem(r, row))
         : rows.map((row) => listeningItem(r, row));
   }
-  const showEntries = shows.map((row) => entry(row, 'show'));
+  const podcastEntries = podcasts.map((row) => entry(row, 'podcast'));
   const imported = list.kind === 'music' ? importOf(r.db, list.id) : null;
   const counted = (kind: ListItem['kind']) => items.filter((item) => item.kind === kind).length;
   return {
@@ -363,11 +367,11 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
     fixed: list.theDigest || list.inProgress,
     order: list.order,
     count: items.length,
-    counts: { book: counted('book'), show: counted('show'), episode: counted('episode') },
+    counts: { book: counted('book'), podcast: counted('podcast'), episode: counted('episode') },
     covers: [
-      ...new Set((list.kind === 'digest' ? showEntries : items).flatMap((e) => e.art ?? [])),
+      ...new Set((list.kind === 'digest' ? podcastEntries : items).flatMap((e) => e.art ?? [])),
     ].slice(0, LIST_COVERS_MAX),
-    shows: showEntries,
+    podcasts: podcastEntries,
     items,
     importedFrom: imported === null ? null : 'spotify',
     ...(list.kind === 'digest' || list.inProgress ? {} : { updatedAt: list.updatedAt }),
