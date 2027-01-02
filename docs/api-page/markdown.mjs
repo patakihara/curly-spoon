@@ -16,6 +16,7 @@ export function markdown(html) {
   h = h.replace(/<h1>([\s\S]*?)<\/h1>/g, (_, c) => hold('# ' + inline(c))).replace(/<div class="group"><h2>([\s\S]*?)<\/h2>/g, (_, c) => hold('### ' + inline(c)) + '<div>').replace(/<h2>([\s\S]*?)<\/h2>/g, (_, c) => hold('## ' + inline(c)));
   h = h.replace(/<article[^>]*>([\s\S]*?)<\/article>/g, (_, a) => a.replace(/<h3>([\s\S]*?)<\/h3>/g, (_, c) => hold('#### ' + inline(c))).replace(/<h4>([\s\S]*?)<\/h4>/g, (_, c) => hold(inline(c) + ':')));
   h = h.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/g, (_, c) => hold('### ' + inline(c))).replace(/<summary>([\s\S]*?)<\/summary>/g, (_, c) => hold(inline(c) + ':'));
+  h = h.replace(/<ol>([\s\S]*?)<\/ol>/g, (_, l) => hold([...l.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m, i) => (i + 1) + '. ' + inline(m[1])).join('\n')));
   h = h.replace(/<ul[^>]*>([\s\S]*?)<\/ul>/g, (_, l) => hold([...l.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => '- ' + inline(m[1])).join('\n'))).replace(/<p[^>]*>([\s\S]*?)<\/p>/g, (_, c) => hold(inline(c)));
   const left = bare(h.replace(/\u0003\d+\u0003/g, ''));
   if (left) throw new Error('markdown.mjs leaves out: ' + left.slice(0, 200));

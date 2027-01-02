@@ -1,0 +1,74 @@
+{
+  "icons": {
+    "menu": "menu", "filter": "filter", "more": "more", "up": "up", "account": { "close": "close", "otherwise": "account" },
+    "playNow": "playNow", "playNext": "playNext", "next": "next", "playPause": { "pause": "pause", "playNow": "playNow" },
+    "browse": "browse", "library": "library", "search": "search"
+  },
+  "components": {
+    "app": { "for": "app", "use": "app", "page": "library", "navigation": { "from": "navigation", "use": "bottomBar" }, "sheet": { "each": "layers", "only": ["nowPlaying"], "use": "player" } },
+    "bottomBar": { "for": "navigation", "use": "navBar", "destinations": { "each": "destinations", "use": "deck" } },
+    "deck": { "for": "destination", "use": "navItem", "text": "$label", "icon": { "by": "$deck", "is": { "browse": "browse", "library": "library", "search": "search" } }, "press": "switchDeck" },
+    "player": { "for": "sheetLayer", "use": "sheetLayer", "openLabel": { "words": "nowPlaying.open" }, "closeLabel": { "words": "nowPlaying.close" }, "openPressed": "openLayer", "close": "closeLayer", "peek": { "from": "peek", "use": "littlePlayer" } },
+    "littlePlayer": { "for": "header", "use": "nowPlaying", "label": { "words": "nowPlaying.open" }, "open": "sheetLayer.openLayer",
+      "with": { "detail": { "title": "$title", "subtitle": "$subtitle", "image": "$image" } },
+      "controls": { "each": "items", "use": "iconAction" } },
+
+    "library": { "for": "backdropPage", "use": "backdropPage", "back": { "from": "back", "use": "libraryBack" }, "front": { "from": "front", "use": "libraryFront" } },
+    "libraryBack": { "for": "backLayer", "use": "backLayer", "press": "toggleExpanded", "scroll": "scroll",
+      "header": { "from": "header", "use": "deckHeader" },
+      "controls": { "from": "tab", "use": "tabs" },
+      "panel": { "each": "panel", "use": "row", "but": { "sort": { "use": "panelRow", "text": "$label", "content": { "from": "sort", "use": "dropdown", "text": "$summary", "press": "openOverlay" } } } },
+      "panelActions": { "each": "panelActions", "use": "tonalButton" }
+    },
+    "libraryFront": { "for": "frontLayer", "use": "frontLayer", "scroll": "scroll",
+      "header": { "from": "header", "use": "frontTitle" },
+      "content": [{ "from": "grid", "use": "grid" }, { "from": "list", "use": "list" }],
+      "index": { "from": "content", "use": "letters" }
+    },
+
+    "deckHeader": { "for": "header", "use": "backHeader", "scroll": "scroll",
+      "start": { "from": "menu", "use": "iconAction" },
+      "middle": { "from": "search", "use": "searchField", "placeholder": "$label", "press": "action" },
+      "title": { "from": "tabName", "use": "title", "size": "md" },
+      "end": { "each": "items", "left": true, "use": "iconAction" } },
+    "frontTitle": { "for": "frontHeader", "use": "frontHeader", "press": "toggleExpanded",
+      "start": { "use": "caret", "icon": "expand", "label": { "if": "$expanded", "then": { "words": "backLayer.conceal" }, "else": { "words": "backLayer.reveal" } }, "press": "toggleExpanded" },
+      "title": { "use": "title", "text": "$title", "size": "sm" },
+      "end": [{ "from": "text", "use": "label" }, { "each": "items", "left": true, "use": "iconAction" }] },
+
+    "row": { "for": "paramControlRow", "use": "panelRow", "text": "$label", "content": { "each": "controls", "use": "control" },
+      "actions": [
+        { "use": "button", "if": "$pending", "text": { "words": "params.apply" }, "emphasis": "tonal", "press": "applyParams" },
+        { "use": "button", "if": "$pending", "text": { "words": "params.cancel" }, "emphasis": "text", "press": "discardParams" }] },
+    "control": { "for": "paramControl", "by": "$type", "is": { "choice": "chips", "choices": "manyChips", "flag": "switch", "number": "range", "date": "dates" } },
+    "chips": { "for": "paramControl", "use": "singleSelectChips", "options": { "each": "options", "use": "chip", "text": "$label", "press": "setParams" } },
+    "manyChips": { "for": "paramControl", "use": "multiSelectChips", "options": { "each": "options", "use": "multiSelectChip", "text": "$label", "press": "toggleParam" },
+      "more": { "use": "chip", "if": "$more", "text": { "words": "more.open" }, "label": { "words": "more.open" }, "press": "openMore" } },
+    "switch": { "for": "paramControl", "use": "toggleSwitch", "text": "$description", "change": "setParams" },
+    "range": { "for": "paramControl", "use": "rangeField", "fromLabel": { "words": "range.from" }, "toLabel": { "words": "range.to" }, "change": "setParams" },
+    "dates": { "for": "paramControl", "use": "dateField", "fromLabel": { "words": "range.from" }, "toLabel": { "words": "range.to" }, "change": "setParams" },
+    "tabs": { "for": "paramControl", "use": "tabBar", "options": { "each": "options", "use": "tab", "text": "$label", "press": "setParams" } },
+
+    "grid": { "for": "content", "use": "gridLayout", "groups": { "each": "groups", "use": "gridGroup", "loading": { "if": "$content.status=loading", "then": true, "else": false }, "items": { "each": "items", "use": "card" } },
+      "state": { "from": "state", "use": "nothing" }, "banner": { "from": "banner", "use": "stale" } },
+    "list": { "for": "content", "use": "listLayout", "groups": { "each": "groups", "use": "listGroup", "indexed": "$content.index", "items": { "each": "items", "use": "songRow" }, "action": { "from": "action", "use": "link", "text": "$label", "press": "action" } },
+      "state": { "from": "state", "use": "nothing" }, "banner": { "from": "banner", "use": "stale" } },
+    "letters": { "for": "content", "use": "alphaIndex", "if": "$index", "keys": "$letters" },
+    "card": { "for": "item", "use": "gridCard", "press": "action" },
+    "songRow": { "for": "item", "use": "listRow", "press": "action", "actions": { "each": "actions", "use": "tonalButton" }, "more": { "from": "more", "use": "iconAction" } },
+    "nothing": { "for": "contentState", "by": "$state", "is": { "empty": "empty", "error": "failed", "offline": "failed" } },
+    "empty": { "for": "contentState", "use": "emptyState", "action": { "from": "action", "use": "tonalButton" } },
+    "failed": { "for": "contentState", "use": "errorState", "text": { "by": "$state", "is": { "error": { "words": "content.error" }, "offline": { "words": "content.offline" } } },
+      "retry": { "use": "button", "if": "$retry", "text": { "words": "common.retry" }, "emphasis": "tonal", "press": "retry" } },
+    "stale": { "for": "contentState", "use": "staleBanner", "text": { "words": "content.stale" } },
+
+    "iconAction": { "for": "button", "use": "iconButton", "icon": "$icon", "press": "action" },
+    "tonalButton": { "for": "button", "use": "button", "text": "$label", "emphasis": "tonal", "press": "action" },
+    "menuRow": { "for": "button", "use": "menuItem", "text": "$label", "icon": "$icon", "press": "action" },
+    "dialog": { "for": "dialog", "use": "dialog", "close": "closeOverlay",
+      "confirm": { "use": "button", "text": "$confirm", "emphasis": "filled", "press": "confirm" },
+      "cancel": { "use": "button", "text": { "words": "params.cancel" }, "emphasis": "text", "press": "closeOverlay" } },
+    "menu": { "for": "menu", "use": "menu", "close": "closeOverlay", "items": { "each": "items", "use": "menuRow" } },
+    "signIn": { "for": "appBarPage", "use": "signInPage", "header": { "use": "title", "text": "$title", "size": "lg" }, "body": [{ "from": "message", "use": "label" }, { "from": "gateAction", "use": "tonalButton" }] }
+  }
+}

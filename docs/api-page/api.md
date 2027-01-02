@@ -10,77 +10,121 @@ This page says how things should be. `docs/not-yet.md` lists where the repo isn'
 
 Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.
 
-## Draft: components as trees
+## Draft: how it all works together
 
-**A draft, not built. Sofia hasn't agreed to it yet.** Everything below this section still describes what the repo has. The draft and its tests are in `docs/draft/tree/`.
+**A draft, not built. Sofia hasn't agreed to it yet.** Everything below this section still describes what the repo has. The draft and its tests are in `docs/draft/`.
 
-### The idea
+### The parts
 
-A component is a tree of smaller ones, as in Flutter. At the bottom are a few basic pieces, such as a row, a column, a text and an image. They are all that a phone or a browser has to know how to draw.
+- **The app-config** says what there is: pages, and the things on them.
+- **A contract** says what of a thing is shown, which children it has, and what can be asked for.
+- **A hire** is a small tree of components that fulfils one contract.
+- **The defaults** name one hire for each contract.
+- **A component** is a tree of basic pieces, such as a row, a text and an image. It knows nothing of the app.
 
-- **The app-config** says what there is. It needs no new fields. One name has to change, and a dialog's buttons get shorter.
-- **A contract** says what of it is shown, and what can be asked for.
-- **The composition** says which components show it, and what goes where in them. It is a tree of components.
-- **A component** says how it is arranged and what it looks like. It is a tree of basic pieces. Today its arrangement is only in its `.dc.html` file.
+### How a screen gets drawn
 
-### A contract has children, a component has slots
+1. Start with a thing, such as Library's header.
+2. Find its hire. Does the tree around it name one? Otherwise, take the default.
+3. The hire's component is drawn, with what the contract gives.
+4. Do the same for each of its children.
 
-Children are what belongs to a thing: a front header has items. A slot is a place in a component: its start, its title, its end. The composition puts the children into the slots.
+That is all of it. Nothing further out is ever read.
 
-```ts
-interface FrontHeader {
-  config: FrontHeaderConfig
-  contract: {
-    props: {
-      title: From<'config.title'>
-      expanded: From<'backdropPage.state.back.expanded'>
-    }
-    children: { items: Child<Named, 'config.items'>[] }
-    intents: Sends<'toggleExpanded'>
-  }
-}
-```
+### A hire
 
-Config, data, state, statePolicy, computed and contract stay as they are. Needs are gone: a path may also start at a thing around this one, as `expanded` does here. `Named` is anything with a name, so there is no list of which kinds may be an item.
-
-What is always there isn't a child. The arrow of a front header is one: the composition puts it in a slot itself, and pressing it asks for `toggleExpanded`.
-
-### The composition
-
-This is the header of Library and the other decks. `for` is the thing it shows, `use` the component, and the rest are that component's slots.
+This one fulfils the contract of a header. `for` is the contract and `use` is the component. What has the same name on both sides connects by itself.
 
 ```ts
 "deckHeader": {
   "for": "header",
   "use": "backHeader",
   "scroll": "scroll",
-  "start": { "from": "menu", "use": "iconAction" },
-  "middle": {
-    "from": "search",
-    "use": "searchField",
-    "placeholder": "$label",
-    "press": "action"
-  },
-  "title": { "from": "tabName", "use": "title", "size": "md" },
-  "end": { "each": "items", "left": true, "use": "iconAction" }
+  "start": [ "menu" ],
+  "middle": [ "search" ],
+  "title": [ "tab" ],
+  "end": [ "rest" ],
+  "items": { "search": "searchButton", "tab": "tabTitle" }
 }
 ```
 
-`left` means every item that has no place yet. What has the same name on both sides connects by itself. So a hire is no longer a thing of its own: it is a tree with one component in it.
+`start`, `middle`, `title` and `end` are the component's slots, and they say which children go there. `rest` is every child that has no place yet.
+
+### Exceptions
+
+An exception is a hire naming another hire for one of its own children. In the one above, `items` does that: `search` gets `searchButton`, where other buttons get their default, `iconAction`.
+
+Some exceptions depend on a value, such as how wide the screen is or what sort of control it is. They all look the same:
 
 ```ts
-"tonalButton": {
-  "for": "button",
-  "use": "button",
-  "text": "$label",
-  "emphasis": "tonal",
-  "press": "action"
+"nav": {
+  "for": "navigation",
+  "by": "width",
+  "is": { "narrow": "navBar", "wide": "navRail" }
 }
 ```
+
+A page that differs is a hire that is like another one. Library differs in one thing, how you pick the sort order:
+
+```ts
+"library": {
+  "like": "deck",
+  "back": {
+    "like": "backLayer",
+    "panel": { "like": "panelRow", "controls": { "sort": "dropdown" } }
+  }
+}
+```
+
+### A contract is fulfilled whole
+
+A component must take everything its thing really has. A `?` says something about the thing, never about the component: `subtitle?` means that a song may have none. If it has one, the component must take it.
+
+For that, `item` has to become several contracts, because a card never shows all that a row does. The hire says which one it fulfils.
+
+```ts
+card:    title subtitle? image? shape progress? badge? … action
+row:     card + number? done? current note? more actions? move?
+feature: card + description? reason? more actions?
+shelf:   title subtitle? entries action?
+line:    title current ahead note? action
+```
+
+So that a card has no menu button is now something you can read. Today it is dropped, and nothing says so.
+
+### Needs stay, but nobody passes them on
+
+A need is something a thing uses but doesn't own. A front header needs to know whether the back layer is open. Today every holder has to hand it down, even one that never uses it. In this draft, the thing says what it needs, and core finds it in the nearest thing around that offers it.
+
+```ts
+frontHeader:  needs  { expanded: boolean }
+backdropPage: offers { expanded, params, title }
+```
+
+An earlier draft had no needs at all: the front header pointed at the backdrop page by name. But then it could never sit anywhere else.
+
+### Children, and when they need a slot
+
+A child is another thing that belongs to this one. For 30 of the 49 kinds of children, the config holds it. The others come from the backend or from core, such as the songs of a list, or stand in another thing's config.
+
+A child's contract can be filled in two ways: by a hire of its own, which goes in a slot, or by the same component, without a slot. The little player does both. The song is a child of its header, and the little player shows its title and picture itself. The buttons go in a slot.
+
+```ts
+"littlePlayer": {
+  "for": "header",
+  "use": "nowPlaying",
+  "with": { "detail": { "title": "$title", "subtitle": "$subtitle", "image": "$image" } },
+  "controls": [ "rest" ],
+  "open": "sheetLayer.openLayer"
+}
+```
+
+- **Without a slot**, when there is only one, and it is just words or a picture.
+- **With a slot**, when there can be many or of different kinds, when it is also drawn elsewhere, or when it is pressed.
 
 ### A component
 
-And this is that `backHeader`, whole. `$` is something it is given, `@` is a value of its look.
+This is `backHeader`, whole. `$` is something it is given, `@` is a value of its look.
 
 ```ts
 "backHeader": {
@@ -111,32 +155,22 @@ And this is that `backHeader`, whole. `$` is something it is given, `@` is a val
 }
 ```
 
-Its height goes from one value to the other as you scroll.
-
-### Animations
-
-The rules in `choreography.json` stay as they are. A piece of a tree that moves has a name, and the rule uses that name, as it does today.
-
 ### What was tried
 
-- **Library on a phone** was drawn from these trees, with the app's own core behind it, in 40 states: dark, light, Hebrew and larger text. At most 0.9% of a picture differs from today's. Nearly all of that is one line under the header that today's has and the trees don't.
-- **Now playing** was drawn on a phone and on wide screens, with its opening, its closing and the covers that fly into the little player. On a phone everything moves as today. On a wide screen only the cover differs, when the player closes: today it shrinks into a corner where nothing is, which is a fault.
-- **Speed:** changing something took 35 to 70% less time than today. The very first drawing took longer. Today's also gets its animations ready in that time, so the two can't be compared exactly.
-
-### What it costs
-
-- **Sizes.** Core asks the composition for some sizes before anything is drawn. It would have to ask the tree.
-- **Each platform** still needs its own code for the basic pieces, for scrolling and for playing animations.
-- **The type check doesn't see everything.** Drawing Library showed four mistakes that it had passed, such as “More” being read aloud as “Genre”. That one came from names connecting by themselves.
+- **The hires** were written for the whole app: 116 of them, in 175 lines. For all 28,050 things drawn on every kind of screen, they pick the same component, settings and places as today. The choices were compared. Nothing was drawn from them yet.
+- **Repeating:** with each page written out whole, 114 of 275 entries would say again what another page says.
+- **Whole contracts:** with `item` split, 28 hires still leave out 34 things. Some are real mistakes, such as tiles that draw artists as squares.
+- **Needs:** found this way, all 14,716 were the same as today's in 58 screens. Two kinds aren't found around, and would move: a control's param, and what an empty list says.
+- **The little player** was drawn without a slot for its song, and looks the same.
+- **Components as trees:** Library and Now playing were drawn from them earlier, and looked and moved nearly as today.
 
 ### Undecided
 
-- One contract, `item`, serves every row and card, so a card leaves out about 16 parts of it.
-- Where icons belong. In the draft, the composition has one list that gives each name its icon.
+- The 34 things left out: which to fix, and which to take out of their contracts.
+- 33 hires only swap one component for another. They could go if a slot could name a component directly.
+- Where icons belong.
 
-### Not tried
-
-The other pages, moving songs in the queue, lyrics that follow the song, a real phone, and any platform but the web.
+Each of these was tried on its own, not yet all together.
 
 ## The files
 

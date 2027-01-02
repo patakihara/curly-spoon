@@ -1,4 +1,4 @@
-// The draft at the top of the API page (docs/api-page/build.mjs puts it there). Its examples are read from the files in tree/.
+// The draft at the top of the API page (docs/api-page/build.mjs puts it there). Its examples are read from the files in tree/ and ideas/.
 import { readFileSync } from 'node:fs';
 const json = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
 // JSON that stays on one line where it fits
@@ -9,61 +9,75 @@ const show = (v, ind = '', w = 84) => {
   return Array.isArray(v) ? `[\n${e.map(x => q + x).join(',\n')}\n${ind}]` : `{\n${e.map(x => q + x).join(',\n')}\n${ind}}`;
 };
 export function draftSection(code) {
-  const app = json('tree/redraw/composition.json').components, trees = json('tree/redraw/component-trees.json'), js = (k, v) => code(`"${k}": ${show(v)}`, 'js');
-  const { start, middle, title, end, ...rest } = app.deckHeader;
-  return `<section id="draft"><h2>Draft: components as trees</h2>
-<p><b>A draft, not built. Sofia hasn't agreed to it yet.</b> Everything below this section still describes what the repo has. The draft and its tests are in <code>docs/draft/tree/</code>.</p>
-<h3>The idea</h3>
-<p>A component is a tree of smaller ones, as in Flutter. At the bottom are a few basic pieces, such as a row, a column, a text and an image. They are all that a phone or a browser has to know how to draw.</p>
+  const hires = json('ideas/hires/hires.json'), trees = json('tree/redraw/component-trees.json'), js = (k, v) => code(`"${k}": ${show(v)}`, 'js');
+  const little = json('ideas/children/draw/composition.json').components.littlePlayer.with;
+  return `<section id="draft"><h2>Draft: how it all works together</h2>
+<p><b>A draft, not built. Sofia hasn't agreed to it yet.</b> Everything below this section still describes what the repo has. The draft and its tests are in <code>docs/draft/</code>.</p>
+<h3>The parts</h3>
 <ul>
-<li><b>The app-config</b> says what there is. It needs no new fields. One name has to change, and a dialog's buttons get shorter.</li>
-<li><b>A contract</b> says what of it is shown, and what can be asked for.</li>
-<li><b>The composition</b> says which components show it, and what goes where in them. It is a tree of components.</li>
-<li><b>A component</b> says how it is arranged and what it looks like. It is a tree of basic pieces. Today its arrangement is only in its <code>.dc.html</code> file.</li>
+<li><b>The app-config</b> says what there is: pages, and the things on them.</li>
+<li><b>A contract</b> says what of a thing is shown, which children it has, and what can be asked for.</li>
+<li><b>A hire</b> is a small tree of components that fulfils one contract.</li>
+<li><b>The defaults</b> name one hire for each contract.</li>
+<li><b>A component</b> is a tree of basic pieces, such as a row, a text and an image. It knows nothing of the app.</li>
 </ul>
-<h3>A contract has children, a component has slots</h3>
-<p>Children are what belongs to a thing: a front header has items. A slot is a place in a component: its start, its title, its end. The composition puts the children into the slots.</p>
-${code(`interface FrontHeader {
-  config: FrontHeaderConfig
-  contract: {
-    props: {
-      title: From<'config.title'>
-      expanded: From<'backdropPage.state.back.expanded'>
-    }
-    children: { items: Child<Named, 'config.items'>[] }
-    intents: Sends<'toggleExpanded'>
-  }
-}`)}
-<p>Config, data, state, statePolicy, computed and contract stay as they are. Needs are gone: a path may also start at a thing around this one, as <code>expanded</code> does here. <code>Named</code> is anything with a name, so there is no list of which kinds may be an item.</p>
-<p>What is always there isn't a child. The arrow of a front header is one: the composition puts it in a slot itself, and pressing it asks for <code>toggleExpanded</code>.</p>
-<h3>The composition</h3>
-<p>This is the header of Library and the other decks. <code>for</code> is the thing it shows, <code>use</code> the component, and the rest are that component's slots.</p>
-${js('deckHeader', { ...rest, start, middle, title, end })}
-<p><code>left</code> means every item that has no place yet. What has the same name on both sides connects by itself. So a hire is no longer a thing of its own: it is a tree with one component in it.</p>
-${js('tonalButton', app.tonalButton)}
+<h3>How a screen gets drawn</h3>
+<ol>
+<li>Start with a thing, such as Library's header.</li>
+<li>Find its hire. Does the tree around it name one? Otherwise, take the default.</li>
+<li>The hire's component is drawn, with what the contract gives.</li>
+<li>Do the same for each of its children.</li>
+</ol>
+<p>That is all of it. Nothing further out is ever read.</p>
+<h3>A hire</h3>
+<p>This one fulfils the contract of a header. <code>for</code> is the contract and <code>use</code> is the component. What has the same name on both sides connects by itself.</p>
+${js('deckHeader', hires.deckHeader)}
+<p><code>start</code>, <code>middle</code>, <code>title</code> and <code>end</code> are the component's slots, and they say which children go there. <code>rest</code> is every child that has no place yet.</p>
+<h3>Exceptions</h3>
+<p>An exception is a hire naming another hire for one of its own children. In the one above, <code>items</code> does that: <code>search</code> gets <code>searchButton</code>, where other buttons get their default, <code>iconAction</code>.</p>
+<p>Some exceptions depend on a value, such as how wide the screen is or what sort of control it is. They all look the same:</p>
+${js('nav', hires.nav)}
+<p>A page that differs is a hire that is like another one. Library differs in one thing, how you pick the sort order:</p>
+${js('library', hires.library)}
+<h3>A contract is fulfilled whole</h3>
+<p>A component must take everything its thing really has. A <code>?</code> says something about the thing, never about the component: <code>subtitle?</code> means that a song may have none. If it has one, the component must take it.</p>
+<p>For that, <code>item</code> has to become several contracts, because a card never shows all that a row does. The hire says which one it fulfils.</p>
+${code(`card:    title subtitle? image? shape progress? badge? … action
+row:     card + number? done? current note? more actions? move?
+feature: card + description? reason? more actions?
+shelf:   title subtitle? entries action?
+line:    title current ahead note? action`)}
+<p>So that a card has no menu button is now something you can read. Today it is dropped, and nothing says so.</p>
+<h3>Needs stay, but nobody passes them on</h3>
+<p>A need is something a thing uses but doesn't own. A front header needs to know whether the back layer is open. Today every holder has to hand it down, even one that never uses it. In this draft, the thing says what it needs, and core finds it in the nearest thing around that offers it.</p>
+${code(`frontHeader:  needs  { expanded: boolean }
+backdropPage: offers { expanded, params, title }`)}
+<p>An earlier draft had no needs at all: the front header pointed at the backdrop page by name. But then it could never sit anywhere else.</p>
+<h3>Children, and when they need a slot</h3>
+<p>A child is another thing that belongs to this one. For 30 of the 49 kinds of children, the config holds it. The others come from the backend or from core, such as the songs of a list, or stand in another thing's config.</p>
+<p>A child's contract can be filled in two ways: by a hire of its own, which goes in a slot, or by the same component, without a slot. The little player does both. The song is a child of its header, and the little player shows its title and picture itself. The buttons go in a slot.</p>
+${js('littlePlayer', { for: 'header', use: 'nowPlaying', with: little, controls: ['rest'], open: 'sheetLayer.openLayer' })}
+<ul>
+<li><b>Without a slot</b>, when there is only one, and it is just words or a picture.</li>
+<li><b>With a slot</b>, when there can be many or of different kinds, when it is also drawn elsewhere, or when it is pressed.</li>
+</ul>
 <h3>A component</h3>
-<p>And this is that <code>backHeader</code>, whole. <code>$</code> is something it is given, <code>@</code> is a value of its look.</p>
+<p>This is <code>backHeader</code>, whole. <code>$</code> is something it is given, <code>@</code> is a value of its look.</p>
 ${js('backHeader', trees.backHeader)}
-<p>Its height goes from one value to the other as you scroll.</p>
-<h3>Animations</h3>
-<p>The rules in <code>choreography.json</code> stay as they are. A piece of a tree that moves has a name, and the rule uses that name, as it does today.</p>
 <h3>What was tried</h3>
 <ul>
-<li><b>Library on a phone</b> was drawn from these trees, with the app's own core behind it, in 40 states: dark, light, Hebrew and larger text. At most 0.9% of a picture differs from today's. Nearly all of that is one line under the header that today's has and the trees don't.</li>
-<li><b>Now playing</b> was drawn on a phone and on wide screens, with its opening, its closing and the covers that fly into the little player. On a phone everything moves as today. On a wide screen only the cover differs, when the player closes: today it shrinks into a corner where nothing is, which is a fault.</li>
-<li><b>Speed:</b> changing something took 35 to 70% less time than today. The very first drawing took longer. Today's also gets its animations ready in that time, so the two can't be compared exactly.</li>
-</ul>
-<h3>What it costs</h3>
-<ul>
-<li><b>Sizes.</b> Core asks the composition for some sizes before anything is drawn. It would have to ask the tree.</li>
-<li><b>Each platform</b> still needs its own code for the basic pieces, for scrolling and for playing animations.</li>
-<li><b>The type check doesn't see everything.</b> Drawing Library showed four mistakes that it had passed, such as “More” being read aloud as “Genre”. That one came from names connecting by themselves.</li>
+<li><b>The hires</b> were written for the whole app: 116 of them, in 175 lines. For all 28,050 things drawn on every kind of screen, they pick the same component, settings and places as today. The choices were compared. Nothing was drawn from them yet.</li>
+<li><b>Repeating:</b> with each page written out whole, 114 of 275 entries would say again what another page says.</li>
+<li><b>Whole contracts:</b> with <code>item</code> split, 28 hires still leave out 34 things. Some are real mistakes, such as tiles that draw artists as squares.</li>
+<li><b>Needs:</b> found this way, all 14,716 were the same as today's in 58 screens. Two kinds aren't found around, and would move: a control's param, and what an empty list says.</li>
+<li><b>The little player</b> was drawn without a slot for its song, and looks the same.</li>
+<li><b>Components as trees:</b> Library and Now playing were drawn from them earlier, and looked and moved nearly as today.</li>
 </ul>
 <h3>Undecided</h3>
 <ul>
-<li>One contract, <code>item</code>, serves every row and card, so a card leaves out about 16 parts of it.</li>
-<li>Where icons belong. In the draft, the composition has one list that gives each name its icon.</li>
+<li>The 34 things left out: which to fix, and which to take out of their contracts.</li>
+<li>33 hires only swap one component for another. They could go if a slot could name a component directly.</li>
+<li>Where icons belong.</li>
 </ul>
-<h3>Not tried</h3>
-<p>The other pages, moving songs in the queue, lyrics that follow the song, a real phone, and any platform but the web.</p></section>`;
+<p>Each of these was tried on its own, not yet all together.</p></section>`;
 }

@@ -1,0 +1,13 @@
+// node speed.mjs [times slower]: how long a drawing takes, today's and the trees', each alone on the page, every item there is
+import {bench,ACTS} from './compare.mjs'; const slow=+process.argv[2]||1,times=+process.argv[3]||0; const med=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
+const P=v=>({nav:{type:'setParams',values:v}});
+const STEPS=[['a chip (sort by year)',[P({sort:'year'})],[P({sort:'name'})]],['list / grid',[P({view:'list'})],[P({view:'grid'})]],['another tab and back',[P({tab:'audiobooks'})],[P({tab:'music'})]],['back layer open / closed',[ACTS.open],[ACTS.open]]];
+for(const only of ['today','mine']){ const {p,done}=await bench('dark'); const cdp=await p.context().newCDPSession(p); if(slow>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:slow});
+ const pick=T=>only==='today'?T.today:T.mine; const first=[],after={},parts=[]; let size;
+ for(let k=0;k<(times?4:7);k++){ const T=await p.evaluate(([o])=>bench.show('library',[],{only:o[0],all:true,times:o[1]}),[[only,times]]); await p.waitForTimeout(150); first.push(pick(T)); if(T.parts)parts.push(T.parts);
+  for(const [n,a,b] of STEPS) for(const x of [a,b]){ const T=await p.evaluate(([x])=>bench.act(x),[x[0]]); await p.waitForTimeout(120); (after[n]??=[]).push(pick(T)); if(T.parts)(after[n].parts??=[]).push(T.parts); } }
+ size=await p.evaluate(r=>[document.querySelectorAll(r+' *').length,bench.scene().host.tree&&document.querySelectorAll(r+' [data-item-id],'+r+' [data-of=gridCard]').length],only==='today'?'#today':'#mine');
+ console.log(only,slow+'× slower; elements',size.join(', cards '));console.log('  first drawing',first[0].toFixed(0),'ms, later ones',med(first.slice(1)).toFixed(0));for(const [n,l] of Object.entries(after))console.log('  '+n.padEnd(26),med(l).toFixed(1),'ms',l.parts?JSON.stringify(Object.fromEntries(['things','compose','trees','page','layout','made','changed'].map(k=>[k,+med(l.parts.map(x=>x[k])).toFixed(1)]))):''); if(parts.length)console.log('  first, parts',JSON.stringify(Object.fromEntries(['things','compose','trees','page','layout','made'].map(k=>[k,+med(parts.map(x=>x[k])).toFixed(1)]))));
+
+ const hov=await p.evaluate(async r=>{const e=[...document.querySelectorAll(r==='today'?'#today [data-item-id]':'#mine [data-of=gridCard]')].slice(0,12),l=[];for(const x of e){for(const k of ['pointerover','pointerenter']){const t=performance.now();x.dispatchEvent(new PointerEvent(k,{bubbles:k==='pointerover',pointerType:'mouse'}));void x.offsetHeight;l.push(performance.now()-t)}}return l.sort((a,b)=>a-b)[l.length-3]},only);console.log('  one card hovered',hov.toFixed(1),'ms');
+ await done(); }
