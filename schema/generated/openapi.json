@@ -5375,6 +5375,106 @@
         "default": "halfYear",
         "description": "How far back plays count: `halfYear`, or `all` there are."
       },
+      "NewEpisode": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedCardKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named."
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of its picture on this server, or of its album's or its show's; null when it has none."
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The show an episode is of, or the album a song is on; null on anything else, and when no library holds that."
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean",
+            "description": "True on a show that is a YouTube channel, and on its episodes; left out on everything else."
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else."
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now."
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its podcast; null when that has no name."
+          },
+          "publishedAt": {
+            "type": "integer",
+            "description": "Milliseconds since the epoch."
+          }
+        },
+        "required": [
+          "ref",
+          "kind",
+          "title",
+          "creators",
+          "art",
+          "parent",
+          "availability",
+          "progress",
+          "sub",
+          "publishedAt"
+        ],
+        "description": "An episode that came out, and when."
+      },
+      "NewEpisodes": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewEpisode"
+            },
+            "maxItems": 50,
+            "description": "The newest first, at most 50."
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "What came out of the podcasts a person follows."
+      },
       "ArtistPicture": {
         "type": "object",
         "properties": {
@@ -11514,6 +11614,73 @@
           },
           "401": {
             "description": "`unauthenticated`: Nobody is signed in, or the sign-in has run out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other failure, such as 500 `internal`: a status and a code not listed here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/new": {
+      "get": {
+        "summary": "The new episodes to notify you of",
+        "description": "Of the podcasts you follow, YouTube channels included: those out within the last 7 days, and since you followed the podcast, that you have neither begun nor played. An episode stays in the answer for as long, so keep which ones you have told of. Asking once an hour is enough, as new episodes are looked for hourly.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedNew",
+        "responses": {
+          "200": {
+            "description": "The episodes, the newest first; empty when there are none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewEpisodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: Nobody is signed in, or the sign-in has run out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.",
             "content": {
               "application/json": {
                 "schema": {

@@ -20,6 +20,7 @@ const NEVER = [
       'importSpotifyFile',
       'getFeed',
       'getFeedHome',
+      'getFeedNew',
       'getArtists',
       'listBookmarks',
       'putYoutubeAccount',

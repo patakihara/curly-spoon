@@ -716,6 +716,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The new episodes to notify you of
+         * @description Of the podcasts you follow, YouTube channels included: those out within the last 7 days, and since you followed the podcast, that you have neither begun nor played. An episode stays in the answer for as long, so keep which ones you have told of. Asking once an hour is enough, as new episodes are looked for hourly.
+         */
+        get: operations["getFeedNew"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/artists": {
         parameters: {
             query?: never;
@@ -3218,6 +3238,34 @@ export interface components {
          * @enum {string}
          */
         TopPeriod: "halfYear" | "all";
+        /** @description An episode that came out, and when. */
+        NewEpisode: {
+            ref: components["schemas"]["MediaRef"];
+            kind: components["schemas"]["FeedCardKind"];
+            title: string;
+            /** @description Who it is by, each by name: a book's authors, an album's or a song's artists, a show's host, or that of an episode's show. Empty when nobody is named. */
+            creators: string[];
+            /** @description The path of its picture on this server, or of its album's or its show's; null when it has none. */
+            art: string | null;
+            /** @description The show an episode is of, or the album a song is on; null on anything else, and when no library holds that. */
+            parent: components["schemas"]["Parent"] | null;
+            availability: components["schemas"]["Availability"];
+            /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
+            youtube?: boolean;
+            /** @description How far through a book or an episode you are, from 0 to 1; null when not begun, and on anything else. */
+            progress: number | null;
+            /** @description Whether you are done with it: with a book, an episode, or every episode of a show. Left out on music, on a show whose episodes the answer does not go through, and when it cannot be read now. */
+            finished?: boolean;
+            /** @description Its podcast; null when that has no name. */
+            sub: string | null;
+            /** @description Milliseconds since the epoch. */
+            publishedAt: number;
+        };
+        /** @description What came out of the podcasts a person follows. */
+        NewEpisodes: {
+            /** @description The newest first, at most 50. */
+            items: components["schemas"]["NewEpisode"][];
+        };
         /** @description An artist of the music library, and their picture. */
         ArtistPicture: {
             name: string;
@@ -7361,6 +7409,62 @@ export interface operations {
             };
             /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedNew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The episodes, the newest first; empty when there are none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewEpisodes"];
+                };
+            };
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

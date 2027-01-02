@@ -95,6 +95,10 @@ export {
   FeedShelfId,
   Following,
   FOLLOWING_MAX,
+  NewEpisode,
+  NewEpisodes,
+  NEWS_DAYS,
+  NEWS_MAX,
   UP_NEXT_MAX,
 } from './feed.js';
 export { Home, HomeCard, HomeCardKind, HOME_FORGOTTEN_MAX, HOME_QUICK_MAX } from './home.js';
@@ -228,6 +232,7 @@ export {
   getFeedHome,
   getFeedShelves,
   getFeedTop,
+  getFeedNew,
   getFeed,
   getFollowing,
   getMe,

@@ -45,6 +45,34 @@ export const Following = z
   .openapi('Following');
 export type Following = z.infer<typeof Following>;
 
+/** For how many days after it came out `NewEpisodes` names an episode, and how many it names at most. */
+export const NEWS_DAYS = 7;
+export const NEWS_MAX = 50;
+
+/** An episode that came out, and when. */
+export const NewEpisode = z
+  .object({
+    ref: MediaRef,
+    kind: FeedCardKind,
+    ...CardFields,
+    ...StandingFields,
+    /** Its podcast; null when that has no name. */
+    sub: z.string().nullable(),
+    /** Milliseconds since the epoch. */
+    publishedAt: z.number().int(),
+  })
+  .openapi('NewEpisode');
+export type NewEpisode = z.infer<typeof NewEpisode>;
+
+/** What came out of the podcasts a person follows. */
+export const NewEpisodes = z
+  .object({
+    /** The newest first, at most 50. */
+    items: z.array(NewEpisode).max(NEWS_MAX),
+  })
+  .openapi('NewEpisodes');
+export type NewEpisodes = z.infer<typeof NewEpisodes>;
+
 /** A row of cards. */
 export const FeedShelf = z
   .object({

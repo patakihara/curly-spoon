@@ -1253,6 +1253,27 @@ data class MoveCommand(
 ) : Command
 
 @Serializable
+data class NewEpisode(
+    val ref: MediaRef,
+    val kind: FeedCardKind,
+    val title: String,
+    val creators: List<String>,
+    val art: String?,
+    val parent: Parent?,
+    val availability: Availability,
+    val youtube: Boolean? = null,
+    val progress: Double?,
+    val finished: Boolean? = null,
+    val sub: String?,
+    val publishedAt: Long,
+)
+
+@Serializable
+data class NewEpisodes(
+    val items: List<NewEpisode>,
+)
+
+@Serializable
 @SerialName("next")
 data class NextCommand(
     val id: String,

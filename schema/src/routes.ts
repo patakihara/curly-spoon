@@ -25,7 +25,7 @@ import {
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
 import { Download } from './download.js';
-import { Feed, Following } from './feed.js';
+import { Feed, Following, NewEpisodes } from './feed.js';
 import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
 import { type ErrorCode } from './errors.js';
@@ -787,6 +787,19 @@ export const getItem = {
   errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
+export const getFeedNew = {
+  method: 'GET',
+  path: '/api/feed/new',
+  operationId: 'getFeedNew',
+  summary: 'The new episodes to notify you of',
+  description:
+    'Of the podcasts you follow, YouTube channels included: those out within the last 7 days, and since you followed the podcast, that you have neither begun nor played. An episode stays in the answer for as long, so keep which ones you have told of. Asking once an hour is enough, as new episodes are looked for hourly.',
+  responseDescription: 'The episodes, the newest first; empty when there are none.',
+  response: NewEpisodes,
+  access: 'member',
+  errors: ['upstream_failed'],
+} as const satisfies Route;
+
 export const getFollowing = {
   method: 'GET',
   path: '/api/items/{ref}/following',
@@ -1286,6 +1299,7 @@ export const routes: readonly Route[] = [
   getFeedHome,
   getFeedShelves,
   getFeedTop,
+  getFeedNew,
   getArtists,
   getItem,
   getFollowing,

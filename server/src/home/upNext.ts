@@ -213,7 +213,8 @@ function standingFor(r: Reader, { id }: { id: string }) {
     : { progress: standing.progress, finished: standing.finished };
 }
 
-function cardOf(r: Reader, row: StoredRow): FeedCard {
+/** A book or an episode of the index as a card, and how the person stands with it. */
+export function cardOf(r: Reader, row: StoredRow): FeedCard {
   if (row.kind === 'book')
     return { ...entry(row, 'book', r.access?.standing(row.id)), kind: 'book' };
   const show = indexedRow(r.db, row.source, row.parentId!)!;

@@ -12,6 +12,7 @@ part: The product
 - **Library:** a 3-across grid on phones, bigger on desktop, a grid/list toggle, and sort by title, artist or **Random** (tap again to reshuffle).
 - **A podcast story in parts** ("Part One", "(2/3)") stands together, in order, however its show is sorted.
 - **An album on several discs** is one album, even where Jellyfin has each disc apart.
+- **New episodes** of the podcasts you follow are notified on Android, within about two hours of coming out. None you have begun, or from before you followed.
 - **Chapters** come from Audible where they fit a book's files to a few seconds, so each starts where it says. Any other book shows its files' own, their names cleaned: "HPMOR 007 - Chapter 7 - Reciprocation" is "Chapter 7 – Reciprocation".
 - **In-library marking:** what you own is marked wherever other things show too; not-playable items are greyed out. Streamable ones stay normal, with "Streams" on their meta line.
 
