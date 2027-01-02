@@ -1,0 +1,214 @@
+{
+  "pages": {
+    "browse": {
+      "back": {
+        "header": [ { "use": "$app.menu" }, { "use": "$app.search", "if": { "path": "$backOpen", "equals": false } }, { "use": "$app.account" } ],
+        "controls": [ { "use": "f" } ],
+        "panel": [ { "use": "period" } ]
+      },
+      "front": { "header": [], "collapse": "partial", "list": { "shows": "default", "noPress": [] } },
+      "motion": { "f": { "motion": "swap" }, "period": { "motion": "swap" } },
+      "drawn": "backdrop"
+    },
+    "library": {
+      "back": {
+        "header": [
+          { "use": "$app.menu" },
+          { "use": "$app.search", "if": { "path": "$backOpen", "equals": false } },
+          { "use": "$tab.words", "if": { "path": "$backOpen", "equals": true } },
+          { "use": "$app.account" }
+        ],
+        "controls": [ { "use": "tab", "if": { "path": "$backOpen", "equals": false } } ],
+        "panel": [ { "use": "kind" }, { "use": "view" }, { "use": "sort" }, { "use": "filters" } ],
+        "panelActions": [ "clearFilters" ]
+      },
+      "front": {
+        "header": [ "text", "filter" ],
+        "collapse": { "if": { "env": "layout", "equals": "compact" }, "then": "full", "else": "partial" },
+        "list": {
+          "shows": { "by": "$view", "is": [ "grid", "list" ], "when": { "if": { "path": "$tab", "equals": "requests" }, "then": "list" } },
+          "noPress": [ "list" ]
+        }
+      },
+      "motion": {
+        "tab": { "axis": true, "motion": "slide" },
+        "kind": { "motion": "swap" },
+        "genre": { "motion": "swap" },
+        "year": { "motion": "swap" },
+        "sort": { "motion": "swap" },
+        "view": { "motion": "swap" },
+        "years": { "motion": "swap" },
+        "published": { "motion": "swap" },
+        "downloaded": { "motion": "swap" }
+      },
+      "drawn": "backdrop"
+    },
+    "search": {
+      "back": {
+        "header": [
+          { "use": "$app.menu", "if": { "all": [ { "path": "$app.wide", "equals": false }, { "path": "$q.typing", "equals": false } ] } },
+          { "use": "q", "name": "search" },
+          {
+            "use": "$app.account",
+            "if": { "any": [ { "path": "$q.typing", "equals": false }, { "not": { "path": "$app.wide", "equals": false } } ] }
+          }
+        ],
+        "controls": [ { "use": "kind" } ],
+        "panel": [ { "use": "suggestions", "name": "q" } ]
+      },
+      "front": {
+        "header": [ { "use": "view", "steps": true, "if": { "path": "$backOpen", "equals": false } } ],
+        "collapse": "full",
+        "list": { "shows": { "by": "$view", "is": [ "list", "grid" ] }, "noPress": [] }
+      },
+      "drawn": "backdrop"
+    },
+    "player": {
+      "back": {
+        "header": [ "leave.collapse", "more" ],
+        "body": [
+          {
+            "use": "track",
+            "show": { "title": { "first": "$title", "else": "player.nothing" }, "subtitle": "$subtitle", "image": "$image" },
+            "name": "track"
+          },
+          { "use": "position", "name": "seek" },
+          "shuffle",
+          "speed",
+          { "use": "previous" },
+          { "use": "rewind", "name": "back" },
+          "playPause",
+          "next",
+          "forward",
+          "repeat",
+          "sleep",
+          {
+            "use": "about",
+            "show": { "heading": "$heading", "title": "$name", "subtitle": "$text", "image": "$image", "link": { "opens": "$item", "label": "$go" } },
+            "name": "about"
+          }
+        ]
+      },
+      "front": { "list": { "shows": { "by": "$tab", "is": [ "queue", "lyrics", "related" ] }, "noPress": [] } },
+      "motion": { "tab": { "axis": true, "motion": "slide" } },
+      "drawn": "player"
+    },
+    "recent": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "nowPlaying" },
+    "saved": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "nowPlaying" },
+    "settings": {
+      "back": { "header": [ "leave.up" ] },
+      "front": { "list": { "shows": "default", "noPress": [] }, "actions": [ "playback", "downloads", "library", "appearance" ] },
+      "drawn": "appBar"
+    },
+    "playback": {
+      "back": { "header": [ "leave.back" ] },
+      "front": { "controls": [ { "use": "speed" }, { "use": "skipSeconds" }, { "use": "keepPlaying" } ] },
+      "drawn": "appBar",
+      "in": "settings"
+    },
+    "downloads": {
+      "back": { "header": [ "leave.back" ] },
+      "front": {
+        "controls": [ { "use": "wifiOnly" }, { "use": "autoDownload" }, { "use": "quality" } ],
+        "body": [ "used", "removeDownloads" ],
+        "list": { "shows": "default", "noPress": [ "default" ] }
+      },
+      "drawn": "appBar",
+      "in": "settings"
+    },
+    "librarySettings": {
+      "back": { "header": [ "leave.back" ] },
+      "front": { "controls": [ { "use": "showEveryone" }, { "use": "libraryView" } ] },
+      "drawn": "appBar",
+      "in": "settings"
+    },
+    "appearance": {
+      "back": { "header": [ "leave.back" ] },
+      "front": { "controls": [ { "use": "theme" }, { "use": "locale" }, { "use": "textScale" }, { "use": "reducedMotion" } ] },
+      "drawn": "appBar",
+      "in": "settings"
+    },
+    "Fliboo": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "Granto": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "Pesquil": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "Wumbel": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "Zorrit": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "Quimbo": { "back": { "header": [ "leave.back" ] }, "front": { "list": { "shows": "default", "noPress": [] } }, "drawn": "appBar", "in": "settings" },
+    "menu": { "back": { "header": [ "logo" ] }, "front": { "body": [ "listenNow", "settings", "account" ] }, "drawn": "appBar" },
+    "account": {
+      "back": { "header": [ "leave.close" ] },
+      "front": { "body": [ { "use": "person", "show": null, "name": "detail" }, "text", "signOut" ] },
+      "drawn": "appBar"
+    },
+    "shelfPage": {
+      "back": { "header": [ "leave.back" ], "panel": [ { "use": "sort" } ] },
+      "front": { "header": [ { "use": "find", "folds": true } ], "collapse": "partial", "list": { "shows": "default", "noPress": [ "default" ] } },
+      "motion": { "sort": { "motion": "swap" } },
+      "drawn": "backdrop"
+    },
+    "person": {
+      "back": {
+        "header": [ "leave.back" ],
+        "about": { "title": "$title", "subtitle": "$subtitle", "image": "$image", "meta": { "text": "counts" } },
+        "actions": [ "playNow", "playNext", "playLast" ],
+        "controls": [ { "use": "section" } ],
+        "panel": [ { "use": "sort" }, { "use": "filters" } ]
+      },
+      "front": {
+        "header": [ { "use": "find", "folds": true } ],
+        "collapse": "partial",
+        "list": { "shows": { "by": "$section", "is": [ "collections", "tracks", "related" ] }, "noPress": [ "collections", "related" ] }
+      },
+      "motion": { "section": { "axis": true, "motion": "slide" }, "sort": { "motion": "swap" }, "when": { "motion": "swap" } },
+      "drawn": "backdrop"
+    },
+    "collection": {
+      "back": {
+        "header": [ "leave.close", "$about.menu", { "use": "find", "folds": true }, "playNow", "playNext", "playLast", "request", "subscribe" ],
+        "about": { "title": "$title", "subtitle": "$host", "image": "$image", "meta": "$facts", "link": { "opens": "$author", "label": "$author.title" } }
+      },
+      "front": {
+        "body": [
+          {
+            "use": "about",
+            "show": { "title": "", "badge": "$badge", "progress": "$progress", "link": { "opens": "$series", "label": "$seriesLine" } },
+            "name": "facts"
+          },
+          { "use": "order", "flips": [ "orderNewest", "orderOldest" ], "says": "current" }
+        ],
+        "list": { "shows": "default", "noPress": [] }
+      },
+      "drawn": "appBar"
+    },
+    "episode": {
+      "back": {
+        "header": [ "leave.close", "$about.menu", "playNow", "playNext", "playLast" ],
+        "about": { "title": "$title", "image": "$image", "meta": "$facts", "link": { "opens": "$show", "label": "$show.title" } }
+      },
+      "front": {
+        "body": [
+          { "use": "about", "show": { "title": "", "badge": "$badge", "progress": "$progress" }, "name": "facts" },
+          "notesTitle",
+          "notes",
+          { "use": "notes", "flips": [ "seeMore", "seeLess" ], "says": "other" },
+          "moreTitle"
+        ],
+        "list": { "shows": "default", "noPress": [ "default" ] }
+      },
+      "drawn": "appBar"
+    },
+    "signIn": { "back": { "header": [ "leave.back" ] }, "front": { "body": [ "message", "gateAction" ] }, "drawn": "appBar" },
+    "onboarding": { "back": { "header": [ "leave.back" ] }, "front": { "body": [ "message", "gateAction" ] }, "drawn": "appBar" }
+  },
+  "layers": {
+    "nowPlaying": { "drawn": "sheet", "base": "player", "hidesBar": true, "pageIds": [ "player", "recent", "saved" ] },
+    "settings": {
+      "drawn": "fullscreen",
+      "base": "home",
+      "pageIds": [ "settings", "playback", "downloads", "librarySettings", "appearance", "Fliboo", "Granto", "Pesquil", "Wumbel", "Zorrit", "Quimbo" ]
+    },
+    "menu": { "drawn": "drawer", "base": "home", "pageIds": [ "menu" ] },
+    "account": { "drawn": "fullscreen", "base": "home", "pageIds": [ "account" ] }
+  },
+  "menu": { "leaves": [ "request", "keep", "playTop", "subscribe" ] }
+}
