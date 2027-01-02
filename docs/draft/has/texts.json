@@ -1,0 +1,17 @@
+{
+  "language.en": "English", "language.fi": "Suomi", "language.de": "Deutsch", "language.pt": "Português", "language.he": "עברית",
+  "textScale.1": "100%", "textScale.1.15": "115%", "textScale.1.3": "130%", "textScale.1.5": "150%",
+  "speed.0.8": "0.8×", "speed.1": "1×", "speed.1.2": "1.2×", "speed.1.5": "1.5×", "speed.1.75": "1.75×", "speed.2": "2×",
+  "skip.10": "10 seconds", "skip.15": "15 seconds", "skip.30": "30 seconds",
+  "search.suggested": "{typed, select, other {Suggestions} none {Popular}}",
+  "search.header": "{query, select, none {{label} ({count})} other {Results for “{query}” ({count})}}",
+  "shelf.count": "{count, plural, one {# item} other {# items}}",
+  "person.header": "{section, select, related {{label}} other {{sort, select, name {Name} other {Newest}}}}",
+  "settings.network": "{wifiOnly, select, true {Wi-Fi only} other {Any network}}",
+  "repeat.off": "Repeat off", "repeat.all": "Repeat all", "repeat.one": "Repeat one",
+  "sleep.label": "{sleep, select, off {Sleep timer} end {Sleep timer: end of {unit}} other {Sleep timer: {minutes} min left}}",
+  "sleep.15": "15 minutes", "sleep.30": "30 minutes", "sleep.45": "45 minutes", "sleep.60": "60 minutes",
+  "play.label": "{progress, select, none {Play now} other {Resume}}",
+  "podcast.subscribe": "{subscribed, select, true {Subscribed} other {Subscribe}}",
+  "filters.summary": "{count, plural, one {# filter} other {# filters}}"
+}

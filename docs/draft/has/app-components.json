@@ -1,0 +1,45 @@
+{
+  "icons": {
+    "account": "account", "menu": "menu", "close": "close", "filter": "filter", "place.browse": "browse", "place.library": "library", "place.search": "search",
+    "play": "playNow", "next": "next", "playNext": "playNext", "playLast": "playLast"
+  },
+  "components": {
+    "app": { "for": "app", "use": "app", "page": { "from": "page", "use": "deck" }, "navigation": { "from": "place", "use": "bar" }, "sheet": { "use": "sheetLayer", "openLabel": { "words": "nowPlaying.open" }, "peek": { "from": "player", "use": "littlePlayer" } } },
+    "bar": { "for": "choice", "use": "navBar", "destinations": { "each": "options", "use": "barItem" } },
+    "barItem": { "for": "option", "use": "navItem", "text": "$label", "icon": { "by": "$value", "is": { "browse": "browse", "library": "library", "search": "search" } }, "press": "pick" },
+    "littlePlayer": { "for": "player", "use": "nowPlaying", "open": "open", "controls": { "each": "actions", "use": "iconAction" } },
+
+    "deck": { "for": "page", "use": "backdropPage", "back": { "from": "back", "use": "backLayer" }, "front": { "from": "front", "use": "frontLayer" } },
+    "backLayer": { "for": "back", "use": "backLayer", "press": "toggleOpen",
+      "header": { "use": "deckHeader" },
+      "controls": { "from": "tab", "use": "tabs" },
+      "panel": [{ "from": "filters", "use": "filters" }, { "from": "view", "use": "choiceRow" }],
+      "panelActions": { "from": "clear", "use": "clearButton" } },
+    "deckHeader": { "for": "back", "by": "$open", "is": { "false": "shutHeader", "true": "openHeader" } },
+    "shutHeader": { "for": "back", "use": "backHeader", "start": { "from": "menu", "use": "iconAction" }, "middle": { "from": "place.search", "use": "searchField", "placeholder": "$label", "value": "", "press": "pick" }, "end": { "from": "account", "use": "iconAction" } },
+    "openHeader": { "for": "back", "use": "backHeader", "title": { "from": "tabName", "use": "title", "size": "md" }, "end": { "from": "toggleOpen", "use": "iconButton", "icon": "close", "label": { "words": "action.close" }, "press": "do" } },
+    "frontLayer": { "for": "front", "use": "frontLayer", "header": { "use": "frontTitle" }, "content": { "from": "entries", "use": "entries" }, "index": { "from": "entries", "use": "letters" } },
+    "frontTitle": { "for": "front", "use": "frontHeader", "press": "toggleOpen",
+      "start": { "use": "caret", "icon": "expand", "label": { "if": "$open", "then": { "words": "backLayer.conceal" }, "else": { "words": "backLayer.reveal" } }, "press": "toggleOpen" },
+      "title": { "use": "title", "text": "$title", "size": "sm" },
+      "end": [{ "use": "label", "if": "$filtersOn", "text": "$filtersOn" }, { "use": "iconButton", "if": "!$open", "icon": "filter", "label": { "words": "filters.open" }, "press": "toggleOpen" }] },
+
+    "tabs": { "for": "choice", "use": "tabBar", "options": { "each": "options", "use": "tab", "text": "$label", "press": "pick" } },
+    "choiceRow": { "for": "choice", "use": "panelRow", "text": "$label", "content": { "use": "singleSelectChips", "options": { "each": "options", "use": "chip", "text": "$label", "press": "pick" } } },
+    "filters": { "for": "filters", "use": "filterRows", "rows": { "each": "filters", "use": "filter", "but": { "sort": { "use": "menuFilter" } } } },
+    "filter": { "for": "filter", "by": "$form", "is": { "one": "oneFilter", "several": "manyFilter", "yes": "yesFilter", "range": "rangeFilter" } },
+    "oneFilter": { "for": "filter", "use": "panelRow", "text": "$label", "content": { "use": "singleSelectChips", "options": { "each": "options", "use": "chip", "text": "$label", "press": "pick" } } },
+    "menuFilter": { "for": "filter", "use": "panelRow", "text": "$label", "content": { "use": "dropdown", "text": "$picked", "press": "open" } },
+    "manyFilter": { "for": "filter", "use": "panelRow", "text": "$label", "content": { "use": "multiSelectChips", "options": { "each": "options", "use": "multiSelectChip", "text": "$label", "press": "pick" }, "more": { "use": "chip", "text": { "words": "more.open" }, "press": "open" } } },
+    "yesFilter": { "for": "filter", "use": "toggleSwitch", "text": "", "press": "flip" },
+    "rangeFilter": { "for": "filter", "use": "rangeField", "change": "pick" },
+    "clearButton": { "for": "action", "use": "button", "text": { "words": "filters.clear" }, "emphasis": "tonal", "press": "do" },
+
+    "entries": { "for": "list", "by": "$front.view", "is": { "grid": "grid", "list": "list" } },
+    "grid": { "for": "list", "use": "gridLayout", "groups": { "each": "groups", "use": "gridGroup", "name": "$title", "items": { "each": "items", "use": "gridCard", "shape": { "by": "$type", "is": { "person": "circle" } }, "dimmed": "$away", "press": "press" } }, "state": { "use": "nothing" } },
+    "list": { "for": "list", "use": "listLayout", "groups": { "each": "groups", "use": "listGroup", "name": "$title", "items": { "each": "items", "use": "listRow", "shape": { "by": "$type", "is": { "person": "circle" } }, "dimmed": "$away", "press": "press", "more": { "use": "iconButton", "icon": "more", "label": { "words": "action.more" }, "press": "openMenu" } } }, "state": { "use": "nothing" } },
+    "nothing": { "for": "list", "use": "emptyState", "if": "$empty", "text": "$empty", "action": { "from": "offers", "use": "button", "text": "$label", "emphasis": "tonal", "press": "do" } },
+    "letters": { "for": "list", "use": "alphaIndex", "if": "$letters", "keys": "$letters" },
+    "iconAction": { "for": "action", "use": "iconButton", "icon": "$icon", "press": "do" }
+  }
+}
