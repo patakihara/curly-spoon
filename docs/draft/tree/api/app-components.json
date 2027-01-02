@@ -1,0 +1,92 @@
+{
+  "backdropPage": { "for": "backdropPage", "draw": { "backdropPage": { "back": { "child": "back" }, "front": { "child": "front" } } } },
+  "personPage": { "for": "backdropPage", "draw": { "backdropPage": {
+    "back": { "child": "back", "draw": { "backLayer": {
+      "press": "toggleExpanded", "scroll": "scroll",
+      "header": { "child": "header", "draw": { "personHeader": {
+        "start": { "child": "items", "only": ["menu", "up"] },
+        "title": { "title": { "text": "$page.title" } },
+        "end": { "child": "items" },
+        "expanded": { "child": "detail", "draw": { "detailHeader": { "shape": "circle", "layout": "person" } } },
+        "scroll": "scroll"
+      } } },
+      "actions": { "child": "actions" }, "controls": { "child": "controls" }, "panel": { "child": "panel" }, "panelActions": { "child": "panelActions" }, "more": { "child": "more" }
+    } } },
+    "front": { "child": "front" }
+  } } },
+
+  "backLayer": { "for": "backLayer", "draw": { "backLayer": {
+    "press": "toggleExpanded", "scroll": "scroll",
+    "header": { "child": "header" },
+    "actions": { "child": "actions", "draw": { "by": "name", "is": { "playNow": "playButton" }, "else": "tonalButton" } },
+    "controls": { "child": "controls", "draw": "controlsRow" },
+    "panel": { "child": "panel" },
+    "panelActions": { "child": "panelActions", "draw": "tonalButton" },
+    "more": { "child": "more" }
+  } } },
+  "header": { "for": "header", "draw": { "backHeader": {
+    "start": { "child": "items", "only": ["menu"] },
+    "middle": { "child": "items", "only": ["search"], "draw": "searchButton" },
+    "title": { "child": "items", "only": ["tab"], "draw": "headerTitle" },
+    "end": { "child": "items" },
+    "scroll": "scroll"
+  } } },
+  "frontLayer": { "for": "frontLayer", "draw": { "frontLayer": { "header": { "child": "header" }, "content": { "child": "content" }, "scroll": "scroll" } } },
+  "frontHeader": { "for": "frontHeader", "draw": { "frontHeader": {
+    "press": "toggleExpanded",
+    "start": { "caret": { "icon": "expand", "label": { "if": "$expanded", "then": { "words": "backLayer.conceal" }, "else": { "words": "backLayer.reveal" } }, "press": "toggleExpanded" } },
+    "title": { "title": { "text": "$title", "size": "sm" } },
+    "end": { "child": "items" }
+  } } },
+
+  "content": { "for": "content", "draw": { "by": "$presentation", "is": {
+    "grid": { "gridLayout": { "items": { "child": "items", "draw": "gridCard" }, "state": { "child": "state" }, "banner": { "child": "banner" } } },
+    "list": { "listLayout": { "items": { "child": "items" }, "state": { "child": "state" }, "banner": { "child": "banner" }, "groupActions": { "child": "groupActions", "draw": "link" } } }
+  } } },
+  "gridCard": { "for": "item", "draw": { "gridCard": { "press": "action" } } },
+  "item": { "for": "item", "draw": { "listRow": { "press": "action", "more": { "child": "more" }, "actions": { "child": "actions", "draw": "tonalButton" } } } },
+  "contentState": { "for": "contentState", "draw": { "by": "$state", "is": {
+    "empty": { "emptyState": { "text": "$text", "action": { "child": "action", "draw": "tonalButton" } } },
+    "error": { "errorState": { "text": { "words": "content.error" }, "retry": { "button": { "text": { "words": "common.retry" }, "emphasis": "tonal", "press": "retry" } } } }
+  } } },
+
+  "controlsRow": { "for": "paramControlRow", "draw": { "panelRow": { "place": "controls", "content": { "child": "controls" } } } },
+  "paramControlRow": { "for": "paramControlRow", "draw": { "panelRow": {
+    "text": "$label",
+    "content": { "child": "controls" },
+    "actions": { "if": "$pending", "then": { "button": { "text": { "words": "params.apply" }, "emphasis": "tonal", "press": "applyParams" } } }
+  } } },
+  "paramControl": { "for": "paramControl", "draw": { "by": "$type", "is": {
+    "choice": { "if": "$axis", "then": { "tabBar": { "change": "setParams" } }, "else": { "singleSelectChips": { "change": "setParams" } } },
+    "choices": { "multiSelectChips": { "toggle": "toggleParam" } }
+  } } },
+
+  "button": { "for": "button", "draw": { "iconButton": { "icon": { "by": "$name", "is": { "menu": "menu", "account": { "if": { "is": ["$state", "close"] }, "then": "close", "else": "account" }, "filter": "filter", "up": "up", "more": "more" } }, "press": "action" } } },
+  "searchButton": { "for": "button", "draw": { "searchField": { "placeholder": "$label", "press": "action" } } },
+  "playButton": { "for": "button", "draw": { "button": { "text": "$label", "icon": "playNow", "emphasis": "play", "press": "action" } } },
+  "tonalButton": { "for": "button", "draw": { "button": { "text": "$label", "emphasis": "tonal", "press": "action" } } },
+  "filledButton": { "for": "button", "draw": { "button": { "text": "$label", "emphasis": "filled", "press": "action" } } },
+  "menuItem": { "for": "button", "draw": { "menuItem": { "text": "$label", "press": "action" } } },
+  "link": { "for": "button", "draw": { "link": { "text": "$label", "press": "action" } } },
+  "headerTitle": { "for": "text", "draw": { "title": { "text": "$text", "size": "md" } } },
+
+  "dialog": { "for": "dialog", "draw": { "dialog": {
+    "close": "closeOverlay",
+    "confirm": { "button": { "text": "$confirm", "emphasis": "filled", "press": "confirm" } },
+    "cancel": { "button": { "text": { "words": "common.cancel" }, "emphasis": "text", "press": "closeOverlay" } }
+  } } },
+  "menu": { "for": "menu", "draw": { "menu": { "items": { "child": "items", "draw": "menuItem" }, "close": "closeOverlay" } } },
+
+  "signInPage": { "for": "appBarPage", "draw": { "stack": { "width": "fill", "height": "fill", "children": [
+    { "column": { "along": "center", "across": "center", "children": [
+      { "logo": { "label": { "words": "app.name" }, "playing": false } },
+      { "title": { "text": "$title", "size": "lg" } },
+      { "child": "body", "only": ["message"], "draw": "headerTitle" },
+      { "child": "body", "only": ["gateAction"], "draw": "filledButton" }
+    ] } }
+  ] } } },
+  "peek": { "for": "header", "draw": { "peekHeader": {
+    "title": { "child": "detail", "draw": { "row": { "across": "center", "children": [ { "image": { "image": "$image" } }, { "column": { "grow": true, "children": [ { "text": { "text": "$title" } }, { "text": { "text": "$subtitle" } } ] } } ] } } },
+    "end": { "child": "items" }
+  } } }
+}

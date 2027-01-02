@@ -1,0 +1,28 @@
+import type { Things } from './schemas'; import type { PropsOf, ChildrenOf, Intents } from './check';
+export const asks = {
+  backdropPage: 0 as unknown as [keyof PropsOf<Things['backdropPage']>, keyof ChildrenOf<Things['backdropPage']>, Intents<Things['backdropPage']>],
+  personPage: 0 as unknown as [keyof PropsOf<Things['backdropPage']>, keyof ChildrenOf<Things['backdropPage']>, Intents<Things['backdropPage']>],
+  backLayer: 0 as unknown as [keyof PropsOf<Things['backLayer']>, keyof ChildrenOf<Things['backLayer']>, Intents<Things['backLayer']>],
+  header: 0 as unknown as [keyof PropsOf<Things['header']>, keyof ChildrenOf<Things['header']>, Intents<Things['header']>],
+  frontLayer: 0 as unknown as [keyof PropsOf<Things['frontLayer']>, keyof ChildrenOf<Things['frontLayer']>, Intents<Things['frontLayer']>],
+  frontHeader: 0 as unknown as [keyof PropsOf<Things['frontHeader']>, keyof ChildrenOf<Things['frontHeader']>, Intents<Things['frontHeader']>],
+  content: 0 as unknown as [keyof PropsOf<Things['content']>, keyof ChildrenOf<Things['content']>, Intents<Things['content']>],
+  gridCard: 0 as unknown as [keyof PropsOf<Things['item']>, keyof ChildrenOf<Things['item']>, Intents<Things['item']>],
+  item: 0 as unknown as [keyof PropsOf<Things['item']>, keyof ChildrenOf<Things['item']>, Intents<Things['item']>],
+  contentState: 0 as unknown as [keyof PropsOf<Things['contentState']>, keyof ChildrenOf<Things['contentState']>, Intents<Things['contentState']>],
+  controlsRow: 0 as unknown as [keyof PropsOf<Things['paramControlRow']>, keyof ChildrenOf<Things['paramControlRow']>, Intents<Things['paramControlRow']>],
+  paramControlRow: 0 as unknown as [keyof PropsOf<Things['paramControlRow']>, keyof ChildrenOf<Things['paramControlRow']>, Intents<Things['paramControlRow']>],
+  paramControl: 0 as unknown as [keyof PropsOf<Things['paramControl']>, keyof ChildrenOf<Things['paramControl']>, Intents<Things['paramControl']>],
+  button: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  searchButton: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  playButton: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  tonalButton: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  filledButton: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  menuItem: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  link: 0 as unknown as [keyof PropsOf<Things['button']>, keyof ChildrenOf<Things['button']>, Intents<Things['button']>],
+  headerTitle: 0 as unknown as [keyof PropsOf<Things['text']>, keyof ChildrenOf<Things['text']>, Intents<Things['text']>],
+  dialog: 0 as unknown as [keyof PropsOf<Things['dialog']>, keyof ChildrenOf<Things['dialog']>, Intents<Things['dialog']>],
+  menu: 0 as unknown as [keyof PropsOf<Things['menu']>, keyof ChildrenOf<Things['menu']>, Intents<Things['menu']>],
+  signInPage: 0 as unknown as [keyof PropsOf<Things['appBarPage']>, keyof ChildrenOf<Things['appBarPage']>, Intents<Things['appBarPage']>],
+  peek: 0 as unknown as [keyof PropsOf<Things['header']>, keyof ChildrenOf<Things['header']>, Intents<Things['header']>]
+};

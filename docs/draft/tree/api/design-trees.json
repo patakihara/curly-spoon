@@ -1,0 +1,30 @@
+{
+  "gridCard": {
+    "tree": { "press": { "press": "press", "shows": "image", "child": { "column": { "width": "$look.width", "children": [
+      { "stack": { "piece": "image", "proportion": 1, "clip": true, "corners": { "if": { "is": ["$shape", "circle"] }, "then": "$look.artRadiusCircle", "else": "$look.artRadius" }, "children": [
+        { "image": { "image": "$image", "empty": "$look.artFill" } },
+        { "if": { "any": ["$badge", "$dot", "$dimmed"] }, "then": { "coverMarks": {} } }
+      ] } },
+      { "column": { "pad": "$look.bodyPad", "gap": "$look.bodyGap", "children": [
+        { "text": { "text": "$title", "size": "$look.titleSize", "weight": "$look.titleWeight", "lines": "$look.titleLines" } },
+        { "if": "$progress", "then": { "progressBar": {} }, "else": { "text": { "text": "$subtitle", "size": "$look.subSize", "color": "$look.subColor" } } }
+      ] } }
+    ] } } } }
+  },
+  "backHeader": {
+    "tree": { "bar": { "height": { "from": "$look.expandedHeight", "to": "$look.height", "at": "$progress" }, "fill": "$look.fill", "start": [{ "place": "start" }], "middle": [{ "place": "title" }, { "place": "middle" }], "end": [{ "place": "end" }] } }
+  },
+  "tabBar": {
+    "tree": { "scroll": { "way": "across", "keep": "selected", "child": { "row": { "children": [ { "each": "$options", "draw": { "press": { "press": "change", "label": "$each.label", "child": { "text": { "text": "$each.label", "pad": "$look.padX" } } } } } ] } } } }
+  },
+  "dialog": {
+    "tree": { "stack": { "children": [
+      { "press": { "press": "close", "child": { "box": { "fill": "$look.scrim", "width": "fill", "height": "fill" } } } },
+      { "column": { "role": "dialog", "label": "$title", "fill": "$look.fill", "corners": "$look.radius", "pad": "$look.padding", "gap": "$look.gap", "children": [
+        { "text": { "text": "$title", "size": "$look.titleSize", "role": "heading" } },
+        { "text": { "text": "$body", "size": "$look.bodySize", "color": "$look.bodyInk" } },
+        { "row": { "along": "end", "gap": "$look.actionsGap", "children": [{ "place": "cancel" }, { "place": "confirm" }] } }
+      ] } }
+    ] } }
+  }
+}

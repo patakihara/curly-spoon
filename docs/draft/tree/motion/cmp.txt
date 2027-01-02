@@ -1,0 +1,66 @@
+
+== front layer collapses
+0 today {"end":3600,"n":19,"front":[0,124,360,596],"body*":[0,172,360,548,"op 1.00","none"]}
+0 trees {"end":2000,"n":6,"front":[0,124,360,596],"body*":[0,172,360,548,"op 1.00","none"]}
+200 today {"end":3600,"n":19,"front":[0,134.9,360,585.1],"body*":[0,182.9,360,537.1,"op 0.97","none"]}
+200 trees {"end":2000,"n":6,"front":[0,134.9,360,585.1],"body*":[0,182.9,360,537.1,"op 0.97","none"]}
+400 today {"end":3600,"n":19,"front":[0,180.3,360,539.8],"body*":[0,228.3,360,491.8,"op 0.87","none"]}
+400 trees {"end":2000,"n":6,"front":[0,180.3,360,539.8],"body*":[0,228.3,360,491.8,"op 0.87","none"]}
+800 today {"end":3600,"n":19,"front":[0,381.7,360,338.3],"body*":[0,429.7,360,290.3,"op 0.39","none"]}
+800 trees {"end":2000,"n":6,"front":[0,381.7,360,338.3],"body*":[0,429.7,360,290.3,"op 0.39","none"]}
+1200 today {"end":3600,"n":19,"front":[0,491.9,360,228.1],"body*":[0,539.9,360,180.1,"op 0.12","none"]}
+1200 trees {"end":2000,"n":6,"front":[0,491.9,360,228.1],"body*":[0,539.9,360,180.1,"op 0.12","none"]}
+1600 today {"end":3600,"n":19,"front":[0,533.6,360,186.4],"body*":[0,581.6,360,138.4,"op 0.02","none"]}
+1600 trees {"end":2000,"n":6,"front":[0,533.6,360,186.4],"body*":[0,581.6,360,138.4,"op 0.02","none"]}
+2000 today {"end":3600,"n":19,"front":[0,544,360,176],"body*":[0,592,360,128,"op 0.00","none"]}
+2000 trees {"end":2000,"n":6,"front":[0,544,360,176],"body*":[0,592,360,128,"op 0.00","none"]}
+2399 today {"end":3600,"n":19,"front":[0,544,360,176],"body*":[0,592,360,128,"op 0.00","none"]}
+2399 trees {"end":2000,"n":6,"front":[0,544,360,176],"body*":[0,592,360,128,"op 0.00","none"]}
+
+== album opens
+0 today {"end":3600,"n":22,"copy":[16,407.3,101.3,101.3],"sheet":[0,124,360,372],"fill*":[0,64,360,656,"op 0.00","inset(60px 0px 0px round 32px 32px 0px 0"],"front":[0,124,360,596],"target*":[96,160.3,168,168,"op 1.00","none"]}
+0 trees {"end":2400,"n":18,"copy":[16,405,104,104],"sheet":[0,124,360,372],"fill*":[0,64,360,656,"op 0.00","inset(60px 0px 0px round 32px 32px 0px 0"],"front":[0,124,360,596],"target*":[96,177,168,168,"op 1.00","none"]}
+200 today {"end":3600,"n":22,"copy":[17.1,403,102.3,102.3],"sheet":[0,123.2,360,372],"fill*":[0,64,360,656,"op 0.12","inset(59.1616px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,159.5,168,168,"op 1.00","none"]}
+200 trees {"end":2400,"n":18,"copy":[17.1,401,104.9,104.9],"sheet":[0,123.2,360,372],"fill*":[0,64,360,656,"op 0.12","inset(59.1616px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,176.2,168,168,"op 1.00","none"]}
+400 today {"end":3600,"n":22,"copy":[21.8,385,106.2,106.2],"sheet":[0,119.6,360,372],"fill*":[0,64,360,656,"op 0.39","inset(55.6353px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,156,168,168,"op 1.00","none"]}
+400 trees {"end":2400,"n":18,"copy":[21.8,384,108.7,108.7],"sheet":[0,119.6,360,372],"fill*":[0,64,360,656,"op 0.39","inset(55.6353px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,172.6,168,168,"op 1.00","none"]}
+800 today {"end":3600,"n":22,"copy":[56.5,251.9,135.1,135.1],"sheet":[0,93.6,360,372],"fill*":[0,64,360,656,"op 1.00","inset(29.6177px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,130,168,168,"op 1.00","none"]}
+800 trees {"end":2400,"n":18,"copy":[56.5,259.2,136.4,136.4],"sheet":[0,93.6,360,372],"fill*":[0,64,360,656,"op 1.00","inset(29.6177px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,146.6,168,168,"op 1.00","none"]}
+1200 today {"end":3600,"n":22,"copy":[81.3,156.7,155.8,155.8],"sheet":[0,75,360,372],"fill*":[0,64,360,656,"op 1.00","inset(11.0171px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,111.4,168,168,"op 1.00","none"]}
+1200 trees {"end":2400,"n":18,"copy":[81.3,169.9,156.2,156.2],"sheet":[0,75,360,372],"fill*":[0,64,360,656,"op 1.00","inset(11.0171px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,128,168,168,"op 1.00","none"]}
+1600 today {"end":3600,"n":22,"copy":[90.9,119.8,163.8,163.8],"sheet":[0,67.8,360,372],"fill*":[0,64,360,656,"op 1.00","inset(3.80242px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,104.1,168,168,"op 1.00","none"]}
+1600 trees {"end":2400,"n":18,"copy":[90.9,135.3,163.9,163.9],"sheet":[0,67.8,360,372],"fill*":[0,64,360,656,"op 1.00","inset(3.80242px 0px 0px round 32px 32px "],"front":[0,124,360,596],"target*":[96,120.8,168,168,"op 1.00","none"]}
+2000 today {"end":3600,"n":22,"copy":[94.9,104.4,167.1,167.1],"sheet":[0,64.8,360,372],"fill*":[0,64,360,656,"op 1.00","inset(0.792143px 0px 0px round 32px 32px"],"front":[0,124,360,596],"target*":[96,101.1,168,168,"op 1.00","none"]}
+2000 trees {"end":2400,"n":18,"copy":[94.9,120.8,167.2,167.2],"sheet":[0,64.8,360,372],"fill*":[0,64,360,656,"op 1.00","inset(0.792143px 0px 0px round 32px 32px"],"front":[0,124,360,596],"target*":[96,117.8,168,168,"op 1.00","none"]}
+2399 today {"end":3600,"n":22,"copy":[96,100.3,168,168],"sheet":[0,64,360,372],"fill*":[0,64,360,656,"op 1.00","inset(4.28805e-06px 0px 0px round 32px 3"],"front":[0,124,360,596],"target*":[96,100.3,168,168,"op 1.00","none"]}
+2399 trees {"end":2400,"n":18,"copy":[96,117,168,168],"sheet":[0,64,360,372],"fill*":[0,64,360,656,"op 1.00","inset(4.28805e-06px 0px 0px round 32px 3"],"front":[0,124,360,596],"target*":[96,117,168,168,"op 1.00","none"]}
+
+== the wheel collapses the bar
+0 today {"sheet":[64,372],"info*":[72,300,"op 1.00","scale 1.000"],"fill":[64,656]}
+0 trees {"sheet":[64,372],"info*":[72,300,"op 1.00","scale 1.000"],"fill":[64,656]}
+100 today {"sheet":[64,272],"info*":[72,285,"op 0.60","scale 0.950"],"fill":[64,656]}
+100 trees {"sheet":[64,272],"info*":[72,285,"op 0.60","scale 0.950"],"fill":[64,656]}
+100 today {"sheet":[64,172],"info*":[72,270,"op 0.20","scale 0.900"],"fill":[64,656]}
+100 trees {"sheet":[64,172],"info*":[72,270,"op 0.20","scale 0.900"],"fill":[64,656]}
+200 today {"sheet":[64,72],"info*":[72,255,"op 0.00","scale 0.850"],"fill":[64,656]}
+200 trees {"sheet":[64,72],"info*":[72,255,"op 0.00","scale 0.850"],"fill":[64,656]}
+-150 today {"sheet":[64,222],"info*":[72,277.5,"op 0.40","scale 0.925"],"fill":[64,656]}
+-150 trees {"sheet":[64,222],"info*":[72,277.5,"op 0.40","scale 0.925"],"fill":[64,656]}
+
+== album closes
+0 today {"end":2400,"n":22,"copy":[102.3,98.2,155.4,155.4],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+0 trees {"end":2400,"n":18,"copy":[102.3,113.6,155.4,155.4],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+200 today {"end":2400,"n":22,"copy":[101.1,102.5,154.6,154.6],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+200 trees {"end":2400,"n":18,"copy":[101.1,117.7,154.7,154.7],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+400 today {"end":2400,"n":22,"copy":[96,120.7,151.5,151.5],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+400 trees {"end":2400,"n":18,"copy":[96,134.8,151.7,151.7],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+800 today {"end":2400,"n":22,"copy":[58.6,254.7,128,128],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+800 trees {"end":2400,"n":18,"copy":[58.6,261.2,129.4,129.4],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+1200 today {"end":2400,"n":22,"copy":[31.8,350.6,111.3,111.3],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+1200 trees {"end":2400,"n":18,"copy":[31.8,351.5,113.4,113.4],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+1600 today {"end":2400,"n":22,"copy":[21.5,387.7,104.8,104.8],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+1600 trees {"end":2400,"n":18,"copy":[21.5,386.5,107.3,107.3],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+2000 today {"end":2400,"n":22,"copy":[17.1,403.2,102,102],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+2000 trees {"end":2400,"n":18,"copy":[17.1,401.2,104.7,104.7],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+2399 today {"end":2400,"n":22,"copy":[16,407.3,101.3,101.3],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}
+2399 trees {"end":2400,"n":18,"copy":[16,405,104,104],"sheet":null,"fill*":null,"front":[0,124,360,596],"target*":null}

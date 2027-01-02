@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="./support.js"></script></head>
+<body><x-dc><helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>body{margin:0;background:#888}.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}*{caret-color:transparent}</style></helmet>
+<div id="today" style="position:absolute;left:0;top:0;width:{{ w }}px;height:{{ h }}px;overflow:hidden;background:{{ fill }}"><sc-for list="{{ apps }}" as="a" hint-placeholder-count="0"><dc-import name="App" dc-props="{{ a.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for></div>
+<div id="mine" style="position:absolute;left:400px;top:0;width:{{ w }}px;height:{{ h }}px;overflow:hidden;background:{{ fill }}"></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  state = { apps: [], w: 360, h: 720, fill: '#000' };
+  async componentDidMount() {
+    const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url)).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
+    const load = async p => import(await blobOf(new URL(p, location.href).href)), get = p => fetch('./' + p).then(r => r.text());
+    const [CX, X] = await Promise.all([load('./platforms/web/context.js'), load('./platforms/web/examples.js')]);
+    const mods = await CX.loadModules(load, get), none = () => {};
+    const env = { mods, design: mods.design, comp: mods.comp, dark: matchMedia('(prefers-color-scheme: dark)'), own: { change: none, run: none, press: () => null, loop: none } };
+    const mine = await load('./_lib/renderer.js').catch(e => (console.log('no renderer', e.message), null));
+    window.bench = {
+      // acts: what to do after the scene: actions as the app's own
+      show: async (id, acts = []) => {
+        const s = this.scene = X.runScene(id, env); acts.forEach(a => s.act(a)); await this.draw(); return s.changed;
+      },
+      pieces: () => this.props_, act: async a => { this.scene.act(a); await this.draw(); }, mine
+    };
+    window.ready = true;
+  }
+  async draw() {
+    const s = this.scene;
+    for (let pass = 0; pass < 3; pass++) {
+      const props = s.props(); this.props_ = props;
+      await new Promise(d => this.setState({ apps: [{ props }], w: s.width, h: s.height, fill: s.fill }, d));
+      for (let k = 0; k < 200; k++) { await new Promise(d => requestAnimationFrame(() => setTimeout(d))); if (!document.querySelector('.sc-placeholder')) break; }
+      if (!s.changed) break;
+    }
+    s.host.asked = a => window.bench.act(a);
+    if (window.bench.mine) await window.bench.mine.draw(document.getElementById('mine'), this.props_, s);
+  }
+  renderVals() { return this.state; }
+}
+</script></body></html>
