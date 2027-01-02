@@ -1,6 +1,6 @@
 # What is really in the app
 
-Made on January 2, 2027, by going through 22 phone screens, without using today's API names. It is a first list for Sofia to judge, and nothing is built on it.
+Made on January 2, 2027, by going through 19 phone screens, without using today's API names. It is a first list for Sofia to judge, and nothing is built on it.
 
 ## Eight things
 
