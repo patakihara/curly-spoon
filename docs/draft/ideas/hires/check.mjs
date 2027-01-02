@@ -8,9 +8,9 @@ const intents=c=>{const s=SCHEMAS[c]; return [...(s.contract?.intents||[]),...(s
 const ren={followed:'follow'};
 // a tree's places and wiring, written as today's clauses are
 export function wires(t,contract){ const f=childFields(contract), pl={}, w={};
-  for(const [k0,v] of Object.entries(t)){ const k=ren[k0]||k0; if(childFields(contract)[k0]&&!Array.isArray(v)||k0==='for'||k0==='use') continue;
+  for(const [k0,v] of Object.entries(t)){ const k=ren[k0]||k0; if(childFields(contract)[k0]&&!Array.isArray(v)||k0==='contract'||k0==='bareComponent') continue;
     if(Array.isArray(v)){ if(v.length&&v.every(x=>x in f)) w['slot '+k]=v.join(); else pl[k]=v.join(); continue; }
-    if(typeof v==='object'&&v.use||(typeof v==='string'&&J[v]&&!intents(contract).includes(v))){ const u=typeof v==='string'?J[v]:v; pl[k]='@'+mySig(u.use); continue; }
+    if(typeof v==='object'&&v.bareComponent||(typeof v==='string'&&J[v]&&!intents(contract).includes(v))){ const u=typeof v==='string'?J[v]:v; pl[k]='@'+mySig(u.bareComponent); continue; }
     if(k0 in f) continue;
     if(typeof v==='string') w[(v[0]==='$'?'prop ':'event ')+k]=v.replace('$','');
     else if(v.words) w['prop '+k]='"'+v.words; else if(v.first) w['prop '+k]=v.first.slice(1)+' or "'+v.else; else if(v.send) w['event '+k]=v.send+(v.apply?'!':''); }
@@ -28,7 +28,7 @@ export function check(ns,quiet){ const memo=new Map(), bad=new Map(); let n=0,ok
     memo.set(key,r); return r; };
   for(const x of ns){ if(x.n.key.includes('#')) continue; if(x.at.contract==='button'&&x.at.within[0]==='navigation'&&x.at.env.layout==='compact') continue;
     n++; const e=[]; let r; try{ r=treeOf(x); }catch(er){ bad.set(x.at.contract+' '+er.message,x.sc); continue; }
-    from[r.from]++; const a=mySig(r.tree.use), b=sig(x.hire); if(a!==b) e.push(a+' was '+b+' ('+x.hn+')');
+    from[r.from]++; const a=mySig(r.tree.bareComponent), b=sig(x.hire); if(a!==b) e.push(a+' was '+b+' ('+x.hn+')');
     else { const m=wires(r.tree,x.at.contract), o=was(x.hire); if(S(m.pl)!==S(o.pl)) e.push('places '+S(m.pl)+' was '+S(o.pl)); if(S(m.w)!==S(o.w)) e.push('wiring '+S(m.w)+' was '+S(o.w)); }
     if(e.length) bad.set(x.at.contract+'·'+(x.at.name||x.at.presentation||x.at.state||x.at.param?.type||'')+' in '+x.slot+' of '+x.p?.hire+' page '+x.at.page+': '+e.join('; '),x.sc); else ok++; }
   if(!quiet){ console.log(n,'things drawn ·',ok,'the same ·',bad.size,'kinds differ · decided by the parent',from.parent,'by default',from.default); for(const [k,v] of bad) console.log(' ',v,'|',k); }

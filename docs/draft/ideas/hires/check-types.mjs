@@ -8,7 +8,7 @@ const ts = createRequire('/opt/node-tools/node_modules/')('typescript'), at = f 
 const J = JSON.parse(readFileSync(at('hires.json'))), named = JSON.parse(readFileSync(at('../../named-components.json'))), { mods } = await run();
 const S = resolvedSchemas(), D = mods.design.components, all = Object.keys(S), { defaults, ...H } = J;
 const q = a => [...new Set(a)].map(x => JSON.stringify(x)).join(' | ') || 'never';
-const forOf = h => h.for || forOf(J[h.like]);
+const forOf = h => h.contract || forOf(J[h.like]);
 
 // the contracts, the components and the hires' names, from the code
 const contracts = all.map(k => {
@@ -32,7 +32,7 @@ export type Values = ${q([...by])};
 
 // planted mistakes
 const BAD = [
-  ['deckHeader', h => { h.use = 'backHeadr'; }], ['suggestions', h => { h.pick.send = 'play'; }], ['deckHeader', h => { h.strat = h.start; }],
+  ['deckHeader', h => { h.bareComponent = 'backHeadr'; }], ['suggestions', h => { h.pick.send = 'play'; }], ['deckHeader', h => { h.strat = h.start; }],
   ['dialog', h => { h.confirm = 'gridCard'; }], ['dropdown', h => { h.text = '$sumary'; }], ['nav', h => { h.by = 'wdth'; }],
 ];
 if (process.env.BAD) { const [n, f] = BAD[process.env.BAD - 1]; f(J[n]); }

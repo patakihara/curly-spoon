@@ -10,9 +10,9 @@ export type AppComponent<K extends K0> = Tree<K> | Like<K> | Choice<K>;
 /** One that stands in the list, by name, or one written right here. */
 export type Use<K extends K0> = AppComponentNames[K] | AppComponent<K>;
 
-export type Tree<K extends K0> = { [C in C0]: { for: K; use: C } & Parts<K, C> }[C0];
-export type Like<K extends K0> = { like: AppComponentNames[K]; use?: C0 } & { [P in keyof Parts<K, C0>]?: Parts<K, C0>[P] | null };   // null: not that part
-export interface Choice<K extends K0> { for?: K; by: Values; is: { [value: string]: Use<K> } }
+export type Tree<K extends K0> = { [C in C0]: { contract: K; bareComponent: C } & Parts<K, C> }[C0];
+export type Like<K extends K0> = { like: AppComponentNames[K]; bareComponent?: C0 } & { [P in keyof Parts<K, C0>]?: Parts<K, C0>[P] | null };   // null: not that part
+export interface Choice<K extends K0> { contract?: K; by: Values; is: { [value: string]: Use<K> } }
 
 /** What an app component may say: a part of the bare component, or a child of the contract. */
 export type Parts<K extends K0, C extends C0> = { [P in Part<C> | Child<K>]?:

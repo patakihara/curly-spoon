@@ -1,4 +1,6 @@
 # A · Hires as one tree per contract
+Sofia, 2027-01-02: a hire is now called an **app component** and a component a **bare component**. `types.ts` is their type tree, checked by `check-types.mjs`.
+
 **It works, and it is what I'd choose.** The whole app fits in 116 small trees, one file of 175 lines, for 29 contracts. For all 28,050 things drawn it picks the same
 component, settings, places and connections as today. It isn't shorter than one big tree, but an exception can only change what stands directly in the tree that says it.
 
@@ -7,10 +9,10 @@ component, settings, places and connections as today. It isn't shorter than one 
 - Every contract has one **default** hire. A tree that says nothing of a child gets that.
 - An **exception** stands in the parent's tree. Look there, then at the default. Nothing further out is ever read.
 ```
-"deckHeader": { "for": "header", "use": "backHeader",
+"deckHeader": { "contract": "header", "bareComponent": "backHeader",
   "start": ["menu"], "middle": ["search"], "end": ["rest"],   ← places
   "items": { "search": "searchButton", "tab": "tabTitle" } }  ← exceptions, by name
-"dialog": { "for": "overlay", "use": "dialog",
+"dialog": { "contract": "overlay", "bareComponent": "dialog",
   "confirm": "filledButton", "cancel": "plainButton" }        ← exceptions, by child
 "library": { "like": "deck",                                  ← the same, but
   "back": { "like": "backLayer",
@@ -38,7 +40,7 @@ So Sofia's guess is right: page by page, 4 of 10 entries would be repeats. Defau
 
 ## 4. The exceptions, 137 in all
 by parent 47 (a dialog's confirm) · by name 46 (Now playing's play button; 26 of them are buttons in three trees) · by sort 30 (a yes/no setting is a switch) · by page 8 · by screen width 4 · by state 2 (the rail, open or folded)
-Seven words cover them: `for`, `use`, `like`, `by`, `is`, `otherwise`, `rest`. Width, sort, state and page are all the same thing, a choice by a value:
+Seven words cover them: `contract`, `bareComponent`, `like`, `by`, `is`, `otherwise`, `rest`. Width, sort, state and page are all the same thing, a choice by a value:
 `{ "by": "width", "is": { "narrow": "navBar", "wide": "navRail" } }`.
 Page exceptions are one short list, in the default hire of the page's contract: library, person, shelf; album for collection and episode; gate for sign-in.
 
