@@ -188,7 +188,7 @@ export function form(A0, looks, backend, like) {
   const top = acts.playNow, rows = flat(looks.pages.search.front.list.rows, { s: app, e: E });
   acts.playTop = { if: all([...rows.find(r => r.name === 'playTop').if, top.if]), then: { ...top.then, label: { text: 'search.playItem', args: { title: E + '.title' } } } };
   const order = ['playNow', 'queuePlay', 'playNext', 'queueNext', 'removeQueued', 'playLast', 'cancelRequest', 'retryRequest', 'removeRequest', 'goAlbum', 'goArtist', 'goAuthor', 'goBook', 'goSeries', 'goShow', 'link'];
-  const entry = { press: like.entry.press, actions: Object.fromEntries([...order, ...Object.keys(acts).filter(n => !order.includes(n))].map(n => [n, acts[n]])) };
+  const entry = { press: like.entry.press, actions: Object.fromEntries([...order, ...Object.keys(acts).filter(n => !order.includes(n))].filter(n => acts[n]).map(n => [n, acts[n]])) };
   const N = W.navigation, title = (n, t) => ({ label: { text: t }, does: n === 'menu' ? { open: 'menu' } : clean({ open: n, at: n === 'search' ? '$q' : undefined }) });
   const app2 = { name: { text: W.title }, start: '$' + W.statePolicy.place.default, languages: { default: W.choices.locale.statePolicy.value.default, supported: Object.entries(W.languages).map(([id, dir]) => ({ id, dir })) }, keys: map(W.shortcuts, d => does(d, { s: app })),
     statePolicy: { ...map(W.choices, c => ({ default: c.statePolicy.value.default, kept: true })), signedIn: { default: W.gates.signIn.statePolicy.passed.default, kept: true }, onboarded: { default: W.gates.welcome.statePolicy.passed.default, kept: true }, subscribed: { default: [], kept: true } },
