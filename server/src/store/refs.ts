@@ -77,6 +77,8 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'list_imports.source': 'the service a list was imported from, not an item',
   'play_imports.source': 'the service a history was exported from, not an item',
   'feed_episodes.id': 'the episode itself, which no upstream has and nothing takes the place of',
+  'awaited_episodes.id':
+    'the id an episode had before Audiobookshelf had it, kept as what it is now is looked up by it',
   'imported_plays.source': 'the service a song was played on, its id being that service’s own',
 };
 

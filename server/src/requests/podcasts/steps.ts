@@ -28,7 +28,7 @@ import {
   absPodcastFeedSchema,
   newPodcastMetadata,
 } from '../../adapters/audiobookshelf/provision.js';
-import { readNamedFeed } from '../../adapters/feed/client.js';
+import { type Feed, readNamedFeed } from '../../adapters/feed/client.js';
 import { AdapterError, isAway } from '../../adapters/http/fetch.js';
 import { type FeedFetch, FeedRefused } from '../../adapters/http/publicFetch.js';
 import { indexOneAbsItem } from '../../libraryIndex/job.js';
@@ -136,11 +136,13 @@ export interface PodcastImportDeps {
   abs: Pick<AbsClient, 'getLibraries' | 'getItemSummary'>;
   provisioner: Pick<AbsProvisioner, 'createPodcast'>;
   now: () => number;
+  /** Reads a show's public feed. */
+  feeds: (url: string) => Promise<Feed>;
   /** Asks the stubs to list the new show's episodes at once; failing, they do within the hour. */
   stub?: (itemId: string) => Promise<void>;
 }
 
-export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImportDeps) {
+export function podcastImport({ db, abs, provisioner, now, feeds, stub }: PodcastImportDeps) {
   return async (request: StoredRequest): Promise<ImportOutcome> => {
     const details = PodcastDetails.safeParse(request.release?.details);
     if (!details.success) return { kind: 'failed', reason: 'importFailed' };
@@ -176,7 +178,8 @@ export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImport
         return { kind: 'waiting' };
       }
       await stub?.(made.id).catch(() => undefined);
-      await indexOneAbsItem(db, abs, made.id, now());
+      // Its feed's episodes show, and play, from here on.
+      await indexOneAbsItem(db, abs, made.id, now(), feeds);
       return { kind: 'arrived', ref: { source: 'abs', id: made.id } };
     }
     return { kind: 'failed', reason: 'importFailed' };

@@ -54,6 +54,7 @@ import { accessOf, placeOf } from '../listening/place.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { awaitedEpisode } from '../store/awaitedEpisodes.js';
 import { type FeedEpisode, feedEpisode } from '../store/feedEpisodes.js';
 import { chooseSort, type Sorted, sortFor } from '../library/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -65,7 +66,7 @@ import { signedIn } from './auth.js';
 import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../streaming/index.js';
 import { personalView } from '../library/personal.js';
-import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
+import { isAuralisOwn, videoNotes } from '../libraryIndex/awaited.js';
 import { refusalFor } from '../upstream/access.js';
 import { albumEntry, entry, feedCard, line, rowCard } from '../library/cards.js';
 import { albumRequestOf } from '../requests/albums/lossless.js';
@@ -218,9 +219,9 @@ export function itemRoutes(
     const ref: MediaRef = { source: 'abs', id: row.id };
     const description =
       videoNotes(db, ref) ??
-      (awaitedVideo(ref) === null
+      (!isAuralisOwn(ref)
         ? await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor)
-        : null);
+        : (awaitedEpisode(db, ref)?.description ?? null));
     const { progress, finished } = access.standing(row.id);
     const played = finished || playedOf(db, userId, 'abs').has(row.id);
     const { parent, ...head } = rowCard(row, show);

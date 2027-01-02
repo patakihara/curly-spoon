@@ -22,7 +22,7 @@ export interface PodcastStepsDeps {
   db: Db;
   now: () => number;
   log: JobLog;
-  services: Pick<Services, 'abs' | 'absAdmin' | 'itunes' | 'podcastIndex'>;
+  services: Pick<Services, 'abs' | 'absAdmin' | 'feeds' | 'itunes' | 'podcastIndex'>;
   /** YouTube's channels, followed as shows; without them none is found or can be. */
   channels: Channels | null;
 }
@@ -63,6 +63,7 @@ export function podcastSteps(
         abs,
         provisioner: absAdmin,
         now,
+        feeds: services.feeds,
         stub: (itemId) => askForPass(config.dataDir, itemId),
       }),
     },
