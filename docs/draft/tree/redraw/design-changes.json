@@ -1,0 +1,23 @@
+{
+  "app": {"slots": ["page", "navigation", "sheet"]},
+  "frontLayer": {"slots": ["header", "content", "index"]},
+  "tabBar": {"props": {}, "slots": ["options"]},
+  "tab": {"props": {"text": "string"}, "look": ["bar.padX", "bar.indicator", "bar.indicatorHeight"]},
+  "chip": {"props": {"text": "string"}},
+  "singleSelectChips": {"props": {}, "slots": ["options"]},
+  "multiSelectChips": {"props": {}, "slots": ["options", "more"]},
+  "gridLayout": {"props": {}, "slots": ["groups", "state", "banner"]},
+  "listLayout": {"props": {}, "slots": ["groups", "state", "banner"]},
+  "gridGroup": {"props": {"name": "string", "loading": "boolean?"}, "slots": ["items"], "look": ["margin", "gap", "maxColumnWidth", "padTop", "scrollbarGutter"], "parts": {"groupHeader": "groupHeader"}},
+  "listGroup": {"props": {"name": "string", "indexed": "boolean?"}, "slots": ["items", "action"], "look": ["groupPad", "indexPad"], "parts": {"groupHeader": "groupHeader"}},
+  "groupHeader": {"props": {"text": "string", "padX": "number?"}},
+  "listRow": {"props": {"endInset": "number?"}},
+  "badge": {"props": {"label": "string", "icon": "string", "tone": "string", "short": "string?"}},
+  "coverMarks": {"props": {"dot": "string?", "dimmed": "boolean?", "badge": "value?", "progress": "number?"}, "parts": {"badge": "badge"}},
+  "sheetLayer": {"rename": {"open": "openPressed"}, "slots": ["page", "peek"]},
+  "nowPlaying": {"props": {"title": "string", "subtitle": "string", "image": "string"}, "slots": ["controls"], "events": ["open"]},
+  "navItem": {"look": ["indicator", "indicatorWidth", "indicatorHeight", "indicatorRadius"]},
+  "iconButton": {"look": ["rotation"]},
+  "rangeField": {"drop": ["options"]},
+  "dateField": {"drop": ["options"]}
+}

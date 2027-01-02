@@ -10,96 +10,133 @@ This page says how things should be. `docs/not-yet.md` lists where the repo isn'
 
 Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.
 
-## Draft: a simpler shape
+## Draft: components as trees
 
-**A draft, not built. Sofia hasn't agreed to it yet.** Everything below this section still describes what the repo has. The draft is in `docs/draft/`, with the checks that tried it on the real app.
+**A draft, not built. Sofia hasn't agreed to it yet.** Everything below this section still describes what the repo has. The draft and its tests are in `docs/draft/tree/`.
 
 ### The idea
 
-There are four questions, and each has one place that answers it.
+A component is a tree of smaller ones, as in Flutter. At the bottom are a few basic pieces, such as a row, a column, a text and an image. They are all that a phone or a browser has to know how to draw.
 
-- **What is there?** The app-config.
-- **What can be shown of it, and what can be asked for?** Its contract.
-- **What draws it, and what goes where?** The composition.
-- **What does it look like, and how does it move?** The component.
+- **The app-config** says what there is. It needs no new fields. One name has to change, and a dialog's buttons get shorter.
+- **A contract** says what of it is shown, and what can be asked for.
+- **The composition** says which components show it, and what goes where in them. It is a tree of components.
+- **A component** says how it is arranged and what it looks like. It is a tree of basic pieces. Today its arrangement is only in its `.dc.html` file.
 
-Before writing anything, ask which question it answers. It goes in that place, once, under a name. Everywhere else only uses the name.
+### A contract has children, a component has slots
 
-What is always so isn't written in the app at all. Every dialog has two buttons, so an app writes only what they say and do.
-
-To see whether something is in the right place: with another look, the app-config stays the same. In another app, the components do.
-
-### The app-config
-
-A page says what each of its things is, once. Its layers then only list names. This is Library's back layer, all of it:
+Children are what belongs to a thing: a front header has items. A slot is a place in a component: its start, its title, its end. The composition puts the children into the slots.
 
 ```ts
-"back": {
-  "header": ["menu", "search", "tabName", "account"],
-  "controls": ["tab"],
-  "panel": ["kind", "from", "view", "sort", "genre", "year", "years", "published", "downloaded", "clearFilters"],
-  "toggledBy": "tab"
+interface FrontHeader {
+  config: FrontHeaderConfig
+  contract: {
+    props: {
+      title: From<'config.title'>
+      expanded: From<'backdropPage.state.back.expanded'>
+    }
+    children: { items: Child<Named, 'config.items'>[] }
+    intents: Sends<'toggleExpanded'>
+  }
 }
 ```
 
-And this is one of those names, `sort`:
+Config, data, state, statePolicy, computed and contract stay as they are. Needs are gone: a path may also start at a thing around this one, as `expanded` does here. `Named` is anything with a name, so there is no list of which kinds may be an item.
 
-```ts
-"sort": {
-  "label": "panel.sort",
-  "options": { "name": "sort.name", "year": "sort.year", "added": "sort.added" },
-  "default": "name",
-  "per": "tab",
-  "when": { "not": { "tab": "requests" } }
-}
-```
-
-It has its value to begin with, that each tab keeps its own, and when it shows. Today those are in three places. Library goes from 307 lines to 65, and says exactly the same.
-
-### A contract
-
-It has only names. Each must be something the thing itself has, and the type check sees to that. The arrow of a front header is always there, so it isn't in the contract: the component draws it, and asks for `toggleExpanded`.
-
-```ts
-type FrontHeaderContract = Contract<FrontHeader, {
-  props: 'title' | 'expanded'
-  children: 'items'
-  intents: 'toggleExpanded'
-}>
-```
-
-Any thing with a name can be one of the `items`. There is no list of which kinds may.
+What is always there isn't a child. The arrow of a front header is one: the composition puts it in a slot itself, and pressing it asks for `toggleExpanded`.
 
 ### The composition
 
-It is written as the app nests, and only where something differs. To find what draws a thing, start where it is and look outwards. The first answer counts, and a name counts before what sort of thing it is.
+This is the header of Library and the other decks. `for` is the thing it shows, `use` the component, and the rest are that component's slots.
 
 ```ts
-"overlay": { "but": { "dialog": "dialog", "menu": "menu", "rowMenu, menuSleep": "menuSheet", "snackbar": "snackbar" }, "inside": {
-  "button": { "as": "menuItem", "but": { "confirm": "filledButton", "cancel, dismiss, viewRequests": "plainButton" } }
-} }
+"deckHeader": {
+  "for": "header",
+  "use": "backHeader",
+  "scroll": "scroll",
+  "start": { "from": "menu", "use": "iconAction" },
+  "middle": {
+    "from": "search",
+    "use": "searchField",
+    "placeholder": "$label",
+    "press": "action"
+  },
+  "title": { "from": "tabName", "use": "title", "size": "md" },
+  "end": { "each": "items", "left": true, "use": "iconAction" }
+}
 ```
 
-So a button in an overlay is a `menuItem`, but `confirm` is a `filledButton`. Where a header's things go is written here too:
+`left` means every item that has no place yet. What has the same name on both sides connects by itself. So a hire is no longer a thing of its own: it is a tree with one component in it.
 
 ```ts
-"backLayer": { "as": "backLayer", "inside": {
-  "header": { "as": "backHeader", "place": { "start": ["menu"], "middle": ["search"], "title": ["tabName"], "end": "rest" } }
-} }
+"tonalButton": {
+  "for": "button",
+  "use": "button",
+  "text": "$label",
+  "emphasis": "tonal",
+  "press": "action"
+}
 ```
 
-One list gives each name its icon, such as `"filter": "filter"`.
+### A component
 
-### A hire
+And this is that `backHeader`, whole. `$` is something it is given, `@` is a value of its look.
 
-It says which name is which, and nothing else. There is one for each component and the contract it fills. A look is never in it: a tonal button is a component of its own, `tonalButton`, which extends `button`.
+```ts
+"backHeader": {
+  "stack": [
+    {
+      "row": [
+        {
+          "row": [ { "slot": "start", "wear": { "fill": "@buttonFill" } } ],
+          "grow": 1,
+          "minWidth": 48
+        },
+        { "slot": "middle", "width": "@middleMaxWidth", "shrink": true },
+        {
+          "row": [ { "slot": "end", "wear": { "fill": "@buttonFill" } } ],
+          "grow": 1,
+          "minWidth": 48,
+          "justify": "end"
+        }
+      ],
+      "gap": "@gap",
+      "pad": "@padding",
+      "align": "center"
+    },
+    { "row": [ { "slot": "title" } ], "pad": "@padding", "align": "center" }
+  ],
+  "height": { "from": "@expandedHeight", "to": "@height", "at": "$progress" },
+  "color": "@ink"
+}
+```
+
+Its height goes from one value to the other as you scroll.
+
+### Animations
+
+The rules in `choreography.json` stay as they are. A piece of a tree that moves has a name, and the rule uses that name, as it does today.
 
 ### What was tried
 
-- **The composition** was tried on 58 screens. For all 9,794 things drawn in them, it picks the same component, settings, icon and places as today. It has 130 lines. Today's composition and hires have 4,371.
-- **Library's app-config**, written out in full, is the same as today's.
-- **Not tried yet:** the other pages, the contracts apart from this one, and the hires. By count, 149 hires become 82. The draft also needs about 30 small components like `tonalButton`.
-- **Still in the draft's composition:** the buttons that are always there, such as `confirm`. They go once their components draw them.
+- **Library on a phone** was drawn from these trees, with the app's own core behind it, in 40 states: dark, light, Hebrew and larger text. At most 0.9% of a picture differs from today's. Nearly all of that is one line under the header that today's has and the trees don't.
+- **Now playing** was drawn on a phone and on wide screens, with its opening, its closing and the covers that fly into the little player. On a phone everything moves as today. On a wide screen only the cover differs, when the player closes: today it shrinks into a corner where nothing is, which is a fault.
+- **Speed:** changing something took 35 to 70% less time than today. The very first drawing took longer. Today's also gets its animations ready in that time, so the two can't be compared exactly.
+
+### What it costs
+
+- **Sizes.** Core asks the composition for some sizes before anything is drawn. It would have to ask the tree.
+- **Each platform** still needs its own code for the basic pieces, for scrolling and for playing animations.
+- **The type check doesn't see everything.** Drawing Library showed four mistakes that it had passed, such as “More” being read aloud as “Genre”. That one came from names connecting by themselves.
+
+### Undecided
+
+- One contract, `item`, serves every row and card, so a card leaves out about 16 parts of it.
+- Where icons belong. In the draft, the composition has one list that gives each name its icon.
+
+### Not tried
+
+The other pages, moving songs in the queue, lyrics that follow the song, a real phone, and any platform but the web.
 
 ## The files
 

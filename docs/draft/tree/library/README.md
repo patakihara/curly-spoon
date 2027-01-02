@@ -3,7 +3,7 @@ Works. Library on a phone is drawn from data by 11 basic pieces, fed by core's r
 side.png: today | trees, closed; today | trees, open. Run: `node compare.mjs library,libraryOpen,library+list [light]`, `node press.mjs`.
 
 ## Match (360 x 720, pixels off by more than 8 of 255)
-12 states (grid, list, back layer open, artists, songs, audiobooks, a filter on, empty, loading, requests with badges), dark and light:
+12 states (grid, list, back layer open, artists, songs, audiobooks, a filter on, empty, loading, requests with badges), dark (the light pictures were dark too: see ../redraw/README.md):
 0.21 to 0.44 %, all but ~0.1 % of it two texts ("Search", the front title) half a pixel lower. Cause: today's Header has a 1 px line under its row that
 pushes them up (Header.dc.html, `border-bottom:1px solid`). With that line taken out of today's drawing: 0.00 % in 6 states, at most 0.14 % in the others
 (the empty state's icon 1 px off, a book's progress bar). Requests: up to 1.1 % in some runs, because today's own drawing differs from run to run there
