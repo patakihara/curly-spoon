@@ -1,0 +1,2100 @@
+diff --git a/api/api.d.ts b/api/api.d.ts
+index c3c4126..252650c 100644
+--- a/api/api.d.ts
++++ b/api/api.d.ts
+@@ -266,7 +266,8 @@ export interface OverlayConfig {         // what every overlay's config has
+ }
+ export interface DialogConfig extends OverlayConfig {
+   kind: 'dialog';
+-  texts: DialogTexts;
++  title?: PropValue<string>;
++  body?: PropValue<string>;
+   confirm: ButtonConfig;
+   cancel: ButtonConfig;
+ }
+@@ -277,7 +278,7 @@ export interface MenuConfig extends OverlayConfig {
+ }
+ export interface SnackbarConfig extends OverlayConfig {
+   kind: 'snackbar';
+-  texts: SnackbarTexts;
++  text?: PropValue<string>;
+   action?: ButtonConfig;
+   timeoutMs?: number;
+ }
+@@ -893,7 +894,7 @@ export type SideMode = 'beside' | 'modal' | 'auto';
+ export type FrontPosition = 'expanded' | 'partial' | 'full';
+ export interface ItemGroup { key: string; items: ItemData[] }
+ export interface GroupCount { key: string; count: number; action?: boolean }                        // a group as its content node gives it: its items are the node's
+-export interface ContentNotice { state: ContentViewState; retry: boolean; action?: ButtonConfig }   // a content's state or banner · retry: loading again is offered · action: what an empty list offers
++export interface ContentNotice { state: ContentViewState; text: string | null; retry?: ButtonConfig; action?: ButtonConfig }   // a content's state or banner · retry: loading again is offered · action: what an empty list offers
+ export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … for values resolved in a list
+ export interface Queries {
+   layoutClass(state: AppState, config: AppConfig): LayoutClass;
+@@ -1042,8 +1043,8 @@ export interface ButtonEntity {
+ }
+ export interface ButtonProps {
+   label: From<'config.label'>;
+-  text: From<'config.text'>;
+   checked: From<'config.checked'>;
++  text: From<'config.text'>;
+   state: From<'config.state'>;
+   announce: From<'config.announce'>;
+ }
+@@ -1102,10 +1103,6 @@ export interface TextSchema {
+ export interface TextGiven extends GivenOf<TextSchema> {}
+ 
+ // ── switch
+-// steps its param to the next option
+-export interface SwitchNeeds {
+-  params: PageParams;
+-}
+ export interface SwitchComputed {
+   value: ParamValue;
+   next: ParamValue;
+@@ -1123,24 +1120,25 @@ export interface SwitchProps {
+ }
+ export interface SwitchIntents {
+   setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  closeFind: undefined;
+ }
+ export interface SwitchContract {
+   props: SwitchProps;
+   intents: SwitchIntents;
+ }
+ export interface SwitchSchema {
+-  needs: SwitchNeeds;
+   entity: SwitchEntity;
+   contract: SwitchContract;
+ }
+ export interface SwitchGiven extends GivenOf<SwitchSchema> {}
+ 
+ // ── find
+-export interface FindNeeds {
+-  params: PageParams;
+-  findOpen?: boolean | null;
+-}
+ export interface FindComputed {
++  open: boolean;
+   value: string;
+ }
+ export interface FindEntity {
+@@ -1148,16 +1146,21 @@ export interface FindEntity {
+   computed: FindComputed;
+ }
+ export interface FindProps {
+-  open: From<'needs.findOpen'>;
+   placeholder: From<'config.placeholder'>;
++  open: From<'computed.open'>;
+   value: From<'computed.value'>;
+ }
+ export interface FindSlots {
+-  openFind: Slot<ButtonGiven, 'config.openFind'>;
+-  closeFind: Slot<ButtonGiven, 'config.closeFind'>;
++  openFind: Slot<ButtonGiven | null, 'config.openFind'>;
++  closeFind: Slot<ButtonGiven | null, 'config.closeFind'>;
+ }
+ export interface FindIntents {
+   setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  closeFind: undefined;
+ }
+ export interface FindContract {
+   props: FindProps;
+@@ -1165,7 +1168,6 @@ export interface FindContract {
+   intents: FindIntents;
+ }
+ export interface FindSchema {
+-  needs: FindNeeds;
+   entity: FindEntity;
+   contract: FindContract;
+ }
+@@ -1176,13 +1178,13 @@ export interface DetailEntity {
+   config: DetailConfig;
+ }
+ export interface DetailProps {
+-  heading: From<'config.heading'>;
+   title: From<'config.title'>;
+   subtitle: From<'config.subtitle'>;
+   image: From<'config.image'>;
+   meta: From<'config.meta'>;
+   progress: From<'config.progress'>;
+   badge: From<'config.badge'>;
++  heading: From<'config.heading'>;
+ }
+ export interface DetailSlots {
+   link: Slot<ButtonGiven | null, 'config.link'>;
+@@ -1213,6 +1215,8 @@ export interface SeekProps {
+ }
+ export interface SeekIntents {
+   seek: Seek;
++  seekBy: undefined;
++  reported: undefined;
+ }
+ export interface SeekContract {
+   props: SeekProps;
+@@ -1228,14 +1232,9 @@ export interface SeekGiven extends GivenOf<SeekSchema> {}
+ export type BodyItemGiven = ButtonGiven | TextGiven | DetailGiven | SeekGiven;
+ 
+ // ── header
+-// title: none when not given
+-// progress: how far it has shrunk, 0 … 1 (0 when not given)
+-// scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)
+ export interface HeaderNeeds {
+-  title?: string | null;
+-  progress?: number;
+-  params: PageParams;
+-  findOpen?: boolean | null;
++  title: string | null;
++  progress: number;
+ }
+ export interface HeaderEntity {
+   config: HeaderConfig;
+@@ -1245,11 +1244,7 @@ export interface HeaderProps {
+   progress: From<'needs.progress'>;
+ }
+ export interface HeaderSlots {
+-  items: Slot<HeaderItemGiven[], 'config.items', {
+-    params: 'needs.params';
+-    findOpen: 'needs.findOpen';
+-    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
+-  }>;
++  items: Slot<HeaderItemGiven[], 'config.items'>;
+   detail: Slot<DetailGiven | null, 'config.detail'>;
+ }
+ export interface HeaderIntents {
+@@ -1268,13 +1263,6 @@ export interface HeaderSchema {
+ export interface HeaderGiven extends GivenOf<HeaderSchema> {}
+ 
+ // ── paramControl
+-// value: the pending one if any, else applied
+-// options: every choice, in config order (empty for plain text or a range)
+-// param: what it controls, its bind's or its pref's spec
+-// openMore: only where it has a More
+-export interface ParamControlNeeds {
+-  param: ParamSpec;
+-}
+ export interface ParamControlComputed {
+   value: ParamValue;
+   options: ParamControlOption[];
+@@ -1283,30 +1271,34 @@ export interface ParamControlComputed {
+ }
+ export interface ParamControlEntity {
+   config: Filled<ParamControlConfig, 'openMore'>;
++  spec: ParamSpec;
+   computed: ParamControlComputed;
+ }
+ export interface ParamControlProps {
++  label: From<'spec.label'>;
++  placeholder: From<'spec.placeholder'>;
++  min: From<'spec.min'>;
++  max: From<'spec.max'>;
++  step: From<'spec.step'>;
++  description: From<'spec.description'>;
+   value: From<'computed.value'>;
+   options: From<'computed.options'>;
+   pending: From<'computed.pending'>;
+   summary: From<'computed.summary'>;
+-  description: From<'needs.param.description'>;
+-  label: From<'needs.param.label'>;
+-  placeholder: From<'needs.param.placeholder'>;
+-  min: From<'needs.param.min'>;
+-  max: From<'needs.param.max'>;
+-  step: From<'needs.param.step'>;
+ }
+ export interface ParamControlSlots {
+-  openMore: Slot<ButtonGiven | null, 'config.openMore', {}, 'config.more'>;
++  openMore: Slot<ButtonGiven | null, 'config.openMore'>;
+ }
+ export interface ParamControlIntents {
+   setParams: SetParamsIntent;
+   toggleParam: ToggleParamIntent;
++  resetParams: undefined;
+   applyParams: ApplyParamsIntent;
+-  discardParams: DiscardParamsIntent;
+   editParam: EditParamIntent;
++  closeFind: undefined;
++  discardParams: DiscardParamsIntent;
+   openOverlay: undefined;
++  closeOverlay: CloseOverlayIntent;
+ }
+ export interface ParamControlContract {
+   props: ParamControlProps;
+@@ -1314,7 +1306,6 @@ export interface ParamControlContract {
+   intents: ParamControlIntents;
+ }
+ export interface ParamControlSchema {
+-  needs: ParamControlNeeds;
+   entity: ParamControlEntity;
+   contract: ParamControlContract;
+ }
+@@ -1324,15 +1315,8 @@ export interface ParamControlGiven extends GivenOf<ParamControlSchema> {}
+ export type HeaderItemGiven = ButtonGiven | LogoGiven | TextGiven | SwitchGiven | FindGiven | ParamControlGiven;
+ 
+ // ── paramControlRow
+-// its controls whose when holds
+-// label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it)
+-// apply / cancel: only while one of its controls holds a pending value (computed.pending; a text param applies on submit)
+-export interface ParamControlRowNeeds {
+-  params: PageParams;
+-}
+ export interface ParamControlRowComputed {
+   label: string | null;
+-  pending: boolean;
+ }
+ export interface ParamControlRowEntity {
+   config: Filled<ParamControlRowConfig, 'apply' | 'cancel'>;
+@@ -1342,29 +1326,21 @@ export interface ParamControlRowProps {
+   label: From<'computed.label'>;
+ }
+ export interface ParamControlRowSlots {
+-  controls: Slot<ParamControlGiven[], 'config.controls', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
+-  apply: Slot<ButtonGiven | null, 'config.apply', {}, 'computed.pending'>;
+-  cancel: Slot<ButtonGiven | null, 'config.cancel', {}, 'computed.pending'>;
++  controls: Slot<ParamControlGiven[], 'config.controls'>;
++  apply: Slot<ButtonGiven | null, 'config.apply'>;
++  cancel: Slot<ButtonGiven | null, 'config.cancel'>;
+ }
+ export interface ParamControlRowContract {
+   props: ParamControlRowProps;
+   slots: ParamControlRowSlots;
+ }
+ export interface ParamControlRowSchema {
+-  needs: ParamControlRowNeeds;
+   entity: ParamControlRowEntity;
+   contract: ParamControlRowContract;
+ }
+ export interface ParamControlRowGiven extends GivenOf<ParamControlRowSchema> {}
+ 
+ // ── paramControlMore
+-// the open More
+-// title: its param's label, computed because its config names no param (state.openMore does)
+-// rows: its own, or one row with a control for the same param
+-export interface ParamControlMoreNeeds {
+-  params: PageParams;
+-  openMore: ParamName[];
+-}
+ export interface ParamControlMoreComputed {
+   title: string | null;
+   rows: ParamControlRowConfig[];
+@@ -1377,38 +1353,25 @@ export interface ParamControlMoreProps {
+   title: From<'computed.title'>;
+ }
+ export interface ParamControlMoreSlots {
+-  close: Slot<ButtonGiven, 'config.close'>;
+-  rows: Slot<ParamControlRowGiven[], 'computed.rows', { params: 'needs.params' }>;
++  close: Slot<ButtonGiven | null, 'config.close'>;
++  rows: Slot<ParamControlRowGiven[], 'computed.rows'>;
+ }
+ export interface ParamControlMoreContract {
+   props: ParamControlMoreProps;
+   slots: ParamControlMoreSlots;
+ }
+ export interface ParamControlMoreSchema {
+-  needs: ParamControlMoreNeeds;
+   entity: ParamControlMoreEntity;
+   contract: ParamControlMoreContract;
+ }
+ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {}
+ 
+ // ── item
+-// opens: the kind of what it opens, null: nothing
+-// action: open it (its data's opens), else the presentation's itemAction
+-// entries: a shelf's, layout: how it lays them out
+-// more: its own menu's button, in a list
+-// actions: the buttons the list gives its rows
+-// featured: shown large
+-// title, subtitle, badge, dot: the item's own words, TextRefs worded
+-// current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at)
+-// ahead: placed later in it
+-// label: all it says to a screen reader, null where the title does
+-// description: what it is about
+-// reason: why it is suggested
+ export interface ItemNeeds {
+-  itemAction?: Actions | null;
+-  itemMore?: ButtonConfig | null;
+-  itemActions?: ButtonConfig[] | null;
+-  itemMove?: ButtonConfig | null;
++  action: Actions | null;
++  more: ButtonConfig | null;
++  actions: ButtonConfig[] | null;
++  move: ButtonConfig | null;
+ }
+ export interface ItemComputed {
+   placeholder: boolean;
+@@ -1420,6 +1383,7 @@ export interface ItemComputed {
+   dot: string | null;
+   label: string | null;
+   reason: string | null;
++  opens: string | null;
+ }
+ export interface ItemEntity {
+   data: ItemData;
+@@ -1427,17 +1391,16 @@ export interface ItemEntity {
+ }
+ export interface ItemProps {
+   image: From<'data.image'>;
+-  description: From<'data.description'>;
+   shape: From<'data.shape'>;
++  layout: From<'data.layout'>;
+   number: From<'data.number'>;
+   done: From<'data.done'>;
+-  opens: From<'data.opens.kind'>;
+   progress: From<'data.progress'>;
+-  dimmed: From<'data.dimmed'>;
+-  layout: From<'data.layout'>;
+-  featured: From<'data.featured'>;
+   past: From<'data.past'>;
+   note: From<'data.note'>;
++  dimmed: From<'data.dimmed'>;
++  featured: From<'data.featured'>;
++  description: From<'data.description'>;
+   placeholder: From<'computed.placeholder'>;
+   current: From<'computed.current'>;
+   ahead: From<'computed.ahead'>;
+@@ -1447,16 +1410,13 @@ export interface ItemProps {
+   dot: From<'computed.dot'>;
+   label: From<'computed.label'>;
+   reason: From<'computed.reason'>;
++  opens: From<'computed.opens'>;
+ }
+ export interface ItemSlots {
+-  entries: Slot<ItemGiven[] | null, 'data.entries', {
+-    itemAction: 'needs.itemAction';
+-    itemMore: 'needs.itemMore';
+-    itemActions: 'needs.itemActions';
+-  }>;
+-  actions: Slot<ButtonGiven[] | null, 'needs.itemActions'>;
+-  more: Slot<ButtonGiven | null, 'needs.itemMore'>;
+-  move: Slot<ButtonGiven | null, 'needs.itemMove', {}, 'data.movable'>;
++  entries: Slot<ItemGiven[] | null, 'data.entries'>;
++  more: Slot<ButtonGiven | null, 'needs.more'>;
++  actions: Slot<ButtonGiven[] | null, 'needs.actions'>;
++  move: Slot<ButtonGiven | null, 'needs.move'>;
+ }
+ export interface ItemIntents {
+   action: Actions;
+@@ -1474,54 +1434,36 @@ export interface ItemSchema {
+ export interface ItemGiven extends GivenOf<ItemSchema> {}
+ 
+ // ── contentState
+-// what a list shows when it is empty, failed or offline, and the stale banner (offlineStale)
+-// text: the list's own words; null: design's
+-// retry: drawn only where loading again is offered (offersRetry)
+-// action: what an empty list offers to do
+-export interface ContentStateNeeds {
+-  retry: ButtonConfig;
+-  offersRetry: boolean;
+-  text: string | null;
+-  action?: ButtonConfig | null;
+-}
+-export interface ContentStateEntity {}
++export interface ContentStateEntity {
++  data: ContentNotice;
++}
+ export interface ContentStateProps {
+-  text: From<'needs.text'>;
++  text: From<'data.text'>;
+ }
+ export interface ContentStateSlots {
+-  retry: Slot<ButtonGiven | null, 'needs.retry', {}, 'needs.offersRetry'>;
+-  action: Slot<ButtonGiven | null, 'needs.action', {}, 'needs.action'>;
++  retry: Slot<ButtonGiven | null, 'data.retry'>;
++  action: Slot<ButtonGiven | null, 'data.action'>;
+ }
+ export interface ContentStateContract {
+   props: ContentStateProps;
+   slots: ContentStateSlots;
+ }
+ export interface ContentStateSchema {
+-  needs: ContentStateNeeds;
+   entity: ContentStateEntity;
+   contract: ContentStateContract;
+ }
+ export interface ContentStateGiven extends GivenOf<ContentStateSchema> {}
+ 
+ // ── content
+-// items: the ones to draw, the loading stand-ins among them
+-// groups: how many of them each group holds, in order, and whether its header has a button
+-// groupActions: those buttons, in order
+-// move: the button a movable row is moved by
+-// state: an empty, failed or offline list (empty offers no retry)
+-// banner: the stale one
+-export interface ContentNeeds {
+-  params: PageParams;
+-}
+ export interface ContentComputed {
+   groups: GroupCount[];
+   index: boolean;
+   items: ItemData[];
+-  itemAction?: Actions;
+-  itemMove?: ButtonConfig;
+-  groupActions?: ButtonConfig[];
++  groupActions: ButtonConfig[] | null;
+   state: ContentNotice | null;
+   banner: ContentNotice | null;
++  itemAction: Actions;
++  itemMove: ButtonConfig;
+ }
+ export interface ContentEntity {
+   config: Filled<ContentConfig, 'retry' | 'more' | 'move'>;
+@@ -1533,51 +1475,30 @@ export interface ContentProps {
+   index: From<'computed.index'>;
+ }
+ export interface ContentSlots {
+-  items: Slot<ItemGiven[], 'computed.items', {
+-    itemAction: 'computed.itemAction';
+-    itemMore: 'config.more';
+-    itemActions: 'config.rowActions';
+-    itemMove: 'computed.itemMove';
+-  }>;
++  items: Slot<ItemGiven[], 'computed.items'>;
+   groupActions: Slot<ButtonGiven[] | null, 'computed.groupActions'>;
+-  state: Slot<ContentStateGiven | null, 'computed.state', {
+-    retry: 'config.retry';
+-    offersRetry: 'computed.state.retry';
+-    text: 'config.empty';
+-    action: 'computed.state.action';
+-  }>;
+-  banner: Slot<ContentStateGiven | null, 'computed.banner', {
+-    retry: 'config.retry';
+-    offersRetry: 'computed.banner.retry';
+-    text: 'config.empty';
+-  }>;
++  state: Slot<ContentStateGiven | null, 'computed.state'>;
++  banner: Slot<ContentStateGiven | null, 'computed.banner'>;
+ }
+ export interface ContentContract {
+   props: ContentProps;
+   slots: ContentSlots;
+ }
+ export interface ContentSchema {
+-  needs: ContentNeeds;
+   entity: ContentEntity;
+   contract: ContentContract;
+ }
+ export interface ContentGiven extends GivenOf<ContentSchema> {}
+ 
+ // ── backLayer
+-// scroll: its panel scrolled
+-// more: the newest open More
+-export interface BackLayerNeeds {
+-  title: string;
+-  params: PageParams;
+-}
+ export interface BackLayerComputed {
+   regions: BackLayerRegionView[];
+   headerProgress: number;
++  more: ParamControlMoreConfig | null;
+ }
+ export interface BackLayerEntity {
+   config: BackLayerConfig;
+   state: BackLayerState;
+-  statePolicy: BackLayerStatePolicy;
+   computed: BackLayerComputed;
+ }
+ export interface BackLayerProps {
+@@ -1586,22 +1507,19 @@ export interface BackLayerProps {
+   regions: From<'computed.regions'>;
+ }
+ export interface BackLayerSlots {
+-  header: Slot<HeaderGiven, 'config.header', {
+-    title: 'needs.title';
+-    progress: 'computed.headerProgress';
+-    params: 'needs.params';
+-  }>;
+-  actions: Slot<ButtonGiven[], 'config.actions'>;
+-  controls: Slot<ParamControlRowGiven[], 'config.controls', { params: 'needs.params' }>;
+-  panel: Slot<ParamControlRowGiven[], 'config.panel', { params: 'needs.params' }>;
+-  panelActions: Slot<ButtonGiven[], 'config.panelActions'>;
+-  more: Slot<ParamControlMoreGiven | null, 'state.openMore' | 'config.controls' | 'config.panel', {
+-    params: 'needs.params';
+-    openMore: 'state.openMore';
+-  }>;
++  header: Slot<HeaderGiven, 'config.header'>;
++  actions: Slot<ButtonGiven[] | null, 'config.actions'>;
++  controls: Slot<ParamControlRowGiven[] | null, 'config.controls'>;
++  panel: Slot<ParamControlRowGiven[] | null, 'config.panel'>;
++  panelActions: Slot<ButtonGiven[] | null, 'config.panelActions'>;
++  more: Slot<ParamControlMoreGiven | null, 'computed.more'>;
+ }
+ export interface BackLayerIntents {
++  setExpanded: undefined;
+   toggleExpanded: ToggleExpandedIntent;
++  up: undefined;
++  openMore: undefined;
++  closeMore: undefined;
+   scroll: ScrollIntent;
+ }
+ export interface BackLayerContract {
+@@ -1610,19 +1528,12 @@ export interface BackLayerContract {
+   intents: BackLayerIntents;
+ }
+ export interface BackLayerSchema {
+-  needs: BackLayerNeeds;
+   entity: BackLayerEntity;
+   contract: BackLayerContract;
+ }
+ export interface BackLayerGiven extends GivenOf<BackLayerSchema> {}
+ 
+ // ── frontHeader
+-// every front header has a disclosure button (app-config.json buttons.disclosure)
+-// toggleExpanded: the row was pressed
+-export interface FrontHeaderNeeds {
+-  params: PageParams;
+-  findOpen?: boolean | null;
+-}
+ export interface FrontHeaderEntity {
+   config: Filled<FrontHeaderConfig, 'disclosure'>;
+ }
+@@ -1630,14 +1541,11 @@ export interface FrontHeaderProps {
+   title: From<'config.title'>;
+ }
+ export interface FrontHeaderSlots {
+-  disclosure: Slot<ButtonGiven, 'config.disclosure'>;
+-  items: Slot<HeaderItemGiven[], 'config.items', {
+-    params: 'needs.params';
+-    findOpen: 'needs.findOpen';
+-    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
+-  }>;
++  items: Slot<HeaderItemGiven[], 'config.items'>;
++  disclosure: Slot<ButtonGiven | null, 'config.disclosure'>;
+ }
+ export interface FrontHeaderIntents {
++  setExpanded: undefined;
+   toggleExpanded: ToggleExpandedIntent;
+ }
+ export interface FrontHeaderContract {
+@@ -1646,26 +1554,19 @@ export interface FrontHeaderContract {
+   intents: FrontHeaderIntents;
+ }
+ export interface FrontHeaderSchema {
+-  needs: FrontHeaderNeeds;
+   entity: FrontHeaderEntity;
+   contract: FrontHeaderContract;
+ }
+ export interface FrontHeaderGiven extends GivenOf<FrontHeaderSchema> {}
+ 
+ // ── frontLayer
+-export interface FrontLayerNeeds {
+-  expanded: boolean;
+-  params: PageParams;
+-}
+ export interface FrontLayerComputed {
+   position: FrontPosition;
+   top: number;
+-  findOpen: boolean;
+ }
+ export interface FrontLayerEntity {
+   config: FrontLayerConfig;
+   state: FrontLayerState;
+-  statePolicy: FrontLayerStatePolicy;
+   computed: FrontLayerComputed;
+ }
+ export interface FrontLayerProps {
+@@ -1673,14 +1574,13 @@ export interface FrontLayerProps {
+   top: From<'computed.top'>;
+ }
+ export interface FrontLayerSlots {
+-  header: Slot<FrontHeaderGiven, 'config.header', {
+-    params: 'needs.params';
+-    findOpen: 'computed.findOpen';
+-  }>;
+-  content: Slot<ContentGiven, 'config.content', { params: 'needs.params' }>;
++  header: Slot<FrontHeaderGiven, 'config.header'>;
++  content: Slot<ContentGiven, 'config.content'>;
+ }
+ export interface FrontLayerIntents {
+   scroll: ScrollIntent;
++  openFind: undefined;
++  closeFind: undefined;
+ }
+ export interface FrontLayerContract {
+   props: FrontLayerProps;
+@@ -1688,16 +1588,12 @@ export interface FrontLayerContract {
+   intents: FrontLayerIntents;
+ }
+ export interface FrontLayerSchema {
+-  needs: FrontLayerNeeds;
+   entity: FrontLayerEntity;
+   contract: FrontLayerContract;
+ }
+ export interface FrontLayerGiven extends GivenOf<FrontLayerSchema> {}
+ 
+ // ── pageSheet
+-export interface PageSheetNeeds {
+-  params: PageParams;
+-}
+ export interface PageSheetComputed {
+   follows: boolean;
+   follow: ButtonConfig | null;
+@@ -1705,7 +1601,6 @@ export interface PageSheetComputed {
+ export interface PageSheetEntity {
+   config: PageSheetConfig;
+   state: PageSheetState;
+-  statePolicy: PageSheetStatePolicy;
+   computed: PageSheetComputed;
+ }
+ export interface PageSheetProps {
+@@ -1714,11 +1609,12 @@ export interface PageSheetProps {
+   follows: From<'computed.follows'>;
+ }
+ export interface PageSheetSlots {
+-  paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
+-  content: Slot<ContentGiven, 'config.content', { params: 'needs.params' }>;
+-  follow: Slot<ButtonGiven | null, 'computed.follow', {}, 'computed.follow'>;
++  paramControl: Slot<ParamControlGiven | null, 'config.paramControl'>;
++  content: Slot<ContentGiven, 'config.content'>;
++  follow: Slot<ButtonGiven | null, 'computed.follow'>;
+ }
+ export interface PageSheetIntents {
++  setExpanded: undefined;
+   toggleExpanded: ToggleExpandedIntent;
+   setFollow: SetFollowIntent;
+ }
+@@ -1728,7 +1624,6 @@ export interface PageSheetContract {
+   intents: PageSheetIntents;
+ }
+ export interface PageSheetSchema {
+-  needs: PageSheetNeeds;
+   entity: PageSheetEntity;
+   contract: PageSheetContract;
+ }
+@@ -1736,16 +1631,22 @@ export interface PageSheetGiven extends GivenOf<PageSheetSchema> {}
+ 
+ // ── page: a base, never drawn itself
+ // extended by backdropPage, appBarPage
+-export interface PageComputed {
+-  params: PageParams;
+-}
+ export interface PageEntity {
+   config: PageConfig;
+-  state: PageState<PageConfig>;
+-  statePolicy: PageStatePolicy;
+-  computed: PageComputed;
++  state: PageState;
++}
++export interface PageIntents {
++  setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  closeFind: undefined;
++  discardParams: DiscardParamsIntent;
++}
++export interface PageContract {
++  intents: PageIntents;
+ }
+-export interface PageContract {}
+ export interface PageSchema {
+   entity: PageEntity;
+   contract: PageContract;
+@@ -1755,20 +1656,23 @@ export interface PageSchema {
+ export interface BackdropPageEntity extends PageEntity {
+   config: BackdropPageConfig;
+   state: BackdropPageState;
+-  statePolicy: BackdropPageStatePolicy;
+ }
+ export interface BackdropPageSlots {
+-  back: Slot<BackLayerGiven, 'config.back', {
+-    title: 'config.title';
+-    params: 'computed.params';
+-  }>;
+-  front: Slot<FrontLayerGiven, 'config.front', {
+-    expanded: 'state.back.expanded';
+-    params: 'computed.params';
+-  }>;
++  back: Slot<BackLayerGiven, 'config.back'>;
++  front: Slot<FrontLayerGiven, 'config.front'>;
++}
++export interface BackdropPageIntents extends PageIntents {
++  setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  closeFind: undefined;
++  discardParams: DiscardParamsIntent;
+ }
+ export interface BackdropPageContract extends PageContract {
+   slots: BackdropPageSlots;
++  intents: BackdropPageIntents;
+ }
+ export interface BackdropPageSchema extends PageSchema {
+   entity: BackdropPageEntity;
+@@ -1777,29 +1681,30 @@ export interface BackdropPageSchema extends PageSchema {
+ export interface BackdropPageGiven extends GivenOf<BackdropPageSchema> {}
+ 
+ // ── appBarPage extends page
+-export interface AppBarPageComputed extends PageComputed {
++export interface AppBarPageComputed {
+   headerProgress: number;
+-  findOpen: boolean;
+ }
+ export interface AppBarPageEntity extends PageEntity {
+   config: AppBarPageConfig;
+   state: AppBarPageState;
+-  statePolicy: AppBarPageStatePolicy;
+   computed: AppBarPageComputed;
+ }
+ export interface AppBarPageSlots {
+-  header: Slot<HeaderGiven, 'config.header', {
+-    title: 'config.title';
+-    progress: 'computed.headerProgress';
+-    params: 'computed.params';
+-    findOpen: 'computed.findOpen';
+-  }>;
+-  content: Slot<ContentGiven | null, 'config.content', { params: 'computed.params' }>;
+-  body: Slot<BodyItemGiven[], 'config.body'>;
+-  controls: Slot<ParamControlRowGiven[] | null, 'config.controls', { params: 'computed.params' }>;
+-}
+-export interface AppBarPageIntents {
++  header: Slot<HeaderGiven, 'config.header'>;
++  content: Slot<ContentGiven | null, 'config.content'>;
++  body: Slot<BodyItemGiven[] | null, 'config.body'>;
++  controls: Slot<ParamControlRowGiven[] | null, 'config.controls'>;
++}
++export interface AppBarPageIntents extends PageIntents {
+   scroll: ScrollIntent;
++  openFind: undefined;
++  closeFind: undefined;
++  setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  discardParams: DiscardParamsIntent;
+ }
+ export interface AppBarPageContract extends PageContract {
+   slots: AppBarPageSlots;
+@@ -1812,17 +1717,31 @@ export interface AppBarPageSchema extends PageSchema {
+ export interface AppBarPageGiven extends GivenOf<AppBarPageSchema> {}
+ 
+ // ── playerPage extends appBarPage
+-// an app-bar page with an inner sheet (Now playing: Up next / Lyrics / Related)
+ export interface PlayerPageEntity extends AppBarPageEntity {
+   config: PlayerPageConfig;
+   state: PlayerPageState;
+-  statePolicy: PlayerPageStatePolicy;
+ }
+ export interface PlayerPageSlots extends AppBarPageSlots {
+-  sheet: Slot<PageSheetGiven, 'config.sheet', { params: 'computed.params' }>;
++  header: Slot<HeaderGiven, 'config.header'>;
++  content: Slot<ContentGiven | null, 'config.content'>;
++  body: Slot<BodyItemGiven[] | null, 'config.body'>;
++  controls: Slot<ParamControlRowGiven[] | null, 'config.controls'>;
++  sheet: Slot<PageSheetGiven, 'config.sheet'>;
++}
++export interface PlayerPageIntents extends AppBarPageIntents {
++  scroll: ScrollIntent;
++  openFind: undefined;
++  closeFind: undefined;
++  setParams: SetParamsIntent;
++  toggleParam: ToggleParamIntent;
++  resetParams: undefined;
++  applyParams: ApplyParamsIntent;
++  editParam: EditParamIntent;
++  discardParams: DiscardParamsIntent;
+ }
+ export interface PlayerPageContract extends AppBarPageContract {
+   slots: PlayerPageSlots;
++  intents: PlayerPageIntents;
+ }
+ export interface PlayerPageSchema extends AppBarPageSchema {
+   entity: PlayerPageEntity;
+@@ -1837,11 +1756,11 @@ export type PageGiven = BackdropPageGiven | AppBarPageGiven | PlayerPageGiven;
+ // extended by sheetLayer, drawerLayer, fullscreenLayer
+ export interface LayerComputed {
+   label: string;
++  page: AnyPageConfig;
+ }
+ export interface LayerEntity {
+   config: LayerConfig;
+   state: LayerState;
+-  statePolicy: LayerStatePolicy;
+   computed: LayerComputed;
+ }
+ export interface LayerProps {
+@@ -1849,11 +1768,18 @@ export interface LayerProps {
+   label: From<'computed.label'>;
+ }
+ export interface LayerSlots {
+-  page: Slot<PageGiven, 'state.stack'>;
++  page: Slot<PageGiven, 'computed.page'>;
++}
++export interface LayerIntents {
++  openLayer: OpenLayerIntent;
++  closeLayer: CloseLayerIntent;
++  openLayerPage: undefined;
++  up: undefined;
+ }
+ export interface LayerContract {
+   props: LayerProps;
+   slots: LayerSlots;
++  intents: LayerIntents;
+ }
+ export interface LayerSchema {
+   entity: LayerEntity;
+@@ -1861,29 +1787,31 @@ export interface LayerSchema {
+ }
+ 
+ // ── sheetLayer extends layer
+-// openLayer: the peek was tapped
+-// peekPlace: where the peek sits (Layout.peekPlacement)
+ export interface SheetLayerComputed extends LayerComputed {
+   form: SheetForm;
+   side: SideMode | null;
+   peekPlace: Rect | null;
+-  params: PageParams;
+ }
+ export interface SheetLayerEntity extends LayerEntity {
+   config: SheetLayerConfig;
+   computed: SheetLayerComputed;
+ }
+ export interface SheetLayerProps extends LayerProps {
++  open: From<'state.open'>;
++  label: From<'computed.label'>;
+   form: From<'computed.form'>;
+   side: From<'computed.side'>;
+   peekPlace: From<'computed.peekPlace'>;
+ }
+ export interface SheetLayerSlots extends LayerSlots {
+-  peek: Slot<HeaderGiven, 'config.peek', { params: 'computed.params' }>;
++  peek: Slot<HeaderGiven, 'config.peek.header'>;
++  page: Slot<PageGiven, 'computed.page'>;
+ }
+-export interface SheetLayerIntents {
++export interface SheetLayerIntents extends LayerIntents {
+   openLayer: OpenLayerIntent;
+   closeLayer: CloseLayerIntent;
++  openLayerPage: undefined;
++  up: undefined;
+ }
+ export interface SheetLayerContract extends LayerContract {
+   props: SheetLayerProps;
+@@ -1897,14 +1825,25 @@ export interface SheetLayerSchema extends LayerSchema {
+ export interface SheetLayerGiven extends GivenOf<SheetLayerSchema> {}
+ 
+ // ── drawerLayer extends layer
+-// closeLayer: the scrim was tapped
+ export interface DrawerLayerEntity extends LayerEntity {
+   config: DrawerLayerConfig;
+ }
+-export interface DrawerLayerIntents {
++export interface DrawerLayerProps extends LayerProps {
++  open: From<'state.open'>;
++  label: From<'computed.label'>;
++}
++export interface DrawerLayerSlots extends LayerSlots {
++  page: Slot<PageGiven, 'computed.page'>;
++}
++export interface DrawerLayerIntents extends LayerIntents {
++  openLayer: OpenLayerIntent;
+   closeLayer: CloseLayerIntent;
++  openLayerPage: undefined;
++  up: undefined;
+ }
+ export interface DrawerLayerContract extends LayerContract {
++  props: DrawerLayerProps;
++  slots: DrawerLayerSlots;
+   intents: DrawerLayerIntents;
+ }
+ export interface DrawerLayerSchema extends LayerSchema {
+@@ -1917,7 +1856,24 @@ export interface DrawerLayerGiven extends GivenOf<DrawerLayerSchema> {}
+ export interface FullscreenLayerEntity extends LayerEntity {
+   config: FullscreenLayerConfig;
+ }
+-export interface FullscreenLayerContract extends LayerContract {}
++export interface FullscreenLayerProps extends LayerProps {
++  open: From<'state.open'>;
++  label: From<'computed.label'>;
++}
++export interface FullscreenLayerSlots extends LayerSlots {
++  page: Slot<PageGiven, 'computed.page'>;
++}
++export interface FullscreenLayerIntents extends LayerIntents {
++  openLayer: OpenLayerIntent;
++  closeLayer: CloseLayerIntent;
++  openLayerPage: undefined;
++  up: undefined;
++}
++export interface FullscreenLayerContract extends LayerContract {
++  props: FullscreenLayerProps;
++  slots: FullscreenLayerSlots;
++  intents: FullscreenLayerIntents;
++}
+ export interface FullscreenLayerSchema extends LayerSchema {
+   entity: FullscreenLayerEntity;
+   contract: FullscreenLayerContract;
+@@ -1928,9 +1884,6 @@ export interface FullscreenLayerGiven extends GivenOf<FullscreenLayerSchema> {}
+ export type LayerGiven = SheetLayerGiven | DrawerLayerGiven | FullscreenLayerGiven;
+ 
+ // ── destination
+-export interface DestinationNeeds {
+-  activeDeck: DeckId;
+-}
+ export interface DestinationComputed {
+   selected: boolean;
+ }
+@@ -1939,12 +1892,14 @@ export interface DestinationEntity {
+   computed: DestinationComputed;
+ }
+ export interface DestinationProps {
+-  deck: From<'config.id'>;
++  id: From<'config.id'>;
+   label: From<'config.label'>;
+   selected: From<'computed.selected'>;
+ }
+ export interface DestinationIntents {
+   switchDeck: SwitchDeckIntent;
++  open: undefined;
++  up: undefined;
+   reselectDeck: ReselectDeckIntent;
+ }
+ export interface DestinationContract {
+@@ -1952,19 +1907,13 @@ export interface DestinationContract {
+   intents: DestinationIntents;
+ }
+ export interface DestinationSchema {
+-  needs: DestinationNeeds;
+   entity: DestinationEntity;
+   contract: DestinationContract;
+ }
+ export interface DestinationGiven extends GivenOf<DestinationSchema> {}
+ 
+ // ── navigation
+-// expanded: the rail shows its labels (the bar of a narrow screen has no such form)
+-// labelsHidden: the bar shows its icons only (the rail has no such form)
+-// visible: not covered by an open sheet
+-// items: drawn where a form has room (the rail)
+ export interface NavigationNeeds {
+-  activeDeck: DeckId;
+   decks: DeckConfig[];
+ }
+ export interface NavigationComputed {
+@@ -1973,7 +1922,6 @@ export interface NavigationComputed {
+ export interface NavigationEntity {
+   config: NavigationConfig;
+   state: NavigationState;
+-  statePolicy: NavigationStatePolicy;
+   computed: NavigationComputed;
+ }
+ export interface NavigationProps {
+@@ -1982,12 +1930,16 @@ export interface NavigationProps {
+   visible: From<'computed.visible'>;
+ }
+ export interface NavigationSlots {
+-  destinations: Slot<DestinationGiven[], 'needs.decks', { activeDeck: 'needs.activeDeck' }>;
+-  items: Slot<ButtonGiven[] | null, 'config.items'>;
++  items: Slot<ButtonGiven[], 'config.items'>;
++  decks: Slot<DestinationGiven[], 'needs.decks'>;
++}
++export interface NavigationIntents {
++  toggleNavigation: undefined;
+ }
+ export interface NavigationContract {
+   props: NavigationProps;
+   slots: NavigationSlots;
++  intents: NavigationIntents;
+ }
+ export interface NavigationSchema {
+   needs: NavigationNeeds;
+@@ -2008,27 +1960,24 @@ export interface SplashSchema {
+ export interface SplashGiven extends GivenOf<SplashSchema> {}
+ 
+ // ── overlay
+-// items: a menu's
+-// confirm / cancel: a dialog's buttons
+-// action: a snackbar's
+-// closeOverlay: the dialog's scrim was pressed, or a menu closed
+ export interface OverlayEntity {
+   config: AnyOverlayConfig;
+   state: OverlayEntry;
+ }
+ export interface OverlayProps {
+-  title: From<'config.texts.title'>;
+-  body: From<'config.texts.body'>;
+-  text: From<'config.texts.text'>;
++  title: From<'config.title'>;
++  body: From<'config.body'>;
++  text: From<'config.text'>;
+   sentBy: From<'state.sentBy'>;
+ }
+ export interface OverlaySlots {
+   confirm: Slot<ButtonGiven | null, 'config.confirm'>;
+   cancel: Slot<ButtonGiven | null, 'config.cancel'>;
+-  action: Slot<ButtonGiven | null, 'config.action'>;
+   items: Slot<ButtonGiven[] | null, 'config.items'>;
++  action: Slot<ButtonGiven | null, 'config.action'>;
+ }
+ export interface OverlayIntents {
++  openOverlay: undefined;
+   closeOverlay: CloseOverlayIntent;
+ }
+ export interface OverlayContract {
+@@ -2043,13 +1992,13 @@ export interface OverlaySchema {
+ export interface OverlayGiven extends GivenOf<OverlaySchema> {}
+ 
+ // ── app
+-// deck: the current deck's page
+-// under: the backdrop page under it, while that is an app-bar page
+-// gate: the page of the gate that applies
+-// splash: while starting
+ export interface AppComputed {
+   dir: Direction;
+   covered: Covered;
++  deck: AnyPageConfig;
++  under: BackdropPageConfig | null;
++  splash: SplashConfig | null;
++  gate: AnyPageConfig | null;
+ }
+ export interface AppEntity {
+   config: AppConfig;
+@@ -2061,20 +2010,29 @@ export interface AppProps {
+   covered: From<'computed.covered'>;
+ }
+ export interface AppSlots {
+-  navigation: Slot<NavigationGiven, 'config.navigation', {
+-    activeDeck: 'state.activeDeck';
+-    decks: 'config.decks';
+-  }>;
+-  deck: Slot<PageGiven, 'state.decks'>;
+-  under: Slot<BackdropPageGiven | null, 'state.decks'>;
+   layers: Slot<LayerGiven[], 'config.layers'>;
++  navigation: Slot<NavigationGiven, 'config.navigation'>;
+   overlays: Slot<OverlayGiven[], 'state.overlays'>;
+-  splash: Slot<SplashGiven | null, 'config.launch'>;
+-  gate: Slot<PageGiven | null, 'config.session.gates'>;
++  deck: Slot<PageGiven, 'computed.deck'>;
++  under: Slot<BackdropPageGiven | null, 'computed.under'>;
++  splash: Slot<SplashGiven | null, 'computed.splash'>;
++  gate: Slot<PageGiven | null, 'computed.gate'>;
++}
++export interface AppIntents {
++  launched: undefined;
++  setDevice: undefined;
++  setPrefs: undefined;
++  session: undefined;
++  openOverlay: undefined;
++  closeOverlay: CloseOverlayIntent;
++  switchDeck: SwitchDeckIntent;
++  focus: undefined;
++  toggleMark: undefined;
+ }
+ export interface AppContract {
+   props: AppProps;
+   slots: AppSlots;
++  intents: AppIntents;
+ }
+ export interface AppSchema {
+   entity: AppEntity;
+diff --git a/api/contracts.js b/api/contracts.js
+index ad64bfa..7a87f2c 100644
+--- a/api/contracts.js
++++ b/api/contracts.js
+@@ -1,506 +1,39 @@
+-// Backdrop Nav — SCHEMAS (single source, 18.0)
+-// Every drawn object has a schema: what it needs from whoever holds it, the thing itself (its entity), and its contract —
+-// the only part that crosses between core and a component. Written here as data, since the rules and core read it while
+-// running; api/gen-contracts.js writes the same as TypeScript into api/api.d.ts (section M2), where the paths are type-checked.
+-//
+-//   needs      what the holder's slot must give it: name → type ('?' at the end of the name: may be left out)
+-//   entity     config (written in app/app-config.json) · data (from the backend) · state (core keeps it) · statePolicy (how the state
+-//              behaves; written in app/app-config.json) · computed (core works it out, from what is written nowhere: name → type).
+-//              Only the parts it has.
+-//   contract   props: what the component is given, name → where it comes from (a path into needs or the entity). A written
+-//              value may be a rule (text, bind, derived, if): a path to one hands over its answer, and null where none is written
+-//              slots: holes other drawn objects go in → slot(what goes there, where it comes from, what it is given)
+-//              intents: what the component may ask core for ('action': the config's own action)
+-//
+-// A slot holds another drawn object, one with its own schema. A prop is a plain value about the object itself. Nothing
+-// crosses twice: not as a prop and a slot, not in a parent's prop and again in its child's. computed is only for what is
+-// written nowhere: neither config nor data.
+-//
+-// Whatever is pressed and drawn as a button is a button in a slot, and every one is written in the config of the object
+-// that has the slot. A shared one (SHARED_BUTTONS) may be left out there: it is then app-config.json's buttons one, which core puts
+-// in when it takes the config. In a button's binds, $here is where it sits: page · dataSource · param · params · placeholder.
+-
+-// A base schema (base: true) is never drawn itself: nothing hires it and no node has it. It holds what the schemas that
+-// extend it share, and a slot that holds it takes any of them.
+-//
+-// slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
+-// holds: a schema, a base schema, or a named union of schemas (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
+-// A gives path may end in $key: the entry the held thing's config.key names. Of several paths, the first whose key it has is read
+-// maybe(slot, while): the slot holds nothing unless the thing at the path `while` is there (not false, null or missing)
+-const slot = (holds, from, gives = {}) => ({ holds, from: [].concat(from), gives });
+-const slots = (holds, from, gives) => ({ ...slot(holds, from, gives), list: true });
+-const maybe = (s, when) => ({ ...s, optional: true, ...(when ? { while: when } : {}) });
+-// computed parts that become props of the same name
+-// the spec of what the held control shows: its page param (bind), or its preference (pref)
+-const PARAM = ['needs.params.specs.$bind', 'needs.params.prefs.$pref'];
+-const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.' + n]));
+-
+-// The shared buttons: schema → the field (and slot) of its config → the app-config.json button it takes when left out
+-export const SHARED_BUTTONS = {
+-  frontHeader: { disclosure: 'disclosure' },
+-  find: { openFind: 'openFind', closeFind: 'closeFind' },
+-  paramControl: { openMore: 'openMore' },
+-  paramControlRow: { apply: 'applyParams', cancel: 'discardParams' },
+-  paramControlMore: { close: 'closeMore' },
+-  content: { retry: 'retry', more: 'more', move: 'move' },
+-};
+-
+-export const UNIONS = {
+-  headerItem: ['button', 'logo', 'text', 'switch', 'find', 'paramControl'],
+-  bodyItem: ['button', 'text', 'detail', 'seek'],
+-};
+-
+-// extends: another schema plus more. Its needs, entity, computed, props, slots and intents are added to the other's; it may
+-// narrow a type, never remove or change what the other means. Placements within the other also hold within it (core/compose.js)
++// Made by derive.mjs from entities.mjs and the types of api.d.ts. Not written by hand.
++export const SHARED_BUTTONS = {"frontHeader":{"disclosure":"disclosure"},"find":{"openFind":"openFind","closeFind":"closeFind"},"paramControl":{"openMore":"openMore"},"paramControlRow":{"apply":"applyParams","cancel":"discardParams"},"paramControlMore":{"close":"closeMore"},"content":{"retry":"retry","more":"more","move":"move"}};
++export const UNIONS = { headerItem: ["button","logo","text","switch","find","paramControl"], bodyItem: ["button","text","detail","seek"] };
+ export const SCHEMAS = {
+-  // ── items
+-  button: {
+-    entity: {
+-      config: 'ButtonConfig',
+-    },
+-    contract: {
+-      props: { label: 'config.label', text: 'config.text', checked: 'config.checked', state: 'config.state', announce: 'config.announce' },
+-      intents: ['action'],
+-    },
+-  },
+-  logo: {
+-    entity: {
+-      config: 'LogoConfig',
+-      computed: { playing: 'boolean' },   // the player's
+-    },
+-    contract: {
+-      props: { label: 'config.label', ...computed('playing') },
+-      intents: ['action'],
+-    },
+-  },
+-  text: {
+-    entity: {
+-      config: 'TextConfig',
+-    },
+-    contract: {
+-      props: { text: 'config.text' },
+-    },
+-  },
+-  switch: {
+-    note: 'steps its param to the next option',
+-    needs: { params: 'PageParams' },
+-    entity: {
+-      config: 'SwitchConfig',
+-      computed: { value: 'ParamValue', next: 'ParamValue', options: 'ParamOption[]' },
+-    },
+-    contract: {
+-      props: { label: 'config.label', ...computed('value', 'next', 'options') },
+-      intents: ['setParams'],
+-    },
+-  },
+-  find: {
+-    needs: { params: 'PageParams', 'findOpen?': 'boolean | null' },
+-    entity: {
+-      config: 'FindConfig',
+-      computed: { value: 'string' },
+-    },
+-    contract: {
+-      props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value') },
+-      slots: {
+-        openFind: slot('button', 'config.openFind'),
+-        closeFind: slot('button', 'config.closeFind'),
+-      },
+-      intents: ['setParams'],
+-    },
+-  },
+-  detail: {
+-    entity: {
+-      config: 'DetailConfig',
+-    },
+-    contract: {
+-      props: { heading: 'config.heading', title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta', progress: 'config.progress', badge: 'config.badge' },
+-      slots: {
+-        link: maybe(slot('button', 'config.link')),
+-      },
+-      intents: [],
+-    },
+-  },
+-  seek: {
+-    entity: {
+-      config: 'SeekConfig',
+-      computed: { positionMs: 'number', durationMs: 'number | null' },   // the player's
+-    },
+-    contract: {
+-      props: { label: 'config.label', ...computed('positionMs', 'durationMs') },
+-      intents: ['seek'],
+-    },
+-  },
+-
+-  // ── headers: the back layer's, an app-bar page's, the peek's (composition tells them apart by what they sit in)
+-  header: {
+-    note: 'title: none when not given · progress: how far it has shrunk, 0 … 1 (0 when not given) · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)',
+-    needs: { 'title?': 'string | null', 'progress?': 'number', params: 'PageParams', 'findOpen?': 'boolean | null' },
+-    entity: {
+-      config: 'HeaderConfig',
+-    },
+-    contract: {
+-      props: { title: 'needs.title', progress: 'needs.progress' },
+-      slots: {
+-        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen', param: PARAM }),
+-        detail: maybe(slot('detail', 'config.detail')),
+-      },
+-      intents: ['scroll'],
+-    },
+-  },
+-
+-  // ── param controls: one control for one page param, in rows
+-  paramControl: {
+-    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · param: what it controls, its bind's or its pref's spec · openMore: only where it has a More",
+-    needs: { param: 'ParamSpec' },
+-    entity: {
+-      config: 'ParamControlConfig',
+-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', summary: 'string' },
+-    },
+-    contract: {
+-      props: {
+-        ...computed('value', 'options', 'pending', 'summary'),
+-        description: 'needs.param.description', label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
+-      },
+-      slots: { openMore: maybe(slot('button', 'config.openMore'), 'config.more') },
+-      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'editParam', 'openOverlay'],
+-    },
+-  },
+-  paramControlRow: {
+-    note: "its controls whose when holds · label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: only while one of its controls holds a pending value (computed.pending; a text param applies on submit)",
+-    needs: { params: 'PageParams' },
+-    entity: {
+-      config: 'ParamControlRowConfig',
+-      computed: { label: 'string | null', pending: 'boolean' },
+-    },
+-    contract: {
+-      props: computed('label'),
+-      slots: {
+-        controls: slots('paramControl', 'config.controls', { param: PARAM }),
+-        apply: maybe(slot('button', 'config.apply'), 'computed.pending'),
+-        cancel: maybe(slot('button', 'config.cancel'), 'computed.pending'),
+-      },
+-    },
+-  },
+-  paramControlMore: {
+-    note: "the open More · title: its param's label, computed because its config names no param (state.openMore does) · rows: its own, or one row with a control for the same param",
+-    needs: { params: 'PageParams', openMore: 'ParamName[]' },
+-    entity: {
+-      config: 'ParamControlMoreConfig',
+-      computed: { title: 'string | null', rows: 'ParamControlRowConfig[]' },
+-    },
+-    contract: {
+-      props: computed('title'),
+-      slots: {
+-        close: slot('button', 'config.close'),
+-        rows: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
+-      },
+-    },
+-  },
+-
+-  // ── content
+-  item: {
+-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at) · ahead: placed later in it · label: all it says to a screen reader, null where the title does · description: what it is about · reason: why it is suggested",
+-    needs: { 'itemAction?': 'Actions | null', 'itemMore?': 'ButtonConfig | null', 'itemActions?': 'ButtonConfig[] | null', 'itemMove?': 'ButtonConfig | null' },
+-    entity: {
+-      data: 'ItemData',
+-      // placeholder: core makes the stand-ins of a loading list
+-      computed: { placeholder: 'boolean', current: 'boolean', ahead: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null', reason: 'string | null' },
+-    },
+-    contract: {
+-      props: { image: 'data.image', description: 'data.description', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'ahead', 'title', 'subtitle', 'badge', 'dot', 'label', 'reason') },
+-      slots: {
+-        entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction', itemMore: 'needs.itemMore', itemActions: 'needs.itemActions' })),
+-        actions: maybe(slots('button', 'needs.itemActions')),
+-        more: maybe(slot('button', 'needs.itemMore')),
+-        move: maybe(slot('button', 'needs.itemMove'), 'data.movable'),
+-      },
+-      intents: ['action'],
+-    },
+-  },
+-  contentState: {
+-    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: drawn only where loading again is offered (offersRetry) · action: what an empty list offers to do",
+-    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null', 'action?': 'ButtonConfig | null' },
+-    entity: {},
+-    contract: {
+-      props: { text: 'needs.text' },
+-      slots: { retry: maybe(slot('button', 'needs.retry'), 'needs.offersRetry'), action: maybe(slot('button', 'needs.action'), 'needs.action') },
+-    },
+-  },
+-  content: {
+-    note: 'items: the ones to draw, the loading stand-ins among them · groups: how many of them each group holds, in order, and whether its header has a button · groupActions: those buttons, in order · move: the button a movable row is moved by · state: an empty, failed or offline list (empty offers no retry) · banner: the stale one',
+-    needs: { params: 'PageParams' },
+-    entity: {
+-      config: 'ContentConfig',
+-      data: 'ContentData',
+-      computed: { groups: 'GroupCount[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', 'itemMove?': 'ButtonConfig', 'groupActions?': 'ButtonConfig[]', state: 'ContentNotice | null', banner: 'ContentNotice | null' },
+-    },
+-    contract: {
+-      props: computed('groups', 'index'),
+-      slots: {
+-        items: slots('item', 'computed.items', { itemAction: 'computed.itemAction', itemMore: 'config.more', itemActions: 'config.rowActions', itemMove: 'computed.itemMove' }),
+-        groupActions: maybe(slots('button', 'computed.groupActions')),
+-        state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty', action: 'computed.state.action' })),
+-        banner: maybe(slot('contentState', 'computed.banner', { retry: 'config.retry', offersRetry: 'computed.banner.retry', text: 'config.empty' })),
+-      },
+-    },
+-  },
+-
+-  // ── a page's two layers
+-  backLayer: {
+-    note: "scroll: its panel scrolled · more: the newest open More",
+-    needs: { title: 'string', params: 'PageParams' },
+-    entity: {
+-      config: 'BackLayerConfig',
+-      state: 'BackLayerState',
+-      statePolicy: 'BackLayerStatePolicy',
+-      computed: { regions: 'BackLayerRegionView[]', headerProgress: 'number' },
+-    },
+-    contract: {
+-      props: { expanded: 'state.expanded', headerHidden: 'state.headerHidden', regions: 'computed.regions' },
+-      slots: {
+-        header: slot('header', 'config.header', { title: 'needs.title', progress: 'computed.headerProgress', params: 'needs.params' }),
+-        actions: slots('button', 'config.actions'),
+-        controls: slots('paramControlRow', 'config.controls', { params: 'needs.params' }),
+-        panel: slots('paramControlRow', 'config.panel', { params: 'needs.params' }),
+-        panelActions: slots('button', 'config.panelActions'),
+-        more: maybe(slot('paramControlMore', ['state.openMore', 'config.controls', 'config.panel'], { params: 'needs.params', openMore: 'state.openMore' })),
+-      },
+-      intents: ['toggleExpanded', 'scroll'],
+-    },
+-  },
+-  frontHeader: {
+-    note: "every front header has a disclosure button (app-config.json buttons.disclosure) · toggleExpanded: the row was pressed",
+-    needs: { params: 'PageParams', 'findOpen?': 'boolean | null' },
+-    entity: {
+-      config: 'FrontHeaderConfig',
+-    },
+-    contract: {
+-      props: { title: 'config.title' },
+-      slots: {
+-        disclosure: slot('button', 'config.disclosure'),
+-        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen', param: PARAM }),
+-      },
+-      intents: ['toggleExpanded'],
+-    },
+-  },
+-  frontLayer: {
+-    needs: { expanded: 'boolean', params: 'PageParams' },   // expanded: the back layer's
+-    entity: {
+-      config: 'FrontLayerConfig',
+-      state: 'FrontLayerState',
+-      statePolicy: 'FrontLayerStatePolicy',
+-      computed: { position: 'FrontPosition', top: 'number', findOpen: 'boolean' },
+-    },
+-    contract: {
+-      props: computed('position', 'top'),
+-      slots: {
+-        header: slot('frontHeader', 'config.header', { params: 'needs.params', findOpen: 'computed.findOpen' }),
+-        content: slot('content', 'config.content', { params: 'needs.params' }),
+-      },
+-      intents: ['scroll'],
+-    },
+-  },
+-  // ── an app-bar page's inner sheet
+-  pageSheet: {
+-    needs: { params: 'PageParams' },
+-    entity: {
+-      config: 'PageSheetConfig',
+-      state: 'PageSheetState',
+-      statePolicy: 'PageSheetStatePolicy',
+-      computed: { follows: 'boolean', follow: 'ButtonConfig | null' },   // of the presentation in use
+-    },
+-    contract: {
+-      props: { expanded: 'state.expanded', away: 'state.away', ...computed('follows') },
+-      slots: {
+-        paramControl: maybe(slot('paramControl', 'config.paramControl', { param: PARAM })),
+-        content: slot('content', 'config.content', { params: 'needs.params' }),
+-        follow: maybe(slot('button', 'computed.follow'), 'computed.follow'),
+-      },
+-      intents: ['toggleExpanded', 'setFollow'],
+-    },
+-  },
+-  // ── pages
+-  page: {
+-    base: true,
+-    entity: {
+-      config: 'PageConfig',
+-      state: 'PageState<PageConfig>',
+-      statePolicy: 'PageStatePolicy',
+-      computed: { params: 'PageParams' },
+-    },
+-    contract: {},
+-  },
+-  backdropPage: {
+-    extends: 'page',
+-    entity: {
+-      config: 'BackdropPageConfig',
+-      state: 'BackdropPageState',
+-      statePolicy: 'BackdropPageStatePolicy',
+-    },
+-    contract: {
+-      slots: {
+-        back: slot('backLayer', 'config.back', { title: 'config.title', params: 'computed.params' }),
+-        front: slot('frontLayer', 'config.front', { expanded: 'state.back.expanded', params: 'computed.params' }),
+-      },
+-    },
+-  },
+-
+-  appBarPage: {
+-    extends: 'page',
+-    entity: {
+-      config: 'AppBarPageConfig',
+-      state: 'AppBarPageState',
+-      statePolicy: 'AppBarPageStatePolicy',
+-      computed: { headerProgress: 'number', findOpen: 'boolean' },
+-    },
+-    contract: {
+-      slots: {
+-        header: slot('header', 'config.header', { title: 'config.title', progress: 'computed.headerProgress', params: 'computed.params', findOpen: 'computed.findOpen' }),
+-        content: maybe(slot('content', 'config.content', { params: 'computed.params' })),
+-        body: slots('bodyItem', 'config.body'),
+-        controls: maybe(slots('paramControlRow', 'config.controls', { params: 'computed.params' })),
+-      },
+-      intents: ['scroll'],
+-    },
+-  },
+-  playerPage: {
+-    extends: 'appBarPage',
+-    note: 'an app-bar page with an inner sheet (Now playing: Up next / Lyrics / Related)',
+-    entity: {
+-      config: 'PlayerPageConfig',
+-      state: 'PlayerPageState',
+-      statePolicy: 'PlayerPageStatePolicy',
+-    },
+-    contract: {
+-      slots: {
+-        sheet: slot('pageSheet', 'config.sheet', { params: 'computed.params' }),
+-      },
+-    },
+-  },
+-
+-  // ── layers: each draws the newest page of its stack
+-  layer: {
+-    base: true,
+-    entity: {
+-      config: 'LayerConfig',
+-      state: 'LayerState',
+-      statePolicy: 'LayerStatePolicy',
+-      computed: { label: 'string' },   // its name, in the current language
+-    },
+-    contract: {
+-      props: { open: 'state.open', label: 'computed.label' },
+-      slots: { page: slot('page', 'state.stack') },
+-    },
+-  },
+-  sheetLayer: {
+-    extends: 'layer',
+-    note: 'openLayer: the peek was tapped · peekPlace: where the peek sits (Layout.peekPlacement)',
+-    entity: {
+-      config: 'SheetLayerConfig',
+-      computed: { form: 'SheetForm', side: 'SideMode | null', peekPlace: 'Rect | null', params: 'PageParams' },   // params: its open page's
+-    },
+-    contract: {
+-      props: { form: 'computed.form', side: 'computed.side', peekPlace: 'computed.peekPlace' },
+-      slots: {
+-        peek: slot('header', 'config.peek', { params: 'computed.params' }),
+-      },
+-      intents: ['openLayer', 'closeLayer'],
+-    },
+-  },
+-  drawerLayer: {
+-    extends: 'layer',
+-    note: 'closeLayer: the scrim was tapped',
+-    entity: {
+-      config: 'DrawerLayerConfig',
+-    },
+-    contract: {
+-      intents: ['closeLayer'],
+-    },
+-  },
+-  fullscreenLayer: {
+-    extends: 'layer',
+-    entity: {
+-      config: 'FullscreenLayerConfig',
+-    },
+-    contract: {},
+-  },
+-
+-  // ── app: core gives these what they need
+-  destination: {
+-    needs: { activeDeck: 'DeckId' },
+-    entity: {
+-      config: 'DeckConfig',
+-      computed: { selected: 'boolean' },
+-    },
+-    contract: {
+-      props: { deck: 'config.id', label: 'config.label', selected: 'computed.selected' },
+-      intents: ['switchDeck', 'reselectDeck'],
+-    },
+-  },
+-  navigation: {
+-    note: 'expanded: the rail shows its labels (the bar of a narrow screen has no such form) · labelsHidden: the bar shows its icons only (the rail has no such form) · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
+-    needs: { activeDeck: 'DeckId', decks: 'DeckConfig[]' },
+-    entity: {
+-      config: 'NavigationConfig',
+-      state: 'NavigationState',
+-      statePolicy: 'NavigationStatePolicy',
+-      computed: { visible: 'boolean' },
+-    },
+-    contract: {
+-      props: { expanded: 'state.expanded', labelsHidden: 'state.labelsHidden', ...computed('visible') },
+-      slots: {
+-        destinations: slots('destination', 'needs.decks', { activeDeck: 'needs.activeDeck' }),
+-        items: maybe(slots('button', 'config.items')),
+-      },
+-    },
+-  },
+-  splash: {
+-    entity: {
+-      config: 'SplashConfig',
+-    },
+-    contract: {},
+-  },
+-  overlay: {
+-    note: "items: a menu's · confirm / cancel: a dialog's buttons · action: a snackbar's · closeOverlay: the dialog's scrim was pressed, or a menu closed",
+-    entity: {
+-      config: 'AnyOverlayConfig',
+-      state: 'OverlayEntry',
+-    },
+-    contract: {
+-      props: { title: 'config.texts.title', body: 'config.texts.body', text: 'config.texts.text', sentBy: 'state.sentBy' },
+-      slots: {
+-        confirm: maybe(slot('button', 'config.confirm')),
+-        cancel: maybe(slot('button', 'config.cancel')),
+-        action: maybe(slot('button', 'config.action')),
+-        items: maybe(slots('button', 'config.items')),
+-      },
+-      intents: ['closeOverlay'],
+-    },
+-  },
+-
+-  // ── the app itself: the tree's root
+-  app: {
+-    note: "deck: the current deck's page · under: the backdrop page under it, while that is an app-bar page · gate: the page of the gate that applies · splash: while starting",
+-    entity: {
+-      config: 'AppConfig',
+-      state: 'AppState',
+-      computed: { dir: 'Direction', covered: 'Covered' },   // dir: the current locale's
+-    },
+-    contract: {
+-      props: computed('dir', 'covered'),
+-      slots: {
+-        navigation: slot('navigation', 'config.navigation', { activeDeck: 'state.activeDeck', decks: 'config.decks' }),
+-        deck: slot('page', 'state.decks'),
+-        under: maybe(slot('backdropPage', 'state.decks')),
+-        layers: slots('layer', 'config.layers'),
+-        overlays: slots('overlay', 'state.overlays'),
+-        splash: maybe(slot('splash', 'config.launch')),
+-        gate: maybe(slot('page', 'config.session.gates')),
+-      },
+-    },
+-  },
++  button: {"needs":{},"offers":{},"entity":{"config":"ButtonConfig","computed":{}},"contract":{"props":{"label":"config.label","checked":"config.checked","text":"config.text","state":"config.state","announce":"config.announce"},"slots":{},"intents":["action"]}},
++  logo: {"needs":{},"offers":{},"entity":{"config":"LogoConfig","computed":{"playing":"boolean"}},"contract":{"props":{"label":"config.label","playing":"computed.playing"},"slots":{},"intents":["action"]}},
++  text: {"needs":{},"offers":{},"entity":{"config":"TextConfig","computed":{}},"contract":{"props":{"text":"config.text"},"slots":{},"intents":[]}},
++  switch: {"needs":{},"offers":{},"entity":{"config":"SwitchConfig","computed":{"value":"ParamValue","next":"ParamValue","options":"ParamOption[]"}},"contract":{"props":{"label":"config.label","value":"computed.value","next":"computed.next","options":"computed.options"},"slots":{},"intents":["setParams","toggleParam","resetParams","applyParams","editParam","closeFind"]}},
++  find: {"needs":{},"offers":{},"entity":{"config":"FindConfig","computed":{"open":"boolean","value":"string"}},"contract":{"props":{"placeholder":"config.placeholder","open":"computed.open","value":"computed.value"},"slots":{"openFind":{"holds":"button","from":["config.openFind"],"gives":{},"optional":true},"closeFind":{"holds":"button","from":["config.closeFind"],"gives":{},"optional":true}},"intents":["setParams","toggleParam","resetParams","applyParams","editParam","closeFind"]}},
++  detail: {"needs":{},"offers":{},"entity":{"config":"DetailConfig","computed":{}},"contract":{"props":{"title":"config.title","subtitle":"config.subtitle","image":"config.image","meta":"config.meta","progress":"config.progress","badge":"config.badge","heading":"config.heading"},"slots":{"link":{"holds":"button","from":["config.link"],"gives":{},"optional":true}},"intents":[]}},
++  seek: {"needs":{},"offers":{},"entity":{"config":"SeekConfig","computed":{"positionMs":"number","durationMs":"number | null"}},"contract":{"props":{"label":"config.label","positionMs":"computed.positionMs","durationMs":"computed.durationMs"},"slots":{},"intents":["seek","seekBy","reported"]}},
++  header: {"needs":{"title":"string | null","progress":"number"},"offers":{},"entity":{"config":"HeaderConfig","computed":{}},"contract":{"props":{"title":"needs.title","progress":"needs.progress"},"slots":{"items":{"holds":"headerItem","from":["config.items"],"gives":{},"list":true},"detail":{"holds":"detail","from":["config.detail"],"gives":{},"optional":true}},"intents":["scroll"]}},
++  paramControl: {"needs":{},"offers":{},"entity":{"config":"ParamControlConfig","spec":"ParamSpec","computed":{"value":"ParamValue","options":"ParamControlOption[]","pending":"boolean","summary":"string"}},"contract":{"props":{"label":"spec.label","placeholder":"spec.placeholder","min":"spec.min","max":"spec.max","step":"spec.step","description":"spec.description","value":"computed.value","options":"computed.options","pending":"computed.pending","summary":"computed.summary"},"slots":{"openMore":{"holds":"button","from":["config.openMore"],"gives":{},"optional":true}},"intents":["setParams","toggleParam","resetParams","applyParams","editParam","closeFind","discardParams","openOverlay","closeOverlay"]}},
++  paramControlRow: {"needs":{},"offers":{},"entity":{"config":"ParamControlRowConfig","computed":{"label":"string | null"}},"contract":{"props":{"label":"computed.label"},"slots":{"controls":{"holds":"paramControl","from":["config.controls"],"gives":{},"list":true},"apply":{"holds":"button","from":["config.apply"],"gives":{},"optional":true},"cancel":{"holds":"button","from":["config.cancel"],"gives":{},"optional":true}},"intents":[]}},
++  paramControlMore: {"needs":{},"offers":{},"entity":{"config":"ParamControlMoreConfig","computed":{"title":"string | null","rows":"ParamControlRowConfig[]"}},"contract":{"props":{"title":"computed.title"},"slots":{"close":{"holds":"button","from":["config.close"],"gives":{},"optional":true},"rows":{"holds":"paramControlRow","from":["computed.rows"],"gives":{},"list":true}},"intents":[]}},
++  item: {"needs":{"action":"Actions | null","more":"ButtonConfig | null","actions":"ButtonConfig[] | null","move":"ButtonConfig | null"},"offers":{},"entity":{"data":"ItemData","computed":{"placeholder":"boolean","current":"boolean","ahead":"boolean","title":"string","subtitle":"string | null","badge":"BadgeView | null","dot":"string | null","label":"string | null","reason":"string | null","opens":"string | null"}},"contract":{"props":{"image":"data.image","shape":"data.shape","layout":"data.layout","number":"data.number","done":"data.done","progress":"data.progress","past":"data.past","note":"data.note","dimmed":"data.dimmed","featured":"data.featured","description":"data.description","placeholder":"computed.placeholder","current":"computed.current","ahead":"computed.ahead","title":"computed.title","subtitle":"computed.subtitle","badge":"computed.badge","dot":"computed.dot","label":"computed.label","reason":"computed.reason","opens":"computed.opens"},"slots":{"entries":{"holds":"item","from":["data.entries"],"gives":{},"list":true,"optional":true},"more":{"holds":"button","from":["needs.more"],"gives":{},"optional":true},"actions":{"holds":"button","from":["needs.actions"],"gives":{},"list":true,"optional":true},"move":{"holds":"button","from":["needs.move"],"gives":{},"optional":true}},"intents":["action"]}},
++  contentState: {"needs":{},"offers":{},"entity":{"data":"ContentNotice","computed":{}},"contract":{"props":{"text":"data.text"},"slots":{"retry":{"holds":"button","from":["data.retry"],"gives":{},"optional":true},"action":{"holds":"button","from":["data.action"],"gives":{},"optional":true}},"intents":[]}},
++  content: {"needs":{},"offers":{"action":"computed.itemAction","more":"config.more","actions":"config.rowActions","move":"computed.itemMove"},"entity":{"config":"ContentConfig","data":"ContentData","computed":{"groups":"GroupCount[]","index":"boolean","items":"ItemData[]","groupActions":"ButtonConfig[] | null","state":"ContentNotice | null","banner":"ContentNotice | null","itemAction":"Actions","itemMove":"ButtonConfig"}},"contract":{"props":{"groups":"computed.groups","index":"computed.index"},"slots":{"items":{"holds":"item","from":["computed.items"],"gives":{},"list":true},"groupActions":{"holds":"button","from":["computed.groupActions"],"gives":{},"list":true,"optional":true},"state":{"holds":"contentState","from":["computed.state"],"gives":{},"optional":true},"banner":{"holds":"contentState","from":["computed.banner"],"gives":{},"optional":true}},"intents":[]}},
++  backLayer: {"needs":{},"offers":{"progress":"computed.headerProgress"},"entity":{"config":"BackLayerConfig","state":"BackLayerState","computed":{"regions":"BackLayerRegionView[]","headerProgress":"number","more":"ParamControlMoreConfig | null"}},"contract":{"props":{"expanded":"state.expanded","headerHidden":"state.headerHidden","regions":"computed.regions"},"slots":{"header":{"holds":"header","from":["config.header"],"gives":{}},"actions":{"holds":"button","from":["config.actions"],"gives":{},"list":true,"optional":true},"controls":{"holds":"paramControlRow","from":["config.controls"],"gives":{},"list":true,"optional":true},"panel":{"holds":"paramControlRow","from":["config.panel"],"gives":{},"list":true,"optional":true},"panelActions":{"holds":"button","from":["config.panelActions"],"gives":{},"list":true,"optional":true},"more":{"holds":"paramControlMore","from":["computed.more"],"gives":{},"optional":true}},"intents":["setExpanded","toggleExpanded","up","openMore","closeMore","scroll"]}},
++  frontHeader: {"needs":{},"offers":{},"entity":{"config":"FrontHeaderConfig","computed":{}},"contract":{"props":{"title":"config.title"},"slots":{"items":{"holds":"headerItem","from":["config.items"],"gives":{},"list":true},"disclosure":{"holds":"button","from":["config.disclosure"],"gives":{},"optional":true}},"intents":["setExpanded","toggleExpanded"]}},
++  frontLayer: {"needs":{},"offers":{},"entity":{"config":"FrontLayerConfig","state":"FrontLayerState","computed":{"position":"FrontPosition","top":"number"}},"contract":{"props":{"position":"computed.position","top":"computed.top"},"slots":{"header":{"holds":"frontHeader","from":["config.header"],"gives":{}},"content":{"holds":"content","from":["config.content"],"gives":{}}},"intents":["scroll","openFind","closeFind"]}},
++  pageSheet: {"needs":{},"offers":{},"entity":{"config":"PageSheetConfig","state":"PageSheetState","computed":{"follows":"boolean","follow":"ButtonConfig | null"}},"contract":{"props":{"expanded":"state.expanded","away":"state.away","follows":"computed.follows"},"slots":{"paramControl":{"holds":"paramControl","from":["config.paramControl"],"gives":{},"optional":true},"content":{"holds":"content","from":["config.content"],"gives":{}},"follow":{"holds":"button","from":["computed.follow"],"gives":{},"optional":true}},"intents":["setExpanded","toggleExpanded","setFollow"]}},
++  page: {"base":true,"needs":{},"offers":{"title":"config.title"},"entity":{"config":"PageConfig","state":"PageState","computed":{}},"contract":{"props":{},"slots":{},"intents":["setParams","toggleParam","resetParams","applyParams","editParam","closeFind","discardParams"]}},
++  backdropPage: {"extends":"page","needs":{},"offers":{},"entity":{"config":"BackdropPageConfig","state":"BackdropPageState","computed":{}},"contract":{"props":{},"slots":{"back":{"holds":"backLayer","from":["config.back"],"gives":{}},"front":{"holds":"frontLayer","from":["config.front"],"gives":{}}},"intents":["setParams","toggleParam","resetParams","applyParams","editParam","closeFind","discardParams"]}},
++  appBarPage: {"extends":"page","needs":{},"offers":{"progress":"computed.headerProgress"},"entity":{"config":"AppBarPageConfig","state":"AppBarPageState","computed":{"headerProgress":"number"}},"contract":{"props":{},"slots":{"header":{"holds":"header","from":["config.header"],"gives":{}},"content":{"holds":"content","from":["config.content"],"gives":{},"optional":true},"body":{"holds":"bodyItem","from":["config.body"],"gives":{},"list":true,"optional":true},"controls":{"holds":"paramControlRow","from":["config.controls"],"gives":{},"list":true,"optional":true}},"intents":["scroll","openFind","closeFind","setParams","toggleParam","resetParams","applyParams","editParam","discardParams"]}},
++  playerPage: {"extends":"appBarPage","needs":{},"offers":{},"entity":{"config":"PlayerPageConfig","state":"PlayerPageState","computed":{}},"contract":{"props":{},"slots":{"header":{"holds":"header","from":["config.header"],"gives":{}},"content":{"holds":"content","from":["config.content"],"gives":{},"optional":true},"body":{"holds":"bodyItem","from":["config.body"],"gives":{},"list":true,"optional":true},"controls":{"holds":"paramControlRow","from":["config.controls"],"gives":{},"list":true,"optional":true},"sheet":{"holds":"pageSheet","from":["config.sheet"],"gives":{}}},"intents":["scroll","openFind","closeFind","setParams","toggleParam","resetParams","applyParams","editParam","discardParams"]}},
++  layer: {"base":true,"needs":{},"offers":{},"entity":{"config":"LayerConfig","state":"LayerState","computed":{"label":"string","page":"AnyPageConfig"}},"contract":{"props":{"open":"state.open","label":"computed.label"},"slots":{"page":{"holds":"page","from":["computed.page"],"gives":{}}},"intents":["openLayer","closeLayer","openLayerPage","up"]}},
++  sheetLayer: {"extends":"layer","needs":{},"offers":{},"entity":{"config":"SheetLayerConfig","computed":{"form":"SheetForm","side":"SideMode | null","peekPlace":"Rect | null"}},"contract":{"props":{"open":"state.open","label":"computed.label","form":"computed.form","side":"computed.side","peekPlace":"computed.peekPlace"},"slots":{"peek":{"holds":"header","from":["config.peek.header"],"gives":{}},"page":{"holds":"page","from":["computed.page"],"gives":{}}},"intents":["openLayer","closeLayer","openLayerPage","up"]}},
++  drawerLayer: {"extends":"layer","needs":{},"offers":{},"entity":{"config":"DrawerLayerConfig","computed":{}},"contract":{"props":{"open":"state.open","label":"computed.label"},"slots":{"page":{"holds":"page","from":["computed.page"],"gives":{}}},"intents":["openLayer","closeLayer","openLayerPage","up"]}},
++  fullscreenLayer: {"extends":"layer","needs":{},"offers":{},"entity":{"config":"FullscreenLayerConfig","computed":{}},"contract":{"props":{"open":"state.open","label":"computed.label"},"slots":{"page":{"holds":"page","from":["computed.page"],"gives":{}}},"intents":["openLayer","closeLayer","openLayerPage","up"]}},
++  destination: {"needs":{},"offers":{},"entity":{"config":"DeckConfig","computed":{"selected":"boolean"}},"contract":{"props":{"id":"config.id","label":"config.label","selected":"computed.selected"},"slots":{},"intents":["switchDeck","open","up","reselectDeck"]}},
++  navigation: {"needs":{"decks":"DeckConfig[]"},"offers":{},"entity":{"config":"NavigationConfig","state":"NavigationState","computed":{"visible":"boolean"}},"contract":{"props":{"expanded":"state.expanded","labelsHidden":"state.labelsHidden","visible":"computed.visible"},"slots":{"items":{"holds":"button","from":["config.items"],"gives":{},"list":true},"decks":{"holds":"destination","from":["needs.decks"],"gives":{},"list":true}},"intents":["toggleNavigation"]}},
++  splash: {"needs":{},"offers":{},"entity":{"config":"SplashConfig","computed":{}},"contract":{"props":{},"slots":{},"intents":[]}},
++  overlay: {"needs":{},"offers":{},"entity":{"config":"AnyOverlayConfig","state":"OverlayEntry","computed":{}},"contract":{"props":{"title":"config.title","body":"config.body","text":"config.text","sentBy":"state.sentBy"},"slots":{"confirm":{"holds":"button","from":["config.confirm"],"gives":{},"optional":true},"cancel":{"holds":"button","from":["config.cancel"],"gives":{},"optional":true},"items":{"holds":"button","from":["config.items"],"gives":{},"list":true,"optional":true},"action":{"holds":"button","from":["config.action"],"gives":{},"optional":true}},"intents":["openOverlay","closeOverlay"]}},
++  app: {"needs":{},"offers":{"decks":"config.decks"},"entity":{"config":"AppConfig","state":"AppState","computed":{"dir":"Direction","covered":"Covered","deck":"AnyPageConfig","under":"BackdropPageConfig | null","splash":"SplashConfig | null","gate":"AnyPageConfig | null"}},"contract":{"props":{"dir":"computed.dir","covered":"computed.covered"},"slots":{"layers":{"holds":"layer","from":["config.layers"],"gives":{},"list":true},"navigation":{"holds":"navigation","from":["config.navigation"],"gives":{}},"overlays":{"holds":"overlay","from":["state.overlays"],"gives":{},"list":true},"deck":{"holds":"page","from":["computed.deck"],"gives":{}},"under":{"holds":"backdropPage","from":["computed.under"],"gives":{},"optional":true},"splash":{"holds":"splash","from":["computed.splash"],"gives":{},"optional":true},"gate":{"holds":"page","from":["computed.gate"],"gives":{},"optional":true}},"intents":["launched","setDevice","setPrefs","session","openOverlay","closeOverlay","switchDeck","focus","toggleMark"]}},
+ };
+-
+ // id is base, or extends it (directly or further up)
+ export const contractIs = (id, base) => { for (let c = id; c; c = (SCHEMAS[c] || {}).extends) if (c === base) return true; return false; };
+ // every drawn schema that extends a base: what a slot holding the base takes
+diff --git a/api/invariants.js b/api/invariants.js
+index ccd9587..14370af 100644
+--- a/api/invariants.js
++++ b/api/invariants.js
+@@ -907,9 +907,9 @@ export const INVARIANTS = [
+       assert(P.geometry(S(m), m.config, m.query, LOOK(m)).navigation === f.compose.placementFor(K, { contract: 'navigation', page: null, within: [], env: { layout: cls } }), 'wrong navigation @' + d.width);
+     });
+     const m = f.mk(dev.any(f)), o = need(otherDeck(f, S(m).activeDeck), 'only one deck').id;
+-    const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).navigation, ds = N.given.slots.destinations;
++    const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).navigation, ds = N.given.slots.decks;
+     assert(ds.length === f.config.decks.length, 'destinations');
+-    const ev = id => { const n = ds.find(x => x.given.props.deck === id); return n.events.press ? n.events.press() : null; };
++    const ev = id => { const n = ds.find(x => x.given.props.id === id); return n.events.press ? n.events.press() : null; };
+     assert(ev(o).type === 'switchDeck', 'select other deck');
+     assert(ev(S(m).activeDeck).type === 'reselectDeck', 'select active deck');
+   }],
+diff --git a/app/hires/barDestination/barDestination.json b/app/hires/barDestination/barDestination.json
+index d9701b4..f4e87b9 100644
+--- a/app/hires/barDestination/barDestination.json
++++ b/app/hires/barDestination/barDestination.json
+@@ -8,7 +8,7 @@
+     },
+     {
+       "prop": "icon",
+-      "from": "deck",
++      "from": "id",
+       "cases": [
+         {
+           "equals": "browse",
+diff --git a/app/hires/navBar/navBar.json b/app/hires/navBar/navBar.json
+index f1df737..df79934 100644
+--- a/app/hires/navBar/navBar.json
++++ b/app/hires/navBar/navBar.json
+@@ -6,7 +6,7 @@
+       "slot": "destinations",
+       "fill": [
+         {
+-          "from": "destinations"
++          "from": "decks"
+         }
+       ]
+     }
+diff --git a/app/hires/navRail/navRail.json b/app/hires/navRail/navRail.json
+index be67c74..8439201 100644
+--- a/app/hires/navRail/navRail.json
++++ b/app/hires/navRail/navRail.json
+@@ -6,7 +6,7 @@
+       "slot": "destinations",
+       "fill": [
+         {
+-          "from": "destinations"
++          "from": "decks"
+         }
+       ]
+     },
+diff --git a/app/hires/railDestination/railDestination.json b/app/hires/railDestination/railDestination.json
+index 0c19837..74e334e 100644
+--- a/app/hires/railDestination/railDestination.json
++++ b/app/hires/railDestination/railDestination.json
+@@ -11,7 +11,7 @@
+     },
+     {
+       "prop": "icon",
+-      "from": "deck",
++      "from": "id",
+       "cases": [
+         {
+           "equals": "browse",
+diff --git a/app/hires/railExpandedDestination/railExpandedDestination.json b/app/hires/railExpandedDestination/railExpandedDestination.json
+index 7d37ccc..ae36776 100644
+--- a/app/hires/railExpandedDestination/railExpandedDestination.json
++++ b/app/hires/railExpandedDestination/railExpandedDestination.json
+@@ -12,7 +12,7 @@
+     },
+     {
+       "prop": "icon",
+-      "from": "deck",
++      "from": "id",
+       "cases": [
+         {
+           "equals": "browse",
+diff --git a/core/contracts.js b/core/contracts.js
+index 1700798..f0f4a16 100644
+--- a/core/contracts.js
++++ b/core/contracts.js
+@@ -18,15 +18,12 @@ import { placementFor, hireOf, freeComponent } from './compose.js';
+ import * as Layout from './layout.js';
+ import { moreControls, backRows, newPageState, deckPageKey, overlayKey, slotKey, buttonKey } from './navigation.js';
+ import { filledRows } from './config.js';
+-import { resolvedSchemas } from '../api/contracts.js';
++import { SCHEMAS as RAW, resolvedSchemas } from '../api/contracts.js';
+ 
+ const SCHEMAS = resolvedSchemas();
++const offered = id => ({ ...(RAW[id].extends ? offered(RAW[id].extends) : {}), ...RAW[id].offers });
+ // a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity.
+-// held: the config of the thing a slot gives to — $key reads the entry it names, from the first path whose key it has
+-const read = (src, paths, held = {}) => {
+-  const path = [].concat(paths).find(p => !p.includes('$') || held[p.split('$')[1]] != null);
+-  return path && path.split('.').reduce((x, k) => x == null ? x : x[k[0] === '$' ? held[k.slice(1)] : k], src);
+-};
++const read = (src, path) => [].concat(path)[0].split('.').reduce((x, k) => x == null ? x : x[k], src);
+ // written as a rule, to be answered (PropValue, a template's title)
+ const isRule = x => x !== null && typeof x === 'object' && !Array.isArray(x) && ['bind', 'derived', 'text', 'if', 'from'].some(k => k in x);
+ // an action as a node sends it: its intents say which node
+@@ -70,18 +67,20 @@ export function contractTree(model, specs, composition, opts = {}) {
+   // component; props and events from the hire's clauses (implied where names match). fill(give, press) → its slots' nodes,
+   // where give(slot, held) is what that slot gives a node in it (held: that node's config) and press(slot, …) is the button
+   // that slot holds: the one at its path, none while its `while` does not hold
+-  function node(contract, key, ctx, gifts, entity, fill = () => ({}), extra = {}) {
++  const around = [];   // what each thing around the one being made offers, outermost first
++  const offersOf = Object.fromEntries(Object.keys(SCHEMAS).map(id => [id, offered(id)]));
++  function node(contract, key, ctx, entity, fill = () => ({}), extra = {}) {
+     const X = SCHEMAS[contract], needs = {};
+-    for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
++    for (const [name, type] of Object.entries(X.needs)) { const by = around.findLast(o => name in o); needs[name] = (by && by[name]) ?? (type === 'number' ? 0 : null); }
+     const src = { needs, ...entity };
+-    const on = extra.on || ctx.page, value = (p, held) => answer(read(src, p, held), on, extra.scope);   // on: the page rules are answered on
++    const on = extra.on || ctx.page, value = p => answer(read(src, p), on, extra.scope);   // on: the page rules are answered on
+     const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
+-    const give = (slot, held) => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p, held)]));
+     const press = (slot, at, bctx, here) => {
+-      const { from, while: when } = X.contract.slots[slot];
+-      return when && !read(src, when) ? null : buttonNode(read(src, from), slotKey(at, slot), bctx, here);
++      return buttonNode(read(src, X.contract.slots[slot].from), slotKey(at, slot), bctx, here);
+     };
+-    const slots = Object.fromEntries(Object.entries(fill(give, press)).filter(([, v]) => v));
++    around.push(Object.fromEntries(Object.entries(offersOf[contract]).map(([k, p]) => [k, value(p)])));
++    const slots = Object.fromEntries(Object.entries(fill(press)).filter(([, v]) => v));
++    around.pop();
+     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
+     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
+     const n = { key, contract, at, page: ctx.page || null, needs, entity, given: { props, slots }, hire: h ? h.name : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
+@@ -141,7 +140,7 @@ export function contractTree(model, specs, composition, opts = {}) {
+     const page = ctx.page, pid = page ? page.config.id : undefined, { config, data: item, computed } = n.entity, given = n.given.props;
+     switch (send) {
+       case 'action': {
+-        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder && !item.note ? { action: followsOn(pid, q.resolved(n.needs.itemAction, page, { item })) } : null;
++        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.action && !computed.placeholder && !item.note ? { action: followsOn(pid, q.resolved(n.needs.action, page, { item })) } : null;
+         if (!config.action) return null;
+         // a movable row's handle: payload is the place it is moved to, among those it can move among
+         const P = ctx.place, move = P ? { id: ctx.item.id, from: P.position - 1, to: payload, over: P.items[payload] } : undefined;
+@@ -176,8 +175,8 @@ export function contractTree(model, specs, composition, opts = {}) {
+       case 'openLayer': return { type: 'openLayer', layer: config.id };
+       case 'closeLayer': return { type: 'closeLayer', layer: config.id };
+       case 'closeOverlay': return { type: 'closeOverlay', id: config.id, result: payload };   // this overlay, not whichever is on top
+-      case 'switchDeck': return { type: given.selected ? 'reselectDeck' : 'switchDeck', deck: given.deck };
+-      case 'reselectDeck': return { type: 'reselectDeck', deck: given.deck };
++      case 'switchDeck': return { type: given.selected ? 'reselectDeck' : 'switchDeck', deck: config.id };
++      case 'reselectDeck': return { type: 'reselectDeck', deck: config.id };
+     }
+     return null;
+   }
+@@ -205,15 +204,15 @@ export function contractTree(model, specs, composition, opts = {}) {
+     if (!cfg) return null;
+     const scope = { item: itemOf(ctx), place: ctx.place, here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
+     if (!holds(cfg, ctx.page, scope) || !offers(cfg, ctx.page, scope)) return null;
+-    return node('button', buttonKey(key, cfg.name), ctx, {}, { config: acting(cfg, ctx.page, scope), computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
++    return node('button', buttonKey(key, cfg.name), ctx, { config: acting(cfg, ctx.page, scope), computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
+   }
+ 
+   // ── items: header items, body items, actions, navigation items, overlay items
+   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
+-  function itemNode(it, key, ctx, gifts) {
++  function itemNode(it, key, ctx) {
+     if (it.kind === 'button') it = acting(it, ctx.page, { item: itemOf(ctx) });
+     const page = ctx.page, k = key + ':' + it.name + (it.id ? '.' + it.id : ''), at = { kind: it.kind, name: it.name };
+-    const make = (computed = {}, extra = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at, ...extra });
++    const make = (computed = {}, extra = {}) => node(it.kind, k, ctx, { config: it, computed }, undefined, { at, ...extra });
+     switch (it.kind) {
+       case 'button': return make({}, { scope: { item: itemOf(ctx) } });
+       case 'text': return make();
+@@ -224,11 +223,11 @@ export function contractTree(model, specs, composition, opts = {}) {
+       }
+       case 'find': {
+         const here = { placeholder: answer(it.placeholder, page) };
+-        return node('find', k, ctx, gifts, { config: it, computed: { value: String(paramOf(page, it.param) ?? '') } },
+-          (give, press) => ({ openFind: press('openFind', k, inside(ctx, 'find'), here), closeFind: press('closeFind', k, inside(ctx, 'find'), here) }), { at });
++        return node('find', k, ctx, { config: it, computed: { open: findOpen(page, [it]), value: String(paramOf(page, it.param) ?? '') } },
++          press => ({ openFind: press('openFind', k, inside(ctx, 'find'), here), closeFind: press('closeFind', k, inside(ctx, 'find'), here) }), { at });
+       }
+-      case 'paramControl': return paramControlNode(it, k, ctx, gifts, at);
+-      case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
++      case 'paramControl': return paramControlNode(it, k, ctx, at);
++      case 'detail': return detailNode(it.detail, k, ctx, at);
+       case 'seek': {
+         const cur = player && player.current;
+         return make({ positionMs: player ? +player.positionMs || 0 : 0, durationMs: cur ? cur.durationMs ?? null : null });
+@@ -236,11 +235,11 @@ export function contractTree(model, specs, composition, opts = {}) {
+     }
+     return null;
+   }
+-  const detailNode = (d, key, ctx, gifts, at = {}) => node('detail', key, ctx, gifts, { config: d },
+-    (give, press) => ({ link: press('link', key, inside(ctx, 'detail')) }), { at });
++  const detailNode = (d, key, ctx, at = {}) => node('detail', key, ctx, { config: d },
++    press => ({ link: press('link', key, inside(ctx, 'detail')) }), { at });
+   // every item, each with shown (its when holds): a platform keeps hidden ones drawn so they can fade in and out
+-  const items = (list, key, ctx, gifts) => (list || []).map(it => {
+-    const n = itemNode(it, key, ctx, typeof gifts === 'function' ? gifts(it) : gifts), scope = { item: itemOf(ctx) };
++  const items = (list, key, ctx) => (list || []).map(it => {
++    const n = itemNode(it, key, ctx), scope = { item: itemOf(ctx) };
+     if (n) n.shown = holds(it, ctx.page, scope) && (it.kind !== 'button' || offers(it, ctx.page, scope));
+     return n;
+   }).filter(Boolean);
+@@ -259,11 +258,11 @@ export function contractTree(model, specs, composition, opts = {}) {
+   };
+ 
+   // ── headers: the back layer's, an app-bar page's, the peek's
+-  function headerNode(H, key, ctx, gifts) {
++  function headerNode(H, key, ctx) {
+     const w = inside(ctx, 'header');
+-    return node('header', key, ctx, { title: null, progress: 0, ...gifts }, { config: H }, give => ({
+-      items: items(H.items, key + '.items', w, it => give('items', it)),
+-      detail: H.detail ? detailNode(H.detail, key + '.detail', w, give('detail')) : null,
++    return node('header', key, ctx, { config: H }, () => ({
++      items: items(H.items, key + '.items', w),
++      detail: H.detail ? detailNode(H.detail, key + '.detail', w) : null,
+     }));
+   }
+ 
+@@ -272,25 +271,25 @@ export function contractTree(model, specs, composition, opts = {}) {
+   // what a control shows: a page param (bind) or a preference (pref): its spec and its name
+   const specOf = (page, cfg) => cfg.pref ? c.prefs[cfg.pref] : (page.config.params || {})[cfg.bind] || {};
+   const labelOf = (page, cfg) => { const spec = specOf(page, cfg); return spec.label != null ? String(val(spec.label, page) ?? '') : null; };
+-  function paramControlNode(cfg, key, ctx, gifts, at = {}) {
++  function paramControlNode(cfg, key, ctx, at = {}) {
+     const page = ctx.page, name = cfg.pref || cfg.bind, spec = specOf(page, cfg);
+     const value = cfg.pref ? s.prefs[name] : val({ bind: 'pending.' + name }, page) ?? null, many = spec.type === 'choices';
+     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
+     const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : cfg.pref ? (spec.options || []).map(o => ({ value: o.value, label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
+     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
+     const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), summary: options.filter(o => o.selected).map(o => o.label).join(', ') };
+-    const entity = { config: cfg, computed };
+-    return node('paramControl', key, ctx, gifts, entity, (give, press) => ({ openMore: press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { ...at, param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
++    const entity = { config: cfg, spec, computed };
++    return node('paramControl', key, ctx, entity, press => ({ openMore: cfg.more && press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { ...at, param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
+   }
+   // the open More (the newest in BackLayerState.openMore): its rows, or one row with a control for the same param (all its options)
+-  function moreNode(B, page, key, ctx, gifts) {
+-    const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
++  function moreNode(B, page, key, ctx) {
++    const name = (page.back.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
+     const rows = x.more.rows || filledRows([{ controls: [{ bind: name }] }], c.buttons);
+-    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, { bind: name }), rows } },
+-      (give, press) => ({ close: press('close', key, inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
++    return node('paramControlMore', key, ctx, { config: x.more, computed: { title: labelOf(page, { bind: name }), rows } },
++      press => ({ close: press('close', key, inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore')) }));
+   }
+   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
+-  function paramControlRows(rows, key, ctx, gifts, group) {
++  function paramControlRows(rows, key, ctx, group) {
+     const page = ctx.page, rw = inside(ctx, 'paramControlRow');
+     // (as with items, a hidden row of the controls stays there, with shown false, so that it can fade)
+     return (rows || []).map((r, j) => [r, j, holds(r, page)]).filter(([, , on]) => on || group === 'controls').map(([r, j, on]) => {
+@@ -302,10 +301,10 @@ export function contractTree(model, specs, composition, opts = {}) {
+       const bare = x => specOf(page, x).type === 'flag' || x.options && !sourceItems(x.options, page).length;
+       const computed = { label: controls.length && !bare(controls[0][0]) ? labelOf(page, controls[0][0]) : null,
+         pending: waiting.length > 0 };
+-      const n = node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
+-        (give, press) => ({
+-          controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls', x))),
+-          apply: press('apply', key + ':' + j, rw, { params: waiting }), cancel: press('cancel', key + ':' + j, rw, { params: waiting }),
++      const n = node('paramControlRow', key + ':' + j, ctx, { config: r, computed },
++        press => ({
++          controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw)),
++          apply: waiting.length && press('apply', key + ':' + j, rw, { params: waiting }), cancel: waiting.length && press('cancel', key + ':' + j, rw, { params: waiting }),
+         }),
+         group ? { at: { name: group } } : {});
+       n.shown = on;
+@@ -325,7 +324,7 @@ export function contractTree(model, specs, composition, opts = {}) {
+   const isCurrent = it => !!(it.current || (it.track && player && player.current && it.track.id === player.current.id));
+ 
+   // ── content: the page's data under its params, by presentation
+-  function contentNode(C, key, ctx, gifts, origin) {
++  function contentNode(C, key, ctx, origin) {
+     const was = kept(key); if (was) return was;
+     const page = ctx.page, w = inside(ctx, 'content');
+     const d = data.get(C.dataSource, q.contentParams(page, C)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page, C);
+@@ -335,20 +334,20 @@ export function contractTree(model, specs, composition, opts = {}) {
+     // items placed in the player's track (data.at): the last one reached is the current one, those after it are to come
+     const position = player ? +player.positionMs || 0 : 0, ahead = it => it.at != null && it.at > position;
+     const reached = shown.filter(it => it.at != null && !ahead(it)).pop();
+-    const itemNodeOf = (it, k, wctx, given, placeholder = false, place = null, layout = it.layout) => {   // layout: a shelf's own; an entry's: its shelf's
+-      return node('item', k, wctx, given, { data: it, computed: { placeholder, current: it === reached || isCurrent(it), ahead: ahead(it), ...itemWords(it) } },
+-        (give, press) => ({
+-          entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'), false, null, it.layout)) : null,
+-          actions: (given.itemActions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
++    const itemNodeOf = (it, k, wctx, placeholder = false, place = null, layout = it.layout) => {   // layout: a shelf's own; an entry's: its shelf's
++      return node('item', k, wctx, { data: it, computed: { placeholder, current: it === reached || isCurrent(it), ahead: ahead(it), ...itemWords(it), opens: it.opens ? it.opens.kind : null } },
++        press => ({
++          entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), false, null, it.layout)) : null,
++          actions: (around.findLast(o => 'actions' in o).actions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
+           more: it.note ? null : press('more', k, { ...inside(wctx, 'item'), item: it }),
+-          move: press('move', k, { ...inside(wctx, 'item'), item: it, place }),
++          move: !it.movable ? null : press('move', k, { ...inside(wctx, 'item'), item: it, place }),
+         }),
+         { at: { presentation: P.key, layout } });
+     };
+     const itemCtx = { ...w, origin };
+     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
+-    const stateNode = (slot, notice, give) => node('contentState', key + '.' + slot, w, give(slot), { computed: {} },
+-      (give, press) => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }), action: press('action', key + '.' + slot, inside(w, 'contentState')) }), { at: { state: notice.state } });
++    const stateNode = (slot, notice) => node('contentState', key + '.' + slot, w, { data: notice, computed: {} },
++      press => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }), action: press('action', key + '.' + slot, inside(w, 'contentState')) }), { at: { state: notice.state } });
+     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
+     // a movable item's place among those of its group it can be moved among
+     const places = new Map(groups.flatMap(x => x.items.filter(i => i.movable).map((i, j, all) => [i, { position: j + 1, count: all.length, items: all }])));
+@@ -357,17 +356,17 @@ export function contractTree(model, specs, composition, opts = {}) {
+     const computed = {
+       groups: groups.map((x, j) => ({ key: x.key, count: x.items.length, ...(actions[j] ? { action: true } : {}) })), index: !!(G && G.index) && groups.length > 1,
+       items: [...shown, ...standIns], itemAction: P.itemAction, itemMove: P.onMove ? { ...C.move, action: P.onMove } : undefined,
+-      state: st ? { state: st, retry: st !== 'empty' && !!view.retry, action: st === 'empty' ? C.emptyAction : undefined } : null,
+-      banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
++      state: st ? { state: st, text: answer(C.empty, page), retry: st !== 'empty' && view.retry ? C.retry : undefined, action: st === 'empty' ? C.emptyAction : undefined } : null,
++      banner: view.banner ? { state: 'offlineStale', text: answer(C.empty, page), retry: view.retry ? C.retry : undefined } : null,
+     };
+-    return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
++    return node('content', key, ctx, { config: C, data: d, computed }, () => ({
+       items: [
+-        ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'), false, places.get(it))),
+-        ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
++        ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, false, places.get(it))),
++        ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, true)),
+       ],
+       groupActions: actions.filter(Boolean),
+-      state: st ? stateNode('state', computed.state, give) : null,
+-      banner: computed.banner ? stateNode('banner', computed.banner, give) : null,
++      state: st ? stateNode('state', computed.state) : null,
++      banner: computed.banner ? stateNode('banner', computed.banner) : null,
+     }), { at: { presentation: P.key } });
+   }
+ 
+@@ -377,48 +376,48 @@ export function contractTree(model, specs, composition, opts = {}) {
+     if (cfg.kind === 'backdrop') {
+       const w = { ...inside(ctx, 'backdropPage'), page }, bw = inside(w, 'backLayer'), fw = inside(w, 'frontLayer');
+       const bar = Layout.barView(page, look), measured = (opts.measured || {})[cfg.id] || {};
+-      const backNode = (B, k, gifts) => node('backLayer', k, w, gifts,
++      const backNode = (B, k) => node('backLayer', k, w,
+         { config: B, state: page.back, statePolicy: cfg.statePolicy.back, computed: { regions: Layout.regions(page, look, measured, g), headerProgress: bar.progress } },
+-        give => ({
+-          header: headerNode(B.header, k + '.header', bw, give('header')),
+-          actions: items(B.actions, k + '.actions', bw, give('actions')),
+-          controls: paramControlRows(B.controls, k + '.controls', bw, give('controls'), 'controls'),
+-          panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
+-          panelActions: items(B.panelActions, k + '.panelActions', bw, give('panelActions')),
+-          more: moreNode(B, page, slotKey(k, 'more'), bw, give('more')),
++        () => ({
++          header: headerNode(B.header, k + '.header', bw),
++          actions: items(B.actions, k + '.actions', bw),
++          controls: paramControlRows(B.controls, k + '.controls', bw, 'controls'),
++          panel: paramControlRows(B.panel, k + '.panel', bw, 'panel'),
++          panelActions: items(B.panelActions, k + '.panelActions', bw),
++          more: moreNode(B, page, slotKey(k, 'more'), bw),
+         }));
+-      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },
+-        (give, press) => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), it => give('items', it)) }));
+-      const frontNode = (F, k, gifts) => {
++      const frontHeaderNode = (H, k) => node('frontHeader', k, fw, { config: H },
++        press => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader')) }));
++      const frontNode = (F, k) => {
+         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
+-        return node('frontLayer', k, w, gifts,
+-          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? Layout.collapseOf(page, look) : 'expanded', top: fl.top, findOpen: findOpen(page, F.header.items) } },
+-          give => ({
+-            header: frontHeaderNode(F.header, k + '.header', give('header')),
+-            content: contentNode(F.content, k + '.content', fw, give('content'), origin),
++        return node('frontLayer', k, w,
++          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: page.back.expanded ? Layout.collapseOf(page, look) : 'expanded', top: fl.top, findOpen: findOpen(page, F.header.items) } },
++          () => ({
++            header: frontHeaderNode(F.header, k + '.header'),
++            content: contentNode(F.content, k + '.content', fw, origin),
+           }));
+       };
+-      return node('backdropPage', key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { params } },
+-        give => ({ back: backNode(cfg.back, slotKey(key, 'back'), give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }), { on: page });
++      return node('backdropPage', key, ctx, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { params } },
++        () => ({ back: backNode(cfg.back, slotKey(key, 'back')), front: frontNode(cfg.front, key + '.front') }), { on: page });
+     }
+     const pc = Layout.pageContract(cfg), w = { ...inside(ctx, pc), page, origin };
+     const bar = Layout.barView(page, look, ctx.within);
+     const computed = { params, headerProgress: bar.progress, findOpen: findOpen(page, cfg.header.items) };
+-    const sheetNode = (S, k, gifts) => {
++    const sheetNode = (S, k) => {
+       const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
+       const follow = q.presentation(page, S.content).follow, computed = { follows: !!follow, follow: (state.away && follow) || null };
+-      return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet, computed }, (give, press) => ({
+-        paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw, give('paramControl', S.paramControl)) : null,
+-        content: contentNode(S.content, k + '.content', sw, give('content'), origin),
++      return node('pageSheet', k, w, { config: S, state, statePolicy: cfg.statePolicy.sheet, computed }, press => ({
++        paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw) : null,
++        content: contentNode(S.content, k + '.content', sw, origin),
+         follow: press('follow', k, sw),
+       }));
+     };
+-    return node(pc, key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed }, give => ({
+-      header: headerNode(cfg.header, key + '.header', w, give('header')),
+-      content: cfg.content ? contentNode(cfg.content, key + '.content', w, give('content'), origin) : null,
+-      body: items(cfg.body, key + '.body', w, give('body')),
+-      controls: paramControlRows(cfg.controls, key + '.controls', w, give('controls')),
+-      sheet: cfg.sheet ? sheetNode(cfg.sheet, key + '.sheet', give('sheet')) : null,
++    return node(pc, key, ctx, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed }, () => ({
++      header: headerNode(cfg.header, key + '.header', w),
++      content: cfg.content ? contentNode(cfg.content, key + '.content', w, origin) : null,
++      body: items(cfg.body, key + '.body', w),
++      controls: paramControlRows(cfg.controls, key + '.controls', w),
++      sheet: cfg.sheet ? sheetNode(cfg.sheet, key + '.sheet') : null,
+     }), { on: page, at: { page: pageIdOf(page) } });   // the page itself is placed as its own page's things are
+   }
+   const top = stack => stack[stack.length - 1].page;
+@@ -435,37 +434,37 @@ export function contractTree(model, specs, composition, opts = {}) {
+       entity.computed = { ...entity.computed, form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
+       peek = L.peek.header;
+     }
+-    return node(kind, key, { within: [], page: null }, {}, entity, give => ({
++    return node(kind, key, { within: [], page: null }, entity, () => ({
+       page: pageNode(top(LS.stack), key + '.page', ctx, origin),
+-      peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }, give('peek')) : null,
++      peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }) : null,
+     }), { at: { name: L.id } });
+   }
+-  function navigationNode(gifts) {
++  function navigationNode() {
+     const was = kept('nav'); if (was) return was;
+     const ctx = { within: ['navigation'], page: null }, expanded = g.wide && s.navigation.expanded;   // the bar of a narrow screen has no expanded form
+-    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
+-    return node('navigation', 'nav', { within: [], page: null }, gifts, { config: c.navigation, state: s.navigation, statePolicy: c.navigation.statePolicy, computed: { visible: q.navVisible(s, c) } }, give => ({
+-      destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
+-      items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, it => give('items', it)),
++    const destinationNode = (d) => node('destination', 'nav.destinations:' + d.id, ctx, { config: d, computed: { selected: d.id === s.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
++    return node('navigation', 'nav', { within: [], page: null }, { config: c.navigation, state: s.navigation, statePolicy: c.navigation.statePolicy, computed: { visible: q.navVisible(s, c) } }, () => ({
++      decks: c.decks.map(d => destinationNode(d)),
++      items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }),
+     }));
+   }
+   function overlayNode(entry, j) {
+     // origin: where what a menu item opens goes, from where its menu was opened
+     const origin = s.layers[s.focus]?.open ? { layer: s.focus } : { deck: s.activeDeck };
+     const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null, item: o.item, origin }, key = overlayKey(o.id || j);
+-    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({
++    return node('overlay', key, { within: [], page: null }, { config: { ...o, ...o.texts }, state: entry }, () => ({
+       confirm: buttonNode(o.confirm, key + '.confirm', ctx), cancel: buttonNode(o.cancel, key + '.cancel', ctx), action: buttonNode(o.action, key + '.action', ctx),
+-      items: items(o.items, key + '.items', ctx, it => give('items', it)),
++      items: items(o.items, key + '.items', ctx),
+     }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
+   }
+-  const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
++  const splashNode = () => node('splash', 'splash', { within: [], page: null }, { config: c.launch });
+ 
+   // a deck's page as it is drawn: its own keys, so what one page's controls sent is not another's
+   const deckNode = page => pageNode(page, deckPageKey(s.activeDeck, page.config.id), { within: [], page: null }, { deck: s.activeDeck });
+   const deckPage = top(s.decks[s.activeDeck].stack), underPage = deckPage.config.kind === 'backdrop' ? null : q.underPage(s);
+   const gid = q.gate(s, c), gate = gid ? c.session.gates.find(x => x.id === gid) : null, gatePage = gate ? newPageState(gate.page) : null;   // in no stack: as the page starts
+-  const app = node('app', 'app', { within: [], page: null }, {}, { config: c, state: s, computed: { dir: q.dir(s, c), covered: q.covered(s, c) } }, give => ({
+-    navigation: navigationNode(give('navigation')),
++  const app = node('app', 'app', { within: [], page: null }, { config: c, state: s, computed: { dir: q.dir(s, c), covered: q.covered(s, c) } }, () => ({
++    navigation: navigationNode(),
+     deck: deckNode(deckPage),
+     under: underPage ? deckNode(underPage) : null,
+     layers: c.layers.map(layerNode),

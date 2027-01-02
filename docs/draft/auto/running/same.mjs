@@ -1,0 +1,9 @@
+// today's app and the app on derived contracts: is every node, prop, slot and event of the 58 scenes the same? node same.mjs
+import { fileURLToPath } from 'node:url'; import { dump } from './dump.mjs'; const J = x => JSON.stringify(x, (k, v) => v === undefined ? null : v) ?? 'null';
+const a = await dump('/home/user/curly-spoon'), b = await dump(fileURLToPath(new URL('repo', import.meta.url))); console.log('errors', Object.keys(a.errs).length, Object.keys(b.errs).length, Object.values(b.errs)[0]);
+let n = 0, ok = 0, values = 0; const bad = {}, more = {}, gone = {}, put = (o, k, v) => (o[k] ||= [0, v])[0]++;
+for (const k of new Set([...Object.keys(a.all), ...Object.keys(b.all)])) { const x = a.all[k], y = b.all[k]; n++; if (!x || !y) { put(bad, 'node only in ' + (x ? 'today' : 'derived') + ' ' + (x || y).contract, k); continue; } let good = true;
+  for (const part of ['props', 'slots', 'events', 'at']) for (const p of new Set([...Object.keys(x[part]), ...Object.keys(y[part])])) { values++; if (J(x[part][p]) !== J(y[part][p])) { good = false; put(bad, x.contract + '/' + x.hire + ' ' + part + '.' + p, J(x[part][p]).slice(0, 90) + ' → ' + J(y[part][p]).slice(0, 90)); } }
+  if (x.shown !== y.shown) { good = false; put(bad, 'shown', k); } if (good) ok++;
+  for (const p of Object.keys({ ...y.given, ...y.children })) { if (!(p in { ...x.given, ...x.children })) put(more, x.contract + '.' + p, J(y.given[p] ?? y.children[p]).slice(0, 60)); else if (p in x.given && J(x.given[p]) !== J(y.given[p])) put(bad, 'given ' + x.contract + '.' + p, J(x.given[p]).slice(0, 60) + ' → ' + J(y.given[p]).slice(0, 60)); } for (const p of Object.keys({ ...x.given, ...x.children })) if (!(p in { ...y.given, ...y.children })) put(gone, x.contract + '.' + p, J(x.given[p]).slice(0, 60)); }
+console.log(ok, 'of', n, 'nodes the same;', values, 'values compared'); console.log({ bad, more, gone });

@@ -17,7 +17,8 @@ Every thing on screen has a schema. It says what the thing is made of, and the o
 ### The parts
 
 - **The app-config** says what there is: pages, and the things on them.
-- **A contract** says what of a thing is shown, which children it has, and what can be asked for.
+- **A schema** says what a thing has: config, data, state, computed and needs.
+- **Its contract** follows from that by rules. It says what is shown, which children there are, and what can be asked for.
 - **A hire** is a small tree of components that fulfils one contract.
 - **The defaults** name one hire for each contract.
 - **A component** is a tree of basic pieces, such as a row, a text and an image. It knows nothing of the app.
@@ -76,32 +77,62 @@ A page that differs is a hire that is like another one. Library differs in one t
 }
 ```
 
-### A contract is fulfilled whole
+### A contract follows from its schema
 
-A component must take everything its thing really has. A `?` says something about the thing, never about the component: `subtitle?` means that a song may have none. If it has one, the component must take it.
-
-For that, `item` has to become several contracts, because a card never shows all that a row does. The hire says which one it fulfils.
+Nobody writes a contract. You write what a thing has, and five rules give its contract. This is all there is to write for a front header:
 
 ```ts
-card:    title subtitle? image? shape progress? badge? … action
-row:     card + number? done? current note? more actions? move?
-feature: card + description? reason? more actions?
-shelf:   title subtitle? entries action?
-line:    title current ahead note? action
+interface FrontHeader {
+  config: { title: Words, items: Named[] }
+  needs:  { expanded: By<boolean, 'toggleExpanded'> }
+}
 ```
 
-So that a card has no menu button is now something you can read. Today it is dropped, and nothing says so.
+And this comes out:
+
+```ts
+props:    title, expanded
+children: items
+may ask:  toggleExpanded
+```
+
+The rules:
+
+1. A value becomes a prop, with the same name.
+2. Another thing, or a list of them, becomes a child.
+3. An action must be something you can press.
+4. A value that can be changed says by which intents, once. Whoever has the value may ask for them. That is the `By` above.
+5. Two parts stay out of the contract: `inner` is core's own, and `offers` is for the things inside this one.
+
+So a schema has two new parts, `inner` and `offers`. What only core reads goes in `inner`, such as when a button shows. Here is a button:
+
+```ts
+interface Button {
+  config: { label: Words, text?: Words, checked?: Flag, …
+            action: Actions }
+  inner:  { config: { kind: 'button', name: ItemName,
+                      when?: Condition, … } }
+}
+```
+
+In `app-config.json` they stand together, as they do today.
+
+### What a schema must have
+
+- Each state has a policy of the same name.
+- Each need is offered by something around the thing.
+- One name means one thing. If both the data and core have a `title`, core's is the same title, put into words.
+- A place for a page takes anything that has what a page must have. There is no list of kinds.
+
+### A contract is fulfilled whole
+
+A component must take everything that is the thing's own, if it is there. `subtitle?` means that a song may have none. If it has one, the component must take it.
+
+Only a need may be left out, because it isn't the thing's own. That is why a card can have no menu button: the menu belongs to the list, and a song only finds it there. With this, `item` stays one contract.
 
 ### Needs stay, but nobody passes them on
 
-A need is something a thing uses but doesn't own. A front header needs to know whether the back layer is open. Today every holder has to hand it down, even one that never uses it. In this draft, the thing says what it needs, and core finds it in the nearest thing around that offers it.
-
-```ts
-frontHeader:  needs  { expanded: boolean }
-backdropPage: offers { expanded, params, title }
-```
-
-An earlier draft had no needs at all: the front header pointed at the backdrop page by name. But then it could never sit anywhere else.
+A need is something a thing uses but doesn't own. A front header needs to know whether the back layer is open. Today every holder has to hand it down, even one that never uses it. In this draft, core finds it in the nearest thing around that offers it. Here that is the backdrop page.
 
 ### Children, and when they need a slot
 
@@ -159,14 +190,23 @@ This is `backHeader`, whole. `$` is something it is given, `@` is a value of its
 
 - **The hires** were written for the whole app: 116 of them, in 175 lines. For all 28,050 things drawn on every kind of screen, they pick the same component, settings and places as today. The choices were compared. Nothing was drawn from them yet.
 - **Repeating:** with each page written out whole, 114 of 275 entries would say again what another page says.
-- **Whole contracts:** with `item` split, 28 hires still leave out 34 things. Some are real mistakes, such as tiles that draw artists as squares.
-- **Needs:** found this way, all 14,716 were the same as today's in 58 screens. Two kinds aren't found around, and would move: a control's param, and what an empty list says.
+- **Contracts by rules:** a copy of the whole app ran on them. All 10,454 things in 58 screens were the same as today, and 33 pictures didn't differ by a pixel. There, 92 of today's 93 props came out by themselves, and the last one only has another name.
+- **Less to write:** in that copy the schemas went from 448 lines to 35, plus about 60 for the rules and for marking what is core's own. A new field is written in one place. The copy marks core's own fields on their types. The form shown above was only tried as types, for all 29 contracts.
+- **Whole contracts:** 29 hires still leave out 36 things. Some are real mistakes, such as tiles that draw artists as squares.
+- **Needs:** in the same copy nothing is handed down any more.
 - **The little player** was drawn without a slot for its song, and looks the same.
 - **Components as trees:** Library and Now playing were drawn from them earlier, and looked and moved nearly as today.
 
+### Where the rules fall short
+
+- **Someone must say what is core's own.** If you put a field in the wrong part, components get to see it. Without `inner`, 124 hires would leave something out.
+- **Intents come out too many.** A tab bar could also ask to reset all filters. So a contract says what may be asked, never what must be.
+- **Six things ask for something that isn't about a value they have,** such as a menu that closes itself. They have to say so.
+- **Computed values are still written by hand,** and so is the code in core that makes each child.
+
 ### Undecided
 
-- The 34 things left out: which to fix, and which to take out of their contracts.
+- The 36 things left out: which to fix, and which to move to `inner`.
 - 33 hires only swap one component for another. They could go if a slot could name a component directly.
 - Where icons belong.
 

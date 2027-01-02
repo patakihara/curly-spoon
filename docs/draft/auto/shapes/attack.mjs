@@ -1,0 +1,9 @@
+// How bad would it be? Numbers for the objections. node attack.mjs
+const log=console.log; console.log=()=>{}; const {E,S}=await import('./entity.mjs'); console.log=log;
+import { readFileSync } from 'node:fs'; const comp=JSON.parse(readFileSync('/home/user/curly-spoon/app/composition.json')); const R='/home/user/curly-spoon/app/hires/';
+const hires={}; for(const h of comp.hires){ const n=typeof h==='string'?h:h.name; try{const j=JSON.parse(readFileSync(`${R}${n}/${n}.json`));(hires[j.contract]??=[]).push(n);}catch{} }
+let held=0,cross=0; const by={}; const list=[]; for(const [id,s] of Object.entries(S)){ if(id==='app')continue; const c=s.contract,src=JSON.stringify([c.props,c.slots]); for(const p of ['config','data','state']) for(const k in E[id][p]){ const x=src.includes(`"${p}.${k}"`)||src.includes(`"${p}.${k}.`)||c.intents.includes(k)||(k in c.props)||(k in c.slots); if(x)cross++; else {held++;(by[p]??={})[k]=(by[p][k]||0)+1;} } }
+log('fields of config, data and state (without app):',cross,'cross today,',held,'do not'); for(const p in by) log('  ',p+':',Object.entries(by[p]).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+(n>1?'×'+n:'')).join(' '));
+log('hires that would have to take one more field, by contract:',Object.entries(hires).sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>k+' '+v.length).join(', '));
+let comp_=0,only=0; for(const s of Object.values(S)) for(const k in s.entity.computed){comp_++;const kk=k.replace('?','');if(s.contract.props[kk]==='computed.'+kk)only++;} let pr=0,sl=0,it=0;for(const s of Object.values(S)){pr+=Object.keys(s.contract.props).length;sl+=Object.keys(s.contract.slots).length;it+=s.contract.intents.length;}
+log(`written today: ${pr} props, ${sl} slots, ${it} intents (what a base gives counted again). Of ${comp_} computed entries, ${only} are there to be a prop: they stay hand-written`);

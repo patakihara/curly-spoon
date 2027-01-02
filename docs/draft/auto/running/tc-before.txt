@@ -1,0 +1,515 @@
+app/hires/sheetLayer/sheetLayer.json  leaves out.props
+    Property 'label' is missing in type '{ open: true; form: true; side: true; peekPlace: true; }' but required in type 'Record<"label" | "side" | "form" | "open" | "peekPlace", true>'.
+app/hires/backHeader/backHeader.json  leaves out.props
+    Property 'title' is missing in type '{ progress: true; }' but required in type 'Record<"title" | "progress", true>'.
+app/hires/backHeader/backHeader.json  leaves out.slots
+    Property 'detail' is missing in type '{ items: true; }' but required in type 'Record<"detail" | "items", true>'.
+app/hires/shelfHeader/shelfHeader.json  leaves out.slots
+    Property 'detail' is missing in type '{ items: true; }' but required in type 'Record<"detail" | "items", true>'.
+app/hires/searchBar/searchBar.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/peekHeader/peekHeader.json  leaves out.props
+    Property 'title' is missing in type '{ progress: true; }' but required in type 'Record<"title" | "progress", true>'.
+app/hires/peekHeader/peekHeader.json  leaves out.intents
+    Property 'scroll' is missing in type '{}' but required in type 'Record<"scroll", true>'.
+app/hires/disclosure/disclosure.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/menuButton/menuButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/moveButton/moveButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/accountOrClose/accountOrClose.json  leaves out.props
+    Type '{ state: true; label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': text, checked
+app/hires/upButton/upButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/closeButton/closeButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/moreButton/moreButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/collapseButton/collapseButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/logo/logo.json  leaves out.intents
+    Property 'action' is missing in type '{}' but required in type 'Record<"action", true>'.
+app/hires/playNowButton/playNowButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/playNextButton/playNextButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/playLastButton/playLastButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/peekPlayPause/peekPlayPause.json  leaves out.props
+    Type '{ state: true; label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': text, checked
+app/hires/shuffleButton/shuffleButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/previousButton/previousButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/playPauseFab/playPauseFab.json  leaves out.props
+    Type '{ state: true; label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': text, checked, announce
+app/hires/nextButton/nextButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/repeatButton/repeatButton.json  leaves out.props
+    Type '{ state: true; label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': text, checked
+app/hires/listenNowDrawerItem/listenNowDrawerItem.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/settingsDrawerItem/settingsDrawerItem.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/settingsRailItem/settingsRailItem.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/accountDrawerItem/accountDrawerItem.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/accountRailItem/accountRailItem.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/railMenuClose/railMenuClose.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/railExpandedDestination/railExpandedDestination.json  leaves out.props
+    Property 'selected' is missing in type '{ label: true; deck: true; }' but required in type 'Record<"deck" | "label" | "selected", true>'.
+app/hires/tonalButton/tonalButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/signInPage/signInPage.json  leaves out.slots
+    Type '{ header: true; body: true; }' is missing the following properties from type 'Record<"content" | "header" | "body" | "controls", true>': content, controls
+app/hires/signInPage/signInPage.json  leaves out.intents
+    Property 'scroll' is missing in type '{}' but required in type 'Record<"scroll", true>'.
+app/hires/switchRow/switchRow.json  leaves out.props
+    Type '{ value: true; label: true; description: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, options, step, summary, and 3 more.
+app/hires/switchRow/switchRow.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/switchRow/switchRow.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/choiceRow/choiceRow.json  leaves out.props
+    Type '{ value: true; label: true; summary: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, options, step, description, and 3 more.
+app/hires/choiceRow/choiceRow.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/choiceRow/choiceRow.json  leaves out.intents
+    Type '{ openOverlay: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': setParams, toggleParam, applyParams, discardParams, editParam
+app/hires/findButton/findButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/filterButton/filterButton.json  leaves out.props
+    Type '{ label: true; announce: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked
+app/hires/moreChip/moreChip.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/singleSelectChips/singleSelectChips.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/singleSelectChips/singleSelectChips.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/singleSelectChips/singleSelectChips.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/multiSelectChips/multiSelectChips.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/multiSelectChips/multiSelectChips.json  leaves out.intents
+    Type '{ toggleParam: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': setParams, applyParams, discardParams, editParam, openOverlay
+app/hires/tabs/tabs.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/tabs/tabs.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/tabs/tabs.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/sheetTabs/sheetTabs.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/sheetTabs/sheetTabs.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/sheetTabs/sheetTabs.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/dropdown/dropdown.json  leaves out.props
+    Type '{ label: true; summary: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, value, options, step, and 4 more.
+app/hires/dropdown/dropdown.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/dropdown/dropdown.json  leaves out.intents
+    Type '{ openOverlay: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': setParams, toggleParam, applyParams, discardParams, editParam
+app/hires/rangeField/rangeField.json  leaves out.props
+    Type '{ value: true; options: true; min: true; max: true; step: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, description, summary, pending
+app/hires/rangeField/rangeField.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/rangeField/rangeField.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/dateField/dateField.json  leaves out.props
+    Type '{ value: true; options: true; min: true; max: true; step: true; label: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, description, summary, pending
+app/hires/dateField/dateField.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/dateField/dateField.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/searchField/searchField.json  leaves out.props
+    Type '{ value: true; options: true; placeholder: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': label, step, description, summary, and 3 more.
+app/hires/searchField/searchField.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/searchField/searchField.json  leaves out.intents
+    Type '{ setParams: true; applyParams: true; editParam: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, discardParams, openOverlay
+app/hires/suggestionList/suggestionList.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/suggestionList/suggestionList.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/suggestionList/suggestionList.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/controlsRow/controlsRow.json  leaves out.props
+    Property 'label' is missing in type '{}' but required in type 'Record<"label", true>'.
+app/hires/moreRow/moreRow.json  leaves out.props
+    Property 'label' is missing in type '{}' but required in type 'Record<"label", true>'.
+app/hires/checklist/checklist.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/checklist/checklist.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/checklist/checklist.json  leaves out.intents
+    Type '{ toggleParam: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': setParams, applyParams, discardParams, editParam, openOverlay
+app/hires/checklistOne/checklistOne.json  leaves out.props
+    Type '{ value: true; options: true; }' is missing the following properties from type 'Record<"placeholder" | "value" | "options" | "label" | "step" | "description" | "summary" | "min" | "max" | "pending", true>': placeholder, label, step, description, and 4 more.
+app/hires/checklistOne/checklistOne.json  leaves out.slots
+    Property 'openMore' is missing in type '{}' but required in type 'Record<"openMore", true>'.
+app/hires/checklistOne/checklistOne.json  leaves out.intents
+    Type '{ setParams: true; }' is missing the following properties from type 'Record<"setParams" | "toggleParam" | "applyParams" | "discardParams" | "editParam" | "openOverlay", true>': toggleParam, applyParams, discardParams, editParam, openOverlay
+app/hires/scroller/scroller.json  leaves out.slots
+    Property 'groupActions' is missing in type '{ items: true; state: true; banner: true; }' but required in type 'Record<"state" | "items" | "banner" | "groupActions", true>'.
+app/hires/grid/grid.json  leaves out.slots
+    Property 'groupActions' is missing in type '{ items: true; state: true; banner: true; }' but required in type 'Record<"state" | "items" | "banner" | "groupActions", true>'.
+app/hires/carousel/carousel.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; placeholder: true; opens: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, label, badge, progress, and 12 more.
+app/hires/carousel/carousel.json  leaves out.slots
+    Type '{ entries: true; }' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move
+app/hires/carouselEntry/carouselEntry.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, current, layout, opens, and 7 more.
+app/hires/carouselEntry/carouselEntry.json  leaves out.slots
+    Type '{}' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move, entries
+app/hires/tileGrid/tileGrid.json  leaves out.props
+    Type '{ title: true; subtitle: true; opens: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, placeholder, label, badge, and 14 more.
+app/hires/tileGrid/tileGrid.json  leaves out.slots
+    Type '{ entries: true; }' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move
+app/hires/tile/tile.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; progress: true; dot: true; dimmed: true; label: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, placeholder, badge, current, and 10 more.
+app/hires/tile/tile.json  leaves out.slots
+    Type '{}' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move, entries
+app/hires/rowShelf/rowShelf.json  leaves out.props
+    Type '{ title: true; subtitle: true; opens: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, placeholder, label, badge, and 14 more.
+app/hires/rowShelf/rowShelf.json  leaves out.slots
+    Type '{ entries: true; }' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move
+app/hires/shelfRow/shelfRow.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/shelfRow/shelfRow.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/featureList/featureList.json  leaves out.props
+    Type '{ title: true; subtitle: true; opens: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, placeholder, label, badge, and 14 more.
+app/hires/featureList/featureList.json  leaves out.slots
+    Type '{ entries: true; }' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move
+app/hires/featureCard/featureCard.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; description: true; reason: true; badge: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, placeholder, label, progress, and 11 more.
+app/hires/featureCard/featureCard.json  leaves out.slots
+    Type '{ more: true; actions: true; }' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': move, entries
+app/hires/addRowButton/addRowButton.json  leaves out.props
+    Type '{}' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, text, checked, announce
+app/hires/gridCard/gridCard.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': number, current, layout, opens, and 7 more.
+app/hires/gridCard/gridCard.json  leaves out.slots
+    Type '{}' is missing the following properties from type 'Record<"actions" | "more" | "move" | "entries", true>': actions, more, move, entries
+app/hires/listRow/listRow.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/listRow/listRow.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/layerRow/layerRow.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/layerRow/layerRow.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/trackRow/trackRow.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/trackRow/trackRow.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/queueRow/queueRow.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/queueRow/queueRow.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/lyricLine/lyricLine.json  leaves out.props
+    Type '{ title: true; subtitle: true; image: true; opens: true; placeholder: true; shape: true; progress: true; badge: true; dot: true; dimmed: true; label: true; current: true; number: true; done: true; featured: true; past: true; note: true; ahead: true; }' is missing the following properties from type 'Record<"number" | "placeholder" | "label" | "title" | "badge" | "progress" | "current" | "layout" | "subtitle" | "image" | "opens" | "shape" | "dot" | "dimmed" | "done" | "featured" | ... 4 more ... | "reason", true>': layout, description, reason
+app/hires/lyricLine/lyricLine.json  leaves out.slots
+    Property 'entries' is missing in type '{ more: true; actions: true; move: true; }' but required in type 'Record<"actions" | "more" | "move" | "entries", true>'.
+app/hires/errorState/errorState.json  leaves out.props
+    Property 'text' is missing in type '{}' but required in type 'Record<"text", true>'.
+app/hires/offlineState/offlineState.json  leaves out.props
+    Property 'text' is missing in type '{}' but required in type 'Record<"text", true>'.
+app/hires/staleBanner/staleBanner.json  leaves out.props
+    Property 'text' is missing in type '{}' but required in type 'Record<"text", true>'.
+app/hires/staleBanner/staleBanner.json  leaves out.slots
+    Property 'action' is missing in type '{ retry: true; }' but required in type 'Record<"action" | "retry", true>'.
+app/hires/navBar/navBar.json  leaves out.props
+    Property 'expanded' is missing in type '{ visible: true; labelsHidden: true; }' but required in type 'Record<"expanded" | "visible" | "labelsHidden", true>'.
+app/hires/navBar/navBar.json  leaves out.slots
+    Property 'items' is missing in type '{ destinations: true; }' but required in type 'Record<"destinations" | "items", true>'.
+app/hires/navRail/navRail.json  leaves out.props
+    Type '{ expanded: true; }' is missing the following properties from type 'Record<"expanded" | "visible" | "labelsHidden", true>': visible, labelsHidden
+app/hires/barDestination/barDestination.json  leaves out.props
+    Property 'selected' is missing in type '{ label: true; deck: true; }' but required in type 'Record<"deck" | "label" | "selected", true>'.
+app/hires/railDestination/railDestination.json  leaves out.props
+    Property 'selected' is missing in type '{ label: true; deck: true; }' but required in type 'Record<"deck" | "label" | "selected", true>'.
+app/hires/dialog/dialog.json  leaves out.props
+    Type '{ title: true; body: true; }' is missing the following properties from type 'Record<"title" | "text" | "body" | "sentBy", true>': text, sentBy
+app/hires/dialog/dialog.json  leaves out.slots
+    Type '{ confirm: true; cancel: true; }' is missing the following properties from type 'Record<"confirm" | "cancel" | "action" | "items", true>': action, items
+app/hires/textButton/textButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/filledButton/filledButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/menu/menu.json  leaves out.props
+    Type '{ sentBy: true; }' is missing the following properties from type 'Record<"title" | "text" | "body" | "sentBy", true>': title, text, body
+app/hires/menu/menu.json  leaves out.slots
+    Type '{ items: true; }' is missing the following properties from type 'Record<"confirm" | "cancel" | "action" | "items", true>': confirm, cancel, action
+app/hires/menuSheet/menuSheet.json  leaves out.props
+    Type '{ sentBy: true; }' is missing the following properties from type 'Record<"title" | "text" | "body" | "sentBy", true>': title, text, body
+app/hires/menuSheet/menuSheet.json  leaves out.slots
+    Type '{ items: true; }' is missing the following properties from type 'Record<"confirm" | "cancel" | "action" | "items", true>': confirm, cancel, action
+app/hires/snackbar/snackbar.json  leaves out.props
+    Type '{ text: true; }' is missing the following properties from type 'Record<"title" | "text" | "body" | "sentBy", true>': title, body, sentBy
+app/hires/snackbar/snackbar.json  leaves out.slots
+    Type '{ action: true; }' is missing the following properties from type 'Record<"confirm" | "cancel" | "action" | "items", true>': confirm, cancel, items
+app/hires/snackbar/snackbar.json  leaves out.intents
+    Property 'closeOverlay' is missing in type '{}' but required in type 'Record<"closeOverlay", true>'.
+app/hires/recentMenuItem/recentMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/savedMenuItem/savedMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/playNowMenuItem/playNowMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/playNextMenuItem/playNextMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/goAlbumMenuItem/goAlbumMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/goPersonMenuItem/goPersonMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/goBookMenuItem/goBookMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/goSeriesMenuItem/goSeriesMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/goShowMenuItem/goShowMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/playLastMenuItem/playLastMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/cancelRequestMenuItem/cancelRequestMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/retryRequestMenuItem/retryRequestMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/removeMenuItem/removeMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/linkMenuItem/linkMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/menuItem/menuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/linkButton/linkButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/sortButton/sortButton.json  leaves out.props
+    Type '{ label: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, checked, announce
+app/hires/subscribeButton/subscribeButton.json  leaves out.props
+    Type '{ label: true; state: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': text, checked, announce
+app/hires/requestPageButton/requestPageButton.json  leaves out.props
+    Type '{}' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, text, checked, announce
+app/hires/requestRowButton/requestRowButton.json  leaves out.props
+    Type '{}' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, text, checked, announce
+app/hires/playRowButton/playRowButton.json  leaves out.props
+    Type '{ text: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, checked, announce
+app/hires/backButton/backButton.json  leaves out.props
+    Type '{ label: true; announce: true; text: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, checked
+app/hires/forwardButton/forwardButton.json  leaves out.props
+    Type '{ label: true; announce: true; text: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, checked
+app/hires/speedButton/speedButton.json  leaves out.props
+    Type '{ text: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, checked, announce
+app/hires/sleepButton/sleepButton.json  leaves out.props
+    Type '{ text: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, label, checked, announce
+app/hires/choiceMenuItem/choiceMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+app/hires/sleepMenuItem/sleepMenuItem.json  leaves out.props
+    Type '{ label: true; checked: true; }' is missing the following properties from type 'Record<"state" | "label" | "text" | "checked" | "announce", true>': state, text, announce
+App.dc.html  line 66
+    reads 'insets', which its component does not have
+FrontLayer.dc.html  lines 60, 65, 74
+    reads 'refs', which its component does not have
+FrontLayer.dc.html  line 66
+    reads 'pass', which its component does not have
+FrontLayer.dc.html  line 67
+    reads 'scrollbar', which its component does not have. Did you mean 'scroller'?
+FrontLayer.dc.html  line 74
+    reads 'covered', which its component does not have
+FrontLayer.dc.html  line 75
+    reads 'bottom', which its component does not have
+FrontLayer.dc.html  line 78
+    reads 'scrolled', which its component does not have. Did you mean 'scroller'?
+FrontLayer.dc.html  line 78
+    reads 'thumb', which its component does not have
+BackLayer.dc.html  line 67
+    reads 'covered', which its component does not have
+Header.dc.html  line 145
+    reads 'height', which its component does not have
+Header.dc.html  line 145
+    reads 'titleIx', which its component does not have
+Header.dc.html  line 145
+    reads 'surfaceIx', which its component does not have
+Header.dc.html  line 146
+    reads 'divider', which its component does not have
+NavBar.dc.html  line 19
+    reads 'under', which its component does not have
+BottomSheet.dc.html  line 70
+    reads 'top', which its component does not have
+PeekCard.dc.html  line 21
+    reads 'layer', which its component does not have
+PeekCard.dc.html  line 23
+    reads 'row', which its component does not have
+ListRow.dc.html  lines 75, 77
+    reads 'thumb', which its component does not have
+ListRow.dc.html  line 76
+    reads 'placeholderIndex', which its component does not have. Did you mean 'placeholder'?
+ListRow.dc.html  line 77
+    reads 'endInset', which its component does not have
+ListRow.dc.html  line 77
+    reads 'padY', which its component does not have
+ListRow.dc.html  line 77
+    reads 'subIcon', which its component does not have
+ListRow.dc.html  line 77
+    reads 'divider', which its component does not have
+ListRow.dc.html  line 77
+    reads 'text', which its component does not have
+ListRow.dc.html  line 77
+    reads 'sub', which its component does not have
+ListRow.dc.html  line 77
+    reads 'art', which its component does not have
+Snackbar.dc.html  line 24
+    reads 'insets', which its component does not have
+Snackbar.dc.html  line 24
+    reads 'width', which its component does not have
+Snackbar.dc.html  line 26
+    reads 'bottom', which its component does not have
+EmptyState.dc.html  line 24
+    reads 'icon', which its component does not have
+EmptyState.dc.html  line 25
+    reads 'retry', which its component does not have
+EmptyState.dc.html  line 25
+    reads 'action', which its component does not have
+StaleBanner.dc.html  line 17
+    reads 'retry', which its component does not have
+IconButton.dc.html  line 28
+    reads 'mark', which its component does not have
+NavItem.dc.html  line 30
+    reads 'bare', which its component does not have
+ListItem.dc.html  line 30
+    reads 'switchOn', which its component does not have
+ListItem.dc.html  line 30
+    reads 'pressPart', which its component does not have
+ListItem.dc.html  line 30
+    reads 'itemRole', which its component does not have
+ListItem.dc.html  line 30
+    reads 'itemChecked', which its component does not have
+MultiSelectChips.dc.html  line 36
+    reads 'wrap', which its component does not have
+SingleSelectChips.dc.html  line 35
+    reads 'wrap', which its component does not have
+GridCard.dc.html  line 47
+    reads 'placeholderIndex', which its component does not have. Did you mean 'placeholder'?
+GridCard.dc.html  line 47
+    reads 'aspect', which its component does not have
+GridCard.dc.html  line 48
+    reads 'text', which its component does not have
+GridCard.dc.html  line 48
+    reads 'sub', which its component does not have
+GridCard.dc.html  line 48
+    reads 'art', which its component does not have
+Chip.dc.html  line 28
+    reads 'wrapped', which its component does not have
+MultiSelectChip.dc.html  line 29
+    reads 'wrapped', which its component does not have
+Splash.dc.html  line 32
+    reads 'dir', which its component does not have
+Splash.dc.html  lines 32, 33
+    reads 'leaving', which its component does not have
+Splash.dc.html  line 32
+    reads 'fill', which its component does not have
+SignInPage.dc.html  lines 31, 32
+    reads 'leaving', which its component does not have
+SignInPage.dc.html  line 32
+    reads 'dir', which its component does not have
+NowPlaying.dc.html  lines 41, 42
+    reads 'image', which its component does not have
+NowPlaying.dc.html  line 41
+    reads 'fill', which its component does not have
+NowPlaying.dc.html  line 41
+    reads 'controls', which its component does not have
+NowPlaying.dc.html  line 41
+    reads 'rowIx', which its component does not have
+Carousel.dc.html  line 51
+    reads 'placeholderIndex', which its component does not have. Did you mean 'placeholder'?
+Carousel.dc.html  line 52
+    reads 'sub', which its component does not have
+Carousel.dc.html  line 52
+    reads 'ix', which its component does not have
+Carousel.dc.html  line 56
+    reads 'entries', which its component does not have
+ShelfHeading.dc.html  line 19
+    reads 'ix', which its component does not have
+Morph.dc.html  line 46
+    reads 'width', which its component does not have
+Fab.dc.html  line 18
+    reads 'ix', which its component does not have
+GroupHeader.dc.html  line 16
+    reads 'action', which its component does not have
+GroupHeader.dc.html  line 16
+    reads 'padX', which its component does not have
+Badge.dc.html  lines 24, 29
+    reads 'short', which its component does not have
+CoverMarks.dc.html  line 22
+    reads 'radius', which its component does not have
+CoverMarks.dc.html  line 24
+    reads 'badge', which its component does not have
+CoverMarks.dc.html  line 24
+    reads 'badgeVisuals', which its component does not have
+AlphaIndex.dc.html  line 10
+    reads 'go', which its component does not have
+AlphaIndex.dc.html  line 10
+    reads 'key', which its component does not have
+Row.dc.html  line 10
+    reads 'direction', which its component does not have
+BackdropPage.dc.html  line 25
+    reads 'over', which its component does not have
+BackdropPage.dc.html  line 25
+    reads 'start', which its component does not have
+BackdropPage.dc.html  line 25
+    reads 'end', which its component does not have
+BackdropPage.dc.html  line 25
+    reads 'onPress', which its component does not have
+BackdropPage.dc.html  line 26
+    reads 'fill', which its component does not have
+AppBarPage.dc.html  lines 102, 129, 143
+    reads 'refs', which its component does not have
+AppBarPage.dc.html  line 108
+    reads 'mini', which its component does not have
+AppBarPage.dc.html  line 111
+    reads 'titleIx', which its component does not have
+AppBarPage.dc.html  line 130
+    reads 'scrollbar', which its component does not have. Did you mean 'scroller'?
+AppBarPage.dc.html  line 141
+    reads 'width', which its component does not have
+AppBarPage.dc.html  line 141
+    reads 'bottom', which its component does not have
+AppBarPage.dc.html  line 144
+    reads 'scrolled', which its component does not have. Did you mean 'scroller'?
+AppBarPage.dc.html  line 144
+    reads 'thumb', which its component does not have
+SheetLayer.dc.html  line 46
+    reads 'width', which its component does not have
+SheetLayer.dc.html  line 46
+    reads 'height', which its component does not have
+SheetLayer.dc.html  line 55
+    reads 'onFocus', which its component does not have
+FullscreenLayer.dc.html  line 24
+    reads 'insets', which its component does not have
+FullscreenLayer.dc.html  line 25
+    reads 'layerId', which its component does not have
+FullscreenLayer.dc.html  line 25
+    reads 'onFocus', which its component does not have
+DrawerItem.dc.html  line 28
+    reads 'collapsed', which its component does not have
+DrawerItem.dc.html  line 30
+    reads 'bg', which its component does not have
+DrawerItem.dc.html  line 30
+    reads 'ink', which its component does not have
+DrawerItem.dc.html  line 31
+    reads 'filled', which its component does not have
+DrawerItem.dc.html  line 31
+    reads 'width', which its component does not have
+Scrim.dc.html  line 16
+    reads 'shown', which its component does not have
+Scrim.dc.html  line 16
+    reads 'onClick', which its component does not have
+SuggestionRow.dc.html  line 22
+    reads 'ix', which its component does not have
+CheckRow.dc.html  line 23
+    reads 'ix', which its component does not have
+257 type errors · 3.4 s

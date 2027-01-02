@@ -1,0 +1,597 @@
+{
+ "button": {
+  "props": {
+   "label": "config.label",
+   "text?": "config.text",
+   "checked?": "config.checked",
+   "state?": "config.state",
+   "announce?": "config.announce"
+  },
+  "children": {},
+  "must": [
+   "action"
+  ],
+  "may": []
+ },
+ "logo": {
+  "props": {
+   "label": "config.label",
+   "playing": "computed.playing"
+  },
+  "children": {},
+  "must": [
+   "action?"
+  ],
+  "may": []
+ },
+ "text": {
+  "props": {
+   "text": "config.text"
+  },
+  "children": {},
+  "must": [],
+  "may": []
+ },
+ "switch": {
+  "props": {
+   "label": "config.label",
+   "value": "computed.value",
+   "next": "computed.next",
+   "options": "computed.options"
+  },
+  "children": {},
+  "must": [],
+  "may": [
+   "setParams"
+  ]
+ },
+ "find": {
+  "props": {
+   "placeholder": "config.placeholder",
+   "open": "computed.open",
+   "value": "computed.value"
+  },
+  "children": {},
+  "must": [],
+  "may": [
+   "setParams",
+   "openFind",
+   "closeFind"
+  ]
+ },
+ "detail": {
+  "props": {
+   "title": "config.title",
+   "subtitle?": "config.subtitle",
+   "image?": "config.image",
+   "meta?": "config.meta",
+   "progress?": "config.progress",
+   "badge?": "config.badge",
+   "heading?": "config.heading"
+  },
+  "children": {
+   "link?": "config.link"
+  },
+  "must": [],
+  "may": []
+ },
+ "detailItem": {
+  "props": {},
+  "children": {
+   "detail": "config.detail"
+  },
+  "must": [],
+  "may": []
+ },
+ "seek": {
+  "props": {
+   "label": "config.label",
+   "positionMs": "computed.positionMs",
+   "durationMs?": "computed.durationMs"
+  },
+  "children": {},
+  "must": [],
+  "may": [
+   "seek"
+  ]
+ },
+ "header": {
+  "props": {
+   "title?": "needs.title",
+   "progress": "needs.progress"
+  },
+  "children": {
+   "items": "config.items",
+   "detail?": "config.detail"
+  },
+  "must": [],
+  "may": [
+   "scroll"
+  ]
+ },
+ "frontHeader": {
+  "props": {
+   "title": "config.title",
+   "expanded": "needs.expanded"
+  },
+  "children": {
+   "items": "config.items"
+  },
+  "must": [],
+  "may": [
+   "toggleExpanded"
+  ]
+ },
+ "option": {
+  "props": {
+   "value": "computed.value",
+   "label": "computed.label",
+   "selected": "computed.selected"
+  },
+  "children": {},
+  "must": [],
+  "may": [
+   "setParams",
+   "toggleParam"
+  ]
+ },
+ "paramControl": {
+  "props": {
+   "type": "computed.type",
+   "axis?": "computed.axis",
+   "label?": "computed.label",
+   "description?": "computed.description",
+   "placeholder?": "computed.placeholder",
+   "min?": "computed.min",
+   "max?": "computed.max",
+   "step?": "computed.step",
+   "value": "computed.value",
+   "pending": "computed.pending",
+   "summary": "computed.summary",
+   "more?": "computed.more"
+  },
+  "children": {
+   "options": "computed.options"
+  },
+  "must": [],
+  "may": [
+   "setParams",
+   "openMore",
+   "toggleParam",
+   "applyParams",
+   "discardParams",
+   "editParam",
+   "openOverlay"
+  ]
+ },
+ "paramControlItem": {
+  "props": {
+   "type": "computed.type",
+   "axis?": "computed.axis",
+   "label?": "computed.label",
+   "description?": "computed.description",
+   "placeholder?": "computed.placeholder",
+   "min?": "computed.min",
+   "max?": "computed.max",
+   "step?": "computed.step",
+   "value": "computed.value",
+   "pending": "computed.pending",
+   "summary": "computed.summary",
+   "more?": "computed.more"
+  },
+  "children": {
+   "options": "computed.options"
+  },
+  "must": [],
+  "may": [
+   "setParams",
+   "openMore",
+   "toggleParam",
+   "applyParams",
+   "discardParams",
+   "editParam",
+   "openOverlay"
+  ]
+ },
+ "paramControlRow": {
+  "props": {
+   "label?": "computed.label",
+   "pending": "computed.pending"
+  },
+  "children": {
+   "controls": "config.controls"
+  },
+  "must": [],
+  "may": [
+   "applyParams",
+   "discardParams"
+  ]
+ },
+ "paramControlMore": {
+  "props": {
+   "title?": "computed.title"
+  },
+  "children": {
+   "rows": "computed.rows"
+  },
+  "must": [],
+  "may": [
+   "closeMore"
+  ]
+ },
+ "card": {
+  "props": {
+   "title": "data.title",
+   "subtitle?": "data.subtitle",
+   "image?": "data.image",
+   "shape": "data.shape",
+   "progress?": "data.progress",
+   "badge?": "data.badge",
+   "dot?": "data.dot",
+   "dimmed?": "data.dimmed",
+   "label?": "computed.label",
+   "placeholder": "computed.placeholder"
+  },
+  "children": {},
+  "must": [
+   "action?"
+  ],
+  "may": []
+ },
+ "row": {
+  "props": {
+   "title": "data.title",
+   "subtitle?": "data.subtitle",
+   "image?": "data.image",
+   "shape": "data.shape",
+   "progress?": "data.progress",
+   "badge?": "data.badge",
+   "dot?": "data.dot",
+   "dimmed?": "data.dimmed",
+   "number?": "data.number",
+   "done?": "data.done",
+   "past?": "data.past",
+   "note?": "data.note",
+   "label?": "computed.label",
+   "placeholder": "computed.placeholder",
+   "current": "computed.current"
+  },
+  "children": {
+   "more?": "needs.more",
+   "actions?": "needs.actions"
+  },
+  "must": [
+   "action?",
+   "move?"
+  ],
+  "may": []
+ },
+ "feature": {
+  "props": {
+   "title": "data.title",
+   "subtitle?": "data.subtitle",
+   "image?": "data.image",
+   "shape": "data.shape",
+   "progress?": "data.progress",
+   "badge?": "data.badge",
+   "dot?": "data.dot",
+   "dimmed?": "data.dimmed",
+   "description?": "data.description",
+   "reason?": "data.reason",
+   "label?": "computed.label",
+   "placeholder": "computed.placeholder"
+  },
+  "children": {
+   "more?": "needs.more",
+   "actions?": "needs.actions"
+  },
+  "must": [
+   "action?"
+  ],
+  "may": []
+ },
+ "shelf": {
+  "props": {
+   "title": "data.title",
+   "subtitle?": "data.subtitle",
+   "placeholder": "computed.placeholder"
+  },
+  "children": {
+   "entries": "data.entries"
+  },
+  "must": [
+   "action?"
+  ],
+  "may": []
+ },
+ "line": {
+  "props": {
+   "title": "data.title",
+   "note?": "data.note",
+   "current": "computed.current",
+   "ahead": "computed.ahead"
+  },
+  "children": {},
+  "must": [
+   "action?"
+  ],
+  "may": []
+ },
+ "group": {
+  "props": {
+   "title": "computed.title"
+  },
+  "children": {
+   "items": "computed.items",
+   "action?": "computed.action"
+  },
+  "must": [],
+  "may": []
+ },
+ "contentState": {
+  "props": {
+   "state": "computed.state",
+   "text?": "computed.text",
+   "retry?": "computed.retry"
+  },
+  "children": {
+   "action?": "computed.action"
+  },
+  "must": [],
+  "may": [
+   "retry"
+  ]
+ },
+ "content": {
+  "props": {
+   "index": "computed.index"
+  },
+  "children": {
+   "groups": "computed.groups",
+   "state?": "computed.state",
+   "banner?": "computed.banner"
+  },
+  "must": [],
+  "may": []
+ },
+ "backLayer": {
+  "props": {
+   "expanded": "state.expanded",
+   "headerHidden": "state.headerHidden",
+   "scroll": "state.scroll",
+   "regions": "computed.regions"
+  },
+  "children": {
+   "header": "config.header",
+   "actions?": "config.actions",
+   "controls?": "config.controls",
+   "panel?": "config.panel",
+   "panelActions?": "config.panelActions",
+   "more?": "computed.more"
+  },
+  "must": [],
+  "may": [
+   "scroll",
+   "toggleExpanded"
+  ]
+ },
+ "frontLayer": {
+  "props": {
+   "scroll": "state.scroll",
+   "position": "computed.position",
+   "top": "computed.top"
+  },
+  "children": {
+   "header": "config.header",
+   "content": "config.content"
+  },
+  "must": [],
+  "may": [
+   "scroll"
+  ]
+ },
+ "backdropPage": {
+  "props": {},
+  "children": {
+   "back": "config.back",
+   "front": "config.front"
+  },
+  "must": [],
+  "may": []
+ },
+ "appBarPage": {
+  "props": {
+   "scroll": "state.scroll"
+  },
+  "children": {
+   "header": "config.header",
+   "content?": "config.content",
+   "body?": "config.body",
+   "controls?": "config.controls"
+  },
+  "must": [],
+  "may": [
+   "scroll"
+  ]
+ },
+ "playerPage": {
+  "props": {
+   "scroll": "state.scroll"
+  },
+  "children": {
+   "header": "config.header",
+   "content?": "config.content",
+   "body?": "config.body",
+   "controls?": "config.controls",
+   "sheet": "config.sheet"
+  },
+  "must": [],
+  "may": [
+   "scroll"
+  ]
+ },
+ "pageSheet": {
+  "props": {
+   "expanded": "state.expanded",
+   "away?": "state.away",
+   "follows": "computed.follows"
+  },
+  "children": {
+   "paramControl?": "config.paramControl",
+   "content": "config.content",
+   "follow?": "computed.follow"
+  },
+  "must": [],
+  "may": [
+   "toggleExpanded",
+   "setFollow"
+  ]
+ },
+ "sheetLayer": {
+  "props": {
+   "label": "config.label",
+   "open": "state.open",
+   "form": "computed.form",
+   "side?": "computed.side",
+   "peekPlace?": "computed.peekPlace"
+  },
+  "children": {
+   "peek": "config.peek",
+   "page": "computed.page"
+  },
+  "must": [],
+  "may": [
+   "openLayer",
+   "closeLayer"
+  ]
+ },
+ "peek": {
+  "props": {
+   "open": "needs.open"
+  },
+  "children": {
+   "header": "config.header"
+  },
+  "must": [],
+  "may": [
+   "openLayer",
+   "closeLayer"
+  ]
+ },
+ "drawerLayer": {
+  "props": {
+   "label": "config.label",
+   "open": "state.open"
+  },
+  "children": {
+   "page": "computed.page"
+  },
+  "must": [],
+  "may": [
+   "openLayer",
+   "closeLayer"
+  ]
+ },
+ "fullscreenLayer": {
+  "props": {
+   "label": "config.label",
+   "open": "state.open"
+  },
+  "children": {
+   "page": "computed.page"
+  },
+  "must": [],
+  "may": [
+   "openLayer",
+   "closeLayer"
+  ]
+ },
+ "dialog": {
+  "props": {
+   "title?": "config.title",
+   "body?": "config.body",
+   "confirm": "config.confirm"
+  },
+  "children": {},
+  "must": [
+   "action"
+  ],
+  "may": [
+   "closeOverlay"
+  ]
+ },
+ "menu": {
+  "props": {
+   "sentBy?": "state.sentBy"
+  },
+  "children": {
+   "items": "config.items"
+  },
+  "must": [],
+  "may": [
+   "closeOverlay"
+  ]
+ },
+ "snackbar": {
+  "props": {
+   "text": "config.text"
+  },
+  "children": {
+   "action?": "config.action"
+  },
+  "must": [],
+  "may": [
+   "closeOverlay"
+  ]
+ },
+ "destination": {
+  "props": {
+   "label": "config.label",
+   "selected": "computed.selected"
+  },
+  "children": {},
+  "must": [],
+  "may": [
+   "switchDeck",
+   "reselectDeck"
+  ]
+ },
+ "navigation": {
+  "props": {
+   "expanded": "state.expanded",
+   "labelsHidden": "state.labelsHidden",
+   "visible": "computed.visible"
+  },
+  "children": {
+   "items?": "config.items",
+   "destinations": "computed.destinations"
+  },
+  "must": [],
+  "may": [
+   "toggleNavigation"
+  ]
+ },
+ "splash": {
+  "props": {},
+  "children": {},
+  "must": [],
+  "may": []
+ },
+ "app": {
+  "props": {
+   "dir": "computed.dir",
+   "covered": "computed.covered"
+  },
+  "children": {
+   "navigation": "config.navigation",
+   "layers": "config.layers",
+   "deck": "computed.deck",
+   "under?": "computed.under",
+   "overlays": "computed.overlays",
+   "splash?": "computed.splash",
+   "gate?": "computed.gate"
+  },
+  "must": [],
+  "may": []
+ }
+}
