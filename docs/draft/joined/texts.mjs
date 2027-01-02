@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 const R = new URL('../../../', import.meta.url), json = p => JSON.parse(readFileSync(new URL(p, R)));
 const args = (t, o) => Object.entries(o).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), t);
-const fix = (t, n, v, L) => { let s = t; const m = s.match(new RegExp(`^\\{${n}, plural, ([\\s\\S]*)\\}$`)); if (m) { const one = s.match(/one \{([^}]*)\}/), other = s.match(/other \{([^}]*)\}/); s = (v === 1 && one ? one : other)[1].replaceAll('#', new Intl.NumberFormat(L).format(v)); } return s.replace(new RegExp(`\\{${n}(, number)?\\}`, 'g'), new Intl.NumberFormat(L).format(v)); };
 export const made = (T, L) => {
   const pick = (v, cases, other) => `{${v}, select, ${Object.entries(cases).map(([k, t]) => `${k} {${t}}`).join(' ')} other {${other}}}`, tab = T['sheet.empty'], lyr = tab.match(/lyrics \{([^}]*)\}/)[1], none = tab.match(/other \{([^}]*)\}/)[1];
   const o = {
@@ -12,7 +11,8 @@ export const made = (T, L) => {
     'search.header': pick('query', { none: T['header.count'] }, T['search.results']),
     'settings.network': pick('wifiOnly', { true: T['settings.wifiOnly'] }, T['settings.anyNetwork']),
     'settings.shown': T['settings.librarySummary'].replace('yes {', 'true {'),
-    'sleep.label': pick('sleep', { timer: T['sleep.running'], trackEnd: T['sleep.runningTrackEnd'] }, T['sleep.timer']),
+    'sleep.label': pick('sleep', { off: T['sleep.timer'], trackEnd: T['sleep.runningTrackEnd'] }, T['sleep.running']),
+    'sleep.option': pick('option', { trackEnd: T['sleep.trackEnd'], off: T['sleep.off'] }, T['sleep.minutes'].replace('{minutes,', '{option,')),
     'drawer.toggle': pick('expanded', { true: T['drawer.close'] }, T['drawer.open']),
     'player.playPause': pick('playing', { true: T['player.pause'] }, T['player.play']),
     'player.noLyrics': pick('playing', { none }, lyr),
@@ -22,9 +22,6 @@ export const made = (T, L) => {
   };
   for (const [k, n] of [['en', 'English'], ['fi', 'Suomi'], ['de', 'Deutsch'], ['pt', 'Português'], ['he', 'עברית']]) o['language.' + k] = n;
   for (const n of [100, 115, 130, 150]) o['percent.' + n] = args(T['pref.percent'], { percent: n });
-  for (const n of [0.8, 1, 1.2, 1.5, 1.75, 2]) o['speed.' + n] = fix(T['player.speedValue'], 'speed', n, L);
-  for (const n of [10, 15, 30]) o['seconds.' + n] = fix(T['settings.seconds'], 'seconds', n, L);
-  for (const n of [15, 30, 45, 60]) o['sleep.' + n] = fix(T['sleep.minutes'], 'minutes', n, L);
   return o;
 };
 export const TEXTS = {}, MADE = {};

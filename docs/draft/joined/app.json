@@ -25,13 +25,15 @@
     "reducedMotion": { "label": "pref.reducedMotion", "about": "pref.reducedMotion.about", "statePolicy": { "value": { "default": false } } },
     "speed": {
       "label": "pref.speed",
-      "options": { "0.8": "speed.0.8", "1": "speed.1", "1.2": "speed.1.2", "1.5": "speed.1.5", "1.75": "speed.1.75", "2": "speed.2" },
+      "options": [0.8, 1, 1.2, 1.5, 1.75, 2],
+      "option": { "text": "player.speedValue", "args": { "speed": "$option" } },
       "range": [0.8, 2], "step": 0.05,
       "statePolicy": { "value": { "default": 1 } }
     },
     "skipSeconds": {
       "label": "pref.skipSeconds",
-      "options": { "10": "seconds.10", "15": "seconds.15", "30": "seconds.30" },
+      "options": [10, 15, 30],
+      "option": { "text": "settings.seconds", "args": { "seconds": "$option" } },
       "range": [10, 30], "step": 5,
       "statePolicy": { "value": { "default": 15 } }
     },
@@ -83,6 +85,7 @@
 
     "library": {
       "title": "deck.library",
+      "actions": { "goSearch": { "label": "requests.goSearch", "does": { "open": "search" } } },
       "back": { "shows": ["navigation", "search", "account", "tab"] },
       "statePolicy": {
         "tab": { "default": "music" },
@@ -103,7 +106,7 @@
             "entries": {
               "data": { "from": "library", "with": ["tab", "filters", "showEveryone"] },
               "empty": { "text": "library.empty", "args": { "tab": "$tab" } },
-              "offers": "search"
+              "offers": "goSearch"
             }
           },
           "back": { "shows": ["filters", "view"] },
@@ -121,7 +124,7 @@
             "entries": {
               "data": { "from": "library", "with": ["tab", "filters", "showEveryone"] },
               "empty": { "text": "library.empty", "args": { "tab": "$tab" } },
-              "offers": "search"
+              "offers": "goSearch"
             }
           },
           "back": { "shows": ["filters"] },
@@ -258,11 +261,8 @@
       },
       "sleep": {
         "label": { "text": "sleep.label", "args": { "sleep": "$sleep", "minutes": "$minutesLeft", "unit": "$current.unit" } },
-        "options": {
-          "15": "sleep.15", "30": "sleep.30", "45": "sleep.45", "60": "sleep.60",
-          "trackEnd": { "text": "sleep.trackEnd", "args": { "unit": "$current.unit" } },
-          "off": "sleep.off"
-        },
+        "options": [15, 30, 45, 60, "trackEnd", "off"],
+        "option": { "text": "sleep.option", "args": { "option": "$option", "unit": "$current.unit" } },
         "statePolicy": { "value": { "default": "off" } }
       }
     },

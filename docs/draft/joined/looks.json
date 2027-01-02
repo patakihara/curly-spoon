@@ -1,0 +1,192 @@
+{
+ "about": "What the app components say, for the run only: which bare component, where each thing goes, and which of several shows now. In the real app this is in the app components.",
+ "pages": {
+  "browse": {
+   "back": {"header": ["navigation", {"by": "$backOpen", "is": {"false": ["search"]}}, "account"], "controls": ["category"], "panel": ["period"]},
+   "front": {"header": [], "collapse": "partial", "list": {"shows": "default", "noPress": [], "rows": ["keep", "request"]}},
+   "motion": {"f": {"motion": "swap"}, "period": {"motion": "swap"}},
+   "drawn": "backdrop"
+  },
+  "library": {
+   "back": {
+    "header": ["navigation", {"by": "$backOpen", "is": {"false": ["search"], "true": ["tab.label"]}}, "account"],
+    "controls": [{"by": "$backOpen", "is": {"false": ["tab"]}}],
+    "panel": ["filters.kind", "view", "filters.sort", "filters.rest"],
+    "panelActions": ["filters.clear"]
+   },
+   "front": {
+    "header": [
+     {"by": "$backOpen", "is": {"false": [{"by": "$filters.narrowing", "is": {"0": [], "otherwise": ["filters.narrowing"]}}]}},
+     {"by": "$backOpen", "is": {"false": ["reveal"]}}
+    ],
+    "collapse": {"by": "width", "is": {"narrow": "full", "wide": "partial"}},
+    "list": {"by": "$tab", "is": {"requests": "list", "otherwise": {"by": "$view", "is": ["grid", "list"]}}, "noPress": ["list"]}
+   },
+   "motion": {
+    "tab": {"axis": true, "motion": "slide"},
+    "kind": {"motion": "swap"},
+    "genre": {"motion": "swap"},
+    "year": {"motion": "swap"},
+    "sort": {"motion": "swap"},
+    "view": {"motion": "swap"},
+    "years": {"motion": "swap"},
+    "published": {"motion": "swap"},
+    "downloaded": {"motion": "swap"}
+   },
+   "drawn": "backdrop"
+  },
+  "search": {
+   "back": {
+    "header": [
+     {"by": "$query.typing", "is": {"false": [{"by": "width", "is": {"narrow": ["navigation"]}}]}},
+     {"use": "query", "name": "search"},
+     {"by": "$query.typing", "is": {"false": ["account"], "true": [{"by": "width", "is": {"wide": ["account"]}}]}}
+    ],
+    "controls": ["category"],
+    "panel": ["query.options"]
+   },
+   "front": {
+    "header": [{"by": "$backOpen", "is": {"false": [{"use": "view", "steps": true}]}}],
+    "collapse": "full",
+    "list": {
+     "by": "$view",
+     "is": ["list", "grid"],
+     "noPress": [],
+     "rows": [
+      {"by": "$featured", "is": {"true": [{"use": "play", "name": "playTop", "words": "search.playItem"}]}},
+      "request",
+      {"by": "$reason", "is": {"absent": ["subscribe"]}}
+     ]
+    }
+   },
+   "drawn": "backdrop"
+  },
+  "player": {
+   "back": {
+    "header": ["leave.collapse", "more"],
+    "body": [
+     {"use": "track", "show": {"title": {"first": "$title", "else": "player.nothing"}, "subtitle": "$subtitle", "image": "$image"}, "name": "track"},
+     {"use": "position", "name": "seek"},
+     "shuffle",
+     "speed",
+     {"use": "previous"},
+     {"use": "rewind", "name": "back"},
+     "playPause",
+     "next",
+     "forward",
+     "repeat",
+     "sleep",
+     {
+      "use": "about",
+      "show": {"heading": "$heading", "title": "$name", "subtitle": "$text", "image": "$image", "link": {"opens": "$item", "label": "$go"}},
+      "name": "about"
+     }
+    ]
+   },
+   "front": {"list": {"shows": {"by": "$tab", "is": ["queue", "lyrics", "related"]}, "noPress": []}},
+   "motion": {"tab": {"axis": true, "motion": "slide"}},
+   "drawn": "player"
+  },
+  "recent": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "nowPlaying"},
+  "saved": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "nowPlaying"},
+  "settings": {
+   "back": {"header": ["leave.up"]},
+   "front": {"list": {"shows": "default", "noPress": []}, "actions": ["playback", "downloads", "library", "appearance"]},
+   "drawn": "appBar"
+  },
+  "playback": {"back": {"header": ["leave.back"]}, "front": {"controls": ["speed", "skipSeconds", "keepPlaying"]}, "drawn": "appBar", "in": "settings"},
+  "downloads": {
+   "back": {"header": ["leave.back"]},
+   "front": {"controls": ["wifiOnly", "autoDownload", "quality"], "body": ["used", "removeDownloads"], "list": {"shows": "default", "noPress": ["default"]}},
+   "drawn": "appBar",
+   "in": "settings"
+  },
+  "librarySettings": {"back": {"header": ["leave.back"]}, "front": {"controls": ["showEveryone", "libraryView"]}, "drawn": "appBar", "in": "settings"},
+  "appearance": {"back": {"header": ["leave.back"]}, "front": {"controls": ["theme", "locale", "textScale", "reducedMotion"]}, "drawn": "appBar", "in": "settings"},
+  "Fliboo": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "Granto": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "Pesquil": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "Wumbel": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "Zorrit": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "Quimbo": {"back": {"header": ["leave.back"]}, "front": {"list": {"shows": "default", "noPress": []}}, "drawn": "appBar", "in": "settings"},
+  "menu": {"back": {"header": ["logo"]}, "front": {"body": ["listenNow", "settings", "account"]}, "drawn": "appBar"},
+  "account": {"back": {"header": ["leave.close"]}, "front": {"body": [{"use": "person", "show": null, "name": "detail"}, "text", "signOut"]}, "drawn": "appBar"},
+  "shelfPage": {
+   "back": {"header": ["leave.back"], "panel": [{"use": "sort"}]},
+   "front": {"header": [{"use": "find", "folds": true}], "collapse": "partial", "list": {"shows": "default", "noPress": ["default"]}},
+   "motion": {"sort": {"motion": "swap"}},
+   "drawn": "backdrop"
+  },
+  "person": {
+   "back": {
+    "header": ["leave.back"],
+    "about": {"title": "$title", "subtitle": "$subtitle", "image": "$image", "meta": {"text": "counts"}},
+    "actions": [{"by": "$queued", "is": {"nothing": ["play"], "some": ["playNext"], "all": ["playLast"]}}],
+    "controls": ["tab"],
+    "panel": ["filters.sort", "filters.rest"]
+   },
+   "front": {
+    "header": [{"use": "find", "folds": true}],
+    "collapse": "partial",
+    "list": {"by": "$tab", "is": ["collections", "tracks", "related"], "noPress": ["collections", "related"]}
+   },
+   "motion": {"section": {"axis": true, "motion": "slide"}, "sort": {"motion": "swap"}, "when": {"motion": "swap"}},
+   "drawn": "backdrop"
+  },
+  "collection": {
+   "back": {
+    "header": [
+     "leave.close",
+     "menu",
+     {"use": "find", "folds": true},
+     {
+      "by": "$type",
+      "is": {"podcast": [], "series": ["play"], "otherwise": [{"by": "$queued", "is": {"nothing": ["play"], "some": ["play", "playNext"], "all": ["playLast"]}}]}
+     },
+     "request",
+     {"by": "$type", "is": {"podcast": ["subscribe"]}}
+    ],
+    "about": {"title": "$title", "subtitle": "$host", "image": "$image", "meta": "$facts", "link": {"opens": "$author", "label": "$author.title"}}
+   },
+   "front": {
+    "body": [
+     {"use": "about", "show": {"title": "", "badge": "$badge", "progress": "$progress", "link": {"opens": "$series", "label": "$seriesLine"}}, "name": "facts"},
+     {"use": "filters.order", "flips": ["orderNewest", "orderOldest"], "says": "current"}
+    ],
+    "list": {"shows": "default", "noPress": []}
+   },
+   "drawn": "appBar"
+  },
+  "episode": {
+   "back": {
+    "header": ["leave.close", "menu", {"by": "$queued", "is": {"nothing": ["play"], "some": ["play", "playNext"], "all": ["playLast"]}}],
+    "about": {"title": "$title", "image": "$image", "meta": "$facts", "link": {"opens": "$show", "label": "$show.title"}}
+   },
+   "front": {
+    "body": [
+     {"use": "about", "show": {"title": "", "badge": "$badge", "progress": "$progress"}, "name": "facts"},
+     "notesTitle",
+     "notes",
+     {"use": "notes", "flips": ["seeMore", "seeLess"], "says": "other"},
+     "moreTitle"
+    ],
+    "list": {"shows": "default", "noPress": ["default"]}
+   },
+   "drawn": "appBar"
+  },
+  "signIn": {"back": {"header": ["leave.back"]}, "front": {"body": ["message", "gateAction"]}, "drawn": "appBar"},
+  "welcome": {"back": {"header": ["leave.back"]}, "front": {"body": ["message", "gateAction"]}, "drawn": "appBar"}
+ },
+ "layers": {
+  "nowPlaying": {"drawn": "sheet", "base": "player", "hidesBar": true, "pageIds": ["player", "recent", "saved"]},
+  "settings": {
+   "drawn": "fullscreen",
+   "base": "home",
+   "pageIds": ["settings", "playback", "downloads", "librarySettings", "appearance", "Fliboo", "Granto", "Pesquil", "Wumbel", "Zorrit", "Quimbo"]
+  },
+  "menu": {"drawn": "drawer", "base": "home", "pageIds": ["menu"]},
+  "account": {"drawn": "fullscreen", "base": "home", "pageIds": ["account"]}
+ },
+ "menu": {"besides": ["request", "keep", "subscribe"]},
+ "drawer": {"title": "app.name", "shows": [{"use": "browse", "words": "drawer.listen", "name": "listenNow"}, "settings", "account"]}
+}

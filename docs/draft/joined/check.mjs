@@ -40,7 +40,7 @@ function path(p, s, w, more = []) {
 function values(v, s, w, more) { if (typeof v === 'string') { if (v[0] === '$') path(v.slice(1), s, w, more); } else if (Array.isArray(v)) v.forEach(x => values(x, s, w, more)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) k !== 'set' || typeof x !== 'object' || v.open ? values(x, s, w, more) : keys(x).forEach(n => { path(n, s, w); values(x[n], s, w, more); }); }
 const shows = (l, s, w) => (l || []).forEach(n => path(n.replace('$', ''), s, w + ' shows'));
 function parts(x, s, w) {
-  for (const [n, c] of Object.entries(x.choices || {})) { values({ ...c, data: 0 }, s, w + '.' + n); (c.data?.with || []).forEach(k => path(k, s, w + '.' + n)); }
+  for (const [n, c] of Object.entries(x.choices || {})) { values({ ...c, data: 0 }, s, w + '.' + n, ['option']); (c.data?.with || []).forEach(k => path(k, s, w + '.' + n)); }
   (x.filters?.data.with || []).forEach(k => path(k, s, w + '.filters'));
   for (const [n, l] of Object.entries(x.lists || {})) { const t = w + '.' + n; (l.data.with || []).forEach(k => path(k, s, t)); values([l.title, l.empty], s, t); if (l.offers) path(l.offers, s, t + ' offers'); values(l.move, s, t, ['moved', 'over', 'index']); values(l.each, s, t, ['index']); if (l.each?.press && !(l.each.press in l.each.actions)) bad(t, l.each.press); values(l.groupActions, s, t, ['more']); }
   values(x.actions, s, w);

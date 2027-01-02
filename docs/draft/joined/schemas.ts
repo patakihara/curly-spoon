@@ -69,7 +69,8 @@ export interface ChoiceConfig {
   label?: Words;
   about?: Words;
   hint?: Words;
-  options?: Named<Words>;
+  options?: Named<Words> | (string | number)[];
+  option?: Words;                                  // what each is called, where they are a list: '$option'
   several?: boolean;
   range?: [number, number | Path];
   step?: number;
