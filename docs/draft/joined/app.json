@@ -1,0 +1,529 @@
+{
+  "title": "app.name",
+  "statePolicy": {
+    "place": { "default": "browse" },
+    "over": { "default": null, "reactions": [{ "on": "leave", "set": "default" }, { "on": { "again": "place" }, "set": "default" }] },
+    "backOpen": { "default": false, "reactions": [{ "on": "leave", "set": "default" }, { "on": { "again": "place" }, "set": "default" }] }
+  },
+  "choices": {
+    "theme": {
+      "label": "pref.theme",
+      "options": { "light": "theme.light", "dark": "theme.dark", "system": "theme.system" },
+      "statePolicy": { "value": { "default": "dark" } }
+    },
+    "locale": {
+      "label": "pref.locale",
+      "options": { "en": "language.en", "fi": "language.fi", "de": "language.de", "pt": "language.pt", "he": "language.he" },
+      "statePolicy": { "value": { "default": "en" } }
+    },
+    "textScale": {
+      "label": "pref.textScale",
+      "options": { "1": "percent.100", "1.15": "percent.115", "1.3": "percent.130", "1.5": "percent.150" },
+      "range": [1, 1.5], "step": 0.05,
+      "statePolicy": { "value": { "default": 1 } }
+    },
+    "reducedMotion": { "label": "pref.reducedMotion", "about": "pref.reducedMotion.about", "statePolicy": { "value": { "default": false } } },
+    "speed": {
+      "label": "pref.speed",
+      "options": { "0.8": "speed.0.8", "1": "speed.1", "1.2": "speed.1.2", "1.5": "speed.1.5", "1.75": "speed.1.75", "2": "speed.2" },
+      "range": [0.8, 2], "step": 0.05,
+      "statePolicy": { "value": { "default": 1 } }
+    },
+    "skipSeconds": {
+      "label": "pref.skipSeconds",
+      "options": { "10": "seconds.10", "15": "seconds.15", "30": "seconds.30" },
+      "range": [10, 30], "step": 5,
+      "statePolicy": { "value": { "default": 15 } }
+    },
+    "keepPlaying": { "label": "pref.keepPlaying", "about": "pref.keepPlaying.about", "statePolicy": { "value": { "default": true } } },
+    "wifiOnly": { "label": "pref.wifiOnly", "about": "pref.wifiOnly.about", "statePolicy": { "value": { "default": true } } },
+    "autoDownload": { "label": "pref.autoDownload", "about": "pref.autoDownload.about", "statePolicy": { "value": { "default": false } } },
+    "quality": {
+      "label": "pref.quality",
+      "options": { "standard": "quality.standard", "high": "quality.high", "original": "quality.original" },
+      "statePolicy": { "value": { "default": "high" } }
+    },
+    "showEveryone": { "label": "pref.showEveryone", "about": "pref.showEveryone.about", "statePolicy": { "value": { "default": true } } },
+    "libraryView": {
+      "label": "pref.libraryView",
+      "options": { "grid": "view.gridShort", "list": "view.listShort" },
+      "statePolicy": { "value": { "default": "grid" } }
+    }
+  },
+  "navigation": {
+    "label": "drawer.toggle",
+    "shows": ["places", "settings", "account"],
+    "statePolicy": {
+      "expanded": { "default": false },
+      "labelsHidden": { "default": false, "reactions": [{ "on": "scrollDown", "set": true }, { "on": "scrollUp", "set": false }, { "on": "anything", "set": false }] }
+    }
+  },
+
+  "places": {
+    "browse": {
+      "title": "deck.browse",
+      "choices": {
+        "category": {
+          "options": { "all": "browse.all", "music": "browse.music", "audiobooks": "browse.audiobooks", "podcasts": "browse.podcasts" },
+          "statePolicy": { "value": { "default": "all" } }
+        },
+        "period": {
+          "label": "browse.period",
+          "options": { "halfYear": "browse.period.halfYear", "all": "browse.period.all" },
+          "statePolicy": { "value": { "default": "halfYear" } }
+        }
+      },
+      "lists": { "shelves": { "data": { "from": "home", "with": ["category", "period"] } } },
+      "back": { "shows": ["navigation", "search", "account", "category", "period"] },
+      "front": {
+        "title": { "text": "header.count", "args": { "label": "$category.label", "count": "$shelves.total" } },
+        "shows": ["shelves"]
+      }
+    },
+
+    "library": {
+      "title": "deck.library",
+      "back": { "shows": ["navigation", "search", "account", "tab"] },
+      "statePolicy": {
+        "tab": { "default": "music" },
+        "backOpen": { "reactions": [{ "on": { "again": "tab" }, "set": "toggle" }] }
+      },
+      "tabs": {
+        "music": {
+          "title": "library.music",
+          "filters": { "data": { "from": "libraryFilters", "with": ["tab"] } },
+          "choices": {
+            "view": {
+              "label": "library.layout",
+              "options": { "grid": "view.gridShort", "list": "view.listShort" },
+              "statePolicy": { "value": { "default": "$libraryView" } }
+            }
+          },
+          "lists": {
+            "entries": {
+              "data": { "from": "library", "with": ["tab", "filters", "showEveryone"] },
+              "empty": { "text": "library.empty", "args": { "tab": "$tab" } },
+              "offers": "search"
+            }
+          },
+          "back": { "shows": ["filters", "view"] },
+          "front": {
+            "title": { "text": "library.header", "args": { "tab": "$tab", "kind": "$filters.kind", "count": "$entries.total" } },
+            "shows": ["filters", "entries"]
+          }
+        },
+        "audiobooks": { "like": "music", "title": "library.audiobooks" },
+        "podcasts": { "like": "music", "title": "library.podcasts" },
+        "requests": {
+          "title": "library.requests",
+          "filters": { "data": { "from": "libraryFilters", "with": ["tab"] } },
+          "lists": {
+            "entries": {
+              "data": { "from": "library", "with": ["tab", "filters", "showEveryone"] },
+              "empty": { "text": "library.empty", "args": { "tab": "$tab" } },
+              "offers": "search"
+            }
+          },
+          "back": { "shows": ["filters"] },
+          "front": {
+            "title": { "text": "library.header", "args": { "tab": "$tab", "count": "$entries.total" } },
+            "shows": ["filters", "entries"]
+          }
+        }
+      }
+    },
+
+    "search": {
+      "title": "deck.search",
+      "choices": {
+        "query": {
+          "label": { "text": "search.suggested", "args": { "typed": "$query.typed" } },
+          "hint": "deck.search",
+          "data": { "from": "suggestions", "with": ["query.typed", "category"] },
+          "statePolicy": { "value": { "default": "", "waits": true, "inHistory": true } }
+        },
+        "category": {
+          "options": {
+            "all": "search.all", "songs": "search.kind.songs", "albums": "search.kind.albums", "artists": "search.kind.artists",
+            "playlists": "search.kind.playlists", "audiobooks": "search.kind.audiobooks", "podcasts": "search.kind.podcasts"
+          },
+          "statePolicy": { "value": { "default": "all", "reactions": [{ "on": { "again": "place" }, "set": "default" }] } }
+        },
+        "view": {
+          "options": { "list": "view.list", "grid": "view.grid" },
+          "statePolicy": { "value": { "default": "list" } }
+        }
+      },
+      "lists": {
+        "results": {
+          "data": { "from": "search", "with": ["query", "category"] },
+          "empty": { "text": "search.nothing", "args": { "query": "$query" } },
+          "offers": "allCategories",
+          "groupActions": { "seeAll": { "label": "search.seeAll", "does": { "set": { "category": "$more" } } } }
+        }
+      },
+      "actions": { "allCategories": { "label": "search.clearKind", "does": { "set": { "category": "all" } } } },
+      "back": { "shows": ["navigation", "query", "account", "category"] },
+      "front": {
+        "title": { "text": "search.header", "args": { "query": "$query", "label": "$category.label", "count": "$results.total" } },
+        "shows": ["view", "results"]
+      },
+      "statePolicy": {
+        "backOpen": { "reactions": [{ "on": { "type": "query" }, "set": true }, { "on": { "change": "query" }, "set": false }] },
+        "stack": { "reactions": [{ "on": "leave", "set": "default" }] }
+      }
+    }
+  },
+
+  "over": {
+    "settings": {
+      "title": "layer.settings",
+      "front": { "shows": ["playback", "downloads", "librarySettings", "appearance", "Fliboo", "Granto", "Pesquil", "Wumbel", "Zorrit", "Quimbo"] },
+      "pages": {
+        "playback": {
+          "title": "settings.playback",
+          "summary": { "text": "settings.playbackSummary", "args": { "speed": "$speed", "seconds": "$skipSeconds" } },
+          "front": { "shows": ["speed", "skipSeconds", "keepPlaying"] }
+        },
+        "downloads": {
+          "title": "settings.downloads",
+          "summary": { "text": "settings.network", "args": { "wifiOnly": "$wifiOnly" } },
+          "lists": {
+            "kept": {
+              "title": { "text": "downloads.used", "args": { "count": "$kept.count", "size": "$kept.size" } },
+              "data": { "from": "downloads" }
+            }
+          },
+          "actions": {
+            "removeDownloads": {
+              "label": "downloads.removeAll",
+              "asks": { "title": "downloads.confirmTitle", "text": "downloads.confirmBody", "confirm": "downloads.remove" },
+              "does": { "send": "removeDownloads", "with": { "these": "$kept.items" }, "done": { "say": "downloads.removed" } }
+            }
+          },
+          "front": { "shows": ["wifiOnly", "autoDownload", "quality", "kept", "removeDownloads"] }
+        },
+        "librarySettings": {
+          "title": "settings.library",
+          "summary": { "text": "settings.shown", "args": { "everyone": "$showEveryone", "view": "$libraryView" } },
+          "front": { "shows": ["showEveryone", "libraryView"] }
+        },
+        "appearance": {
+          "title": "settings.appearance",
+          "summary": { "text": "settings.appearanceSummary", "args": { "theme": "$theme", "locale": "$locale" } },
+          "front": { "shows": ["theme", "locale", "textScale", "reducedMotion"] }
+        },
+        "Fliboo": { "title": "dedede.fliboo", "lists": { "entries": { "data": { "from": "Fliboo" } } }, "front": { "shows": ["entries"] } },
+        "Granto": { "title": "dedede.granto", "lists": { "entries": { "data": { "from": "Granto" } } }, "front": { "shows": ["entries"] } },
+        "Pesquil": { "title": "dedede.pesquil", "lists": { "entries": { "data": { "from": "Pesquil" } } }, "front": { "shows": ["entries"] } },
+        "Wumbel": { "title": "dedede.wumbel", "lists": { "entries": { "data": { "from": "Wumbel" } } }, "front": { "shows": ["entries"] } },
+        "Zorrit": { "title": "dedede.zorrit", "lists": { "entries": { "data": { "from": "Zorrit" } } }, "front": { "shows": ["entries"] } },
+        "Quimbo": { "title": "dedede.quimbo", "lists": { "entries": { "data": { "from": "Quimbo" } } }, "front": { "shows": ["entries"] } }
+      }
+    },
+    "account": {
+      "title": "layer.account",
+      "data": { "me": { "from": "me" } },
+      "actions": { "signOut": { "label": "account.signOut", "does": { "set": { "signIn.passed": false } } } },
+      "front": { "shows": ["me", "signOut"] }
+    }
+  },
+
+  "gates": {
+    "signIn": {
+      "title": "gate.signIn.title",
+      "summary": "gate.signIn.text",
+      "actions": { "enter": { "label": "gate.signIn.button", "does": { "set": { "passed": true } } } },
+      "front": { "shows": ["enter"] },
+      "statePolicy": { "passed": { "default": true } }
+    },
+    "welcome": {
+      "title": "gate.onboarding.title",
+      "summary": "gate.onboarding.text",
+      "actions": { "enter": { "label": "gate.onboarding.button", "does": { "set": { "passed": true } } } },
+      "front": { "shows": ["enter"] },
+      "statePolicy": { "passed": { "default": true } }
+    }
+  },
+
+  "player": {
+    "nothing": { "type": "song", "title": "player.nothing" },
+    "choices": {
+      "position": { "label": "player.seek", "range": [0, "$current.duration"], "statePolicy": { "value": { "default": 0 } } },
+      "shuffle": { "label": "player.shuffle", "statePolicy": { "value": { "default": false } } },
+      "repeat": {
+        "label": "player.repeat",
+        "options": { "off": "repeat.off", "all": "repeat.all", "one": "repeat.one" },
+        "statePolicy": { "value": { "default": "off" } }
+      },
+      "sleep": {
+        "label": { "text": "sleep.label", "args": { "sleep": "$sleep", "minutes": "$minutesLeft", "unit": "$current.unit" } },
+        "options": {
+          "15": "sleep.15", "30": "sleep.30", "45": "sleep.45", "60": "sleep.60",
+          "trackEnd": { "text": "sleep.trackEnd", "args": { "unit": "$current.unit" } },
+          "off": "sleep.off"
+        },
+        "statePolicy": { "value": { "default": "off" } }
+      }
+    },
+    "actions": {
+      "playPause": { "label": { "text": "player.playPause", "args": { "playing": "$playing" } }, "does": { "do": "toggle" } },
+      "previous": { "label": "player.previous", "does": { "do": "previous" } },
+      "next": { "label": "player.next", "does": { "do": "next" } },
+      "skipBack": { "label": { "text": "player.seekBack", "args": { "seconds": "$skipSeconds" } }, "does": { "do": "skipBack", "with": { "seconds": "$skipSeconds" } } },
+      "skipForward": { "label": { "text": "player.seekForward", "args": { "seconds": "$skipSeconds" } }, "does": { "do": "skipForward", "with": { "seconds": "$skipSeconds" } } },
+      "clearNext": { "label": "queue.clear", "does": { "do": "clearNext", "done": { "say": "menu.queueCleared", "offers": "undo" } } },
+      "undo": { "label": "common.undo", "does": { "do": "undo" } }
+    },
+    "statePolicy": {
+      "open": { "default": false, "reactions": [{ "on": "leave", "set": "default" }] },
+      "stack": { "reactions": [{ "on": "open", "set": "default" }] }
+    },
+    "opensIn": "browse",
+    "page": {
+      "title": "layer.nowPlaying",
+      "back": { "shows": ["current", "position", "$current.playing", "recent", "saved"] },
+      "front": { "shows": ["tab"] },
+      "statePolicy": {
+        "tab": { "default": "queue" },
+        "backOpen": { "default": true, "reactions": [{ "on": { "change": "tab" }, "set": false }, { "on": { "again": "tab" }, "set": "toggle" }] }
+      },
+      "tabs": {
+        "queue": {
+          "title": "player.upNext",
+          "lists": {
+            "queue": {
+              "data": { "from": "queue", "with": ["player"] },
+              "empty": "player.nothing",
+              "each": {
+                "press": "play",
+                "actions": {
+                  "play": { "label": "menu.play", "does": { "do": "jumpTo", "with": { "index": "$index" } } },
+                  "playNext": { "label": "menu.playNext", "does": { "do": "moveNext", "with": { "index": "$index" } } },
+                  "remove": {
+                    "label": "menu.removeQueued",
+                    "does": { "do": "remove", "with": { "index": "$index" }, "done": { "say": "menu.removedQueued", "offers": "undo" } }
+                  }
+                }
+              },
+              "move": { "do": "move", "with": { "from": "$index", "to": "$over.index" } }
+            }
+          },
+          "front": { "shows": ["queue", "clearNext"] }
+        },
+        "lyrics": {
+          "title": "player.lyrics",
+          "lists": { "lyrics": { "data": { "from": "lyrics", "with": ["current.lyrics"] }, "empty": { "text": "player.noLyrics", "args": { "playing": "$current.id" } } } },
+          "front": { "shows": ["lyrics"] }
+        },
+        "related": {
+          "title": "player.related",
+          "lists": { "related": { "data": { "from": "related", "with": ["current.id"] }, "empty": "player.nothing" } },
+          "front": { "shows": ["related"] }
+        }
+      },
+      "pages": {
+        "recent": { "title": "menu.recent", "lists": { "entries": { "data": { "from": "recent" } } }, "front": { "shows": ["entries"] } },
+        "saved": { "title": "menu.saved", "lists": { "entries": { "data": { "from": "saved" } } }, "front": { "shows": ["entries"] } }
+      }
+    }
+  },
+
+  "types": {
+    "playable": {
+      "fields": {
+        "id": "text", "title": "text", "subtitle": "text", "image": "image", "facts": "text?", "badge": "badge?", "dot": "text?", "domain": "text",
+        "songs": "[song]?", "begun": "flag?", "startAt": "number", "startMs": "number",
+        "missing": "text?", "waiting": "text?", "failed": "text?"
+      },
+      "actions": {
+        "play": {
+          "label": { "text": "play.label", "args": { "begun": "$begun" } },
+          "does": { "do": "playThese", "with": { "these": "$songs", "start": "$startAt", "position": "$startMs" } }
+        },
+        "playNext": { "label": "menu.playNext", "short": "action.playNext", "does": { "do": "addNext", "with": { "these": "$songs" } } },
+        "playLast": { "label": "menu.queue", "short": "action.playLast", "does": { "do": "addLast", "with": { "these": "$songs" } } },
+        "request": {
+          "label": { "text": "search.requestItem", "args": { "title": "$title" } },
+          "does": {
+            "send": "request", "with": { "id": "$missing" },
+            "done": { "say": "search.requested", "offers": { "label": "search.view", "does": { "open": "library", "set": { "tab": "requests" } } } },
+            "failed": { "say": "common.actionFailed" }
+          }
+        },
+        "cancelRequest": {
+          "label": "menu.cancelRequest",
+          "does": {
+            "send": "removeRequest", "with": { "id": "$waiting" },
+            "done": { "say": "menu.requestCancelled", "offers": "restoreRequest" },
+            "failed": { "say": "common.actionFailed" }
+          }
+        },
+        "retryRequest": { "label": "menu.retry", "does": { "send": "retryRequest", "with": { "id": "$failed" }, "failed": { "say": "common.actionFailed" } } },
+        "removeRequest": {
+          "label": "menu.removeRequest",
+          "does": {
+            "send": "removeRequest", "with": { "id": "$failed" },
+            "done": { "say": "menu.requestRemoved", "offers": "restoreRequest" },
+            "failed": { "say": "common.actionFailed" }
+          }
+        },
+        "copyLink": { "label": "menu.copyLink", "does": { "copyLink": "$id", "done": { "say": "menu.copied" }, "failed": { "say": "menu.copyFailed" } } }
+      },
+      "offered": { "restoreRequest": { "label": "common.undo", "does": { "send": "restoreRequest", "with": { "id": "$id" } } } }
+    },
+
+    "collection": {
+      "like": "playable",
+      "page": {
+        "choices": { "find": { "hint": { "text": "find.in", "args": { "what": "$title" } }, "statePolicy": { "value": { "default": "" } } } },
+        "filters": { "data": { "from": "collectionFilters", "with": ["id"] } },
+        "lists": {
+          "entries": {
+            "data": { "from": "collection", "with": ["id", "find", "filters"] },
+            "empty": { "text": "detail.empty", "args": { "reason": "$reason", "domain": "$domain" } },
+            "offers": "retryRequest",
+            "move": { "send": "move", "with": { "list": "$id", "id": "$moved.id", "over": "$over.id" }, "failed": { "say": "common.actionFailed" } }
+          }
+        },
+        "back": { "shows": ["item", "find"] },
+        "front": { "shows": ["filters", "entries"] }
+      },
+      "fields": { "reason": "text?" }
+    },
+    "album": { "like": "collection", "links": { "artist": { "to": "person", "label": "action.goToArtist" } } },
+    "playlist": { "like": "collection" },
+    "book": {
+      "like": "collection",
+      "fields": { "description": "text?", "seriesLine": "text?" },
+      "links": { "author": { "to": "person", "label": "action.goToAuthor" }, "series": { "to": "series", "label": "action.goToSeries" } }
+    },
+    "series": { "like": "collection", "links": { "author": { "to": "person", "label": "action.goToAuthor" } } },
+    "podcast": {
+      "like": "collection",
+      "fields": { "host": "text" },
+      "actions": { "subscribe": { "label": { "text": "podcast.subscribe", "args": { "subscribed": "$subscribed" } }, "does": { "toggle": "subscribed" } } },
+      "statePolicy": { "subscribed": { "default": false } }
+    },
+
+    "song": {
+      "like": "collection",
+      "fields": { "duration": "number", "unit": "text", "lyrics": "text", "outside": "text?", "about": "about?" },
+      "press": "play",
+      "playing": ["shuffle", "previous", "playPause", "next", "repeat", "sleep"],
+      "links": { "album": { "to": "album", "label": "action.goToAlbum" }, "artist": { "to": "person", "label": "action.goToArtist" } },
+      "actions": {
+        "keep": {
+          "label": { "text": "browse.addItem", "args": { "title": "$title" } },
+          "does": { "send": "keep", "with": { "id": "$outside" }, "done": { "say": "browse.added" }, "failed": { "say": "common.actionFailed" } }
+        }
+      }
+    },
+    "spoken": {
+      "like": "playable",
+      "fields": { "duration": "number", "unit": "text", "about": "about?" },
+      "playing": ["speed", "skipBack", "playPause", "skipForward", "sleep"]
+    },
+    "chapter": {
+      "like": "spoken",
+      "press": "play",
+      "links": { "book": { "to": "book", "label": "action.goToBook" }, "author": { "to": "person", "label": "action.goToAuthor" } }
+    },
+    "episode": {
+      "like": "spoken",
+      "fields": { "notes": "text" },
+      "links": { "show": { "to": "podcast", "label": "action.goToShow" } },
+      "page": {
+        "lists": { "more": { "title": "episode.moreFromShow", "data": { "from": "episode", "with": ["id"] } } },
+        "back": { "shows": ["item"] },
+        "front": { "shows": ["notes", "more"] }
+      }
+    },
+
+    "person": {
+      "like": "playable",
+      "fields": { "collectionCount": "number", "trackCount": "number" },
+      "page": {
+        "summary": { "text": "person.counts", "args": { "collections": "$collectionCount", "tracks": "$trackCount", "domain": "$domain" } },
+        "back": { "shows": ["item", "tab"] },
+        "statePolicy": {
+          "tab": { "default": "collections" },
+          "backOpen": { "reactions": [{ "on": { "again": "tab" }, "set": "toggle" }] }
+        },
+        "tabs": {
+          "collections": {
+            "title": { "text": "person.collections", "args": { "domain": "$domain" } },
+            "choices": { "find": { "hint": { "text": "find.in", "args": { "what": "$title" } }, "statePolicy": { "value": { "default": "" } } } },
+            "filters": { "data": { "from": "personFilters", "with": ["id", "tab"] } },
+            "lists": { "entries": { "data": { "from": "person", "with": ["id", "tab", "find", "filters"] } } },
+            "back": { "shows": ["filters"] },
+            "front": { "title": "$filters.sort.label", "shows": ["find", "entries"] }
+          },
+          "tracks": { "like": "collections", "title": { "text": "person.tracks", "args": { "domain": "$domain" } } },
+          "related": { "like": "collections", "title": "person.similar", "front": { "title": "$title", "shows": ["find", "entries"] } }
+        }
+      }
+    },
+
+    "shelf": {
+      "fields": { "id": "text", "title": "text", "subtitle": "text", "entries": "[playable]" },
+      "page": {
+        "choices": {
+          "find": { "hint": { "text": "find.in", "args": { "what": "$title" } }, "statePolicy": { "value": { "default": "" } } },
+          "sort": {
+            "label": "panel.sort",
+            "options": { "suggested": "shelf.sort.suggested", "name": "sort.name" },
+            "statePolicy": { "value": { "default": "suggested" } }
+          }
+        },
+        "lists": { "entries": { "data": { "from": "shelf", "with": ["id", "sort", "find"] } } },
+        "back": { "shows": ["sort"] },
+        "front": { "title": { "text": "content.count", "args": { "count": "$entries.total" } }, "shows": ["find", "entries"] }
+      }
+    },
+    "line": {
+      "fields": { "id": "text", "title": "text", "at": "number" },
+      "press": "jump",
+      "actions": { "jump": { "label": "$title", "does": { "set": { "position": "$at" } } } }
+    },
+    "user": { "fields": { "id": "text", "title": "text", "subtitle": "text", "image": "image", "facts": "text" } },
+    "row": { "fields": { "id": "text", "title": "text", "image": "image?" } }
+  },
+
+  "sources": {
+    "home": { "path": ["/api/feed/home", "/api/feed", "/api/feed/shelves", "/api/feed/top", "/api/library/books", "/api/library/podcasts"], "gives": ["shelf"] },
+    "shelf": { "path": ["/api/feed/home", "/api/feed", "/api/feed/shelves", "/api/feed/top", "/api/library/books", "/api/library/podcasts"], "gives": ["album", "book", "podcast", "song", "person"] },
+    "library": { "path": "/v1/pages/library/items", "gives": ["person", "album", "playlist", "book", "series", "podcast", "song", "chapter", "episode"] },
+    "libraryFilters": { "path": "/v1/filters/library", "gives": "filters" },
+    "search": { "path": "/v1/pages/search/items", "gives": ["person", "album", "playlist", "book", "podcast", "song"] },
+    "suggestions": { "path": "/v1/suggest", "gives": "options" },
+    "collection": { "path": "/v1/collections/{id}/tracks", "gives": ["song", "chapter", "episode", "book"] },
+    "collectionFilters": { "path": "/v1/filters/collection", "gives": "filters" },
+    "person": { "path": "/v1/people/{id}/items", "gives": ["person", "album", "book", "podcast", "song", "chapter", "episode"] },
+    "personFilters": { "path": "/v1/filters/person", "gives": "filters" },
+    "episode": { "path": "/v1/episodes/{id}/more", "gives": ["episode"] },
+    "queue": { "path": "/v1/now-playing/queue", "gives": ["song", "chapter", "episode"] },
+    "lyrics": { "path": "/v1/now-playing/lyrics", "gives": ["line"] },
+    "related": { "path": "/v1/now-playing/related", "gives": ["album", "book", "podcast"] },
+    "recent": { "path": "/v1/pages/nowPlaying/recent/items", "gives": ["person", "album", "book"] },
+    "saved": { "path": "/v1/pages/nowPlaying/saved/items", "gives": ["person", "album", "book"] },
+    "downloads": { "path": "/v1/downloads/usage", "gives": ["row"] },
+    "me": { "path": "/v1/me", "gives": ["user"] },
+    "Fliboo": { "path": "/v1/pages/Dedede/Fliboo/items", "gives": ["row"] },
+    "Granto": { "path": "/v1/pages/Dedede/Granto/items", "gives": ["row"] },
+    "Pesquil": { "path": "/v1/pages/Dedede/Pesquil/items", "gives": ["row"] },
+    "Wumbel": { "path": "/v1/pages/Dedede/Wumbel/items", "gives": ["row"] },
+    "Zorrit": { "path": "/v1/pages/Dedede/Zorrit/items", "gives": ["row"] },
+    "Quimbo": { "path": "/v1/pages/Dedede/Quimbo/items", "gives": ["row"] }
+  },
+  "shortcuts": {
+    "Escape": { "back": true },
+    "Mod+1": { "open": "browse" },
+    "Mod+2": { "open": "library" },
+    "Mod+3": { "open": "search" },
+    "Mod+K": { "open": "player" }
+  },
+  "notice": { "ms": 3000, "withActionMs": 6000 },
+  "splash": { "minMs": 1000 },
+  "languages": { "en": "ltr", "fi": "ltr", "de": "ltr", "pt": "ltr", "he": "rtl" }
+}
