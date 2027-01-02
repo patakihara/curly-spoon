@@ -1,0 +1,66 @@
+{
+  "defaults": { "app": "phone", "bar": "bottomBar", "deck": "deckButton", "layer": "player", "page": "deckPage", "backLayer": "back", "frontLayer": "front", "control": "row", "filter": "row", "option": "chip", "action": "iconAction", "list": "grid", "group": "group", "entry": "card", "notice": "nothing" },
+
+  "phone": { "contract": "app", "bareComponent": "app", "page": ["page"], "navigation": ["bar"], "sheet": ["player"] },
+  "bottomBar": { "contract": "bar", "bareComponent": "navBar", "destinations": ["decks"] },
+  "deckButton": { "contract": "deck", "bareComponent": "navItem", "text": "$label", "icon": "$icon", "press": "open" },
+  "player": { "contract": "layer", "bareComponent": "sheetLayer", "openLabel": { "words": "nowPlaying.open" }, "closeLabel": { "words": "nowPlaying.close" }, "openPressed": "open", "close": "close", "peek": [{
+    "bareComponent": "nowPlaying", "label": { "words": "nowPlaying.open" }, "title": "$song.title", "subtitle": "$song.subtitle", "image": "$song.image", "open": "open", "controls": ["playPause", "next", "forward"] }] },
+
+  "deckPage": { "contract": "page", "bareComponent": "backdropPage", "back": ["back"], "front": ["front"], "draws": { "back": "back", "front": "front" } },
+  "library": { "like": "deckPage", "draws": { "back": "libraryBack", "front": "libraryFront" } },
+
+  "back": { "contract": "backLayer", "bareComponent": "backLayer", "press": { "toggle": "$backOpen" }, "scroll": "scroll",
+    "header": [{ "bareComponent": "backHeader", "scroll": "scroll",
+      "start": [{ "show": "$app.menu", "if": "!$backOpen" }],
+      "middle": [{ "show": "$app.search", "if": "!$backOpen" }],
+      "end": [{ "show": "$app.account", "if": "!$backOpen" }, { "bareComponent": "iconButton", "icon": "close", "label": { "words": "action.close" }, "if": "$backOpen", "press": { "toggle": "$backOpen" } }] }],
+    "controls": ["tab"], "panel": ["controls", "filters"], "panelActions": ["actions"],
+    "draws": { "search": "searchButton", "tab": "tabs", "actions": "tonalAction" } },
+  "libraryBack": { "like": "back",
+    "header": { "title": [{ "bareComponent": "title", "text": "$tab.words", "size": "md", "if": "$backOpen" }] },
+    "draws": { "sort": "sortRow" } },
+
+  "front": { "contract": "frontLayer", "bareComponent": "frontLayer", "scroll": "scroll",
+    "header": [{ "bareComponent": "frontHeader", "press": { "toggle": "$backOpen" },
+      "start": [{ "bareComponent": "caret", "icon": "expand", "label": { "if": "$backOpen", "then": { "words": "backLayer.conceal" }, "else": { "words": "backLayer.reveal" } }, "press": { "toggle": "$backOpen" } }],
+      "title": [{ "bareComponent": "title", "text": "$title", "size": "sm" }],
+      "end": [{ "each": "texts", "bareComponent": "label" }, "actions"] }],
+    "content": ["list"], "index": [{ "show": "list", "as": "letters" }] },
+  "libraryFront": { "like": "front", "draws": { "list": { "by": "$view", "is": { "grid": "grid", "list": "rows" } } } },
+
+  "searchButton": { "contract": "action", "bareComponent": "searchField", "placeholder": "$label", "press": "does" },
+  "iconAction": { "contract": "action", "bareComponent": "iconButton", "icon": "$icon", "press": "does" },
+  "tonalAction": { "contract": "action", "bareComponent": "button", "text": "$label", "emphasis": "tonal", "press": "does" },
+
+  "row": { "contract": "control", "bareComponent": "panelRow", "text": { "if": "$picks=yesNo", "then": null, "else": "$label" },
+    "content": [{ "show": "self", "as": { "by": "$picks", "is": { "one": "chips", "several": "manyChips", "yesNo": "switch", "number": "range", "day": "dates" } } }],
+    "actions": [
+      { "bareComponent": "button", "if": "$waiting", "text": { "words": "params.apply" }, "emphasis": "tonal", "press": "apply" },
+      { "bareComponent": "button", "if": "$waiting", "text": { "words": "params.cancel" }, "emphasis": "text", "press": "discard" }] },
+  "sortRow": { "like": "row", "content": [{ "bareComponent": "dropdown", "text": "$words", "press": "offer" }] },
+  "tabs": { "contract": "control", "bareComponent": "tabBar", "options": ["options"], "draws": { "options": "tab" } },
+  "tab": { "contract": "option", "bareComponent": "tab", "text": "$label", "press": "pick" },
+  "chips": { "contract": "control", "bareComponent": "singleSelectChips", "options": ["options"] },
+  "chip": { "contract": "option", "bareComponent": "chip", "text": "$label", "press": "pick" },
+  "manyChips": { "contract": "control", "bareComponent": "multiSelectChips", "options": ["options"], "draws": { "options": "checkChip" },
+    "more": [{ "bareComponent": "chip", "if": "$more", "text": { "words": "more.open" }, "label": { "words": "more.open" }, "press": "openMore" }] },
+  "checkChip": { "contract": "option", "bareComponent": "multiSelectChip", "text": "$label", "press": "pick" },
+  "switch": { "contract": "control", "bareComponent": "toggleSwitch", "text": "$description", "value": "$now", "change": "set" },
+  "range": { "contract": "control", "bareComponent": "rangeField", "value": "$now", "fromLabel": { "words": "range.from" }, "toLabel": { "words": "range.to" }, "change": "set" },
+  "dates": { "contract": "control", "bareComponent": "dateField", "value": "$now", "fromLabel": { "words": "range.from" }, "toLabel": { "words": "range.to" }, "change": "set" },
+
+  "grid": { "contract": "list", "bareComponent": "gridLayout", "groups": ["groups"], "state": ["nothing"], "banner": ["stale"], "draws": { "groups": "cards", "stale": "stale" } },
+  "rows": { "contract": "list", "bareComponent": "listLayout", "groups": ["groups"], "state": ["nothing"], "banner": ["stale"], "draws": { "groups": "lines", "stale": "stale" } },
+  "cards": { "contract": "group", "bareComponent": "gridGroup", "items": ["entries"], "loading": { "if": "$list.status=loading", "then": true, "else": false } },
+  "lines": { "contract": "group", "bareComponent": "listGroup", "items": ["entries"], "indexed": "$list.letters", "action": ["actions"], "draws": { "entries": "line" } },
+  "letters": { "contract": "list", "bareComponent": "alphaIndex", "if": "$letters", "keys": "$letters" },
+  "card": { "contract": "entry", "bareComponent": "gridCard", "press": "press" },
+  "line": { "contract": "entry", "bareComponent": "listRow", "press": "press", "actions": ["actions"], "more": ["menu"], "draws": { "actions": "tonalAction" } },
+
+  "nothing": { "contract": "notice", "by": "$status", "is": { "empty": "empty", "error": "failed", "offline": "failed" } },
+  "empty": { "contract": "notice", "bareComponent": "emptyState", "action": ["actions"], "draws": { "actions": "tonalAction" } },
+  "failed": { "contract": "notice", "bareComponent": "errorState", "text": { "by": "$status", "is": { "error": { "words": "content.error" }, "offline": { "words": "content.offline" } } },
+    "retry": [{ "bareComponent": "button", "if": "$retry", "text": { "words": "common.retry" }, "emphasis": "tonal", "press": "retry" }] },
+  "stale": { "contract": "notice", "bareComponent": "staleBanner", "text": { "words": "content.stale" } }
+}

@@ -198,7 +198,7 @@
       "drawn": "appBar"
     },
     "signIn": { "back": { "header": [ "leave.back" ] }, "front": { "body": [ "message", "gateAction" ] }, "drawn": "appBar" },
-    "onboarding": { "back": { "header": [ "leave.back" ] }, "front": { "body": [ "message", "gateAction" ] }, "drawn": "appBar" }
+    "welcome": { "back": { "header": [ "leave.back" ] }, "front": { "body": [ "message", "gateAction" ] }, "drawn": "appBar" }
   },
   "layers": {
     "nowPlaying": { "drawn": "sheet", "base": "player", "hidesBar": true, "pageIds": [ "player", "recent", "saved" ] },

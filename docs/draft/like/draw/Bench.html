@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="./support.js"></script></head>
+<body><x-dc><helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>body{user-select:none;margin:0;background:#888}.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}*{caret-color:transparent}.field{border:0;outline:0;padding:0;background:transparent;color:inherit;font:inherit;min-width:0;pointer-events:none}.field::placeholder{color:var(--hint)}#mine *{box-sizing:border-box}#mine [dir=auto]{text-align:-webkit-match-parent;text-align:match-parent}#mine [data-mirror]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
+<div id="today" style="position:absolute;left:0;top:0;width:{{ w }}px;height:{{ h }}px;overflow:hidden;background:{{ fill }}"><sc-for list="{{ apps }}" as="a" hint-placeholder-count="0"><dc-import name="App" dc-props="{{ a.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for></div>
+<div id="mine" style="position:absolute;left:400px;top:0;width:{{ w }}px;height:{{ h }}px;overflow:hidden;background:{{ fill }}"></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  state = { apps: [], w: 360, h: 720, fill: '#000' };
+  async componentDidMount() {
+    const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url)).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
+    const load = async p => import(await blobOf(new URL(p, location.href).href)), get = p => fetch('./' + p).then(r => r.text());
+    const [CX, X] = await Promise.all([load('./platforms/web/context.js'), load('./platforms/web/examples.js')]);
+    const mods = await CX.loadModules(load, get), none = () => {};
+    const env = { mods, design: mods.design, comp: mods.comp, dark: matchMedia('(prefers-color-scheme: dark)'), own: { change: none, run: none, press: () => null, loop: none } };
+    const mine = await load('./_lib/redraw.js'); await mine.load(); this.mine = mine;
+    window.bench = {
+      // acts: what to do after the scene, as the app's own actions · only: 'today' or 'mine' draws just that one · all: every item, not the few the examples take
+      show: async (id, acts = [], o = {}) => {
+        const s = this.scene = X.runScene(id, env); this.only = o.only; if (!o.keep) { const m = document.getElementById('mine'); m.replaceChildren(); m.__kids = []; }
+        if (o.all) { const h = s.host; h.tree = () => mods.K.contractTree(h.model, h.specs, h.comp, { look: h.look(), measured: h.measured, data: o.times ? { ...h.dataSrc, get offline() { return h.dataSrc.offline; }, get(ref, q) { const d = h.dataSrc.get(ref, q); return ref.startsWith('content:') ? { ...d, items: d.items.flatMap(i => Array.from({ length: o.times }, (_, k) => ({ ...i, id: i.id + '~' + k }))) } : d; } } : h.dataSrc }); }
+        acts.forEach(a => s.act(a)); s.host.asked = a => window.bench.act(a); return this.draw();
+      },
+      act: async a => { this.scene.act(a); return this.draw(); }, scene: () => this.scene, last: () => mine.last
+    };
+    window.ready = true;
+  }
+  async draw() {
+    const s = this.scene, T = { core: 0, today: 0, mine: 0, passes: 0 }, stage = document.getElementById('mine');
+    for (let pass = 0; pass < 4; pass++) {
+      T.passes++; const a = performance.now(), props = s.props(); const b = performance.now();   // core's tree, and today's nodes made ready to draw
+      if (this.only !== 'mine') {
+        await new Promise(d => this.setState({ apps: [{ props }], w: s.width, h: s.height, fill: s.fill }, d)); void document.getElementById('today').offsetHeight; T.today += performance.now() - a;
+        if (this.only !== 'today') for (let k = 0; k < 200; k++) { await new Promise(d => requestAnimationFrame(() => setTimeout(d))); if (!document.querySelector('.sc-placeholder')) break; }
+      } else if (!pass) { stage.style.width = s.width + 'px'; stage.style.height = s.height + 'px'; stage.style.background = s.fill; }
+      if (this.only !== 'today') {
+        const h = s.host, c = performance.now(); h.changed = this.only ? false : h.changed; h.geometry(); const tree = this.only ? h.tree() : s.tree, d = performance.now();
+        this.mine.draw(stage, tree, h, props.dir, props.visuals.scheme); T.core += d - c; T.mine += performance.now() - c;
+        T.parts = { ...this.mine.last };
+      }
+      if (!s.host.changed) break;
+    }
+    return T;
+  }
+  renderVals() { return this.state; }
+}
+</script></body></html>

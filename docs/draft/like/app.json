@@ -43,7 +43,6 @@
   "decks": {
     "browse": {
       "label": { "text": "deck.browse" },
-      "url": "browse",
       "page": {
         "title": { "text": "deck.browse" },
         "data": { "shelves": "content:browse", "total": "content:browse.total" },
@@ -77,7 +76,6 @@
     },
     "library": {
       "label": { "text": "deck.library" },
-      "url": "library",
       "page": {
         "title": { "text": "deck.library" },
         "data": { "entries": "content:library", "total": "content:library.total", "filters": "library.filters" },
@@ -108,7 +106,7 @@
                 { "value": "requests", "label": { "text": "library.requests" } }
               ]
             },
-            "kind": { "value": "$kind", "label": { "text": "library.show" }, "options": { "from": "options:library.kind" } },
+            "kind": { "value": "$kind", "label": { "text": "library.show" }, "options": "options:library.kind" },
             "view": {
               "if": { "not": { "path": "$tab", "equals": "requests" } },
               "then": {
@@ -164,7 +162,6 @@
     },
     "search": {
       "label": { "text": "deck.search" },
-      "url": "search",
       "page": {
         "title": { "text": "deck.search" },
         "data": { "results": "content:search", "total": "content:search.total", "suggestions": { "from": "suggest", "with": { "prefix": "$q.typed" } } },
@@ -722,7 +719,6 @@
           }
         }
       },
-      "leadsTo": "$browse",
       "statePolicy": {
         "open": {
           "default": false,
@@ -732,12 +728,11 @@
             { "on": { "focused": "search" }, "set": "default", "side": "auto" }
           ]
         },
-        "stack": { "changes": [ { "on": "layerOpen", "set": "default" } ] }
+        "stack": { "changes": [ { "on": "layerOpen", "set": "default" } ], "opensOn": "$browse" }
       }
     },
     "settings": {
       "label": { "text": "layer.settings" },
-      "url": "settings",
       "page": {
         "title": { "text": "layer.settings" },
         "data": { "entries": "layer:Dedede:home" },
@@ -805,7 +800,6 @@
     },
     "account": {
       "label": { "text": "layer.account" },
-      "url": "account",
       "page": {
         "title": { "text": "layer.account" },
         "front": {
@@ -830,7 +824,6 @@
   },
   "gates": {
     "signIn": {
-      "url": "sign-in",
       "if": { "path": "$app.signedIn", "equals": false },
       "page": {
         "title": { "text": "gate.signIn.title" },
@@ -840,8 +833,7 @@
         }
       }
     },
-    "onboarding": {
-      "url": "welcome",
+    "welcome": {
       "if": { "path": "$app.onboarded", "equals": false },
       "page": {
         "title": { "text": "gate.onboarding.title" },

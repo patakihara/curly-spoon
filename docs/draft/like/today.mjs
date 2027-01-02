@@ -7,9 +7,10 @@ const json = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 export const TODAY = json('../../../app/app-config.json');
 const B = TODAY.buttons, sh = (name, more = {}) => ({ kind: 'shared', name, ...clean(more) }), nameWas = Object.fromEntries(Object.entries(PAGE_STATE).map(([a, b]) => [b, a]));
 let BE;
+const gateWas = k => k === 'welcome' ? 'onboarding' : k;
 const asked = (A, s) => Object.keys((A.sources[s] || {}).asks || {});
 const withWas = (A, s, c) => { const w = s.with || {}, same = asked(A, s.from).filter(k => c.state[k] && /^(options:|suggest$)/.test(s.from) && !(k in w)); const o = { ...Object.fromEntries(same.map(k => [k, '$' + k])), ...w }; return Object.keys(o).length ? map(o, x => valWas(x, c)) : undefined; };
-const optionsWas = (o, c) => o.from ? clean({ dataSource: o.from, params: withWas(c.app, o, c) }) : o.map(x => clean({ value: x.value, label: valWas(x.label, c), when: x.if && condWas(x.if, c) }));
+const optionsWas = (o, c) => typeof o === 'string' ? optionsWas({ from: o }, c) : o.from ? clean({ dataSource: o.from, params: withWas(c.app, o, c) }) : o.map(x => clean({ value: x.value, label: valWas(x.label, c), when: x.if && condWas(x.if, c) }));
 const sent = (A, src, n) => asked(A, src).includes(n) || String(A.sources[src]?.path).includes('{' + n + '}');
 const typeOf = (d, o) => o ? 'choice' : { string: 'text', boolean: 'flag', number: 'number' }[typeof d];
 function paramWas(n, x, p, c, A, src, look) {
@@ -128,7 +129,7 @@ export function config(A, WH, backend) {
   buttons.request = actionWas('request', E.request, cE);
   buttons.more = JSON.parse(JSON.stringify(B.more)); buttons.more.action.nav.overlay.items = actionsWas(Object.fromEntries(Object.entries(E).filter(([k]) => !WH.menu.leaves.includes(k))), cE);
   const layers = Object.entries(A.layers).map(([n, L]) => { const w = WH.layers[n], all = [[n === 'nowPlaying' ? 'player' : n, L.page, true], ...sub.filter(([k]) => WH.pages[k].in === n)], { open, stack } = L.statePolicy;
-    return clean({ id: layerWas(n), name: L.label.text, kind: w.drawn, linkTarget: L.leadsTo && { deck: L.leadsTo.slice(1) }, history: open.back ? 'record' : 'ignore', statePolicy: clean({ stack: stack && { reactions: changesWas(stack.changes) }, open: policy(open) }),
+    return clean({ id: layerWas(n), name: L.label.text, kind: w.drawn, linkTarget: stack?.opensOn && { deck: stack.opensOn.slice(1) }, history: open.back ? 'record' : 'ignore', statePolicy: clean({ stack: stack && { reactions: changesWas(stack.changes) }, open: policy(open) }),
       peek: w.drawn === 'sheet' ? TODAY.layers[0].peek : undefined, compact: w.hidesBar ? { hidesNavWhenOpen: true } : undefined,
       pages: { base: w.base, set: all.map(([k, p, base]) => pageWas(k, p, { layer: n, base, id: idWas(k, n) })) } }); });
   const BL = A.bar.actions.labels, nav = [['menu', false], ['menuClose', true]].map(([nm, e]) => ({ kind: 'button', name: nm, label: valWas(e ? BL.label.then : BL.label.else, c0), action: W.doesWas(BL.does, c0, ''), when: { all: [{ env: 'layout', equals: 'wide' }, { path: '$navigation.expanded', equals: e }] } }));
@@ -141,11 +142,11 @@ export function config(A, WH, backend) {
     navigation: { items: [...nav, ...['settings', 'account'].map(k => ({ ...actionWas(k, A.bar.actions[k], c0), when: { env: 'layout', equals: 'wide' } }))], statePolicy: map(A.bar.statePolicy, policy) },
     buttons, statePolicies: { back: own('back.'), front: own('front.scroll'), appBar: TODAY.statePolicies.appBar, find: own('front.find') },
     messages: { ms: A.notice.ms, withButtonMs: A.notice.withActionMs },
-    routes: { base: '/', deck: map(A.decks, d => d.url), layer: Object.fromEntries(Object.entries(A.layers).filter(([, l]) => l.url).map(([k, l]) => [layerWas(k), l.url])), params: 'top', gate: map(A.gates, g => g.url) },
+    routes: { base: '/', deck: map(A.decks, (d, k) => k), layer: Object.fromEntries(Object.entries(A.layers).filter(([, l]) => l.statePolicy.open.back).map(([k]) => [layerWas(k), k])), params: 'top', gate: Object.fromEntries(Object.keys(A.gates).map(k => [gateWas(k), k.replace(/[A-Z]/g, x => '-' + x.toLowerCase())])) },
     persist: TODAY.persist, shortcuts: Object.entries(A.keys).map(([keys, d]) => ({ keys, intent: d.leave ? { type: 'back', dismiss: true } : W.doesWas(d, c0, '').nav })),
     dataTypes: A.types, dataHandshakes: A.sources, locales: A.languages,
     prefs: Object.fromEntries(Object.entries(TODAY.prefs).map(([k]) => [k, { ...paramWas(k, settings[k], A.statePolicy[k], c0, A), ...(typeof A.statePolicy[k].default === 'number' ? { type: 'number' } : {}), default: A.statePolicy[k].default }])),
-    launch: A.splash, session: { initial: { signedIn: A.statePolicy.signedIn.default, onboarded: A.statePolicy.onboarded.default }, gates: Object.entries(A.gates).map(([id, g]) => ({ id, when: { signedIn: 'signedOut', onboarded: 'onboardingPending' }[g.if.path.slice(5)], page: pageWas(id, g.page, { id: 'gate/' + id }) })) },
+    launch: A.splash, session: { initial: { signedIn: A.statePolicy.signedIn.default, onboarded: A.statePolicy.onboarded.default }, gates: Object.entries(A.gates).map(([id, g]) => ({ id: gateWas(id), when: { signedIn: 'signedOut', onboarded: 'onboardingPending' }[g.if.path.slice(5)], page: pageWas(id, g.page, { id: 'gate/' + gateWas(id) }) })) },
   };
 }
 export const mine = () => config(json('app.json'), json('where.json'), json('backend.json'));

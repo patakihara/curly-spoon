@@ -1,0 +1,3 @@
+// node side.cjs <out> <names…>: today | trees | difference, for each
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100*Math.ceil((process.argv.length-3)/1),height:720}});const u=f=>'data:image/png;base64,'+fs.readFileSync('shots/'+f).toString('base64');
+await p.setContent('<body style="margin:0;display:flex;gap:8px;background:#888">'+process.argv.slice(3).flatMap(n=>['today','trees','diff'].map(k=>`<img src="${u(n+'-'+k+'.png')}">`)).join(''));await p.screenshot({path:process.argv[2]});await b.close()})()

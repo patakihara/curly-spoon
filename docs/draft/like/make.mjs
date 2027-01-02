@@ -7,7 +7,7 @@ const PLAY = JSON.stringify({ player: { type: 'playQueue', tracks: [{ bind: '$it
 const where = { pages: {}, layers: {} };
 // what a page's list is called
 const DATA = { browse: 'shelves', library: 'entries', search: 'results', shelfPage: 'entries', person: 'entries', collection: 'entries', episode: 'more', player: 'entries' };
-const src = (s, c) => { const w = s.params && Object.fromEntries(Object.entries(map(s.params, x => val(x, c))).filter(([k, v]) => v !== '$' + k)); return w && Object.keys(w).length ? { from: s.dataSource, with: w } : { from: s.dataSource }; };
+const src = (s, c) => { const w = s.params && Object.fromEntries(Object.entries(map(s.params, x => val(x, c))).filter(([k, v]) => v !== '$' + k)); return w && Object.keys(w).length ? { from: s.dataSource, with: w } : s.dataSource; };
 const options = (o, c) => o.dataSource ? src(o, c) : o.map(x => clean({ value: x.value, label: val(x.label, c), ...(x.when ? { if: cond(x.when, c) } : {}) }));
 const LOOK = ['axis', 'motion'];
 const control = (value, p, c) => clean({ value, label: val(p.label, c), placeholder: val(p.placeholder, c), description: val(p.description, c), options: p.options && options(p.options, c), min: p.min, max: p.max, step: p.step });
@@ -108,13 +108,13 @@ Object.assign(A.statePolicy, { signedIn: { default: J.session.initial.signedIn, 
 // the app's own actions, and the keys
 A.actions = { menu: { label: val(B.menu.label), does: { open: 'menu' } }, search: { label: { text: 'deck.search' }, does: { open: 'search', at: '$q' } }, account: { label: { text: 'account.open' }, does: { open: 'account' } } };
 for (const s of J.shortcuts) { const i = s.intent; A.keys[s.keys] = i.type === 'back' ? { leave: true } : W.does({ nav: i }, c0); }
-A.decks = {}; for (const d of J.decks) A.decks[d.id] = clean({ label: val(d.label), url: J.routes.deck[d.id], page: page(d.page, { deck: true }), statePolicy: d.statePolicy && { stack: { changes: changes(d.statePolicy.stack.reactions) } } });
+A.decks = {}; for (const d of J.decks) A.decks[d.id] = clean({ label: val(d.label), page: page(d.page, { deck: true }), statePolicy: d.statePolicy && { stack: { changes: changes(d.statePolicy.stack.reactions) } } });
 A.bar = { statePolicy: map(J.navigation.statePolicy, x => plain(x)), actions: { labels: { label: { if: { path: '$bar.expanded', equals: true }, then: { text: 'drawer.close' }, else: { text: 'drawer.open' } }, does: { toggle: '$bar.expanded' } }, settings: { label: { text: 'layer.settings' }, does: { open: 'settings' } }, account: { label: { text: 'layer.account' }, does: { open: 'account' } } } };
 A.pages = {}; A.layers = {};
 for (const L of J.layers) { const n = layerOf(L.id), set = L.pages.set, id = p => p.id === 'home' ? n : p.id === 'library' ? 'librarySettings' : p.id;
   const ps = Object.fromEntries(set.map(p => { const key = id(p), q = page(p, { layer: n }); if (key !== p.id) { where.pages[key] = where.pages[p.id]; if (p.id !== 'library') delete where.pages[p.id]; } return [key, q]; }));
   const base = id(set.find(p => p.id === L.pages.base)), { [base]: first, ...rest } = ps; if (n === 'settings') where.keepLibrary = 1;
-  A.layers[n] = clean({ label: val({ text: L.name }), url: J.routes.layer[L.id], page: first, leadsTo: L.linkTarget && '$' + L.linkTarget.deck, statePolicy: { open: { ...plain(L.statePolicy.open), back: L.history === 'record' ? 'undoesIt' : undefined }, ...(L.statePolicy.stack ? { stack: { changes: changes(L.statePolicy.stack.reactions) } } : {}) } });
+  A.layers[n] = clean({ label: val({ text: L.name }), page: first, statePolicy: { open: { ...plain(L.statePolicy.open), back: L.history === 'record' ? 'undoesIt' : undefined }, ...(L.statePolicy.stack ? { stack: clean({ changes: changes(L.statePolicy.stack.reactions), opensOn: L.linkTarget && '$' + L.linkTarget.deck }) } : {}) } });
   A.layers[n].statePolicy.open = clean(A.layers[n].statePolicy.open);
   for (const [k, v] of Object.entries(rest)) { A.pages[k] = v; where.pages[k].in = n; }
   where.layers[n] = { drawn: L.kind, base: L.pages.base, hidesBar: L.compact?.hidesNavWhenOpen, pageIds: set.map(p => id(p)) }; }
@@ -127,7 +127,7 @@ A.pages.shelfPage.front.title = { text: 'content.count', args: { count: '$total'
 { const P = A.layers.settings.page, w = P.data.entries.with, A4 = {}; P.data.entries = P.data.entries.from;
   for (const k of ['playback', 'downloads', 'library', 'appearance']) A4[k] = { label: w[k + 'Title'], detail: w[k], does: { open: k === 'library' ? 'librarySettings' : k } };
   P.front.actions = A4; P.front.list = { of: '$entries' }; where.pages.settings.front.actions = Object.keys(A4); }
-A.gates = Object.fromEntries(J.session.gates.map(g => { const q = page(g.page); where.pages[g.id] = where.pages[g.page.id]; delete where.pages[g.page.id]; return [g.id, { url: J.routes.gate[g.id], if: { path: '$app.' + { signIn: 'signedIn', onboarding: 'onboarded' }[g.id], equals: false }, page: q }]; }));
+A.gates = Object.fromEntries(J.session.gates.map(g => { const q = page(g.page); where.pages[g.id] = where.pages[g.page.id]; delete where.pages[g.page.id]; if (g.id === 'onboarding') { where.pages.welcome = where.pages.onboarding; delete where.pages.onboarding; } return [g.id === 'onboarding' ? 'welcome' : g.id, { if: { path: '$app.' + { signIn: 'signedIn', onboarding: 'onboarded' }[g.id], equals: false }, page: q }]; }));
 // an entry: a song, an album, a person … and what can be done with it
 const cE = { page: 'entry', data: 'none', state: {} }, E = {}, menu = B.more.action.nav.overlay.items;
 for (const b of menu) { const a = action(b, cE), s = B[b.name] && b.name !== 'playNow' && b.name.startsWith('play') ? val(B[b.name].label) : undefined; E[b.name] = maybe(a.when, clean({ label: a.it.label, short: s, does: a.it.does }), cE); }
