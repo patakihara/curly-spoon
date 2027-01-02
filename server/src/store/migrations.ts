@@ -2289,10 +2289,22 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
-    // What each person has done with the marked parts of YouTube episodes, as JSON: only the kinds they changed.
+    // What each person has done with the parts of episodes players pass over, as JSON: only the kinds they changed.
+    // And the adverts found in each filling of a podcast's file, as JSON (store/adverts.ts).
     id: 90,
-    name: 'skip_settings',
-    up: (db) => db.exec("ALTER TABLE user_settings ADD COLUMN skips TEXT NOT NULL DEFAULT '{}'"),
+    name: 'skips',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE user_settings ADD COLUMN skips TEXT NOT NULL DEFAULT '{}';
+        CREATE TABLE file_adverts (
+          path      TEXT PRIMARY KEY,
+          size      INTEGER NOT NULL,
+          filled_at INTEGER NOT NULL,
+          adverts   TEXT NOT NULL,
+          looks     INTEGER NOT NULL,
+          looked_at INTEGER NOT NULL
+        ) STRICT;
+      `),
   },
 ];
 

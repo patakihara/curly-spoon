@@ -24,7 +24,7 @@ export const LAYERS = [
   ['youtube'],
   ['streaming'],
   ['catalogues'],
-  ['library', 'chapters', 'lyrics'],
+  ['library', 'chapters', 'lyrics', 'adverts'],
   ['upstream'],
   ['libraryIndex'],
   ['covers'],

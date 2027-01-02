@@ -1,5 +1,6 @@
 /**
- * What a player passes over in a YouTube episode: the parts viewers marked, by what each is. A person chooses for
+ * What a player passes over in an episode: in a YouTube one the parts viewers marked, by what each is, and in a
+ * podcast's the adverts its host put into the file, each a `sponsor`. A person chooses for
  * each kind whether it is passed over, offered with a button, or left alone. The file has them still, so every
  * place is the video's own.
  */
@@ -66,8 +67,13 @@ export type Skip = z.infer<typeof Skip>;
 export const Skips = z
   .object({
     ref: MediaRef,
-    /** To pass over by itself, in order, none touching the next. Empty for all that is no YouTube episode. */
+    /** To pass over by itself, in order, none touching the next. Empty for all that is no episode. */
     skips: z.array(Skip),
+    /**
+     * The size in bytes of the file these are in, as a podcast's adverts differ with each fetch of it: in a file of another
+     * size they are elsewhere. Null where any copy will do.
+     */
+    size: z.number().int().nullable(),
     /** To offer a button for while it plays, in order, none within one of `skips`. */
     asks: z.array(Skip),
   })

@@ -1144,8 +1144,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The parts of a YouTube episode a player passes over, by itself or with a button
-         * @description Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.
+         * The parts of an episode a player passes over, by itself or with a button
+         * @description Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. It fails too while a podcast’s file is still searched for adverts, and can be asked again in half a minute. Any item that is no episode has none.
          */
         get: operations["getSkips"];
         put?: never;
@@ -3751,8 +3751,10 @@ export interface components {
         /** @description The parts of an item to pass over. */
         Skips: {
             ref: components["schemas"]["MediaRef"];
-            /** @description To pass over by itself, in order, none touching the next. Empty for all that is no YouTube episode. */
+            /** @description To pass over by itself, in order, none touching the next. Empty for all that is no episode. */
             skips: components["schemas"]["Skip"][];
+            /** @description The size in bytes of the file these are in, as a podcast's adverts differ with each fetch of it: in a file of another size they are elsewhere. Null where any copy will do. */
+            size: number | null;
             /** @description To offer a button for while it plays, in order, none within one of `skips`. */
             asks: components["schemas"]["Skip"][];
         };
@@ -9624,7 +9626,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The kinds of part your settings skip or ask about, as SponsorBlock has them now. */
+            /** @description The kinds of part your settings skip or ask about: as SponsorBlock has them now, or the adverts in a podcast’s file. */
             200: {
                 headers: {
                     [name: string]: unknown;

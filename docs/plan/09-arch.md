@@ -67,7 +67,7 @@ The extractor adapter's type has only audio-only formats, so no response can hol
 
 ### The server's layers
 
-A folder of `server/src` imports only from those below it; lint checks (`scripts/lint/layers.mjs`). From the top: `routes`; `recommend`; `home`, `search`, `playback`; `queues`; `lists`; `listening`; `runs`; `requests` (getting); `youtube`; `streaming`; `catalogues` (finding); `library`, `chapters`, `lyrics`; `upstream`; `libraryIndex`; `covers`; `services`; `config`; `auth`; `store`; `stubs`; `adapters`; `audioFiles`; `text`, `crypto`, `jobs`.
+A folder of `server/src` imports only from those below it; lint checks (`scripts/lint/layers.mjs`). From the top: `routes`; `recommend`; `home`, `search`, `playback`; `queues`; `lists`; `listening`; `runs`; `requests` (getting); `youtube`; `streaming`; `catalogues` (finding); `library`, `chapters`, `lyrics`, `adverts`; `upstream`; `libraryIndex`; `covers`; `services`; `config`; `auth`; `store`; `stubs`; `adapters`; `audioFiles`; `text`, `crypto`, `jobs`.
 
 ### The shared domain model
 

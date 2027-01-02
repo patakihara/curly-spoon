@@ -7006,7 +7006,14 @@
             "items": {
               "$ref": "#/components/schemas/Skip"
             },
-            "description": "To pass over by itself, in order, none touching the next. Empty for all that is no YouTube episode."
+            "description": "To pass over by itself, in order, none touching the next. Empty for all that is no episode."
+          },
+          "size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The size in bytes of the file these are in, as a podcast's adverts differ with each fetch of it: in a file of another size they are elsewhere. Null where any copy will do."
           },
           "asks": {
             "type": "array",
@@ -7019,6 +7026,7 @@
         "required": [
           "ref",
           "skips",
+          "size",
           "asks"
         ],
         "description": "The parts of an item to pass over."
@@ -14417,8 +14425,8 @@
     },
     "/api/skips/{ref}": {
       "get": {
-        "summary": "The parts of a YouTube episode a player passes over, by itself or with a button",
-        "description": "Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.",
+        "summary": "The parts of an episode a player passes over, by itself or with a button",
+        "description": "Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. It fails too while a podcast’s file is still searched for adverts, and can be asked again in half a minute. Any item that is no episode has none.",
         "security": [
           {
             "session": []
@@ -14442,7 +14450,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The kinds of part your settings skip or ask about, as SponsorBlock has them now.",
+            "description": "The kinds of part your settings skip or ask about: as SponsorBlock has them now, or the adverts in a podcast’s file.",
             "content": {
               "application/json": {
                 "schema": {

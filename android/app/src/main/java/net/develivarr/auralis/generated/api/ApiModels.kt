@@ -2137,6 +2137,7 @@ data class SkippedPlaylist(
 data class Skips(
     val ref: MediaRef,
     val skips: List<Skip>,
+    val size: Long?,
     val asks: List<Skip>,
 )
 

@@ -31,7 +31,7 @@ const KINDS = new Map<string, SkipKind>([
   ['music_offtopic', 'offtopic'],
 ]);
 
-/** What a person's `modes` make of an episode of `duration` seconds, or of a length nobody knows. */
+/** What a person's `modes` make of the marked parts of an episode of `duration` seconds, or of a length nobody knows. */
 export function skipsOf(
   segments: readonly SponsorSegment[],
   duration: number | null,
