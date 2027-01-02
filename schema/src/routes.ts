@@ -68,6 +68,7 @@ import {
   ProgressBody,
   SongPlaysBody,
   ProgressReport,
+  Speeds,
 } from './play.js';
 import {
   ChooseReleaseBody,
@@ -627,6 +628,19 @@ export const getSettings = {
   summary: "The signed-in person's settings, the same on every device of theirs",
   responseDescription: 'Every setting, a default for each one never changed.',
   response: Settings,
+  access: 'member',
+  errors: [],
+} as const satisfies Route;
+
+export const getSpeeds = {
+  method: 'GET',
+  path: '/api/speeds',
+  operationId: 'getSpeeds',
+  summary: 'How fast you play each book and podcast',
+  description:
+    'For a list that shows how long an episode takes at your speed. What plays says its own, in `speed`, and the command `speed` changes it.',
+  responseDescription: 'Those you chose a speed for; empty when there are none.',
+  response: Speeds,
   access: 'member',
   errors: [],
 } as const satisfies Route;
@@ -1303,6 +1317,7 @@ export const routes: readonly Route[] = [
   getSession,
   sendCommands,
   getSettings,
+  getSpeeds,
   putSettings,
   getYoutubeAccount,
   putYoutubeAccount,

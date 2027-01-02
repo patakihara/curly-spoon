@@ -213,6 +213,15 @@ export const Speed = z
   .openapi('Speed');
 export type Speed = z.infer<typeof Speed>;
 
+/** Every speed a person chose. */
+export const Speeds = z
+  .object({
+    /** One for each book or show they chose one for. Anything else plays at 1. */
+    speeds: z.array(Speed),
+  })
+  .openapi('Speeds');
+export type Speeds = z.infer<typeof Speeds>;
+
 /** How to play an item from here on. */
 export const PlaybackPlan = z
   .object({

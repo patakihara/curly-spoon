@@ -609,6 +609,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/speeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How fast you play each book and podcast
+         * @description For a list that shows how long an episode takes at your speed. What plays says its own, in `speed`, and the command `speed` changes it.
+         */
+        get: operations["getSpeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/youtube-account": {
         parameters: {
             query?: never;
@@ -2807,6 +2827,11 @@ export interface components {
             firstRunDone: boolean;
             /** @description Whether their library lists all that the household holds, and not just what is theirs. */
             showEveryonesLibrary: boolean;
+        };
+        /** @description Every speed a person chose. */
+        Speeds: {
+            /** @description One for each book or show they chose one for. Anything else plays at 1. */
+            speeds: components["schemas"]["Speed"][];
         };
         /** @description A change to some autoplay switches: only those named change. */
         AutoplaySwitchesChange: {
@@ -6960,6 +6985,53 @@ export interface operations {
             };
             /** @description `unsupported_media_type`: The body is not `application/json`. */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSpeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Those you chose a speed for; empty when there are none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Speeds"];
+                };
+            };
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -58,6 +58,7 @@ import { searchRoutes } from './routes/search.js';
 import { Refusal, refuse, serve } from './route.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
+import { speedRoutes } from './routes/speeds.js';
 import { setupRoutes } from './routes/setup.js';
 import { skipRoutes } from './routes/skips.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
@@ -280,6 +281,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
     ...(showCatalogue === null ? {} : { shows: showCatalogue }),
   });
   settingsRoutes(app, { db, sessions, now });
+  speedRoutes(app, { db });
   requestRoutes(app, requests);
   keepRoutes(app, requests);
 

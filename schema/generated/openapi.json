@@ -3853,6 +3853,22 @@
         ],
         "description": "A person's settings, every one answered, a default for each they never changed."
       },
+      "Speeds": {
+        "type": "object",
+        "properties": {
+          "speeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Speed"
+            },
+            "description": "One for each book or show they chose one for. Anything else plays at 1."
+          }
+        },
+        "required": [
+          "speeds"
+        ],
+        "description": "Every speed a person chose."
+      },
       "AutoplaySwitchesChange": {
         "type": "object",
         "properties": {
@@ -11082,6 +11098,63 @@
           },
           "415": {
             "description": "`unsupported_media_type`: The body is not `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other failure, such as 500 `internal`: a status and a code not listed here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/speeds": {
+      "get": {
+        "summary": "How fast you play each book and podcast",
+        "description": "For a list that shows how long an episode takes at your speed. What plays says its own, in `speed`, and the command `speed` changes it.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSpeeds",
+        "responses": {
+          "200": {
+            "description": "Those you chose a speed for; empty when there are none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Speeds"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: Nobody is signed in, or the sign-in has run out.",
             "content": {
               "application/json": {
                 "schema": {
