@@ -33,7 +33,7 @@ There are two ways to play, and a player keeps to one of them.
 
 A session's answer is all it takes to begin anything: what `currents` has says what it is, of which show, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:
 
-- **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.
+- **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. `GET /api/downloads` names what the spoken queue comes to next, for a player that keeps that. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.
 - **An open play**, which makes one listen of what is told. To have one:
 
 1. Send the commands first, so that the queue is on it.

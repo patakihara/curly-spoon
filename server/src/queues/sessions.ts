@@ -48,6 +48,8 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  AHEAD_MAX,
+  type AheadItem,
   type Command,
   type CommandResult,
   type CommandsBody,
@@ -517,6 +519,42 @@ export class Sessions {
   private readsOf({ id, deviceId }: Caller): Reads {
     const { db, lookup } = this.options;
     return new Reads(db, id, deviceId, (book) => lookup.chapters({ source: 'abs', id: book }));
+  }
+
+  /**
+   * The books and episodes this device's spoken queue plays next, each once, for it to keep: its current one
+   * unless finished, those queued, then the picks kept for it.
+   */
+  async ahead(caller: Caller): Promise<AheadItem[]> {
+    const { db, lookup, log } = this.options;
+    const s = valueOf(this.open(caller));
+    const { current } = s.queues.spoken;
+    const place =
+      current === null
+        ? null
+        : placeOf(this.readsOf(caller), current.ref, {
+            own: await this.ownStand(caller, current.ref, 'minute'),
+          });
+    const entries = new Map<string, QueueEntry>();
+    const line = [
+      ...(current === null || place?.finished === true ? [] : [current]),
+      ...queued(s.queues.spoken),
+      ...pendingPicks('spoken', s),
+    ];
+    for (const { ref } of line) {
+      if (entries.size === AHEAD_MAX) break;
+      entries.set(mediaRefKey(ref), { ref });
+    }
+    const wanted = [...entries.values()];
+    const { abs } = this.options.reach.own(caller);
+    const showOf = async (id: string) => (await this.ownAccount(caller))?.showOf(id) ?? null;
+    const label = await labelled({ db, lookup, jellyfin: null, abs, showOf, log }, wanted);
+    return wanted.flatMap((entry) => {
+      const { kind, title, sub, art } = label(entry);
+      return kind === 'book' || kind === 'episode'
+        ? [{ ref: entry.ref, kind, title, sub, art }]
+        : [];
+    });
   }
 
   /** This device's session, made on first use. */

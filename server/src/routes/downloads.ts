@@ -3,9 +3,16 @@
  * chapters and place that a plan of it would name (`play.ts`), without opening a play. A plan makes the item the
  * device's current one and closes what it plays, which a download must not. The files themselves come from
  * `GET /api/media/{ref}/tracks/{n}`, a YouTube episode's straight from YouTube while Audiobookshelf has none, and
- * one a radio named from its show's feed.
+ * one a radio named from its show's feed. `GET /api/downloads` names what the device's spoken queue plays next, for
+ * it to keep by itself.
  */
-import { type Download, getDownload, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
+import {
+  type Download,
+  getAhead,
+  getDownload,
+  mediaRefKey,
+  parseMediaRefKey,
+} from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { SUPPORTED_MIME_TYPES } from '../adapters/audiobookshelf/schemas.js';
@@ -22,6 +29,7 @@ import { awaitedVideo, renamedRef } from '../libraryIndex/awaited.js';
 import { feedCard, metaOf, rowCard } from '../library/cards.js';
 import { signedIn } from './auth.js';
 import { refusalFor } from '../upstream/access.js';
+import type { Sessions } from '../queues/sessions.js';
 
 type Kept = Pick<Download, 'tracks' | 'chapters'> & { title: string; sub: string | null };
 
@@ -47,15 +55,16 @@ function tracksOf(
   return tracks;
 }
 
-/** Where a player starts it, once downloaded: over from its start once finished. */
-const placeIn = (place: Stand | null): Pick<Download, 'place'> =>
-  place === null || place.takenAt === 0
-    ? {}
-    : { place: { ms: place.finished ? 0 : place.ms, takenAt: place.takenAt } };
+/** Where a player starts it, once downloaded: over from its start once finished, and when that was. */
+const placeIn = (place: Stand | null): Pick<Download, 'place' | 'finishedAt'> => {
+  if (place === null || place.takenAt === 0) return {};
+  const { finished, ms, takenAt } = place;
+  return finished ? { place: { ms: 0, takenAt }, finishedAt: takenAt } : { place: { ms, takenAt } };
+};
 
 export function downloadRoutes(
   app: FastifyInstance,
-  { db, reach, now }: { db: Db; reach: Reach; now: () => number },
+  { db, reach, sessions, now }: { db: Db; reach: Reach; sessions: Sessions; now: () => number },
 ): void {
   const bookOf = async (abs: AbsClient, { id }: StoredRow, key: string): Promise<Kept> => {
     const [item, detail] = await Promise.all([abs.getItem(id), abs.getBookDetail(id)]);
@@ -95,6 +104,8 @@ export function downloadRoutes(
     const tracks = tracksOf(key, [{ mime: mimeType, duration: duration ?? row.duration }]);
     return { ...names, tracks, chapters: cutTo(episode.chapters ?? [], tracks[0]!.duration) };
   };
+
+  serve(app, getAhead, async (request) => ({ items: await sessions.ahead(signedIn(request)) }));
 
   serve(app, getDownload, async (request, _reply, _body, { params }): Promise<Download> => {
     const user = signedIn(request);

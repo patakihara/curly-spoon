@@ -261,7 +261,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
   browseRoutes(app, { db, reach, now });
   feedRoutes(app, lists);
   lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
-  downloadRoutes(app, { db, reach, now });
+  downloadRoutes(app, { db, reach, sessions, now });
   skipRoutes(app, { db, reach, skips: youtube?.skips ?? null });
   const { bookCatalogue, albumCatalogue, showCatalogue } = deps;
   searchRoutes(app, {

@@ -24,7 +24,7 @@ import {
   CreateBookmarkBody,
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
-import { Download } from './download.js';
+import { Ahead, Download } from './download.js';
 import { Feed, Following, NewEpisodes } from './feed.js';
 import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
@@ -1091,6 +1091,19 @@ export const getSkips = {
   errors: ['not_found', 'upstream_failed'],
 } as const satisfies Route;
 
+export const getAhead = {
+  method: 'GET',
+  path: '/api/downloads',
+  operationId: 'getAhead',
+  summary: "What this device's spoken queue plays next, to keep before it does",
+  description:
+    "The book or episode it is on, unless that is finished, then those queued, then autoplay's picks, each once, whichever queue the controls drive. Ask again when the spoken queue changed, some seconds later, as the picks are worked out after the change.",
+  responseDescription: 'At most four, in the order they play.',
+  response: Ahead,
+  access: 'member',
+  errors: [],
+} as const satisfies Route;
+
 export const getDownload = {
   method: 'GET',
   path: '/api/downloads/{ref}',
@@ -1274,6 +1287,7 @@ export const routes: readonly Route[] = [
   tellPlays,
   mediaTrack,
   mediaHls,
+  getAhead,
   getDownload,
   listBookmarks,
   createBookmark,

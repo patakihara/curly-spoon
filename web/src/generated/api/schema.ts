@@ -344,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this device's spoken queue plays next, to keep before it does
+         * @description The book or episode it is on, unless that is finished, then those queued, then autoplay's picks, each once, whichever queue the controls drive. Ask again when the spoken queue changed, some seconds later, as the picks are worked out after the change.
+         */
+        get: operations["getAhead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/{ref}": {
         parameters: {
             query?: never;
@@ -2089,6 +2109,22 @@ export interface components {
             /** @description 1 to 200 of them. A player with more tells them in parts. */
             plays: components["schemas"]["SongPlay"][];
         };
+        /** @description A book or an episode the spoken queue comes to. */
+        AheadItem: {
+            ref: components["schemas"]["MediaRef"];
+            /** @enum {string} */
+            kind: "book" | "episode";
+            title: string;
+            /** @description Its author, or its podcast; null when none is known. */
+            sub: string | null;
+            /** @description Where its picture is; null without one. */
+            art: string | null;
+        };
+        /** @description What this device's spoken queue plays next, to be kept before it does. */
+        Ahead: {
+            /** @description In the order they play. */
+            items: components["schemas"]["AheadItem"][];
+        };
         /** @description What a device needs to keep a book or an episode and play it with no connection. */
         Download: {
             /** @description The item's name now. An episode kept from YouTube before Audiobookshelf had it gets another once it has. */
@@ -2102,6 +2138,8 @@ export interface components {
             speed?: components["schemas"]["Speed"];
             /** @description Where the person is in it, and since when: at 0 once finished, and left out when never begun. */
             place?: components["schemas"]["QueuePosition"];
+            /** @description When they finished it, in milliseconds since the epoch; left out while they have not, or are in it again. */
+            finishedAt?: number;
         };
         /** @description A named place in an item. A podcast episode's is kept on its show. */
         Bookmark: {
@@ -5625,6 +5663,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getAhead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most four, in the order they play. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ahead"];
+                };
+            };
+            /** @description `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

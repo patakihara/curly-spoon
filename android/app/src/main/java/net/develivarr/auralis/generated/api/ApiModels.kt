@@ -62,6 +62,28 @@ data class AddedRef(
 )
 
 @Serializable
+data class Ahead(
+    val items: List<AheadItem>,
+)
+
+@Serializable
+data class AheadItem(
+    val ref: MediaRef,
+    val kind: AheadItemKind,
+    val title: String,
+    val sub: String?,
+    val art: String?,
+)
+
+@Serializable
+enum class AheadItemKind {
+    @SerialName("book")
+    BOOK,
+    @SerialName("episode")
+    EPISODE,
+}
+
+@Serializable
 enum class AlbumType {
     @SerialName("album")
     ALBUM,
@@ -462,6 +484,7 @@ data class Download(
     val chapters: List<PlaybackChapter>,
     val speed: Speed? = null,
     val place: QueuePosition? = null,
+    val finishedAt: Long? = null,
 )
 
 @Serializable

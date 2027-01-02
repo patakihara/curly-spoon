@@ -12,7 +12,7 @@ part: How it's built
 | Thousands of slow tests, and unstyled screens passing them | At most 150 tests, all fast unit tests, held by a check. Screens and playback are checked by using them. |
 | Android written blind, a post-login crash nobody could see | Once Android work resumes, each milestone's build arrives as an ordinary update through Droid-ify, with a one-tap crash report (logcat to the server). |
 | `main` auto-deployed half-finished work to your daily container | `main` publishes `:edge`, only releases reach `:latest`, and your daily container follows `:latest` (M1.release), so it moves only when you've tried a milestone. |
-| Parallel sessions colliding | **No parallelism.** One Opus 5.5 orchestrator session holds the plan and never stops between items; Opus 5.5 subagents do all the work, strictly one at a time, each sized (an item split if needed) to keep its context small. After every plan addition a Sonnet 5.5 subagent checks the whole plan for contradictions and hierarchy, and the orchestrator weighs each finding before adopting it. Each part runs plan, build, test (fresh context, real recordings), then fix, handing off through the written plan and test output. |
+| Parallel sessions colliding | **No parallelism.** One Opus 5.5 orchestrator session holds the plan and never stops between items; Opus 5.5 subagents do all the work, strictly one at a time, each sized to keep its context small. After every plan addition a Sonnet 5.5 subagent checks the whole plan for contradictions and hierarchy, and the orchestrator weighs each finding before adopting it. Each part runs plan, build, test (fresh context, real recordings), then fix. |
 | Over-escalation, and "verified" claims that were wrong | Ordinary calls get made. Every status line says how it was checked (live, recording, code). |
 
 ### Standing rules for subagents
@@ -35,7 +35,7 @@ Every subagent brief opens with this list verbatim (`node scripts/plan/brief.mjs
 
 ### Autonomous runs
 
-- **Started from the laptop** by a 10-minute timer, as one orchestrator session in the repo, only when nothing else works there: the `auralis` instance of the shared autorun mode.
+- **Started from the laptop** by a 10-minute timer, as one orchestrator session, only when nothing else works there: the `auralis` instance of the shared autorun mode.
 - **Paused and resumed from any session on either host**, by asking Claude. The switch is a file on mediaserver, working while the laptop sleeps; the timer is never toggled. Pausing can also stop a running session, keeping its conversation.
-- **Budget:** one set of limits decides starting and stopping: the 5-hour window under 80%, the week under a hard 95%, and the weekly share above zero. The share caps weekly use: autonomous work gets half of each day's unspent budget, rising only as your waking hours (outside 20:00–06:00) pass, so your own use keeps priority. At a limit a hook blocks every call. **Restarting:** the autorun resumes the same conversation at the reset of whichever limit tripped, the 10-minute tick re-checking in between.
+- **Budget:** one set of limits decides starting and stopping: the 5-hour window under 80%, the week under a hard 95%, and the weekly share above zero. The share caps weekly use: autonomous work gets half of each day's unspent budget, rising only as your waking hours (outside 20:00–06:00) pass, so your own use keeps priority. At a limit a hook blocks every call. **Restarting:** the autorun resumes the same conversation at the reset of whichever limit tripped.
 - **Changing mediaserver is allowed, with the guard rails in `CLAUDE.md`:** one change at a time, committed, checked and rolled back if unhealthy.

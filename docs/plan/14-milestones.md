@@ -40,7 +40,7 @@ _Done when:_ (a) Sofia's sign-off.
 ### M1 · It plays
 
 - **[M1.index]** Local index job for Audiobookshelf and Jellyfin.
-  _Done when:_ (a) a test runs the index job on the Audiobookshelf and Jellyfin recordings and asserts every recorded item is indexed with its upstream ids; (b) a test asserts a second run after a recorded change updates only the changed items.
+  _Done when:_ (a) a test on both servers' recordings asserts every item is indexed with its upstream ids; (b) a second run updates only what changed.
 - **[M1.play]** `POST /play` for Audiobookshelf, with direct play and working HLS; gapless multi-file playback; chapters across files; the web and Android players.
   _Done when:_ (a) a test on an Audiobookshelf HLS recording asserts `POST /play` returns a plan whose URLs the server proxies, and a segment returns audio; (b) a test on a direct-play recording asserts the plan's track URLs answer range requests with 206; (c) a Playwright test plays a two-file fixture book and asserts the second file starts without a pause and position continues across the boundary; (d) an emulator test asserts the same on Android; (e) a test asserts chapters spanning files map to the right absolute positions in the playback plan.
 - **[M1.music]** Jellyfin play: `POST /play` for an owned track, or an album as one gapless plan in track order.
@@ -64,7 +64,7 @@ _Done when:_ (a) Sofia's sign-off.
 - **[M2.search]** Search over your library: suggestions from the index, relevance-ranked results. In the shell, tapping a song opens its album and its art plays it.
   _Done when:_ (a) a test asserts `GET /search/suggest` returns suggestions from the index for a two-letter prefix, within the 50&nbsp;ms budget; (b) a test asserts an exact title match ranks above partial matches; (c) a test on the recordings asserts `GET /search` kind filters hide rows without reordering, every row is owned, results and suggestions cover the household's library, and recent searches stay per user; (d) a Playwright test on recorded upstreams types two letters into Search, sees suggestions with no `GET /search` call, submits, and opens and plays a result.
 - **[M2.lrclib]** Lyrics: Jellyfin's own through `GET /lyrics/{ref}`, then LRCLIB backfill and cache.
-  _Done when:_ (a) a test on Jellyfin's recorded lyrics asserts `GET /lyrics/{ref}` returns synced lines with their times; (b) a test on an LRCLIB recording asserts a track without Jellyfin lyrics gets synced lyrics stored in the cache; (c) a test asserts a second request for those lyrics makes no LRCLIB call.
+  _Done when:_ (a) a test on Jellyfin's recorded lyrics asserts `GET /lyrics/{ref}` returns synced lines with their times; (b) a test on an LRCLIB recording asserts a track without Jellyfin lyrics gets synced ones, cached; (c) a second request makes no LRCLIB call.
 - **[M2.lists]** Listening lists, podcast playlists, The Digest and custom digests.
   _Done when:_ (a) a test creates a listening list and a podcast playlist through the API and plays each in order; (b) a test asserts The Digest holds the subscribed shows with unplayed episodes from the last 14 days, each with the one its turn plays; (c) a test creates a custom digest from chosen shows and asserts its titles; (d) a test finishes one digest episode and skips another, and asserts each is marked played and leaves the digest, and that show's Up next and autoplay stay put; (e) a test plays a digest and asserts what you added to the spoken queue plays first, and an episode published meanwhile joins.
 - **[M2.sorting]** Library sorts, Random among them, and a show's episodes oldest first, newest first or Random, a story's parts in order, which is how they play (its sort bar bound on the Show page); Browse's Up next and second-most-recent from owned content, through `GET /feed` (its full composer stays M4.browse).
@@ -139,6 +139,8 @@ _Done when:_ (a) Sofia's sign-off.
   _Done when:_ (a) a test moves playback from one device to another with Continue here and asserts position and queue carry over; (b) a test asserts Play on reaches the user's own other device and never another user's.
 - **[M4.core]** The server as the core any frontend plugs into: each rule kept once, folders in layers importing only downwards, and an API a client can be written from its description alone.
   _Done when:_ (a) a lint check refuses an import against the layers; (b) Play resumes a title's latest run however it is asked; (c) the OpenAPI document describes every route's fields, units and refusals; (d) `/api/health` says which release the server is.
+- **[M4.ahead]** Downloads ahead.
+  _Done when:_ (a) a phone holds the spoken queue's current item and next three without a tap; (b) one finished is gone a day later.
 - **[M4.streaming]** A streaming-only account for people without a media server.
   _Done when:_ (a) a test signs in a user with no Audiobookshelf or Jellyfin account and asserts Browse, search and YouTube Music playback work and library screens show their empty state.
 
