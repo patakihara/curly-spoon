@@ -46,8 +46,8 @@ test('one that every copy has is known by coming twice, or from another episode'
   ]);
 });
 
-test('silence comes again and again, and is no advert', () => {
-  const file = joined(['a', 60], ['silence', 20], ['b', 60], ['silence', 20]);
+test('silence and a short jingle come again and again, and are no advert', () => {
+  const file = joined(['a', 60], ['silence', 20], ['j', 5], ['b', 60], ['j', 5], ['silence', 20]);
   expect(found(file, [file], joined(['silence', 9]))).toEqual([]);
 });
 

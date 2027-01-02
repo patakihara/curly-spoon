@@ -93,8 +93,11 @@ const SHORTEST_ADVERT_S = 5;
 const LEAST_SHARED = 0.5;
 /** Where two adverts are joined, a few frames are their own each time. */
 const JOIN_S = 0.3;
-/** Silence and a held tone are the same frame over and over, in episodes as in adverts. */
-const LEAST_DISTINCT = 0.5;
+/**
+ * What recurs is an advert from this much sound on. An episode's own jingle may come twice too, and is shorter. Silence
+ * is one frame over and over, and counts once.
+ */
+const SHORTEST_KNOWN_S = 8;
 
 /** A stretch of frames: `to` is the first after it. */
 interface Run {
@@ -147,7 +150,7 @@ export function advertsIn(
   const recurs = (n: number) => known.has(file.prints[n]!) || times.get(file.prints[n]!)! > 1;
   for (const run of runsOf(file, recurs, JOIN_S)) {
     const distinct = new Set(file.prints.slice(run.from, run.to)).size;
-    if (distinct >= (run.to - run.from) * LEAST_DISTINCT) mark(run);
+    if (distinct * file.seconds[run.from]! >= SHORTEST_KNOWN_S) mark(run);
   }
   return runsOf(file, (n) => isAdvert[n] === 1, SHORTEST_S);
 }
