@@ -1,25 +1,42 @@
 /**
- * Finds the adverts a podcast's host put into an episode's file as it was fetched, by fetching it once more: what the
- * second copy lacks was put in (`audioFiles/mp3Frames.ts`). Adverts that the hosts read are in both, and stay. Files
+ * Finds the adverts a podcast's host put into an episode's file as it was fetched, by fetching it again: what another
+ * copy lacks was put in (`audioFiles/mp3Frames.ts`). Adverts that the hosts read are in every copy, and stay. Files
  * are looked at soon after they are filled, one at a time, and one somebody is about to play goes first. Only a file
  * the stubs filled is known to come from an address that can be asked again; a bought episode's never is.
  *
- * A host may send the same adverts twice. A file in which nothing was found is looked at again, `MOST_LOOKS` times in
- * all: first only the other copy's size is asked for, as the same size is the same copy.
+ * A host picks adverts by the client's name and sends that one the same again, so each copy is fetched under another
+ * name. Some adverts are still in every copy. Those are known by coming twice, or from the copies of other episodes,
+ * whose adverts are kept for that.
  */
 import { createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { EnclosureFetch } from '../adapters/http/publicFetch.js';
-import { insertedIn, readFrames, type Span } from '../audioFiles/mp3Frames.js';
+import {
+  advertsIn,
+  type Frames,
+  lackedBy,
+  printsIn,
+  readFrames,
+  type Span,
+  spansOf,
+} from '../audioFiles/mp3Frames.js';
 import type { JobLog, ServerJob } from '../jobs/schedule.js';
-import { type Filling, foundAdverts, keepAdverts } from '../store/adverts.js';
+import {
+  type Filling,
+  foundAdverts,
+  keepAdverts,
+  keepKnown,
+  knownAdverts,
+} from '../store/adverts.js';
 import type { Db } from '../store/connection.js';
 import { isPatreonAddress, readStubState } from '../stubs/format.js';
 
 const LOOK_EVERY_MS = 5 * 60_000;
 const LOOK_AGAIN_MS = 60 * 60_000;
 const MOST_LOOKS = 3;
+/** The names the other copies are fetched under, none of them the stubs'. */
+const NAMES = ['Auralis', 'Auralis-adverts'];
 const FETCH_TIMEOUT_MS = 5 * 60_000;
 /** A filled file holds its size to within a block. */
 const FILLED_SHARE = 0.98;
@@ -126,23 +143,45 @@ export class AdvertFinder {
   }
 
   private async compare(filled: Filled): Promise<void> {
-    if ((await this.sizeOfAnother(filled.url)) === filled.size) return this.keep(filled, []);
+    const { db, now } = this.deps;
+    const others: Frames[] = [];
+    for (const name of NAMES) {
+      // The same size is the same copy.
+      if ((await this.sizeOfAnother(filled.url, name)) === filled.size) continue;
+      others.push(await this.another(filled.url, name));
+    }
+    if (others.length === 0) return this.keep(filled, []);
+    const mine = await readFrames(createReadStream(filled.file, { highWaterMark: 1 << 20 }));
+    const still = await this.filled(filled.path);
+    if (still === null || still === 'stub' || still.filledAt !== filled.filledAt) return;
+    const known = knownAdverts(db, now());
+    const adverts = advertsIn(mine, others, known);
+    const prints = new Set(printsIn(mine, adverts));
+    for (const other of others) {
+      for (const print of printsIn(other, lackedBy(mine, other) ?? [])) prints.add(print);
+    }
+    keepKnown(
+      db,
+      [...prints].filter((print) => !known.has(print)),
+      now(),
+    );
+    this.keep(filled, spansOf(mine, adverts));
+  }
+
+  private async another(url: string, agent: string): Promise<Frames> {
     const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-    const answer = await this.deps.fetchEnclosure(filled.url, { signal });
+    const answer = await this.deps.fetchEnclosure(url, { agent, signal });
     if (answer.status !== 200 || answer.body === null) {
       await answer.body?.cancel();
       throw new Error(`the enclosure answered ${answer.status}`);
     }
-    const other = await readFrames(answer.body as unknown as AsyncIterable<Uint8Array>);
-    const mine = await readFrames(createReadStream(filled.file, { highWaterMark: 1 << 20 }));
-    const still = await this.filled(filled.path);
-    if (still === null || still === 'stub' || still.filledAt !== filled.filledAt) return;
-    this.keep(filled, insertedIn(mine, other) ?? []);
+    return readFrames(answer.body as unknown as AsyncIterable<Uint8Array>);
   }
 
   /** How many bytes another copy has, where the host says so for a part of it. */
-  private async sizeOfAnother(url: string): Promise<number | null> {
+  private async sizeOfAnother(url: string, agent: string): Promise<number | null> {
     const answer = await this.deps.fetchEnclosure(url, {
+      agent,
       range: 'bytes=0-1',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });

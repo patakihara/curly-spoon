@@ -2312,7 +2312,8 @@ export const migrations: readonly Migration[] = [
   },
   {
     // What each person has done with the parts of episodes players pass over, as JSON: only the kinds they changed.
-    // And the adverts found in each filling of a podcast's file, as JSON (store/adverts.ts).
+    // And the adverts found in each filling of a podcast's file, as JSON, and what those found lately are known by
+    // (store/adverts.ts).
     id: 90,
     name: 'skips',
     up: (db) =>
@@ -2325,6 +2326,10 @@ export const migrations: readonly Migration[] = [
           adverts   TEXT NOT NULL,
           looks     INTEGER NOT NULL,
           looked_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE known_adverts (
+          found_at INTEGER NOT NULL,
+          prints   BLOB NOT NULL
         ) STRICT;
       `),
   },

@@ -1,7 +1,6 @@
 /**
- * What two MP3 files share, by their frames. A host that puts adverts into an episode as it is fetched joins ready
- * MP3s, so what two fetches have in common is the same to the byte, and an advert that only one has is a run of
- * frames the other lacks.
+ * The adverts in an MP3, by its frames. A host that puts adverts into an episode as it is fetched joins ready MP3s, so
+ * what two fetches have in common is the same to the byte, and so is an advert wherever it is put.
  */
 
 /** MPEG 1's, in kbit/s and Hz, by their place in a frame's header. */
@@ -92,29 +91,75 @@ const SHORTEST_S = 2;
 const SHORTEST_ADVERT_S = 5;
 /** With less than this in common, the two are no copies of one episode, or one was encoded anew. */
 const LEAST_SHARED = 0.5;
+/** Where two adverts are joined, a few frames are their own each time. */
+const JOIN_S = 0.3;
+/** Silence and a held tone are the same frame over and over, in episodes as in adverts. */
+const LEAST_DISTINCT = 0.5;
 
-/** The stretches of `file` that `other` lacks, in seconds from its start; null when they have too little in common. */
-export function insertedIn(file: Frames, other: Frames): Span[] | null {
-  const known = new Set(other.prints);
-  const runs: (Span & { isShared: boolean })[] = [];
-  let [at, shared] = [0, 0];
-  for (const [n, print] of file.prints.entries()) {
-    const [isShared, end] = [known.has(print), at + file.seconds[n]!];
-    const last = runs.at(-1);
-    if (last?.isShared === isShared) last.end = end;
-    else runs.push({ isShared, start: at, end });
-    if (isShared) shared += end - at;
-    at = end;
-  }
-  if (at === 0 || shared < at * LEAST_SHARED) return null;
-  const spans: (Span & { isShared: boolean })[] = [];
-  for (const run of runs) {
-    const last = spans.at(-1);
-    if (last && (run.end - run.start < SHORTEST_S || last.isShared === run.isShared)) {
-      last.end = run.end;
-    } else spans.push({ ...run });
-  }
-  return spans
-    .filter(({ isShared, start, end }) => !isShared && end - start >= SHORTEST_ADVERT_S)
-    .map(({ start, end }) => ({ start, end }));
+/** A stretch of frames: `to` is the first after it. */
+interface Run {
+  from: number;
+  to: number;
 }
+
+const secondsIn = ({ seconds }: Frames, { from, to }: Run) =>
+  seconds.slice(from, to).reduce((sum, one) => sum + one, 0);
+
+/** The stretches of frames that `is` holds for, over gaps of up to `gap` seconds, that last `SHORTEST_ADVERT_S`. */
+function runsOf(file: Frames, is: (n: number) => boolean, gap: number): Run[] {
+  const runs: Run[] = [];
+  let since = Infinity;
+  for (const [n, length] of file.seconds.entries()) {
+    if (is(n)) {
+      if (since <= gap) runs.at(-1)!.to = n + 1;
+      else runs.push({ from: n, to: n + 1 });
+      since = 0;
+    } else since += length;
+  }
+  return runs.filter((run) => secondsIn(file, run) >= SHORTEST_ADVERT_S);
+}
+
+/** The stretches of `file` that `other` lacks; null when they have too little in common. */
+export function lackedBy(other: Frames, file: Frames): Run[] | null {
+  const known = new Set(other.prints);
+  const isShared = file.prints.map((print) => known.has(print));
+  const all = secondsIn(file, { from: 0, to: isShared.length });
+  const shared = file.seconds.reduce((sum, one, n) => (isShared[n] ? sum + one : sum), 0);
+  if (all === 0 || shared < all * LEAST_SHARED) return null;
+  return runsOf(file, (n) => !isShared[n], SHORTEST_S);
+}
+
+/**
+ * The adverts in `file`. Each is what one of the `others`, copies of the same episode, lacks, or a stretch that comes
+ * twice in the file or is in an advert known from elsewhere: an episode's own sound is never the same to the byte
+ * again, but a host puts one advert into many places, and maybe into every copy.
+ */
+export function advertsIn(
+  file: Frames,
+  others: readonly Frames[],
+  known: ReadonlySet<number>,
+): Run[] {
+  const isAdvert = new Uint8Array(file.prints.length);
+  const mark = ({ from, to }: Run) => isAdvert.fill(1, from, to);
+  for (const other of others) lackedBy(other, file)?.forEach(mark);
+  const times = new Map<number, number>();
+  for (const print of file.prints) times.set(print, (times.get(print) ?? 0) + 1);
+  const recurs = (n: number) => known.has(file.prints[n]!) || times.get(file.prints[n]!)! > 1;
+  for (const run of runsOf(file, recurs, JOIN_S)) {
+    const distinct = new Set(file.prints.slice(run.from, run.to)).size;
+    if (distinct >= (run.to - run.from) * LEAST_DISTINCT) mark(run);
+  }
+  return runsOf(file, (n) => isAdvert[n] === 1, SHORTEST_S);
+}
+
+/** When each of these starts and ends, in seconds from the file's start. */
+export function spansOf(file: Frames, runs: readonly Run[]): Span[] {
+  return runs.map((run) => {
+    const start = secondsIn(file, { from: 0, to: run.from });
+    return { start, end: start + secondsIn(file, run) };
+  });
+}
+
+/** What stands for the frames of these stretches. */
+export const printsIn = (file: Frames, runs: readonly Run[]): number[] =>
+  runs.flatMap(({ from, to }) => file.prints.slice(from, to));
