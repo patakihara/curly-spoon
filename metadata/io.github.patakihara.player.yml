@@ -14,6 +14,7 @@ Summary: One player for music, podcasts and audiobooks
 Description: |
   Airwyrm is a fork of Audion, a music player, and the Android player for Auralis: music, podcasts and
   audiobooks in one app, from your own server and from the files on your device.
+  It downloads what plays next and tells you of new episodes.
 
 RepoType: git
 Repo: https://github.com/patakihara/airwyrm.git
