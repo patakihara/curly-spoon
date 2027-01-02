@@ -1,0 +1,116 @@
+{
+  "libraryFrom": [
+    { "value": "all", "label": { "text": "browse.all" } },
+    { "value": "music", "label": { "text": "library.music" } },
+    { "value": "audiobooks", "label": { "text": "library.audiobooks" } },
+    { "value": "podcasts", "label": { "text": "library.podcasts" } }
+  ],
+  "groups": {
+    "library": [
+      [
+        { "by": "$item.title", "key": "initial", "when": { "path": "params.sort", "equals": "name" }, "index": true },
+        { "by": "$item.year", "key": "decade", "when": { "path": "params.sort", "equals": "year" } }
+      ],
+      [
+        { "by": "$item.title", "key": "initial", "when": { "path": "params.sort", "equals": "name" }, "index": true },
+        { "by": "$item.year", "key": "decade", "when": { "path": "params.sort", "equals": "year" } }
+      ],
+      [ { "by": "$item.group", "key": "value" } ]
+    ],
+    "search": [
+      [ { "by": "$item.group", "key": "value", "when": { "not": { "path": "params.q", "equals": "" } } } ],
+      [ { "by": "$item.group", "key": "value", "when": { "not": { "path": "params.q", "equals": "" } } } ]
+    ],
+    "player": [ [ { "by": "$item.group", "key": "value" } ], null, null ]
+  },
+  "library": [
+    {
+      "name": "genre",
+      "type": "choices",
+      "label": { "text": "library.genre" },
+      "options": "options:library.genre",
+      "default": [],
+      "counts": true,
+      "url": true,
+      "more": true,
+      "if": {
+        "all": [
+          { "not": { "path": "$tab", "equals": "requests" } },
+          { "not": { "path": "$kind", "equals": "playlists" } },
+          { "not": { "path": "$kind", "equals": "series" } }
+        ]
+      }
+    },
+    {
+      "name": "year",
+      "type": "choice",
+      "label": { "if": { "path": "$tab", "equals": "music" }, "then": { "text": "library.year" }, "else": { "text": "library.when" } },
+      "options": "options:library.year",
+      "default": "any",
+      "counts": true,
+      "url": true,
+      "if": {
+        "all": [
+          { "not": { "path": "$tab", "equals": "requests" } },
+          { "not": { "path": "$kind", "equals": "playlists" } },
+          { "not": { "path": "$kind", "equals": "series" } }
+        ]
+      }
+    },
+    {
+      "name": "years",
+      "type": "number",
+      "range": true,
+      "min": 1950,
+      "max": 2026,
+      "step": 1,
+      "default": [ 2000, 2026 ],
+      "waits": true,
+      "url": true,
+      "if": {
+        "all": [
+          { "path": "$year", "equals": "range" },
+          { "not": { "path": "$tab", "equals": "podcasts" } },
+          { "not": { "path": "$tab", "equals": "requests" } },
+          { "not": { "path": "$kind", "equals": "playlists" } },
+          { "not": { "path": "$kind", "equals": "series" } }
+        ]
+      }
+    },
+    {
+      "name": "published",
+      "type": "date",
+      "range": true,
+      "default": [ "", "" ],
+      "waits": true,
+      "url": true,
+      "if": {
+        "all": [
+          { "path": "$year", "equals": "range" },
+          { "path": "$tab", "equals": "podcasts" },
+          { "not": { "path": "$tab", "equals": "requests" } },
+          { "not": { "path": "$kind", "equals": "playlists" } },
+          { "not": { "path": "$kind", "equals": "series" } }
+        ]
+      }
+    },
+    {
+      "name": "downloaded",
+      "type": "flag",
+      "label": { "text": "library.downloaded" },
+      "default": false,
+      "counts": true,
+      "url": true,
+      "if": { "not": { "path": "$tab", "equals": "requests" } }
+    }
+  ],
+  "person": [
+    {
+      "name": "when",
+      "type": "choice",
+      "label": { "text": "library.when" },
+      "options": { "from": "options:person.when", "with": { "id": "$about.id" } },
+      "default": "any"
+    }
+  ]
+}
