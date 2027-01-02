@@ -28,7 +28,7 @@ What something is follows from where it stands (`choices`, `lists`, `actions`, `
 ## Checked
 - `node check.mjs`: 0 errors. 12 of 12 planted mistakes found.
 - `node run.mjs`: 58 scenes, 10,454 objects, every menu opened, and what each button does. 8,551 are the same, 1,903 differ and 156 are new, all of these kinds:
-  - A menu holds everything that can be done with an item: 1,894, and 153 menus where there was none. Mostly Copy link; also Add to queue on a song already in the queue, and Play on an artist or album in a list. Today these are held back by conditions.
+  - A menu holds everything that can be done with an item: 1,894, and 153 menus where there was none. Such as Copy link, Add to queue on a song already in the queue, and Play on an artist or album in a list. A begun one says Resume there. Today these are held back by conditions.
   - Play goes on where a begun book was left, in menus too: 5.
   - An artist's tabs are known before its data is there: 4.
   - A menu in the queue offers Play: 2. An empty Library always offers Search: 1.
@@ -43,8 +43,8 @@ Today's core runs it, through run-form.mjs, `../like/today.mjs` and the stand-in
 | what can be done with an item | rule 2, and its type |
 | spoken or music | the type's `playing` |
 | a filter that is there only sometimes | the backend, or the tab |
-| shown only while the back layer is shut, wide or narrow, which of Play, Next and Last | the app components, as a choice by one value: 22 in looks.json |
-| one text or another | inside the text: 15 texts pick by a value |
+| shown only while the back layer is shut, wide or narrow, which of Play, Next and Last | the app components, as a choice by one value: 24 in looks.json |
+| one text or another | inside the text: 12 new texts pick by a value |
 
 So the last two groups didn't vanish. They moved to where looks and words are decided.
 
@@ -53,7 +53,7 @@ Auralis already says whether something is owned, streamed or requested, and how 
 It must add: each item's type, a list's `total` and groups, and which filters there are. Nothing about what can be done with an item: the app's types say that.
 
 ## To decide: what a tab is
-- **A page inside a page** (here). Each tab says only what it has. Library is 1.5 KB, and Requests repeats about 0.5 KB of it.
+- **A page inside a page** (here). Each tab says only what it has. Library is 1.4 KB, and Requests repeats nearly 0.4 KB of it.
 - **A choice, one page for all tabs.** Shorter, since nothing repeats. But then something must say "a filter for each tab" and "no view for Requests", which are conditions again.
 
 ## Not elegant yet
