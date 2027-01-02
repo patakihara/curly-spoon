@@ -1,0 +1,60 @@
+<!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="/repo/design/assets/fonts/fonts.css"><style>body{margin:0;font-family:Inter,sans-serif}</style><div id=phone style="position:relative;overflow:hidden"></div>
+<script src="/repo/tools/.react/react.production.min.js"></script><script src="/repo/tools/.react/react-dom.production.min.js"></script>
+<script type=module>
+import { drawingOn, DEVICES, PHONE_H, loadModules } from '/repo/platforms/web/context.js'; import { draw } from './tree.js'; import { TREES } from './trees.js';
+const read = p => fetch('/repo/' + p).then(r => r.text()), mods = await loadModules(p => import('/repo/' + p.replace('./', '')), read), m = mods, nothing = () => {};
+const size = new URLSearchParams(location.search).get('size') || 'phone', D = DEVICES[size], box = document.getElementById('phone'); box.style.width = D.width + 'px'; box.style.height = PHONE_H + 'px';
+// ?peek: with the unseen row today's drawing leaves in the side sheet (closing then flies the cover to it)
+if (location.search.includes('peek')) { const side = TREES.sheetLayer.stack[3].then.stack; side.unshift({ box: [{ use: 'nowPlaying', give: {} }], name: 'peek', at: { start: 0, end: 0, top: 0 }, size: { height: '$f.row.height' }, opacity: 0, off: true, clip: true }); }
+if (location.search.includes('wrong')) TREES.nowPlaying.pad = [0, '$v.padEnd', 0, 20];   // ?wrong: 4 px off, for trying the check
+const H = drawingOn({ M: m.M, S: m.S, P: m.P, IX: m.IX, O: m.O, DL: m.DL, CP: m.CP, K: m.K, DR: m.DR, SC: m.SC, web: m.web, design: m.design, comp: m.comp, darkDevice: { matches: false }, state: { layout: size }, props: {}, measured: {},
+  keep: { node: () => null, get: () => null, set: nothing }, phoneRef: { current: box }, places: { rectOf: () => null, sent: nothing, elementOf: () => null }, reorder: { bind: () => ({ down: nothing, key: nothing }) },
+  measure(n, name, v) { const id = n.page && n.page.config.id; if (!id || (H.measured[id] || {})[name] === v) return; H.measured = { ...H.measured, [id]: { ...H.measured[id], [name]: v } }; H.redraw(); },
+  scrollerFor: () => null, frontPlatform: () => ({}), appPagePlatform: () => ({}), coverSlot: () => [], focus: nothing,
+  playChange(ev, commit, from, done) { H.steps.play(H.P.stepsFor(ev, H.specs, H.ms.prefs), { base: box, origin: from, event: ev, commit, done }); },
+  // as the shell's: what a player action changes plays its rule, then the sound's clock is told
+  runAction(a, e) { if (!a) return; if (Array.isArray(a)) return a.forEach(x => H.runAction(x, e)); const at = e && e.currentTarget;
+    if (a.player) { const r = H.IX.playerAction(H.player, a.player); r.events.forEach(ev => H.playChange(ev, null, at)); H.audio.run(r.commands); H.redraw(); return; }
+    if (a.nav) H.send(a.nav, a.nav.type === 'open' ? at : undefined); },
+  send(intent, from) { const ev = H.model.preview(intent), all = ev.map(e => H.P.stepsFor(e, H.specs, H.ms.prefs)), k = Math.max(all.findIndex(l => l.some(s => s.do === 'swap')), all.findIndex(l => l.length));
+    const go = () => { H.model.dispatch(intent); H.redraw(); }; if (k < 0) return go(); H.playChange(ev[k], go, from); },
+});
+H.steps = m.ST.createSteps({ slow: m.ST.slowFactor, components: () => H.specs.components, condition: c => H.model.query.condition(H.ms, H.model.config, c, H.model.query.currentPage(H.ms)) });
+H.player = m.Pl.createPlayer(); H.dataSrc = m.S.simulate(() => H.redraw()); H.audio = m.S.simulateAudio(H.player, () => H.redraw()); H.model = H.newModel({ ...D });
+const surface = page => { const bv = H.P.barView(page, H.look()), top = +(page.config.kind === 'appBar' ? page.scroll : 0) || 0; return { distance: bv.distance, top }; };
+const scrollTo = top => { H.model.dispatch({ type: 'scroll', top }); H.redraw(); };
+const groups = (q, columns) => { let at = 0; return (q.groups || []).map(g => ({ ...g, from: at, to: at += g.count, columns })); };
+const env = {
+  forwards: (n, el) => H.SC.forward(el, () => box.querySelector('[data-piece=appBarPage] [data-piece=rows]')),
+  scroller: (n, el) => { if (n.props.component === 'detailPage') H.SC.bind(el, { state: () => surface(H.cur().top.page), send: scrollTo, native: scrollTo }); },
+  // a component's own motion, from its own file: after each drawing its player is told
+  moved: new Map(), moves(el, motions, key) { if (el) env.moved.set(key, [el, motions]); else env.moved.delete(key); },
+  partScope: (use, node) => { const q = node.props, part = { nowPlaying: 'row', peekCard: 'peek' }[use]; return { v: (q.partVisuals || {})[part] || {}, motions: (q.partMotions || {})[part], ...(use === 'nowPlaying' && node.row ? { v: node.row, motions: node.rowMotions } : {}) }; },
+  scopeOf(n) { const q = n.props, img = q.image !== undefined ? q.image ? q.imageCss(q.image) : '' : undefined; return { v: q.visuals || {}, f: q.partVisuals || {}, l: q.look ? q.look('enabled', (q.resolve && q.resolve({}).status) || []) : q.visuals || {}, h: {}, b: {}, motions: q.motions, picture: img, peek: PEEK, ...(n.scope || {}) }; },
+  propsOf(n) { const q = n.props, x = { ...q }, S = q.slots || {};
+    if (q.image !== undefined) x.picture = q.image ? q.imageCss(q.image) : (q.visuals || {}).artEmpty || (q.visuals || {}).artFill;
+    if (q.component === 'gridLayout') { const v = q.visuals, w = H.gridW() - 2 * v.margin, c = Math.max(1, Math.ceil((w + v.gap) / (v.maxColumnWidth + v.gap))); x.groups = groups(q, c); }
+    if (q.component === 'listLayout') x.groups = q.groups && q.groups.length ? groups(q, 1) : [{ from: 0, to: 9999 }];
+    if (q.component === 'tabBar') x.tabs = (q.options || []).map((o, i) => ({ ...o, v: q.optionProps[i].visuals, press: (_, e) => q.optionProps[i].activate(e) }));
+    if (q.component === 'detailPage') { const hd = S.header[0], v = hd.props.visuals, k = +hd.props.progress; n.scope = { h: v }; x.barH = v.expandedHeight - (v.expandedHeight - v.height) * k; x.sheetH = x.barH - v.topHeight; }
+    if (q.component === 'appBar') { const v = q.visuals; x.infoH = v.expandedHeight - v.topHeight - v.sheetPadTop - v.bottomRowHeight; x.slots = { ...S, bottom: (S.bottom || []).filter(b => b.contract === 'button') }; }
+    return x; } };
+// what today's contracts don't give as one thing, or the composition would place: the peek (Peek in api/), the page's body by name, the page under or over
+let PEEK = null;
+function compose(a) {
+  const nav = a.slots.navigation || [], rail = nav.filter(n => n.dc === 'NavRail'), under = (a.slots.under || [])[0], deck = a.slots.deck[0], page = under || deck;
+  const P = n => ({ ...n, props: { ...n.props } }), pg = P(page); pg.props.start = rail[0] && rail[0].props.expanded ? +rail[0].props.visuals.expandedWidth : a.insets.start || 0; pg.props.end = a.insets.end || 0; pg.props.slots = { ...pg.props.slots, over: under ? [deck] : [] }; pg.scope = { b: pg.props.slots.back[0].props.visuals };
+  const layers = a.slots.layers.filter(n => n.contract === 'sheetLayer').map(n => { const s = P(n), hd = s.props.slots.peek[0].props.slots, d = hd.title[0].props, row = s.props.partVisuals.row; if (s.props.form === 'sideSheet') s.props.side = s.props.side || 'none';
+    PEEK = { title: d.title, subtitle: d.subtitle, image: d.image ? s.props.imageCss(d.image) : '', slots: { controls: hd.end.filter(x => x.shown) } };
+    s.props.slots = { ...s.props.slots, page: s.props.slots.page.map(pn => { const q = P(pn), b = q.props.slots.body || [], sh = (q.props.slots.sheet || [])[0]; if (!sh) return q; q.row = row; q.rowMotions = s.props.partMotions.row; q.props.partVisuals = { ...q.props.partVisuals, row };
+      const below = b.filter(x => x.shown && (x.props.visuals || {}).below); Object.assign(q.props, { expanded: !!sh.props.expanded, sheetPeek: +sh.props.visuals.peekHeight, hasBelow: !!below.length,
+        slots: { ...q.props.slots, header: q.props.slots.header.map(x => { const y = P(x); y.props.component = 'layerAppBar'; return y; }), art: b.filter(x => x.shown && x.contract === 'detail' && !below.includes(x)), seek: b.filter(x => x.contract === 'seek'), controls: b.filter(x => x.contract === 'button' && x.shown), below } }); return q; }) }; return s; });
+  return { ...a, slots: { page: [pg], rail, bar: nav.filter(n => n.dc !== 'NavRail'), layers } };
+}
+H.gridW = () => { const b = box.querySelector('[data-piece=frontLayer] [data-piece=body]'); return b ? b.clientWidth : H.G.CW; };
+let R = ReactDOM.createRoot(box), due = false;
+H.redraw = () => { if (due || !H.model) return; due = true; queueMicrotask(() => { due = false; H.geometry(); const a = compose(H.arrange(H.tree(), null).props), A = H.tree();
+  ReactDOM.flushSync(() => R.render(draw({ key: 'app', shown: true, props: { component: 'app', visuals: a.visuals, slots: a.slots, dir: a.dir, on: {} } }, TREES, env)));
+  env.moved.forEach(([el, M]) => { if (M && el.isConnected) H.steps.own.change(el, M); }); H.steps.drawn(); }); };
+window.H = H; window.TREES = TREES; H.model.dispatch({ type: 'launched' }); H.redraw(); await document.fonts.ready; await new Promise(r => setTimeout(r, 300)); H.redraw(); window.ready = true;
+</script>

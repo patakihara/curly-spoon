@@ -1,0 +1,6 @@
+
+== desktop · player closes: 11 moments of 4000 / 4000 ms, 18 / 5 moving parts; 17 pieces compared, 4 differ
+   peek:  missing
+   bigArt:  seen hidden/visible@0 · seen hidden/visible@0.1 · seen hidden/visible@0.2
+   copy:  missing
+   copyIn:  missing

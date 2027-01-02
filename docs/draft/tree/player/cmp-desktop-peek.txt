@@ -1,0 +1,16 @@
+
+== desktop · play now: the cover falls: 11 moments of 9427 / 9427 ms, 34 / 13 moving parts; 19 pieces compared, 0 differ
+
+== desktop · play next: 11 moments of 11507 / 11507 ms, 12 / 10 moving parts; 19 pieces compared, 0 differ
+
+== desktop · add to queue: 11 moments of 12627 / 12627 ms, 14 / 14 moving parts; 19 pieces compared, 0 differ
+
+== desktop · player opens: 11 moments of 4000 / 4000 ms, 10 / 5 moving parts; 18 pieces compared, 0 differ
+
+== desktop · player closes: 11 moments of 4000 / 4000 ms, 18 / 11 moving parts; 20 pieces compared, 0 differ
+
+== desktop · player opens again: 11 moments of 4000 / 4000 ms, 10 / 5 moving parts; 18 pieces compared, 0 differ
+
+== desktop · its sheet goes up: 11 moments of 4000 / 4000 ms, 6 / 5 moving parts; 18 pieces compared, 0 differ
+
+== desktop · closes with its sheet up: 11 moments of 4000 / 4000 ms, 15 / 10 moving parts; 20 pieces compared, 0 differ

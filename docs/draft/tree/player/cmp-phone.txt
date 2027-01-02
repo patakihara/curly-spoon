@@ -1,0 +1,16 @@
+
+== phone · play now: the cover falls: 11 moments of 8944 / 8944 ms, 27 / 12 moving parts; 19 pieces compared, 0 differ
+
+== phone · play next: 11 moments of 11024 / 11024 ms, 12 / 10 moving parts; 19 pieces compared, 0 differ
+
+== phone · add to queue: 11 moments of 12144 / 12144 ms, 14 / 14 moving parts; 19 pieces compared, 0 differ
+
+== phone · player opens: 11 moments of 5360 / 5360 ms, 20 / 19 moving parts; 20 pieces compared, 0 differ
+
+== phone · player closes: 11 moments of 4000 / 4000 ms, 20 / 19 moving parts; 20 pieces compared, 0 differ
+
+== phone · player opens again: 11 moments of 5360 / 5360 ms, 20 / 19 moving parts; 20 pieces compared, 0 differ
+
+== phone · its sheet goes up: 11 moments of 4000 / 4000 ms, 5 / 5 moving parts; 18 pieces compared, 0 differ
+
+== phone · closes with its sheet up: 11 moments of 4000 / 4000 ms, 19 / 18 moving parts; 20 pieces compared, 0 differ

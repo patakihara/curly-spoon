@@ -1,0 +1,11 @@
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path'; const { chromium } = createRequire('/')('playwright');
+export const D = path.dirname(new URL(import.meta.url).pathname); const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (/^.(app|design)./.test(u)) u = '/repo' + u; const f = path.join(D, u.startsWith('/motion') ? '..' : '', u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }).listen(0);
+export const b = await chromium.launch(), SLOW = 3;
+export const opened = async (size = 'phone', slow = SLOW, scale = 1) => { const p = await b.newPage({ viewport: { width: 1160, height: 760 }, deviceScaleFactor: scale }); p.on('pageerror', e => console.log('ERR trees', e.message.slice(0, 400))); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && console.log('con', m.text().slice(0, 300)));
+  await p.addInitScript(s => localStorage.setItem('backdrop-nav-slow-motion', s), String(slow)); await p.goto(`http://localhost:${s.address().port}/bench.html?size=${size}${process.env.BENCH || ''}`); await p.waitForFunction(() => window.ready, null, { timeout: 15000 }); await p.waitForTimeout(500); return p; };
+export const F = '[data-harness="frame"] > [data-harness="frame"]';
+export const today = async (size = 'phone', slow = SLOW, scale = 1) => { const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: scale }); p.on('pageerror', e => console.log('ERR today', e.message.slice(0, 300)));
+  await p.addInitScript(s => localStorage.setItem('backdrop-nav-slow-motion', s), String(slow)); await p.goto('file://' + fs.realpathSync(D + '/repo') + '/.out/site/index.html'); await p.waitForTimeout(4000);
+  if (size !== 'phone') { await p.evaluate(t => [...document.querySelectorAll('[data-harness="panel"] button')].find(b => b.innerText.trim().startsWith(t)).click(), { tablet: 'Tablet', window: 'Window', desktop: 'Desktop' }[size]); await p.waitForTimeout(2500); } return p; };
+export const close = async () => { await b.close(); s.close(); };

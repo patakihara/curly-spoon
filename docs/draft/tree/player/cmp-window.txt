@@ -1,0 +1,30 @@
+
+== window · play now: the cover falls: 11 moments of 9427 / 9427 ms, 34 / 12 moving parts; 18 pieces compared, 1 differ
+   peek:  missing
+
+== window · play next: 11 moments of 11507 / 11507 ms, 12 / 10 moving parts; 18 pieces compared, 1 differ
+   peek:  missing
+
+== window · add to queue: 11 moments of 12627 / 12627 ms, 14 / 14 moving parts; 18 pieces compared, 1 differ
+   peek:  missing
+
+== window · player opens: 11 moments of 4000 / 4000 ms, 3 / 2 moving parts; 17 pieces compared, 1 differ
+   peek:  missing
+
+== window · player closes: 11 moments of 4000 / 4000 ms, 11 / 2 moving parts; 17 pieces compared, 4 differ
+   peek:  missing
+   bigArt:  seen hidden/visible@0 · seen hidden/visible@0.1 · seen hidden/visible@0.2
+   copy:  missing
+   copyIn:  missing
+
+== window · player opens again: 11 moments of 4000 / 4000 ms, 3 / 2 moving parts; 17 pieces compared, 1 differ
+   peek:  missing
+
+== window · its sheet goes up: 11 moments of 4000 / 4000 ms, 5 / 5 moving parts; 17 pieces compared, 1 differ
+   peek:  missing
+
+== window · closes with its sheet up: 11 moments of 4000 / 4000 ms, 8 / 2 moving parts; 17 pieces compared, 4 differ
+   peek:  missing
+   rowArt:  seen hidden/visible@0 · seen hidden/visible@0.1 · seen hidden/visible@0.2
+   copy:  missing
+   copyIn:  missing
