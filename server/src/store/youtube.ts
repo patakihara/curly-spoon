@@ -260,7 +260,7 @@ export function videoArrivedAs(db: Db, episodeId: string): string | null {
 }
 
 /**
- * What each episode is known by for good, by its id now: a video's episode has another id once
+ * What each episode is known by for good, by its id now: one that was awaited has another id once
  * Audiobookshelf has it, and is known by the one it had before.
  */
 export function keptIds(db: Db): (episodeId: string) => string {
@@ -268,6 +268,10 @@ export function keptIds(db: Db): (episodeId: string) => string {
     .prepare('SELECT video_id, episode_id FROM youtube_videos WHERE episode_id IS NOT NULL')
     .all() as { video_id: string; episode_id: string }[];
   const kept = new Map(rows.map((row) => [row.episode_id, awaitedId(row.video_id)]));
+  const fromFeeds = db
+    .prepare('SELECT id, arrived_as FROM awaited_episodes WHERE arrived_as IS NOT NULL')
+    .all() as { id: string; arrived_as: string }[];
+  for (const { id, arrived_as: episode } of fromFeeds) kept.set(episode, id);
   return (id) => kept.get(id) ?? id;
 }
 

@@ -14,6 +14,7 @@ import type { BookCatalogue } from './catalogues/books.js';
 import { type Channels } from './youtube/channels.js';
 import type { CookieSecure } from './auth/cookie.js';
 import type { Db } from './store/connection.js';
+import type { FeedAudio } from './adapters/feed/audio.js';
 import type { FeedEpisodes } from './recommend/podcastRadio/index.js';
 import { type Linker } from './upstream/links.js';
 import { type ListImports, listRoutes } from './routes/lists.js';
@@ -59,6 +60,7 @@ import { searchRoutes } from './routes/search.js';
 import { Refusal, refuse, serve } from './route.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
+import { speedRoutes } from './routes/speeds.js';
 import { setupRoutes } from './routes/setup.js';
 import { skipRoutes } from './routes/skips.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
@@ -109,6 +111,8 @@ export interface RouteDeps {
   outside: OutsideMusic | null;
   /** The radio of an episode, and what plays an episode from its show's feed; null, neither is there. */
   feedEpisodes: FeedEpisodes | null;
+  /** What episodes that play from a feed are read through. */
+  feedAudio: FeedAudio;
   /**
    * YouTube's channels, what players pass over in their episodes, and the media folder those files are
    * seen in; null while off.
@@ -201,7 +205,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
   const { reach, sessions, playCounts, positions, plays, lists, imports } = deps;
   const { music, outside, youtube, youtubeSync, requests } = deps;
   const signOn = deps.signOn !== null;
-  const feedAudio = deps.feedEpisodes?.audio ?? null;
+  const { feedAudio } = deps;
 
   serve(app, health, () => ({
     status: 'ok' as const,
@@ -264,7 +268,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
   browseRoutes(app, { db, reach, now });
   feedRoutes(app, lists);
   lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
-  downloadRoutes(app, { db, reach, sessions, now });
+  downloadRoutes(app, { db, reach, sessions, feedAudio, now });
   skipRoutes(app, { db, reach, skips: youtube?.skips ?? null, adverts: deps.adverts });
   const { bookCatalogue, albumCatalogue, showCatalogue } = deps;
   searchRoutes(app, {
@@ -283,6 +287,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
     ...(showCatalogue === null ? {} : { shows: showCatalogue }),
   });
   settingsRoutes(app, { db, sessions, now });
+  speedRoutes(app, { db });
   requestRoutes(app, requests);
   keepRoutes(app, requests);
 

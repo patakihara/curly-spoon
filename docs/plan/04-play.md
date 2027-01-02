@@ -12,11 +12,11 @@ The rule: **the server works out how to play something; the clients just play th
 ### What each player does
 
 - **Gapless across files.** A multi-file book or an album is one plan. Web keeps two audio elements, preloading the next track about 20&nbsp;s before the end; Android hands ExoPlayer the whole plan as a playlist. Chapters are positions on one timeline, crossing file boundaries.
-- **Dirty-streamed tracks** (YouTube Music) are resolved by the server when the plan is built and passed through the same range proxy, untranscoded. The next queued track is fetched ahead in ranged chunks into a small capped cache. A streamed play feeds the taste profile like a Jellyfin play.
+- **Dirty-streamed tracks** (YouTube Music) are resolved by the server when the plan is built and passed through the same range proxy, untranscoded. The next is fetched ahead into a small capped cache. A streamed play feeds the taste profile like a Jellyfin play.
 - **Episodes don't wait for files.** One still a stub, or unstubbed, plays from its feed enclosure through the range proxy.
 - **Transcodes** proxy Audiobookshelf's `/hls/` playlist and segments, played with `hls.js` on web and Media3's HLS module on Android. Downloads always use the original files.
-- **Controls on both platforms:** speed (pitch preserved; each book, podcast and channel keeps yours, on every device), sleep timer (including "end of chapter"), bookmarks synced to Audiobookshelf, next/previous, shuffle and repeat for music; spoken: skip back/forward, next/previous only at episode/chapter start/end. Lock screen and notification controls match.
-- **SponsorBlock, live.** On a YouTube episode, players skip its segments or offer to (`GET /skips/{ref}`); without them it plays whole.
+- **Controls on both platforms:** speed (pitch preserved; each book, podcast and channel keeps yours, on every device, and episodes' times follow it), sleep timer (including "end of chapter"), bookmarks synced to Audiobookshelf, next/previous, shuffle and repeat for music; spoken: skip back/forward, next/previous only at episode/chapter start/end. Lock screen and notification controls match.
+- **Skips, live.** Players skip marked parts and adverts, or offer to (`GET /skips/{ref}`).
 
 ### Queues and autoplay
 

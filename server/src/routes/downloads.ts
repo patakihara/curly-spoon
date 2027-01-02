@@ -22,6 +22,8 @@ import { Reads } from '../runs/follow.js';
 import { placeOf } from '../listening/place.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
+import type { FeedAudio } from '../adapters/feed/audio.js';
+import { awaitedEpisode, awaitedEpisodeMeasured } from '../store/awaitedEpisodes.js';
 import { feedEpisode, seeFeedEpisode } from '../store/feedEpisodes.js';
 import { speedOf } from '../library/speeds.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
@@ -64,7 +66,19 @@ const placeIn = (place: Stand | null): Pick<Download, 'place' | 'finishedAt'> =>
 
 export function downloadRoutes(
   app: FastifyInstance,
-  { db, reach, sessions, now }: { db: Db; reach: Reach; sessions: Sessions; now: () => number },
+  {
+    db,
+    reach,
+    sessions,
+    feedAudio,
+    now,
+  }: {
+    db: Db;
+    reach: Reach;
+    sessions: Sessions;
+    feedAudio: Pick<FeedAudio, 'measured'>;
+    now: () => number;
+  },
 ): void {
   const bookOf = async (abs: AbsClient, { id }: StoredRow, key: string): Promise<Kept> => {
     const [item, detail] = await Promise.all([abs.getItem(id), abs.getBookDetail(id)]);
@@ -95,6 +109,13 @@ export function downloadRoutes(
       // What YouTube sends says its own type.
       const tracks = tracksOf(key, [{ mime: 'audio/webm', duration: row.duration }]);
       return { ...names, tracks, chapters: [] };
+    }
+    const fed = awaitedEpisode(db, { source: 'abs', id: row.id });
+    if (fed !== undefined) {
+      const measured = await feedAudio.measured(fed);
+      if (measured === null) throw new Refusal('unsupported_format');
+      awaitedEpisodeMeasured(db, fed.id, measured);
+      return { ...names, tracks: tracksOf(key, [measured]), chapters: [] };
     }
     const summary = await abs.getItemSummary(show.id);
     const episodes = summary.mediaType === 'podcast' ? summary.media.episodes : [];

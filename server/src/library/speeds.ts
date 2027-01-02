@@ -22,6 +22,16 @@ export function speedOf(db: Db, userId: string, ref: MediaRef): Speed | undefine
   return { of: { source: 'abs', id }, rate: row?.rate ?? 1 };
 }
 
+/** Every speed `userId` chose. */
+export function speedsOf(db: Db, userId: string): Speed[] {
+  return db
+    .prepare<[string], { id: string; rate: number }>(
+      'SELECT title_id AS id, rate FROM speeds WHERE user_id = ? ORDER BY title_id',
+    )
+    .all(userId)
+    .map(({ id, rate }) => ({ of: { source: 'abs', id }, rate }));
+}
+
 /**
  * Keeps the person's speed for a book or a show from `at` on, unless they chose another later, as on
  * another device while this one was offline. False, and nothing kept, for anything else.

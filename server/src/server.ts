@@ -44,11 +44,13 @@ import { buildServices } from './services.js';
 import { createProxyTrust } from './auth/proxy.js';
 import { freshenInProgress } from './home/inProgress.js';
 import { getUserById, hasAdmin } from './store/users.js';
+import { FeedAudio } from './adapters/feed/audio.js';
+import { newEpisodesJob } from './libraryIndex/fed.js';
 import { indexOneAbsItem } from './libraryIndex/job.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { jellyfinPeople } from './requests/albums/replace.js';
 import { loadSecretKey } from './crypto/secretBox.js';
-import { podcastRadio, forgettingJob } from './recommend/podcastRadio/index.js';
+import { episodeFetch, podcastRadio, forgettingJob } from './recommend/podcastRadio/index.js';
 import { podcastSteps } from './requests/podcasts/index.js';
 import { refreshSearchItems } from './libraryIndex/searchText.js';
 import { songKeeper } from './requests/songs/keep.js';
@@ -255,10 +257,14 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     channels,
     wake,
   };
+  const feed = episodeFetch();
+  const feedAudio = new FeedAudio(feed, now);
   const feedEpisodes =
     'steps' in podcasts
       ? podcastRadio({
           db,
+          feed,
+          audio: feedAudio,
           itunes: services.itunes,
           applePodcasts: services.applePodcasts,
           now,
@@ -362,6 +368,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     music,
     outside,
     feedEpisodes,
+    feedAudio,
     youtube:
       youtube === null ? null : { channels: youtube.channels, skips: youtube.skips, mediaDir },
     adverts,
@@ -422,6 +429,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   jobs.add(coversJob({ db, musicBrainz, coverArt: services.coverArt, log }));
   jobs.add(leftShowsJob(config, { db, abs: services.absAdmin, log }));
   jobs.add(lyricsJob(config, { db, jellyfin, lyrics, log }));
+  if (abs !== null) jobs.add(newEpisodesJob({ db, feed, now, log }));
   jobs.add(forgettingJob(db));
   jobs.add(youtube?.job ?? null);
   jobs.add(adverts?.job() ?? null);

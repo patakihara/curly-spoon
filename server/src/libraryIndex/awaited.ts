@@ -1,4 +1,10 @@
 /**
+ * A podcast's episodes before Audiobookshelf has them, so one just followed shows whole, and plays, at once.
+ *
+ * Of a podcast's own feed each is an indexed episode of its show under an id of Auralis's own (`awaited-<hash>`,
+ * `store/awaitedEpisodes.ts`), and plays straight from the address the feed gives. Of a YouTube channel it is a
+ * video.
+ *
  * A channel's videos as episodes before Audiobookshelf has them, so a channel just followed shows
  * whole, and plays, at once. Each is an indexed episode of the channel's show under an id of its own
  * (`youtube-<video>`), and plays straight from YouTube. A video read only from the channel's list has
@@ -18,6 +24,15 @@ import type { MediaRef } from '@auralis/schema';
 import { type IndexRow, type IndexTree, nameKey } from './rows.js';
 import { applyTree, type IndexCounts, indexedChildren, indexedRow } from './store.js';
 import type { Db } from '../store/connection.js';
+import {
+  type AwaitedEpisode,
+  awaitedEpisode,
+  awaitedEpisodeArrived,
+  awaitedEpisodeId,
+  awaitedEpisodesOf,
+  isAwaitedEpisode,
+  keepAwaitedEpisode,
+} from '../store/awaitedEpisodes.js';
 import { isFeedEpisode } from '../store/feedEpisodes.js';
 import { isInUse } from '../store/inUse.js';
 import { type RefMove, moveRefs } from '../store/refs.js';
@@ -52,12 +67,14 @@ const GUID = /^youtube:([\w-]{11})$/;
 export const awaitedVideo = (ref: MediaRef): string | null =>
   ref.source === 'abs' ? (AWAITED_ID.exec(ref.id)?.[1] ?? null) : null;
 
+/** Whether `ref` names an episode by the id it has, or had, before Audiobookshelf has it. */
+const isAwaited = (ref: MediaRef): boolean => awaitedVideo(ref) !== null || isAwaitedEpisode(ref);
+
 /**
  * Whether Auralis alone has this episode, as Audiobookshelf has none of it: a channel's not there yet, or
  * one that plays from its show's feed. Nothing done with it is told there.
  */
-export const isAuralisOwn = (ref: MediaRef): boolean =>
-  awaitedVideo(ref) !== null || isFeedEpisode(ref);
+export const isAuralisOwn = (ref: MediaRef): boolean => isAwaited(ref) || isFeedEpisode(ref);
 
 /** The video an episode is, Audiobookshelf's own or one it does not have yet; null for any other item. */
 export const videoOf = (db: Db, ref: MediaRef): string | null =>
@@ -75,11 +92,11 @@ export function videoNotes(db: Db, ref: MediaRef): string | null {
 /** What `ref` is known as now: Audiobookshelf's own episode, once that took an awaited one's place. */
 export function renamedRef(db: Db, ref: MediaRef): MediaRef {
   const video = awaitedVideo(ref);
-  const id = video === null ? null : arrivedAs(db, video);
+  const id = video === null ? (awaitedEpisode(db, ref)?.arrivedAs ?? null) : arrivedAs(db, video);
   return id === null ? ref : { source: 'abs', id };
 }
 
-const AWAITED_KEY = /^abs:youtube-[\w-]{11}$/;
+const AWAITED_KEY = /^abs:(?:youtube-[\w-]{11}|awaited-[0-9a-f]{32})$/;
 
 /** What a request sent, with every awaited episode it names by an old id named as `renamedRef` does. */
 export function renameRefs(db: Db, sent: unknown): unknown {
@@ -170,9 +187,13 @@ function awaitedRow(show: IndexRow, video: ListedVideo): IndexRow {
   };
 }
 
-/** Whether somebody has a place in a video's awaited episode, has it on a list, or is to hear it. */
+/** Whether somebody has a place in an awaited episode, has it on a list, or is to hear it. */
+const isAwaitedInUse = (db: Db, id: string): boolean =>
+  isInUse(db, [id], ['placed', 'listed', 'queued', 'going', 'picked', 'onRadio']);
+
+/** The same of a video's. */
 export const awaitedInUse = (db: Db, videoId: string): boolean =>
-  isInUse(db, [awaitedId(videoId)], ['placed', 'listed', 'queued', 'going', 'picked', 'onRadio']);
+  isAwaitedInUse(db, awaitedId(videoId));
 
 /** Whether anybody told where they are in this item within `PLAYING_MS`. */
 const isPlayed = (db: Db, id: string, now: number): boolean =>
@@ -200,64 +221,215 @@ function moveAll(db: Db, moves: readonly RefMove[]): void {
   moveRefs(db, rest);
 }
 
+/** An episode that is or was awaited: its id then, and the Audiobookshelf episode it was `known` as and `is`. */
+interface Awaited {
+  id: string;
+  known: string | null;
+  is: string | null;
+}
+
+/** What a show awaits: its episodes, and the rows of those to show, `held` naming those still being played. */
+interface Awaiting {
+  episodes: Awaited[];
+  note(id: string, episode: string | null): void;
+  rows(held: ReadonlySet<string>): IndexRow[];
+}
+
+function awaitedOfChannel(db: Db, { top, children }: IndexTree, channelId: string): Awaiting {
+  const videos = listedVideos(db, channelId);
+  const arrived = arrivals(children, videos);
+  const newestDated = Math.min(...videos.flatMap((v) => (v.publishedAt === null ? [] : [v.place])));
+  const videoIds = new Map(videos.map(({ id }) => [awaitedId(id), id]));
+  return {
+    episodes: videos.map(({ id, arrivedAs: known }) => ({
+      id: awaitedId(id),
+      known,
+      is: arrived.get(id) ?? null,
+    })),
+    note: (id, episode) => videoArrived(db, videoIds.get(id)!, episode),
+    rows: (held) =>
+      videos
+        .filter(
+          ({ id, publishedAt, place }) =>
+            (held.has(awaitedId(id)) || !arrived.has(id)) &&
+            (publishedAt !== null || place > newestDated),
+        )
+        .map((video) => awaitedRow(top, video)),
+  };
+}
+
+/** An episode as its show's feed gives it. */
+export type FedEpisode = Pick<
+  AwaitedEpisode,
+  'guid' | 'title' | 'description' | 'publishedAt' | 'duration' | 'audioUrl' | 'mime'
+>;
+
+/** A paid show's advertisement for itself, which gets no file (`[TEASER] …`). */
+const TEASER = /[[(]\s*teaser\s*[\])]/i;
+
+/** How long an episode with no file is shown, where its show has files: the stubs leave out some on purpose. */
+const AWAITED_FOR_MS = 24 * 60 * 60_000;
+
 /**
- * Writes an Audiobookshelf item as `applyTree` does. A followed channel's show also gets its videos
- * Audiobookshelf has no episode of yet, and an episode it has now takes the awaited one's place.
+ * Keeps the episodes of a feed that Audiobookshelf has no file of yet: all of a show it has none of, else
+ * those out since the newest it has, as an older one was left out on purpose.
  */
-export function applyAbsTree(db: Db, tree: IndexTree, now: number, counts: IndexCounts): void {
-  const channelId = channelOfFeed(tree.top.ids.feed_url ?? '');
-  if (channelId === null) return applyTree(db, tree, now, counts);
+function keepFed(db: Db, { top, children }: IndexTree, fed: readonly FedEpisode[], now: number) {
+  const known = new Map(awaitedEpisodesOf(db, top.id).map((one) => [one.id, one]));
+  const newest = Math.max(...children.map(({ publishedAt }) => publishedAt ?? -Infinity));
+  const names = new Set(children.map(({ title }) => nameKey(title)));
+  for (const episode of fed) {
+    const id = awaitedEpisodeId(top.id, episode.guid);
+    const before = known.get(id);
+    const isNew =
+      !TEASER.test(episode.title) &&
+      (children.length === 0 ||
+        ((episode.publishedAt ?? -Infinity) > newest && !names.has(nameKey(episode.title))));
+    if (before === undefined ? !isNew : before.arrivedAs !== null) continue;
+    keepAwaitedEpisode(db, { ...episode, id, showId: top.id, seenAt: before?.seenAt ?? now });
+  }
+}
+
+/**
+ * Which of a show's episodes each awaited one is: the one it was, else the one of its guid or its audio's
+ * address, else the one of its title, where no other awaited one and no other episode has that.
+ */
+function arrivalsFed(
+  children: readonly IndexRow[],
+  awaited: readonly AwaitedEpisode[],
+): Map<string, string> {
+  const found = new Map<string, string>();
+  const left = new Map(children.map((child) => [child.id, child]));
+  const match = (fits: (one: AwaitedEpisode) => IndexRow | undefined) => {
+    for (const one of awaited) {
+      const child = found.has(one.id) ? undefined : fits(one);
+      if (child === undefined || !left.delete(child.id)) continue;
+      found.set(one.id, child.id);
+    }
+  };
+  const by = (keyOf: (child: IndexRow) => string | undefined) =>
+    new Map([...left.values()].map((child) => [keyOf(child) ?? '', child]));
+  match(({ arrivedAs: known }) => (known === null ? undefined : left.get(known)));
+  const guids = by(({ ids }) => ids.guid);
+  match(({ guid }) => guids.get(guid));
+  const addresses = by(({ ids }) => ids.enclosure_url);
+  match(({ audioUrl }) => addresses.get(audioUrl));
+  const count = (titles: string[]) => {
+    const times = new Map<string, number>();
+    for (const title of titles) times.set(nameKey(title), (times.get(nameKey(title)) ?? 0) + 1);
+    return times;
+  };
+  const there = count([...left.values()].map(({ title }) => title));
+  const here = count(awaited.filter(({ id }) => !found.has(id)).map(({ title }) => title));
+  const names = by(({ title }) => nameKey(title));
+  match(({ title }) => {
+    const name = nameKey(title);
+    const isOne = name !== '' && there.get(name) === 1 && here.get(name) === 1;
+    return isOne ? names.get(name) : undefined;
+  });
+  return found;
+}
+
+function fedRow(show: IndexRow, episode: AwaitedEpisode): IndexRow {
+  const { id, title, duration, publishedAt, guid, audioUrl, mime } = episode;
+  return {
+    source: 'abs',
+    id,
+    kind: 'episode',
+    parentId: show.id,
+    libraryId: show.libraryId,
+    title,
+    creators: show.creators,
+    series: [],
+    genres: show.genres,
+    position: null,
+    disc: null,
+    duration,
+    year: null,
+    publishedAt,
+    upstreamVersion: null,
+    ids: { guid, enclosure_url: audioUrl },
+    episodeOrder: null,
+    hasArt: false,
+    hasLyrics: false,
+    files: [{ mime, duration }],
+  };
+}
+
+function awaitedOfFeed(db: Db, { top, children }: IndexTree, now: number): Awaiting {
+  const awaited = awaitedEpisodesOf(db, top.id);
+  const arrived = arrivalsFed(children, awaited);
+  const isShown = ({ id, seenAt }: AwaitedEpisode) =>
+    children.length === 0 || now - seenAt < AWAITED_FOR_MS || isAwaitedInUse(db, id);
+  return {
+    episodes: awaited.map(({ id, arrivedAs: known }) => ({
+      id,
+      known,
+      is: arrived.get(id) ?? null,
+    })),
+    note: (id, episode) => awaitedEpisodeArrived(db, id, episode),
+    rows: (held) =>
+      awaited
+        .filter((one) => held.has(one.id) || (!arrived.has(one.id) && isShown(one)))
+        .map((one) => fedRow(top, one)),
+  };
+}
+
+/**
+ * Writes an Audiobookshelf item as `applyTree` does. A podcast also gets the episodes Audiobookshelf has
+ * none of yet, of its feed (`fed`, where that was just read) or of its channel, and an episode
+ * it has now takes the awaited one's place.
+ */
+export function applyAbsTree(
+  db: Db,
+  tree: IndexTree,
+  now: number,
+  counts: IndexCounts,
+  fed?: readonly FedEpisode[],
+): void {
+  if (tree.top.kind !== 'show') return applyTree(db, tree, now, counts);
   db.transaction(() => {
-    const videos = listedVideos(db, channelId);
-    const arrived = arrivals(tree.children, videos);
+    const channelId = channelOfFeed(tree.top.ids.feed_url ?? '');
+    if (channelId === null && fed !== undefined) keepFed(db, tree, fed, now);
+    const awaiting =
+      channelId === null ? awaitedOfFeed(db, tree, now) : awaitedOfChannel(db, tree, channelId);
     const held = new Set<string>();
+    const hidden = new Set<string>();
     const moves: RefMove[] = [];
-    for (const { id, arrivedAs: known } of videos) {
-      const episode = arrived.get(id) ?? null;
-      if (episode === known) continue;
-      const isNew = indexedRow(db, 'abs', awaitedId(id)) !== undefined;
-      if (episode !== null && isNew && isPlayed(db, awaitedId(id), now)) {
+    for (const { id, known, is } of awaiting.episodes) {
+      if (is === known) continue;
+      const isShown = indexedRow(db, 'abs', id) !== undefined;
+      if (is !== null && isShown && isPlayed(db, id, now)) {
         held.add(id);
+        hidden.add(is);
         continue;
       }
-      videoArrived(db, id, episode);
+      awaiting.note(id, is);
       // One that never showed as awaited has nothing to move.
-      if (known === null && !isNew) continue;
+      if (known === null && !isShown) continue;
       moves.push({
-        from: { source: 'abs', id: known ?? awaitedId(id) },
-        to: { source: 'abs', id: episode ?? awaitedId(id) },
+        from: { source: 'abs', id: known ?? id },
+        to: { source: 'abs', id: is ?? id },
       });
     }
     if (moves.length > 0) moveAll(db, moves);
-    const hidden = new Set([...held].map((id) => arrived.get(id)));
-    const newestDated = Math.min(
-      ...videos.flatMap((v) => (v.publishedAt === null ? [] : [v.place])),
-    );
-    const awaited = videos.filter(
-      ({ id, publishedAt, place }) =>
-        (held.has(id) || !arrived.has(id)) && (publishedAt !== null || place > newestDated),
-    );
-    applyTree(
-      db,
-      {
-        top: tree.top,
-        children: [
-          ...tree.children.filter(({ id }) => !hidden.has(id)),
-          ...awaited.map((video) => awaitedRow(tree.top, video)),
-        ],
-      },
-      now,
-      counts,
-    );
+    const children = tree.children.filter(({ id }) => !hidden.has(id));
+    applyTree(db, { top: tree.top, children: [...children, ...awaiting.rows(held)] }, now, counts);
   })();
 }
 
-/** Writes a channel's show again from what is known of its videos now, asking nothing. */
-export function showAwaited(db: Db, showId: string, now: number, counts: IndexCounts): void {
+/** Writes a podcast's show again from what is known of its episodes now, and of its feed as just read. */
+export function showAwaited(
+  db: Db,
+  showId: string,
+  now: number,
+  counts: IndexCounts,
+  fed?: readonly FedEpisode[],
+): void {
   const top = indexedRow(db, 'abs', showId);
   if (top === undefined) return;
   const children = indexedChildren(db, { source: 'abs', id: showId }).filter(
-    ({ source, id }) => awaitedVideo({ source, id }) === null,
+    ({ source, id }) => !isAwaited({ source, id }),
   );
-  applyAbsTree(db, { top, children }, now, counts);
+  applyAbsTree(db, { top, children }, now, counts, fed);
 }

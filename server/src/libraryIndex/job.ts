@@ -23,7 +23,8 @@ import type { ItemSummary } from '../adapters/audiobookshelf/schemas.js';
 import type { Feed } from '../adapters/feed/client.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import type { Db } from '../store/connection.js';
-import { applyAbsTree } from './awaited.js';
+import { applyAbsTree, type FedEpisode } from './awaited.js';
+import { fedEpisodes } from './fed.js';
 import {
   absTree,
   albumRow,
@@ -127,23 +128,32 @@ async function removeGone(
   }
 }
 
+/** What a show's feed says: how its episodes are ordered, and what they are, where it was read now. */
+interface ShowFeed {
+  ordering: ShowOrdering | undefined;
+  fed?: FedEpisode[];
+}
+
 /**
  * A show's ordering from its feed. A feed that fails leaves what the index holds, else `unknown`.
  * A show with no feed to read keeps what the index holds, else none (the default order).
  */
-async function showOrdering(
+async function showFeed(
   pass: Pick<Pass, 'db' | 'feeds' | 'counts'>,
   item: ItemSummary,
-): Promise<ShowOrdering | undefined> {
-  if (item.mediaType !== 'podcast') return undefined;
+): Promise<ShowFeed> {
+  if (item.mediaType !== 'podcast') return { ordering: undefined };
   const stored = storedOrdering(pass.db, item.id);
   const url = item.media.metadata.feedUrl;
-  if (pass.feeds === undefined || !url) return stored?.order === 'unknown' ? undefined : stored;
+  if (pass.feeds === undefined || !url) {
+    return { ordering: stored?.order === 'unknown' ? undefined : stored };
+  }
   try {
-    return orderingFromFeed(item, await pass.feeds(url), stored);
+    const feed = await pass.feeds(url);
+    return { ordering: orderingFromFeed(item, feed, stored), fed: fedEpisodes(feed) };
   } catch {
     pass.counts.feedsFailed += 1;
-    return stored ?? { order: 'unknown', publishedAt: new Map() };
+    return { ordering: stored ?? { order: 'unknown', publishedAt: new Map() } };
   }
 }
 
@@ -161,12 +171,8 @@ export async function indexOneAbsItem(
 ): Promise<ItemSummary> {
   const summary = await abs.getItemSummary(itemId);
   const counts = emptyCounts();
-  applyAbsTree(
-    db,
-    absTree(summary, await showOrdering({ db, feeds, counts }, summary)),
-    now,
-    counts,
-  );
+  const { ordering, fed } = await showFeed({ db, feeds, counts }, summary);
+  applyAbsTree(db, absTree(summary, ordering), now, counts, fed);
   const unread = summary.mediaType === 'podcast' && (feeds === undefined || counts.feedsFailed > 0);
   writeSync(db, 'abs', itemId, unread ? null : String(summary.updatedAt), now);
   return summary;
@@ -208,8 +214,9 @@ async function indexAbs(pass: Pass, abs: NonNullable<IndexJobOptions['abs']>): P
         if (!stale(pass, 'abs', item.id, version)) continue;
         const summary = await abs.getItemSummary(item.id);
         pass.counts.fetched += 1;
-        const tree = absTree(summary, await showOrdering(pass, summary));
-        applyAbsTree(pass.db, tree, pass.now, pass.counts);
+        const { ordering, fed } = await showFeed(pass, summary);
+        const tree = absTree(summary, ordering);
+        applyAbsTree(pass.db, tree, pass.now, pass.counts, fed);
         // An unknown order is left unread, so the next run tries the show's feed again.
         if (tree.top.episodeOrder !== 'unknown') markRead(pass, 'abs', item.id, version);
       }

@@ -71,7 +71,7 @@ import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import type { UpstreamFile } from '../adapters/stream.js';
 import { cutTo, shownChapters } from '../chapters/kept.js';
-import { indexedRow } from '../libraryIndex/store.js';
+import { emptyCounts, indexedRow } from '../libraryIndex/store.js';
 import { type PlayCounts, songPlay } from '../listening/playCounts.js';
 import { Reads } from '../runs/follow.js';
 import { placeOf } from '../listening/place.js';
@@ -103,7 +103,12 @@ import { keepToldPlays } from '../store/importedPlays.js';
 import { speedOf } from '../library/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
-import { awaitedVideo, renamedRef, DIRECT_IDLE_MS } from '../libraryIndex/awaited.js';
+import { awaitedVideo, renamedRef, DIRECT_IDLE_MS, showAwaited } from '../libraryIndex/awaited.js';
+import {
+  type AwaitedEpisode,
+  awaitedEpisode,
+  awaitedEpisodeMeasured,
+} from '../store/awaitedEpisodes.js';
 import { channelOfItem } from '../libraryIndex/youtube.js';
 import { videoOfAudio } from '../libraryIndex/channelFeed.js';
 import { isStub } from '../youtube/stub.js';
@@ -658,6 +663,62 @@ export function playRoutes(
     return inSession(caller, plan, ref, heldBefore, entries);
   };
 
+  /**
+   * An episode of a podcast Audiobookshelf has no file of yet, played from its show's feed and measured as it
+   * begins. Where the person is in it is held here, and their own account is told once it has the episode.
+   */
+  const playAwaitedEpisode = async (
+    request: FastifyRequest,
+    ref: MediaRef,
+    known: AwaitedEpisode,
+    heldBefore: string | null,
+  ): Promise<PlaybackPlan> => {
+    const row = indexedRow(db, ref.source, ref.id);
+    if (row === undefined) throw new Refusal('not_found');
+    const caller = signedIn(request);
+    const { household, userId, deviceId } = await absFor(request, ref);
+    if (!options.feedAudio) throw new Refusal('streaming_unavailable');
+    const measured = await options.feedAudio.measured(known).catch(refusalFor);
+    if (measured === null) throw new Refusal('unsupported_format');
+    const { mime, duration } = measured;
+    awaitedEpisodeMeasured(db, ref.id, measured);
+    if (row.duration === null || Math.abs(row.duration - duration) > 1) {
+      showAwaited(db, known.showId, now(), emptyCounts());
+    }
+    const show = holderOf(db, row);
+    const playId = randomUUID().replace(/-/g, '');
+    const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
+    const hold = ({ position, listened }: UpstreamReport, at = now()) => {
+      const named = renamedRef(db, ref);
+      keepHeld(db, userId, named, { position, duration }, at);
+      if (!household) oweHeld(db, userId, named, listened, now());
+    };
+    await open.planOn({ userId, deviceId }, () =>
+      open.open({
+        playId,
+        userId,
+        deviceId,
+        ref: mediaRefKey(ref),
+        entries,
+        duration,
+        idleMs: DIRECT_IDLE_MS,
+        report: async (report) => hold(report),
+        close: async (report, last) => {
+          if (report !== undefined) hold(report, last?.at);
+        },
+      }),
+    );
+    playCounts.claim(caller.id, ref, now());
+    const plan: PlaybackPlan = {
+      meta: metaOf({ ...rowCard(row, show), sub: show?.title ?? null }, 'spoken'),
+      tracks: [{ url: `/api/media/${mediaRefKey(ref)}/tracks/0`, mime, duration, offset: 0 }],
+      chapters: [],
+      startAt: Math.min(startOf(caller, ref) ?? 0, duration),
+      progressTarget: { playId },
+    };
+    return inSession(caller, plan, ref, heldBefore, entries);
+  };
+
   serve(app, play, async (request, _reply, body) => {
     const caller = signedIn(request);
     const heldBefore = open.heldBy({ userId: caller.id, deviceId: caller.deviceId });
@@ -722,6 +783,8 @@ export function playRoutes(
     }
     await positions.settled(caller, body.ref);
     if (isFeedEpisode(body.ref)) return playFromFeed(caller, body.ref, heldBefore);
+    const fed = awaitedEpisode(db, body.ref);
+    if (fed !== undefined) return playAwaitedEpisode(request, body.ref, fed, heldBefore);
     const awaited = awaitedVideo(body.ref);
     if (awaited !== null) return playAwaited(request, body.ref, awaited, heldBefore);
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
@@ -913,6 +976,14 @@ export function playRoutes(
         throw new Refusal('not_found');
       }
       return options.feedAudio.open(known, range, signal).catch(refusalFor);
+    }
+    const fed = awaitedEpisode(db, ref);
+    if (fed !== undefined) {
+      const known = renamedRef(db, ref);
+      const isGone = indexedRow(db, 'abs', known.id) === undefined;
+      if (params.n !== '0' || !options.feedAudio || isGone) throw new Refusal('not_found');
+      await absFor(request, known);
+      return options.feedAudio.open(fed, range, signal).catch(refusalFor);
     }
     const awaited = awaitedVideo(ref);
     if (awaited !== null) {

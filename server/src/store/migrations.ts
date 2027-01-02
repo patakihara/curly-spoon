@@ -2289,6 +2289,28 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
+    // Episodes of the household's podcasts Audiobookshelf has no file of yet (store/awaitedEpisodes.ts).
+    id: 89,
+    name: 'awaited_episodes',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE awaited_episodes (
+          id           TEXT PRIMARY KEY,
+          show_id      TEXT NOT NULL,
+          title        TEXT NOT NULL,
+          description  TEXT,
+          published_at INTEGER,
+          duration     REAL,
+          audio_url    TEXT NOT NULL,
+          mime         TEXT NOT NULL,
+          guid         TEXT NOT NULL,
+          seen_at      INTEGER NOT NULL,
+          arrived_as   TEXT
+        ) STRICT;
+        CREATE INDEX idx_awaited_episodes_show ON awaited_episodes(show_id);
+      `),
+  },
+  {
     // What each person has done with the parts of episodes players pass over, as JSON: only the kinds they changed.
     // And the adverts found in each filling of a podcast's file, as JSON (store/adverts.ts).
     id: 90,

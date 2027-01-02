@@ -201,6 +201,7 @@ export {
   ProgressTarget,
   Speed,
   SpeedRate,
+  Speeds,
 } from './play.js';
 export {
   addListItem,
@@ -240,6 +241,7 @@ export {
   getSearch,
   getSearchSuggest,
   getSettings,
+  getSpeeds,
   getYoutubeAccount,
   getSetup,
   health,

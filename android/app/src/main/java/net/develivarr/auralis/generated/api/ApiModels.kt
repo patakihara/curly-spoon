@@ -2176,6 +2176,11 @@ data class SpeedCommand(
 ) : Command
 
 @Serializable
+data class Speeds(
+    val speeds: List<Speed>,
+)
+
+@Serializable
 data class SpotifyFileImport(
     val lists: List<ListSummary>,
     val skipped: List<SkippedPlaylist>,
