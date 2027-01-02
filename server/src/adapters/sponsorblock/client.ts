@@ -9,8 +9,21 @@ import { segmentsSchema, type SponsorSegment } from './schemas.js';
 
 export const SPONSORBLOCK_URL = 'https://sponsor.ajay.app';
 
-/** What is asked for, by SponsorBlock's names; `interaction` is a reminder to like or subscribe. */
-export const CATEGORIES = ['sponsor', 'selfpromo', 'interaction'] as const;
+/**
+ * What is asked for, by SponsorBlock's names; `interaction` is a reminder to like or subscribe. All of them, whatever
+ * a person chose, so one answer does for everyone.
+ */
+export const CATEGORIES = [
+  'sponsor',
+  'selfpromo',
+  'interaction',
+  'intro',
+  'outro',
+  'preview',
+  'hook',
+  'filler',
+  'music_offtopic',
+] as const;
 
 /** An answer larger than this is refused rather than read; a usual one is 30 KB. */
 export const SPONSORBLOCK_MAX_BYTES = 2 * 1024 * 1024;

@@ -137,7 +137,7 @@ export {
   UpdateListBody,
 } from './lists.js';
 export { Ahead, AHEAD_MAX, AheadItem, Download } from './download.js';
-export { Skip, SkipKind, Skips } from './skips.js';
+export { Skip, SkipKind, SkipMode, SkipModes, SkipModesChange, Skips } from './skips.js';
 export { LyricLine, Lyrics, LyricsSource, LyricsStatus } from './lyrics.js';
 export {
   ArtQuery,

@@ -30,5 +30,5 @@ part: How it's built
 
 - `/people/{ref}`, `/series/{ref}`, `/feed/shelves/{id}`; `?refresh` on each screen
 - `POST /sessions/{id}/continue-here`; `/media/{ref}/preview`; `POST /requests` by `query`
-- `/shows/{ref}/youtube` (SponsorBlock categories, Shorts, livestreams); the artist-page catalogue in `/settings`
+- `/shows/{ref}/youtube` (Shorts, livestreams); the artist-page catalogue in `/settings`
 - `/admin/providers` (CRUD, test); `/admin/settings` (paths, approval)

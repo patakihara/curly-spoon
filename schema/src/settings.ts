@@ -1,11 +1,12 @@
 /**
  * Each person's settings, the same on every device of theirs: the theme, autoplay on or off for
- * each queue, the queue style, whether they have finished first-run setup, and whether their
- * library shows everything the household has. A person who never
+ * each queue, the queue style, what is done with the marked parts of YouTube episodes, whether they have
+ * finished first-run setup, and whether their library shows everything the household has. A person who never
  * changed one has its default. A change names only what it changes, so two devices changing
  * different settings never undo each other; the last write of a setting wins.
  */
 import { QueueStyle } from './sessions.js';
+import { SkipModes, SkipModesChange } from './skips.js';
 import { z } from './zod.js';
 
 /** `system`: light or dark as the device is; `light` or `dark`: always so. */
@@ -32,6 +33,7 @@ export const Settings = z
     theme: Theme,
     autoplay: AutoplaySwitches,
     queueStyle: QueueStyle,
+    skips: SkipModes,
     /** Whether they have been through the app's first-run pages. */
     firstRunDone: z.boolean(),
     /** Whether their library lists all that the household holds, and not just what is theirs. */
@@ -42,12 +44,23 @@ export type Settings = z.infer<typeof Settings>;
 
 /**
  * The settings of a person who never changed one. user_settings' column DEFAULTs (migrations 15
- * and 17) repeat all but the queue style, for its copied rows.
+ * and 17) repeat all but the queue style, for its copied rows, and `skips`, of which a row has only what was changed.
  */
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   autoplay: { music: true, spoken: true },
   queueStyle: 'youtube',
+  skips: {
+    sponsor: 'skip',
+    selfpromo: 'skip',
+    reminder: 'skip',
+    intro: 'off',
+    outro: 'off',
+    preview: 'off',
+    hook: 'off',
+    filler: 'off',
+    offtopic: 'off',
+  },
   firstRunDone: false,
   showEveryonesLibrary: false,
 };
@@ -70,6 +83,7 @@ export const SettingsBody = z
     theme: Theme.optional(),
     autoplay: AutoplaySwitchesChange.optional(),
     queueStyle: QueueStyle.optional(),
+    skips: SkipModesChange.optional(),
     /** Whether they have been through the app's first-run pages. */
     firstRunDone: z.boolean().optional(),
     /** Whether their library lists all that the household holds, and not just what is theirs. */

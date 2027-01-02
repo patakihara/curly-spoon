@@ -2017,6 +2017,7 @@ data class Settings(
     val theme: Theme,
     val autoplay: AutoplaySwitches,
     val queueStyle: QueueStyle,
+    val skips: SkipModes,
     val firstRunDone: Boolean,
     val showEveryonesLibrary: Boolean,
 )
@@ -2026,6 +2027,7 @@ data class SettingsBody(
     val theme: Theme? = null,
     val autoplay: AutoplaySwitchesChange? = null,
     val queueStyle: QueueStyle? = null,
+    val skips: SkipModesChange? = null,
     val firstRunDone: Boolean? = null,
     val showEveryonesLibrary: Boolean? = null,
 )
@@ -2075,7 +2077,55 @@ enum class SkipKind {
     SELFPROMO,
     @SerialName("reminder")
     REMINDER,
+    @SerialName("intro")
+    INTRO,
+    @SerialName("outro")
+    OUTRO,
+    @SerialName("preview")
+    PREVIEW,
+    @SerialName("hook")
+    HOOK,
+    @SerialName("filler")
+    FILLER,
+    @SerialName("offtopic")
+    OFFTOPIC,
 }
+
+@Serializable
+enum class SkipMode {
+    @SerialName("skip")
+    SKIP,
+    @SerialName("ask")
+    ASK,
+    @SerialName("off")
+    OFF,
+}
+
+@Serializable
+data class SkipModes(
+    val sponsor: SkipMode,
+    val selfpromo: SkipMode,
+    val reminder: SkipMode,
+    val intro: SkipMode,
+    val outro: SkipMode,
+    val preview: SkipMode,
+    val hook: SkipMode,
+    val filler: SkipMode,
+    val offtopic: SkipMode,
+)
+
+@Serializable
+data class SkipModesChange(
+    val sponsor: SkipMode? = null,
+    val selfpromo: SkipMode? = null,
+    val reminder: SkipMode? = null,
+    val intro: SkipMode? = null,
+    val outro: SkipMode? = null,
+    val preview: SkipMode? = null,
+    val hook: SkipMode? = null,
+    val filler: SkipMode? = null,
+    val offtopic: SkipMode? = null,
+)
 
 @Serializable
 data class SkippedPlaylist(
@@ -2087,6 +2137,7 @@ data class SkippedPlaylist(
 data class Skips(
     val ref: MediaRef,
     val skips: List<Skip>,
+    val asks: List<Skip>,
 )
 
 @Serializable

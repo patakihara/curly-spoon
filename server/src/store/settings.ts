@@ -2,7 +2,15 @@
  * Each person's settings, one row per person (migration 15). A person with no row has the
  * defaults; a change is merged into what is stored, so it changes only what it names.
  */
-import { DEFAULT_SETTINGS, QueueStyle, Settings, type SettingsBody, Theme } from '@auralis/schema';
+import {
+  DEFAULT_SETTINGS,
+  QueueStyle,
+  Settings,
+  type SettingsBody,
+  type SkipKind,
+  SkipModesChange,
+  Theme,
+} from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
 
@@ -12,6 +20,8 @@ const SettingsRow = z
   .object({
     theme: Theme,
     queue_style: QueueStyle,
+    /** Only the kinds whose mode was changed. */
+    skips: z.string().transform((json) => SkipModesChange.parse(JSON.parse(json))),
     autoplay_music: Flag,
     autoplay_spoken: Flag,
     first_run_done: Flag,
@@ -21,6 +31,7 @@ const SettingsRow = z
     theme: row.theme,
     autoplay: { music: row.autoplay_music, spoken: row.autoplay_spoken },
     queueStyle: row.queue_style,
+    skips: { ...DEFAULT_SETTINGS.skips, ...row.skips },
     firstRunDone: row.first_run_done,
     showEveryonesLibrary: row.show_everyone,
   }));
@@ -29,7 +40,7 @@ const SettingsRow = z
 export function readSettings(db: Db, userId: string): Settings {
   const row: unknown = db
     .prepare(
-      `SELECT theme, queue_style, autoplay_music, autoplay_spoken, first_run_done, show_everyone
+      `SELECT theme, queue_style, skips, autoplay_music, autoplay_spoken, first_run_done, show_everyone
        FROM user_settings WHERE user_id = ?`,
     )
     .get(userId);
@@ -44,16 +55,18 @@ export function writeSettings(db: Db, userId: string, change: SettingsBody, now:
       theme: change.theme ?? was.theme,
       autoplay: { ...was.autoplay, ...change.autoplay },
       queueStyle: change.queueStyle ?? was.queueStyle,
+      skips: { ...was.skips, ...change.skips },
       firstRunDone: change.firstRunDone ?? was.firstRunDone,
       showEveryonesLibrary: change.showEveryonesLibrary ?? was.showEveryonesLibrary,
     });
     db.prepare(
       `INSERT INTO user_settings
-         (user_id, theme, queue_style, autoplay_music, autoplay_spoken, first_run_done,
+         (user_id, theme, queue_style, skips, autoplay_music, autoplay_spoken, first_run_done,
           show_everyone, updated_at)
-       VALUES (@user, @theme, @style, @music, @spoken, @done, @everyone, @now)
+       VALUES (@user, @theme, @style, @skips, @music, @spoken, @done, @everyone, @now)
        ON CONFLICT (user_id) DO UPDATE SET
          theme = excluded.theme, queue_style = excluded.queue_style,
+         skips = excluded.skips,
          autoplay_music = excluded.autoplay_music, autoplay_spoken = excluded.autoplay_spoken,
          first_run_done = excluded.first_run_done, show_everyone = excluded.show_everyone,
          updated_at = excluded.updated_at`,
@@ -61,6 +74,13 @@ export function writeSettings(db: Db, userId: string, change: SettingsBody, now:
       user: userId,
       theme: next.theme,
       style: next.queueStyle,
+      skips: JSON.stringify(
+        Object.fromEntries(
+          Object.entries(next.skips).filter(
+            ([kind, mode]) => DEFAULT_SETTINGS.skips[kind as SkipKind] !== mode,
+          ),
+        ),
+      ),
       music: Number(next.autoplay.music),
       spoken: Number(next.autoplay.spoken),
       done: Number(next.firstRunDone),

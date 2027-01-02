@@ -2288,6 +2288,12 @@ export const migrations: readonly Migration[] = [
         UPDATE runs SET seen_at = heard_at WHERE kind = 'show';
       `),
   },
+  {
+    // What each person has done with the marked parts of YouTube episodes, as JSON: only the kinds they changed.
+    id: 90,
+    name: 'skip_settings',
+    up: (db) => db.exec("ALTER TABLE user_settings ADD COLUMN skips TEXT NOT NULL DEFAULT '{}'"),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

@@ -3,7 +3,7 @@
  * came out, so an answer is kept for `KEPT_MS` only. When SponsorBlock cannot be asked, an older answer
  * stands in for a new one, and nobody asks it again for `FAILED_MS`.
  */
-import type { Skip, SkipKind } from '@auralis/schema';
+import type { Skip, SkipKind, SkipModes, Skips } from '@auralis/schema';
 import type { SponsorblockClient } from '../adapters/sponsorblock/client.js';
 import type { SponsorSegment } from '../adapters/sponsorblock/schemas.js';
 
@@ -23,10 +23,34 @@ const KINDS = new Map<string, SkipKind>([
   ['sponsor', 'sponsor'],
   ['selfpromo', 'selfpromo'],
   ['interaction', 'reminder'],
+  ['intro', 'intro'],
+  ['outro', 'outro'],
+  ['preview', 'preview'],
+  ['hook', 'hook'],
+  ['filler', 'filler'],
+  ['music_offtopic', 'offtopic'],
 ]);
 
-/** The parts to pass over in an episode of `duration` seconds, or of a length nobody knows, in order. */
-export function skipsOf(segments: readonly SponsorSegment[], duration: number | null): Skip[] {
+/** What a person's `modes` make of an episode of `duration` seconds, or of a length nobody knows. */
+export function skipsOf(
+  segments: readonly SponsorSegment[],
+  duration: number | null,
+  modes: SkipModes,
+): Pick<Skips, 'skips' | 'asks'> {
+  const of = (mode: 'skip' | 'ask') => partsOf(segments, duration, (kind) => modes[kind] === mode);
+  const skips = of('skip');
+  const asks = of('ask').filter(
+    (ask) => !skips.some((skip) => skip.start <= ask.start && ask.end <= skip.end),
+  );
+  return { skips, asks };
+}
+
+/** The parts of the kinds wanted, in order, none touching the next. */
+function partsOf(
+  segments: readonly SponsorSegment[],
+  duration: number | null,
+  wants: (kind: SkipKind) => boolean,
+): Skip[] {
   const parts = segments.flatMap(({ category, actionType, segment, videoDuration }) => {
     const kind = KINDS.get(category);
     const [from, to] = segment;
@@ -34,7 +58,7 @@ export function skipsOf(segments: readonly SponsorSegment[], duration: number | 
       duration === null ||
       videoDuration === 0 ||
       Math.abs(videoDuration - duration) <= LENGTH_OFF_S;
-    if (kind === undefined || actionType !== 'skip' || !isOf) return [];
+    if (kind === undefined || !wants(kind) || actionType !== 'skip' || !isOf) return [];
     return [{ kind, start: Math.max(from, 0), end: Math.min(to, duration ?? to) }];
   });
   const skips: Skip[] = [];
@@ -60,10 +84,14 @@ export class VideoSkips {
     private readonly deps: { client: Pick<SponsorblockClient, 'segments'>; now: () => number },
   ) {}
 
-  async of(videoId: string, duration: number | null): Promise<Skip[]> {
+  async of(
+    videoId: string,
+    duration: number | null,
+    modes: SkipModes,
+  ): Promise<Pick<Skips, 'skips' | 'asks'>> {
     const kept = this.kept.get(videoId);
     if (kept !== undefined && this.deps.now() - kept.at < KEPT_MS) {
-      return skipsOf(kept.segments, duration);
+      return skipsOf(kept.segments, duration, modes);
     }
     let asked = this.asking.get(videoId);
     if (asked === undefined) {
@@ -71,10 +99,10 @@ export class VideoSkips {
       this.asking.set(videoId, asked);
     }
     try {
-      return skipsOf(await asked, duration);
+      return skipsOf(await asked, duration, modes);
     } catch (error) {
       if (kept === undefined) throw error;
-      return skipsOf(kept.segments, duration);
+      return skipsOf(kept.segments, duration, modes);
     }
   }
 
