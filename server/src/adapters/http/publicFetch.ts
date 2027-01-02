@@ -269,6 +269,8 @@ export async function readCapped(response: Response, cap: number): Promise<Uint8
 
 /** What an enclosure read asks: the client's `Range`, if any, and a way to stop it. */
 export interface EnclosureInit {
+  /** The name it is asked under, where not the stubs'. */
+  readonly agent?: string;
   readonly range?: string | null;
   readonly signal?: AbortSignal;
 }
@@ -285,7 +287,7 @@ export type EnclosureFetch = (url: string, init?: EnclosureInit) => Promise<Resp
 export function enclosureFetch(options: FeedFetchOptions): EnclosureFetch {
   const fetchFeed = feedFetch(options);
   return async (url, init = {}) => {
-    const headers: Record<string, string> = { 'user-agent': 'auralis-stubs' };
+    const headers: Record<string, string> = { 'user-agent': init.agent ?? 'auralis-stubs' };
     if (init.range != null) headers['range'] = init.range;
     const { response } = await fetchFeed(url, {
       headers,

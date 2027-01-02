@@ -2310,6 +2310,29 @@ export const migrations: readonly Migration[] = [
         CREATE INDEX idx_awaited_episodes_show ON awaited_episodes(show_id);
       `),
   },
+  {
+    // What each person has done with the parts of episodes players pass over, as JSON: only the kinds they changed.
+    // And the adverts found in each filling of a podcast's file, as JSON, and what those found lately are known by
+    // (store/adverts.ts).
+    id: 90,
+    name: 'skips',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE user_settings ADD COLUMN skips TEXT NOT NULL DEFAULT '{}';
+        CREATE TABLE file_adverts (
+          path      TEXT PRIMARY KEY,
+          size      INTEGER NOT NULL,
+          filled_at INTEGER NOT NULL,
+          adverts   TEXT NOT NULL,
+          looks     INTEGER NOT NULL,
+          looked_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE known_adverts (
+          found_at INTEGER NOT NULL,
+          prints   BLOB NOT NULL
+        ) STRICT;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

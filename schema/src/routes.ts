@@ -1095,10 +1095,11 @@ export const getSkips = {
   method: 'GET',
   path: '/api/skips/{ref}',
   operationId: 'getSkips',
-  summary: 'The parts of a YouTube episode a player passes over by itself',
+  summary: 'The parts of an episode a player passes over, by itself or with a button',
   description:
-    'Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.',
-  responseDescription: 'Sponsors, self-promotion and reminders, as SponsorBlock has them now.',
+    'Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. It fails too while a podcast’s file is still searched for adverts, and can be asked again in half a minute. Any item that is no episode has none.',
+  responseDescription:
+    'The kinds of part your settings skip or ask about: as SponsorBlock has them now, or the adverts in a podcast’s file.',
   response: Skips,
   access: 'member',
   params: ItemParams,

@@ -3823,6 +3823,59 @@
         ],
         "description": "Whether each queue autoplays once it runs out: music, and the spoken queue. A mix, a digest and a radio go on whatever this says."
       },
+      "SkipMode": {
+        "type": "string",
+        "enum": [
+          "skip",
+          "ask",
+          "off"
+        ],
+        "description": "`skip`: passed over by itself; `ask`: the player shows a button to pass it over; `off`: it plays."
+      },
+      "SkipModes": {
+        "type": "object",
+        "properties": {
+          "sponsor": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "selfpromo": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "reminder": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "intro": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "outro": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "hook": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "filler": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "offtopic": {
+            "$ref": "#/components/schemas/SkipMode"
+          }
+        },
+        "required": [
+          "sponsor",
+          "selfpromo",
+          "reminder",
+          "intro",
+          "outro",
+          "preview",
+          "hook",
+          "filler",
+          "offtopic"
+        ],
+        "description": "What is done with each kind of part."
+      },
       "Settings": {
         "type": "object",
         "properties": {
@@ -3834,6 +3887,9 @@
           },
           "queueStyle": {
             "$ref": "#/components/schemas/QueueStyle"
+          },
+          "skips": {
+            "$ref": "#/components/schemas/SkipModes"
           },
           "firstRunDone": {
             "type": "boolean",
@@ -3848,6 +3904,7 @@
           "theme",
           "autoplay",
           "queueStyle",
+          "skips",
           "firstRunDone",
           "showEveryonesLibrary"
         ],
@@ -3884,6 +3941,40 @@
         "additionalProperties": false,
         "description": "A change to some autoplay switches: only those named change."
       },
+      "SkipModesChange": {
+        "type": "object",
+        "properties": {
+          "sponsor": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "selfpromo": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "reminder": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "intro": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "outro": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "hook": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "filler": {
+            "$ref": "#/components/schemas/SkipMode"
+          },
+          "offtopic": {
+            "$ref": "#/components/schemas/SkipMode"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change to what is done with some kinds: only those named change."
+      },
       "SettingsBody": {
         "type": "object",
         "properties": {
@@ -3895,6 +3986,9 @@
           },
           "queueStyle": {
             "$ref": "#/components/schemas/QueueStyle"
+          },
+          "skips": {
+            "$ref": "#/components/schemas/SkipModesChange"
           },
           "firstRunDone": {
             "type": "boolean",
@@ -6883,9 +6977,15 @@
         "enum": [
           "sponsor",
           "selfpromo",
-          "reminder"
+          "reminder",
+          "intro",
+          "outro",
+          "preview",
+          "hook",
+          "filler",
+          "offtopic"
         ],
-        "description": "`sponsor`, an advertisement; `selfpromo`, what the channel sells itself; or `reminder`, to like and subscribe."
+        "description": "`sponsor`, an advertisement; `selfpromo`, what the channel sells itself; `reminder`, to like and subscribe; `intro`, an opening or a pause with nothing in it; `outro`, the credits; `preview`, of what comes or came before; `hook`, a greeting or a teaser; `filler`, tangents and jokes; or `offtopic`, what is no music in a music video."
       },
       "Skip": {
         "type": "object",
@@ -6922,12 +7022,28 @@
             "items": {
               "$ref": "#/components/schemas/Skip"
             },
-            "description": "In order, none touching the next. Empty for all that is no YouTube episode."
+            "description": "To pass over by itself, in order, none touching the next. Empty for all that is no episode."
+          },
+          "size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The size in bytes of the file these are in, as a podcast's adverts differ with each fetch of it: in a file of another size they are elsewhere. Null where any copy will do."
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Skip"
+            },
+            "description": "To offer a button for while it plays, in order, none within one of `skips`."
           }
         },
         "required": [
           "ref",
-          "skips"
+          "skips",
+          "size",
+          "asks"
         ],
         "description": "The parts of an item to pass over."
       },
@@ -14382,8 +14498,8 @@
     },
     "/api/skips/{ref}": {
       "get": {
-        "summary": "The parts of a YouTube episode a player passes over by itself",
-        "description": "Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.",
+        "summary": "The parts of an episode a player passes over, by itself or with a button",
+        "description": "Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. It fails too while a podcast’s file is still searched for adverts, and can be asked again in half a minute. Any item that is no episode has none.",
         "security": [
           {
             "session": []
@@ -14407,7 +14523,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sponsors, self-promotion and reminders, as SponsorBlock has them now.",
+            "description": "The kinds of part your settings skip or ask about: as SponsorBlock has them now, or the adverts in a podcast’s file.",
             "content": {
               "application/json": {
                 "schema": {

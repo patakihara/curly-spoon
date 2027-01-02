@@ -12,6 +12,8 @@ import type { FastifyInstance } from 'fastify';
 import type { AlbumCatalogue } from './catalogues/albums.js';
 import { type AlbumPages, OutsideMusic } from './catalogues/outsideMusic.js';
 import type { AppConfig } from './config.js';
+import { AdvertFinder } from './adverts/finder.js';
+import { enclosureFetch } from './adapters/http/publicFetch.js';
 import { type AppOptions, createApp, serveRoutes } from './app.js';
 import { AutoKeep } from './requests/songs/autoKeep.js';
 import type { BookCatalogue } from './catalogues/books.js';
@@ -187,6 +189,17 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
       ? null
       : new OutsideMusic({ client: streamed.client, db, now, log, musicBrainz });
   // Channels play through the songs' extractor and cache, so they are off without it.
+  const adverts =
+    mediaDir === null
+      ? null
+      : new AdvertFinder({
+          db,
+          folder: join(mediaDir, 'Podcasts'),
+          fetchEnclosure: enclosureFetch({}),
+          ownOrigin: config.feeds?.origin ?? null,
+          now,
+          log,
+        });
   const youtube =
     music === null
       ? null
@@ -358,6 +371,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     feedAudio,
     youtube:
       youtube === null ? null : { channels: youtube.channels, skips: youtube.skips, mediaDir },
+    adverts,
     youtubeSync,
     lyrics,
     requests,
@@ -418,6 +432,7 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   if (abs !== null) jobs.add(newEpisodesJob({ db, feed, now, log }));
   jobs.add(forgettingJob(db));
   jobs.add(youtube?.job ?? null);
+  jobs.add(adverts?.job() ?? null);
 
   // What is under way ends before the store closes, the last to begin first.
   app.addHook('onClose', async () => {

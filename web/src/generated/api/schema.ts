@@ -1164,8 +1164,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The parts of a YouTube episode a player passes over by itself
-         * @description Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. Any item that is no YouTube episode has none.
+         * The parts of an episode a player passes over, by itself or with a button
+         * @description Ask as the episode begins, and let nothing wait for it: when it fails, the episode plays whole. It fails too while a podcast’s file is still searched for adverts, and can be asked again in half a minute. Any item that is no episode has none.
          */
         get: operations["getSkips"];
         put?: never;
@@ -2818,11 +2818,29 @@ export interface components {
             /** @description The queue of podcasts and books. */
             spoken: boolean;
         };
+        /**
+         * @description `skip`: passed over by itself; `ask`: the player shows a button to pass it over; `off`: it plays.
+         * @enum {string}
+         */
+        SkipMode: "skip" | "ask" | "off";
+        /** @description What is done with each kind of part. */
+        SkipModes: {
+            sponsor: components["schemas"]["SkipMode"];
+            selfpromo: components["schemas"]["SkipMode"];
+            reminder: components["schemas"]["SkipMode"];
+            intro: components["schemas"]["SkipMode"];
+            outro: components["schemas"]["SkipMode"];
+            preview: components["schemas"]["SkipMode"];
+            hook: components["schemas"]["SkipMode"];
+            filler: components["schemas"]["SkipMode"];
+            offtopic: components["schemas"]["SkipMode"];
+        };
         /** @description A person's settings, every one answered, a default for each they never changed. */
         Settings: {
             theme: components["schemas"]["Theme"];
             autoplay: components["schemas"]["AutoplaySwitches"];
             queueStyle: components["schemas"]["QueueStyle"];
+            skips: components["schemas"]["SkipModes"];
             /** @description Whether they have been through the app's first-run pages. */
             firstRunDone: boolean;
             /** @description Whether their library lists all that the household holds, and not just what is theirs. */
@@ -2840,11 +2858,24 @@ export interface components {
             /** @description The queue of podcasts and books. */
             spoken?: boolean;
         };
+        /** @description A change to what is done with some kinds: only those named change. */
+        SkipModesChange: {
+            sponsor?: components["schemas"]["SkipMode"];
+            selfpromo?: components["schemas"]["SkipMode"];
+            reminder?: components["schemas"]["SkipMode"];
+            intro?: components["schemas"]["SkipMode"];
+            outro?: components["schemas"]["SkipMode"];
+            preview?: components["schemas"]["SkipMode"];
+            hook?: components["schemas"]["SkipMode"];
+            filler?: components["schemas"]["SkipMode"];
+            offtopic?: components["schemas"]["SkipMode"];
+        };
         /** @description A change to some settings: only those named change. A name that is no setting is refused. */
         SettingsBody: {
             theme?: components["schemas"]["Theme"];
             autoplay?: components["schemas"]["AutoplaySwitchesChange"];
             queueStyle?: components["schemas"]["QueueStyle"];
+            skips?: components["schemas"]["SkipModesChange"];
             /** @description Whether they have been through the app's first-run pages. */
             firstRunDone?: boolean;
             /** @description Whether their library lists all that the household holds, and not just what is theirs. */
@@ -3730,10 +3761,10 @@ export interface components {
             lines: components["schemas"]["LyricLine"][];
         };
         /**
-         * @description `sponsor`, an advertisement; `selfpromo`, what the channel sells itself; or `reminder`, to like and subscribe.
+         * @description `sponsor`, an advertisement; `selfpromo`, what the channel sells itself; `reminder`, to like and subscribe; `intro`, an opening or a pause with nothing in it; `outro`, the credits; `preview`, of what comes or came before; `hook`, a greeting or a teaser; `filler`, tangents and jokes; or `offtopic`, what is no music in a music video.
          * @enum {string}
          */
-        SkipKind: "sponsor" | "selfpromo" | "reminder";
+        SkipKind: "sponsor" | "selfpromo" | "reminder" | "intro" | "outro" | "preview" | "hook" | "filler" | "offtopic";
         /** @description A part to pass over. The file has it still, so every place is the video's own. */
         Skip: {
             kind: components["schemas"]["SkipKind"];
@@ -3745,8 +3776,12 @@ export interface components {
         /** @description The parts of an item to pass over. */
         Skips: {
             ref: components["schemas"]["MediaRef"];
-            /** @description In order, none touching the next. Empty for all that is no YouTube episode. */
+            /** @description To pass over by itself, in order, none touching the next. Empty for all that is no episode. */
             skips: components["schemas"]["Skip"][];
+            /** @description The size in bytes of the file these are in, as a podcast's adverts differ with each fetch of it: in a file of another size they are elsewhere. Null where any copy will do. */
+            size: number | null;
+            /** @description To offer a button for while it plays, in order, none within one of `skips`. */
+            asks: components["schemas"]["Skip"][];
         };
         /**
          * @description `listening`: books and shows to tick through, a finished one crossed off and kept. `playlist`: podcast episodes, those played left out. `music`: songs. `mix`: books and shows that take turns, a chapter or an episode each. `digest`: a mix made by a rule over some shows: those with an unplayed episode of the last 14 days, which play them in turn. A show or an episode that comes out joins by itself, while it plays too.
@@ -9663,7 +9698,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sponsors, self-promotion and reminders, as SponsorBlock has them now. */
+            /** @description The kinds of part your settings skip or ask about: as SponsorBlock has them now, or the adverts in a podcast’s file. */
             200: {
                 headers: {
                     [name: string]: unknown;

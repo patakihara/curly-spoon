@@ -34,6 +34,7 @@ import { type Sessions } from './queues/sessions.js';
 import type { ShowCatalogue } from './catalogues/shows.js';
 import type { SignOn } from './auth/oidc.js';
 import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
+import type { AdvertFinder } from './adverts/finder.js';
 import { type VideoSkips } from './youtube/skips.js';
 import { type Wake } from './requests/job.js';
 import { type YoutubeSync } from './listening/youtubeSync.js';
@@ -117,6 +118,8 @@ export interface RouteDeps {
    * seen in; null while off.
    */
   youtube: { channels: Channels; skips: VideoSkips | null; mediaDir: string | null } | null;
+  /** Finds the adverts in podcasts' files; null where those are not seen. */
+  adverts: AdvertFinder | null;
   youtubeSync: YoutubeSync | null;
   lyrics: Lyrics;
   /** What asking for something takes: a medium with no steps cannot be requested. */
@@ -266,7 +269,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
   feedRoutes(app, lists);
   lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
   downloadRoutes(app, { db, reach, sessions, feedAudio, now });
-  skipRoutes(app, { db, reach, skips: youtube?.skips ?? null });
+  skipRoutes(app, { db, reach, skips: youtube?.skips ?? null, adverts: deps.adverts });
   const { bookCatalogue, albumCatalogue, showCatalogue } = deps;
   searchRoutes(app, {
     db,
