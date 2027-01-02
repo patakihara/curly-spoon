@@ -23,9 +23,11 @@
  * by Spotify image id.
  *
  * While shows can be requested, a search also lists the podcasts iTunes finds, each naming the
- * household's show when it holds it (catalogues/shows.ts), and their covers by iTunes id. A search
- * for a feed address then searches nothing else either and keeps no recent search: it answers that
- * show alone once the feed guard has read its feed, so the address reaches no other upstream.
+ * household's show when it holds it (catalogues/shows.ts), and their covers by iTunes id.
+ *
+ * A search for an address asks nothing of any source, whichever a call names, and keeps no recent search, as a
+ * feed's may be one person's own and open what they paid for. It answers that show alone, once the feed
+ * guard has read its feed, so the address reaches its own host and no other.
  */
 import {
   getSearch,
@@ -62,7 +64,13 @@ import { clientGone, Refusal, serve, serveStream } from '../route.js';
 import { librarySource } from '../search/library.js';
 import { bestOf } from '../search/best.js';
 import { playlistRows, type SpotifyPlaylistSource } from '../catalogues/playlists.js';
-import { holdsAny, isFeedAddress, showRows, type ShowCatalogue } from '../catalogues/shows.js';
+import {
+  addressIn,
+  holdsAny,
+  isFeedAddress,
+  showRows,
+  type ShowCatalogue,
+} from '../catalogues/shows.js';
 import { rank, type SearchSource } from '../search/sources.js';
 import { suggest } from '../search/suggest.js';
 import type { Db } from '../store/connection.js';
@@ -277,9 +285,11 @@ export function searchRoutes(
     if (shows === undefined) return none(says, 'off');
     const failed = () => says('failed');
     try {
-      const found = isFeedAddress(q)
-        ? await shows.pasted(q, gone, failed)
-        : await shows.search(q, gone, failed);
+      const address = addressIn(q);
+      const found =
+        address !== null
+          ? await shows.pasted(address, gone, failed)
+          : await shows.search(q, gone, failed);
       // A held show they have begun on their own Audiobookshelf is theirs once that is read.
       if (holdsAny(db, found)) await reach.ownAbs(user).catch(() => null);
       return showRows(db, user.id, found);
@@ -330,32 +340,17 @@ export function searchRoutes(
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
-    if (shows !== undefined && isFeedAddress(query.q) && looks('podcasts')) {
-      return {
-        query: query.q,
-        hasRequests: requestsListed(db, user.id).length > 0,
-        results: [],
-        books: [],
-        albums: [],
-        podcasts: await podcasts(request, query.q, query.kinds, user, gone, noting('podcasts')),
-        ...resting(),
-        songs: [],
-        artists: [],
-        ...missed(),
-        playlists: [],
-        streaming:
-          music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
-      };
-    }
     const asked = query.kinds === undefined ? { q: query.q } : { q: query.q, kinds: query.kinds };
     const best = from?.includes('best') === true;
     const { q, kinds } = query;
+    const isAddress = addressIn(q) !== null;
     /** A source's rows where the search looks there, or only for the best matches, or none. */
     const rows = async <T>(
       where: SearchFrom,
       ask: (stop: AbortSignal, says: Says) => Promise<T[]>,
     ) => {
-      if (!looks(where) && !best) return { shown: [], ranked: [] };
+      const isAsked = looks(where) || best;
+      if (!isAsked || (isAddress && where !== 'podcasts')) return { shown: [], ranked: [] };
       const key = JSON.stringify([where, user.id, user.deviceId, q, kinds]);
       const coming = shared(key, gone, async (stop): Promise<Found<T>> => {
         let why: SearchMissingWhy | undefined;
@@ -392,7 +387,7 @@ export function searchRoutes(
       rows('artists', (stop, says) => artistsFound(q, kinds, stop, says)),
     ]);
     // A recent search is a convenience: failing to keep one never costs the results.
-    if (request.method === 'GET' && query.remember !== 'no' && looks('library')) {
+    if (request.method === 'GET' && query.remember !== 'no' && looks('library') && !isAddress) {
       try {
         recordSearch(db, user.id, query.q, now());
       } catch (err) {

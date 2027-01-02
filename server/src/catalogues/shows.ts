@@ -165,6 +165,21 @@ export function isFeedAddress(q: string): boolean {
   }
 }
 
+const SCHEME = /^(?:feed|podcasts?|pcast|itpc):(?:\/\/)?(?=\S+$)/i;
+const BARE = /^(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?[/?]\S*$/i;
+
+/** The address a search's text is, as read: one copied with a podcast app's scheme, or none, too. Null for words. */
+export function addressIn(q: string): string | null {
+  const text = q.trim();
+  const rest = text.replace(SCHEME, '');
+  const address = /^https?:\/\//i.test(rest)
+    ? rest
+    : rest !== text || BARE.test(text)
+      ? `https://${rest}`
+      : null;
+  return address !== null && isFeedAddress(address) ? address : null;
+}
+
 /** Channels listed for one search: enough for the one meant, and few beside the podcasts. */
 const MOST_CHANNELS = 6;
 const FOUND_KEPT_MS = 3_600_000;
