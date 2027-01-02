@@ -272,8 +272,7 @@
       "next": { "label": "player.next", "does": { "do": "next" } },
       "skipBack": { "label": { "text": "player.seekBack", "args": { "seconds": "$skipSeconds" } }, "does": { "do": "skipBack", "with": { "seconds": "$skipSeconds" } } },
       "skipForward": { "label": { "text": "player.seekForward", "args": { "seconds": "$skipSeconds" } }, "does": { "do": "skipForward", "with": { "seconds": "$skipSeconds" } } },
-      "clearNext": { "label": "queue.clear", "does": { "do": "clearNext", "done": { "say": "menu.queueCleared", "offers": "undo" } } },
-      "undo": { "label": "common.undo", "does": { "do": "undo" } }
+      "clearNext": { "label": "queue.clear", "does": { "do": "clearNext", "done": { "say": "menu.queueCleared", "undo": { "do": "undo" } } } }
     },
     "statePolicy": {
       "open": { "default": false, "reactions": [{ "on": "leave", "set": "default" }] },
@@ -302,7 +301,7 @@
                   "playNext": { "label": "menu.playNext", "does": { "do": "moveNext", "with": { "index": "$index" } } },
                   "remove": {
                     "label": "menu.removeQueued",
-                    "does": { "do": "remove", "with": { "index": "$index" }, "done": { "say": "menu.removedQueued", "offers": "undo" } }
+                    "does": { "do": "remove", "with": { "index": "$index" }, "done": { "say": "menu.removedQueued", "undo": { "do": "undo" } } }
                   }
                 }
               },
@@ -355,7 +354,7 @@
           "label": "menu.cancelRequest",
           "does": {
             "send": "removeRequest", "with": { "id": "$waiting" },
-            "done": { "say": "menu.requestCancelled", "offers": "restoreRequest" },
+            "done": { "say": "menu.requestCancelled", "undo": { "send": "restoreRequest", "with": { "id": "$id" } } },
             "failed": { "say": "common.actionFailed" }
           }
         },
@@ -364,13 +363,12 @@
           "label": "menu.removeRequest",
           "does": {
             "send": "removeRequest", "with": { "id": "$failed" },
-            "done": { "say": "menu.requestRemoved", "offers": "restoreRequest" },
+            "done": { "say": "menu.requestRemoved", "undo": { "send": "restoreRequest", "with": { "id": "$id" } } },
             "failed": { "say": "common.actionFailed" }
           }
         },
         "copyLink": { "label": "menu.copyLink", "does": { "copyLink": "$id", "done": { "say": "menu.copied" }, "failed": { "say": "menu.copyFailed" } } }
-      },
-      "offered": { "restoreRequest": { "label": "common.undo", "does": { "send": "restoreRequest", "with": { "id": "$id" } } } }
+      }
     },
 
     "collection": {
